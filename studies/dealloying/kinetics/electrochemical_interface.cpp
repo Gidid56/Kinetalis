@@ -114,7 +114,7 @@ std::string ElectrochemicalInterface::output_text(std::span<const event::Type> e
 
         std::format_to(std::back_inserter(text), "{} prefactor = ", enum_name(type));
         if (auto const prefactor{ constants_.prefactors.at(type) })
-            std::format_to(std::back_inserter(text), "{:Hz}\n", *prefactor);
+            std::format_to(std::back_inserter(text), "{:Hz;.3g}\n", *prefactor);
         else
             text += "k_B T / h\n";
     }
