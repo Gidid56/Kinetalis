@@ -2,6 +2,9 @@
 #include "kmc/kinetics.h"
 #include "kmc/event.h"
 
+#include <magic_enum/magic_enum_containers.hpp>
+#include <optional>
+
 namespace studies::dealloying::kinetics
 {
     using namespace kmc;
@@ -18,6 +21,10 @@ namespace studies::dealloying::kinetics
             ElectricPotential reference_potential{ 0.535737863990985_V };
             Energy solvation_energy{ 0.75_eV };
             double charge_transfer_coefficient{ 1.0 };
+            bool clamp_activation_energy{ true };
+
+            // An unspecified prefactor uses the TST attempt frequency k_B T / h.
+            magic_enum::containers::array<event::Type, std::optional<Rate>> prefactors{};
         };
 
         static void ensure_range(MolarConcentration);
@@ -61,4 +68,19 @@ namespace studies::dealloying::kinetics
         MolarConcentration concentration_{ standard_concentration };
         Constants constants_{};
     };
+
+    namespace rate_laws
+    {
+        inline constexpr ElectrochemicalInterface::Constants tst{};
+
+        inline constexpr auto erlebacher = [] {
+            auto constants{ tst };
+            constants.reference_potential = 0_V;
+            constants.clamp_activation_energy = false;
+            constants.prefactors[event::Type::diffusion] = 1e13_Hz;
+            constants.prefactors[event::Type::dissolution] = 1e4_Hz;
+            // No historical deposition law is specified by this preset.
+            return constants;
+        }();
+    }
 }
