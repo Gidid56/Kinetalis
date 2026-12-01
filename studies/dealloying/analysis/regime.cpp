@@ -120,17 +120,17 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
             if (not has_reached(condition) and meets(condition))
                 record(condition);
 
-    auto const configured_periods{ lookback_periods_ | std::views::filter([](auto const& period) {
-        return period.has_value();
-    }) | std::views::transform([](auto const& period) { return *period; }) };
+    std::optional<Fraction> max_lookback;
+    for (auto const& period : lookback_periods_)
+        if (period and (not max_lookback or *period > *max_lookback))
+            max_lookback = period;
 
-    if (std::ranges::empty(configured_periods))
+    if (not max_lookback)
         return;
 
     history_.emplace_back(phases_.last_data());
 
-    auto const max_lookback{ std::ranges::max(configured_periods) };
-    while (history_.front().step < (1 - max_lookback) * history_.back().step)
+    while (history_.front().step < (1 - *max_lookback) * history_.back().step)
         history_.pop_front();
 }
 
