@@ -3,6 +3,8 @@
 #include "lattice/lattice.h"
 #include "utility/utility.h"
 
+#include <cmath>
+
 namespace kmc
 {
     template <class ModelT>
@@ -38,7 +40,9 @@ namespace kmc
                 return status_ = simulation::Status::paused;
 
             const auto total_rate{ rate_tree_->rate_sum() };
-            if (total_rate <= Rate{})
+            if (not std::isfinite(total_rate.value()) or total_rate < Rate{})
+                throw std::domain_error{ "Total kinetic rate must be finite and non-negative." };
+            if (total_rate == Rate{})
             {
                 analysis_plan.observe_completed(*this);
                 return status_ = simulation::Status::exhausted;

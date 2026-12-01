@@ -86,6 +86,22 @@ namespace
             ut::expect(model.rate({ event::Type::dissolution, Ag, 0 }) > 1e4_Hz);
         };
 
+        "diffusion barriers are clamped according to the selected rate law"_test = [] {
+            struct Probe : kinetics::ElectrochemicalInterface
+            {
+                using ElectrochemicalInterface::rate;
+            };
+            Probe model;
+            model.set_temperature(300_K);
+            const auto barrier{ -0.1_eV };
+            expect_rate(model.rate(event::Type::diffusion, Au, barrier),
+                tst_rate(0_eV, 300_K));
+
+            model.set_constants(kinetics::rate_laws::erlebacher);
+            expect_rate(model.rate(event::Type::diffusion, Au, barrier),
+                1e13_Hz * boltzmann_factor(barrier, 300_K));
+        };
+
         "rate parameters compose independently and retain modulation"_test = [] {
             kinetics::LinearBondBreaking model;
             const kinetics::LinearBondBreaking::Descriptor descriptor{
@@ -160,8 +176,12 @@ namespace
             ut::expect(deposition_text.find("Solvation energy = ") != std::string::npos);
             ut::expect(deposition_text.find("diffusion prefactor = ") == std::string::npos);
 
+            model.set_modulation({ { event::Type::deposition, Ag, 0 }, 2.0 });
+            auto const filtered{ model.output_text(studies::dealloying::Processes::events) };
+            ut::expect(filtered.find("Modulated kinetic class = ") == std::string::npos);
             auto const standalone{ model.output_text() };
             ut::expect(standalone.find("deposition prefactor = ") != std::string::npos);
+            ut::expect(standalone.find("Modulated kinetic class = deposition") != std::string::npos);
         };
 
         "nonfinite bond energies are rejected"_test = [] {

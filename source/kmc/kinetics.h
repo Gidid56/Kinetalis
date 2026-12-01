@@ -2,6 +2,7 @@
 #include "types.h"
 #include "event.h"
 
+#include <cmath>
 #include <cstddef>
 #include <stdexcept>
 #include <vector>
@@ -47,7 +48,7 @@ namespace kmc
             auto& entry{ kinetic_classes_[key] };
             if (not entry.is_initialized())
             {
-                entry.rate = calculate();
+                entry.rate = checked_rate(calculate());
                 entry.type = type;
             }
             return key;
@@ -58,13 +59,21 @@ namespace kmc
         {
             for (std::size_t key{ 1 }; key < kinetic_classes_.size(); ++key)
                 if (kinetic_classes_[key].is_initialized())
-                    kinetic_classes_[key].rate = calculate(static_cast<RateClassKey>(key));
+                    kinetic_classes_[key].rate = checked_rate(calculate(static_cast<RateClassKey>(key)));
         }
 
     protected:
         Temperature temperature_{ standard_temperature };
 
     private:
+        static Rate checked_rate(Rate rate)
+        {
+            if (not std::isfinite(rate.value()) or rate < Rate{})
+                throw std::domain_error{ "Kinetic rate must be finite and non-negative." };
+
+            return rate;
+        }
+
         std::vector<KineticClass> kinetic_classes_{ KineticClass{} };
     };
 }

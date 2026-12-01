@@ -69,6 +69,7 @@ void GUI::synchronize()
                 event_fluxes_[event].emplace_back(missing);
         }
     }
+    pendingSamples_.clear();
 }
 
 void GUI::draw()

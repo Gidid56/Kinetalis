@@ -87,9 +87,6 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy ba
            (prefactor * boltzmann_factor(activation_energy, temperature())) * modulation;
 }
 
-using namespace physics::equations::kinetics;
-static const auto reference_potential_erlebacher{ -log(1e-9) * thermal_voltage(300_K) };
-
 std::string ElectrochemicalInterface::output_text(std::span<const event::Type> events) const
 {
     const bool deposition_enabled{

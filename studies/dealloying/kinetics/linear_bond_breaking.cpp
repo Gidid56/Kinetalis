@@ -89,7 +89,8 @@ std::string LinearBondBreaking::output_text(std::span<const event::Type> events)
         "Model = Linear bond breaking\nBond energy = {:meV}\n{}",
         constants_.bond_energy,
         ElectrochemicalInterface::output_text(events)) };
-    if (modulation_)
+    if (modulation_ and
+        std::ranges::find(events, modulation_->descriptor.event) != events.end())
         result += std::format(
             "Modulated kinetic class = {}_{}_{}\nModulation ratio = {}\n",
             enum_name(modulation_->descriptor.event),
