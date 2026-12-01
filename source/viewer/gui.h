@@ -2,6 +2,7 @@
 #include "kmc/event.h"
 #include "sample.h"
 #include "output/phases.h"
+#include "utility/enums.h"
 
 class viewer::GUI : public Magnum::ImGuiIntegration::Context
 {
@@ -43,8 +44,8 @@ private:
 
     std::vector<double> times_;
 
-    std::map<output::Phases::Phase, std::vector<double>> phaseFractions_, phaseDiameters_;
-    std::map<kmc::event::Type, std::vector<double>> event_fluxes_;
+    enums::array<output::Phases::Phase, std::vector<double>> phaseFractions_{}, phaseDiameters_{};
+    enums::array<kmc::event::Type, std::vector<double>> event_fluxes_{};
 
     std::locale locale_{ "" };
 };

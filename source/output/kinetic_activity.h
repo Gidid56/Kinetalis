@@ -6,7 +6,7 @@
 
 #include <concepts>
 #include <fstream>
-#include <map>
+#include <vector>
 #include <stdexcept>
 
 namespace output
@@ -26,7 +26,8 @@ namespace output
 
         struct Data
         {
-            std::map<Descriptor, Accumulation> classes;
+            // Indexed by registered RateClassKey; key zero is reserved.
+            std::vector<Accumulation> classes;
             physics::quantity::TimeDifference residence_time{};
             std::size_t samples{};
         };
@@ -52,6 +53,7 @@ namespace output
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
+            accumulation_.classes.resize(simulation.kinetics().kinetic_classes().size());
             class_header_.clear();
             class_columns_ = {};
         }
@@ -78,15 +80,15 @@ namespace output
             if (total <= kmc::Rate{})
                 return;
 
+            accumulation_.classes.resize(classes.size());
             for (std::size_t i{ 1 }; i < classes.size(); ++i)
             {
                 auto const& kinetic_class{ classes[i] };
                 if (counts[i] == 0 or not kinetic_class.is_initialized())
                     continue;
 
-                auto const key{ static_cast<kmc::RateClassKey>(i) };
                 auto const fraction{ counts[i] * kinetic_class.rate / total };
-                auto& value{ accumulation_.classes[model_->kinetics().descriptor(key)] };
+                auto& value{ accumulation_.classes[i] };
                 value.activity_fraction += fraction;
                 value.activity_time += fraction * delta;
             }
@@ -97,7 +99,10 @@ namespace output
 
         void capture_snapshot(kmc::Simulation const&) override
         {
-            last_data_ = std::exchange(accumulation_, {});
+            std::swap(last_data_, accumulation_);
+            accumulation_.classes.clear();
+            accumulation_.residence_time = {};
+            accumulation_.samples = {};
         }
 
         static std::string header(kmc::Simulation const& simulation, ModelT const& model)
@@ -195,11 +200,8 @@ namespace output
                         continue;
                     }
 
-                Accumulation value{};
-                auto const& descriptor{ model_->kinetics().descriptor(static_cast<kmc::RateClassKey>(i)) };
-                if (auto it{ last_data_.classes.find(descriptor) };
-                    it != last_data_.classes.end())
-                    value = it->second;
+                auto const value{ i < last_data_.classes.size()
+                    ? last_data_.classes[i] : Accumulation{} };
 
                 std::format_to(std::back_inserter(activity), ",{}",
                     value.activity_fraction / samples);
