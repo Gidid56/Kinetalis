@@ -1,9 +1,8 @@
 #pragma once
 #include "observer.h"
+#include "utility/enums.h"
 
 #include <array>
-#include <bit>
-#include <cassert>
 #include <limits>
 #include <utility>
 
@@ -24,20 +23,20 @@ public:
 
     void observe_step(Simulation const& simulation, Step step)
     {
-        for (auto* observer : subscribers(Subscription::snapshot))
+        for (auto* observer : subscriptions_[Subscription::snapshot])
             if (step >= observer->next_snapshot_step())
                 observer->observe_step(simulation, step);
     }
 
     void observe_selected(event::Record const& record)
     {
-        for (auto* observer : subscribers(Subscription::selected))
+        for (auto* observer : subscriptions_[Subscription::selected])
             observer->observe_selected(record);
     }
 
     void observe_processed(event::Record const& record)
     {
-        for (auto* observer : subscribers(Subscription::processed))
+        for (auto* observer : subscriptions_[Subscription::processed])
             observer->observe_processed(record);
     }
 
@@ -56,7 +55,7 @@ public:
 
     [[nodiscard]] bool stop_requested(Simulation const& simulation) const
     {
-        return std::ranges::any_of(subscribers(Subscription::stopping), [&](auto const* observer) {
+        return std::ranges::any_of(subscriptions_[Subscription::stopping], [&](auto const* observer) {
             return observer->stop_requested(simulation);
         });
     }
@@ -77,7 +76,7 @@ public:
         observers_.push_back(std::move(observer));
         for (auto subscription : subscription_flags_)
             if (Observer::has_subscription(flags, subscription))
-                subscribers(subscription).push_back(&base);
+                subscriptions_[subscription].push_back(&base);
         return result;
     }
 
@@ -146,22 +145,5 @@ private:
     using Subscribers = std::vector<Observer*>;
 
     std::vector<std::unique_ptr<Observer>> observers_;
-    std::array<Subscribers, subscription_flags_.size()> subscriptions_;
-
-    static constexpr std::size_t subscription_index(Subscription subscription) noexcept
-    {
-        const auto bits{ std::to_underlying(subscription) };
-        assert(std::has_single_bit(bits));
-        return std::countr_zero(bits);
-    }
-
-    Subscribers& subscribers(Subscription subscription) noexcept
-    {
-        return subscriptions_[subscription_index(subscription)];
-    }
-
-    Subscribers const& subscribers(Subscription subscription) const noexcept
-    {
-        return subscriptions_[subscription_index(subscription)];
-    }
+    enums::array<Subscription, Subscribers> subscriptions_{};
 };

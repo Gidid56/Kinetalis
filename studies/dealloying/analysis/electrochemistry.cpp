@@ -16,11 +16,15 @@ void Electrochemistry::observe_processed(kmc::event::Record const& record)
 
     if (auto const charge{ charge_transfer(event) }; charge != 0)
     {
-        charge_transfers_[utility::array_key<events>(event)] += charge;
+        charge_transfers_[event] += charge;
     }
 }
 
-void Electrochemistry::capture_init(kmc::Simulation const&) { charge_transfers_.fill(0); }
+void Electrochemistry::capture_init(kmc::Simulation const&)
+{
+    charge_transfers_.fill(0);
+    last_data_ = {};
+}
 
 void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
 {
@@ -34,10 +38,10 @@ void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
 
     auto time_delta{ kmc.time() - last_snapshot()->time };
 
-    for (size_t index{}; index < events.size(); index++)
+    for (auto event : enum_values<kmc::event::Type>())
     {
-        auto charge_delta{ charge_transfers_[index] - last_data_.charge_transfers[index] };
-        now.currents[index] = physics::constant::e * charge_delta / time_delta;
+        auto charge_delta{ charge_transfers_[event] - last_data_.charge_transfers[event] };
+        now.currents[event] = physics::constant::e * charge_delta / time_delta;
     }
 
     last_data_ = std::move(now);
@@ -60,13 +64,13 @@ void Electrochemistry::write_snapshot(kmc::Simulation const& kmc)
 {
     std::string line{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 
-    for (size_t index{}; index < events.size(); index++)
+    for (auto event : events)
     {
         std::format_to(
             std::back_inserter(line),
             ",{},{:v:}",
-            last_data_.charge_transfers[index],
-            last_data_.currents[index]);
+            last_data_.charge_transfers[event],
+            last_data_.currents[event]);
     }
 
     append<csv>(writer_path(), line += '\n');

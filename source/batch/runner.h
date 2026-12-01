@@ -60,10 +60,7 @@ private:
     std::string seed_generator_name_;
     std::vector<simulation::Seed> seeds_;
 
-    std::map<sample::State, std::size_t> counts_{
-        { sample::State::completed, 0 },
-        { sample::State::failed, 0 },
-    };
+    sample::Counts counts_{};
 
     std::atomic<std::size_t> next_sample_{};
     std::mutex counts_mutex_;

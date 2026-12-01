@@ -1,4 +1,5 @@
 #pragma once
+#include <magic_enum/magic_enum_bitwise.hpp>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -26,6 +27,8 @@ namespace math
         // Axis of 3 dimensional radius
         r3 = 1 << 7,
     };
+
+    MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Axis);
 
     enum class Sign
     {

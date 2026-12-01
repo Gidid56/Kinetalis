@@ -33,8 +33,8 @@ void Phases::capture_init(kmc::Simulation const& kmc)
     outer_surface_area_ = kmc.lattice().shape().surface_area();
     site_count_ = kmc.lattice().sites().size();
 
-    counts_.clear();
-    correlation_.clear();
+    counts_.fill(0);
+    correlation_.fill(0);
 
     for (auto& site : kmc.lattice().sites())
         for (auto phase : active_phases)

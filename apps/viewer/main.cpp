@@ -13,7 +13,7 @@ int run_viewer()
 
     viewer.createSimulation(
     //    setups::thin_film_dealloying(
-    //        25,         // 10 at.% Au
+    //        25,         // at.% Au master alloy
     //        500_mV,     // Overpotential
     //        300_K,      // Temperature
     //        20_nm,      // Lateral dimensions
@@ -21,7 +21,12 @@ int run_viewer()
     //        2.5_nm,     // Au substrate / vacuum thickness
     //        { 1, 1, 1 } // Surface orientation
     //        ),
-        setups::pore_dealloying(CampaignType::passivation, 10, 60_mV, 300_K),
+        setups::pore_dealloying(
+            CampaignType::passivation,
+            10,         // at.% Au master alloy
+            60_mV,      // Overpotential
+            300_K       // Temperature
+        ),
         analysis_plans::basic
         );
 

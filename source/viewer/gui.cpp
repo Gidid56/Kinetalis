@@ -31,9 +31,12 @@ void GUI::reset()
     pendingSamples_.clear();
 
     times_.clear();
-    phaseDiameters_.clear();
-    phaseFractions_.clear();
-    event_fluxes_.clear();
+    for (auto& history : phaseDiameters_)
+        history.clear();
+    for (auto& history : phaseFractions_)
+        history.clear();
+    for (auto& history : event_fluxes_)
+        history.clear();
 }
 
 void GUI::synchronize()
@@ -47,22 +50,26 @@ void GUI::synchronize()
 
         times_.emplace_back(sample.snapshot.time / 1_s);
 
-        if (sample.phasesData)
-            for (auto phase : output::Phases::active_phases)
-            {
-                phaseDiameters_[phase].emplace_back(
-                    sample.phasesData->correlation_lengths.at(phase) / 1_nm);
+        const auto missing{ std::numeric_limits<double>::quiet_NaN() };
+        for (auto phase : output::Phases::active_phases)
+        {
+            phaseDiameters_[phase].emplace_back(sample.phasesData
+                ? static_cast<double>(sample.phasesData->correlation_lengths.at(phase) / 1_nm) : missing);
+            phaseFractions_[phase].emplace_back(sample.phasesData
+                ? static_cast<double>(sample.phasesData->fractions.at(phase)) : missing);
+        }
 
-                phaseFractions_[phase].emplace_back(sample.phasesData->fractions.at(phase));
-            }
-
-        if (sample.eventFluxData)
-            for (auto& [event, fluxData] : *sample.eventFluxData)
-            {
-                if (fluxData.value)
-                    event_fluxes_[event].emplace_back(*fluxData.value / 1_Hz);
-            }
+        for (auto event : enum_values<kmc::event::Type>())
+        {
+            if (event == kmc::event::Type::none)
+                continue;
+            if (sample.eventFluxData and (*sample.eventFluxData)[event].value)
+                event_fluxes_[event].emplace_back(*(*sample.eventFluxData)[event].value / 1_Hz);
+            else
+                event_fluxes_[event].emplace_back(missing);
+        }
     }
+    pendingSamples_.clear();
 }
 
 void GUI::draw()
@@ -336,8 +343,12 @@ void GUI::showDealloyingAnalysis()
                 ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto&& [event, flux] : event_fluxes_)
+                for (auto event : enum_values<kmc::event::Type>())
                 {
+                    auto const& flux{ event_fluxes_[event] };
+                    if (event == kmc::event::Type::none or
+                        std::ranges::none_of(flux, [](double value) { return std::isfinite(value); }))
+                        continue;
                     const auto count{ std::min(times_.size(), flux.size()) };
 
                     if (count > 1)
@@ -363,13 +374,17 @@ void GUI::showDealloyingAnalysis()
                 ImPlot::SetupAxisLimits(ImAxis_Y1, 0, 1);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto&& [phase, fractions] : phaseFractions_)
+                for (auto phase : output::Phases::active_phases)
                 {
+                    auto const& fractions{ phaseFractions_[phase] };
+                    const auto count{ std::min(times_.size(), fractions.size()) };
+                    if (count == 0 or std::ranges::none_of(fractions, [](double value) { return std::isfinite(value); }))
+                        continue;
                     ImPlot::PlotLine(
                         enum_name(phase).data(),
                         times_.data(),
                         fractions.data(),
-                        static_cast<int>(std::size(times_)));
+                        static_cast<int>(count));
                 }
                 ImPlot::EndPlot();
             }
@@ -386,13 +401,17 @@ void GUI::showDealloyingAnalysis()
                 ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto&& [phase, diameters] : phaseDiameters_)
+                for (auto phase : output::Phases::active_phases)
                 {
+                    auto const& diameters{ phaseDiameters_[phase] };
+                    const auto count{ std::min(times_.size(), diameters.size()) };
+                    if (count == 0 or std::ranges::none_of(diameters, [](double value) { return std::isfinite(value); }))
+                        continue;
                     ImPlot::PlotLine(
                         enum_name(phase).data(),
                         times_.data(),
                         diameters.data(),
-                        static_cast<int>(std::size(times_)));
+                        static_cast<int>(count));
                 }
                 ImPlot::EndPlot();
             }
@@ -408,8 +427,12 @@ void GUI::showKineticStatistics()
         constexpr auto maxCoord{ 11 };
         constexpr auto width{ 0.25 };
 
-        for (auto&& [state, classes] : status_.kineticCounts)
+        for (auto state : enum_values<kmc::event::Outcome>())
         {
+            auto const& classes{ status_.kineticCounts[state] };
+            if (classes.empty())
+                continue;
+
             auto title{ std::format("{} classes", enum_name(state)) };
 
             if (TreeNode(title.c_str()))

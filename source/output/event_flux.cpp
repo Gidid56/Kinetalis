@@ -15,12 +15,7 @@ void EventFlux::capture_init(kmc::Simulation const& simulation)
     simulation_ = &simulation;
     last_time_ = simulation.time();
     residence_time_ = {};
-    data_.clear();
-
-    // Event types are fixed independently of the lazy kinetic-class rate cache.
-    for (auto event : enum_values<kmc::event::Type>())
-        if (event != kmc::event::Type::none)
-            data_.try_emplace(event);
+    data_ = {};
 }
 
 void EventFlux::observe_selected(kmc::event::Record const&)
@@ -44,14 +39,18 @@ void EventFlux::observe_selected(kmc::event::Record const&)
 
 void EventFlux::capture_snapshot(kmc::Simulation const&)
 {
-    for (auto& [_, flux] : data_)
+    for (auto& flux : data_)
         flux.value.reset();
 
     if (residence_time_ <= physics::quantity::TimeDifference{})
         return;
 
-    for (auto& [_, flux] : data_)
+    for (auto event : enum_values<kmc::event::Type>())
     {
+        if (event == kmc::event::Type::none)
+            continue;
+
+        auto& flux{ data_[event] };
         flux.value = flux.integral / residence_time_;
         flux.maximum = std::max(flux.maximum, *flux.value);
         flux.integral = {};
@@ -62,12 +61,10 @@ void EventFlux::capture_snapshot(kmc::Simulation const&)
 
 std::optional<double> EventFlux::relative_flux(kmc::event::Type event) const
 {
-    auto const iterator{ data_.find(event) };
-
-    if (iterator == data_.end())
+    if (event == kmc::event::Type::none or not magic_enum::enum_contains(event))
         return std::nullopt;
 
-    auto const& flux{ iterator->second };
+    auto const& flux{ data_[event] };
 
     if (not flux.value or flux.maximum <= kmc::Rate{})
         return std::nullopt;
@@ -79,12 +76,13 @@ void EventFlux::write_init(kmc::Simulation const&)
 {
     std::string header{ Writer::default_header };
 
-    for (auto const& [event, _] : data_)
-        std::format_to(
-            std::back_inserter(header),
-            ",{}_flux/Hz,{}_relative_flux",
-            enum_name(event),
-            enum_name(event));
+    for (auto event : enum_values<kmc::event::Type>())
+        if (event != kmc::event::Type::none)
+            std::format_to(
+                std::back_inserter(header),
+                ",{}_flux/Hz,{}_relative_flux",
+                enum_name(event),
+                enum_name(event));
 
     header += '\n';
 
@@ -93,13 +91,17 @@ void EventFlux::write_init(kmc::Simulation const&)
 
 void EventFlux::write_snapshot(kmc::Simulation const& simulation)
 {
-    if (data_.empty() or not data_.begin()->second.value)
+    if (not data_[kmc::event::Type::diffusion].value)
         return;
 
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
 
-    for (auto const& [event, flux] : data_)
+    for (auto event : enum_values<kmc::event::Type>())
     {
+        if (event == kmc::event::Type::none)
+            continue;
+
+        auto const& flux{ data_[event] };
         auto const relative{ relative_flux(event) };
 
         std::format_to(

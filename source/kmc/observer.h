@@ -1,5 +1,6 @@
 #pragma once
 #include "types.h"
+#include <magic_enum/magic_enum_bitwise.hpp>
 
 #include <algorithm>
 #include <stdexcept>
@@ -17,6 +18,8 @@ public:
         stopping = 1 << 3,
         all = 0x0f,
     };
+
+    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
 
     static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
     {
@@ -107,12 +110,3 @@ private:
     Step next_snapshot_step_{};
 };
 
-namespace kmc
-{
-    constexpr Observer::Subscription operator|(
-        Observer::Subscription lhs, Observer::Subscription rhs) noexcept
-    {
-        return static_cast<Observer::Subscription>(
-            static_cast<std::uint8_t>(lhs) | static_cast<std::uint8_t>(rhs));
-    }
-}

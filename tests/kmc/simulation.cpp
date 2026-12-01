@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <memory>
 #include <numeric>
 #include <ranges>
@@ -490,6 +491,35 @@ namespace
             }));
         };
 
+        "kinetic registration and refresh reject invalid rates"_test = [] {
+            Kinetics kinetics;
+            for (auto invalid : { Rate{ -1.0 },
+                                 Rate{ std::numeric_limits<double>::infinity() },
+                                 Rate{ std::numeric_limits<double>::quiet_NaN() } })
+            {
+                ut::expect(ut::throws<std::domain_error>([&] {
+                    kinetics.register_class(1, event::Type::diffusion, [=] { return invalid; });
+                }));
+                ut::expect(not kinetics.kinetic_classes()[1].is_initialized());
+            }
+
+            kinetics.register_class(1, event::Type::diffusion, [] { return Rate{}; });
+            ut::expect(kinetics.kinetic_classes()[1].is_initialized());
+
+            for (auto invalid : { Rate{ -1.0 },
+                                 Rate{ std::numeric_limits<double>::infinity() },
+                                 Rate{ std::numeric_limits<double>::quiet_NaN() } })
+            {
+                ut::expect(ut::throws<std::domain_error>([&] {
+                    kinetics.refresh_classes([=](RateClassKey) { return invalid; });
+                }));
+                ut::expect(kinetics.kinetic_classes()[1].rate == Rate{});
+            }
+
+            kinetics.refresh_classes([](RateClassKey) { return Rate{ 2_Hz }; });
+            ut::expect(kinetics.kinetic_classes()[1].rate == 2_Hz);
+        };
+
         "event records own their site-pointer storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
@@ -796,7 +826,7 @@ namespace
             plan.add<CheckingObserver>(32, setup.model.processes());
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(statistics.counts().contains(event::Outcome::accepted))
+            ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
             ut::expect(not statistics.transitions().empty())
                 << "descriptor-based transitions are recorded";

@@ -162,7 +162,10 @@ namespace studies::dealloying::setups
         auto potential{ critical_potential(x0, temperature) + overpotential };
 
         auto& kinetics{ setup.model.kinetics() };
-        kinetics.set_potential(potential).set_temperature(temperature);
+        kinetics.set_potential(potential)
+            .set_temperature(temperature)
+            .set_constants(kinetics::rate_laws::erlebacher);
+
         //if (modulation)
         //    kinetics.set_modulation(*modulation);
         setup.name = std::format("T = {:K};x_Au = {};E = {:V}", temperature, x0, potential);
@@ -191,7 +194,10 @@ namespace studies::dealloying::setups
         // Same potential convention as pore_dealloying. The reference critical
         // potentials are calibrated for bulk pores, not for thin-film geometry.
         const auto potential{ critical_potential(x0, temperature) + overpotential };
-        setup.model.kinetics().set_potential(potential).set_temperature(temperature);
+        setup.model.kinetics()
+            .set_potential(potential)
+            .set_temperature(temperature)
+            .set_constants(kinetics::rate_laws::tst);
         setup.name = std::format(
             "thin film; x_Au = {}; side = {:nm}; box height = {:nm}; "
             "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",

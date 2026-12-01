@@ -501,8 +501,13 @@ namespace
 
             using Group = output::GroupedKineticActivity<GtcModel>::Group;
             std::map<Group,std::pair<double,double>> expected;
-            for (auto const& [descriptor,activity]:detailed_data.classes)
+            for (std::size_t key{1};key<detailed_data.classes.size();++key)
             {
+                auto const& activity{detailed_data.classes[key]};
+                if (activity.activity_fraction==0.0 and activity.activity_time.value()==0.0)
+                    continue;
+                auto const& descriptor{simulation.model().kinetics().descriptor(
+                    static_cast<kmc::RateClassKey>(key))};
                 auto& sum{expected[Group{
                     descriptor.event,descriptor.element,descriptor.coordination}]};
                 sum.first += activity.activity_fraction;

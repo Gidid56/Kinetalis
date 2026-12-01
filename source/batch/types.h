@@ -1,4 +1,7 @@
 #pragma once
+#include "utility/enums.h"
+
+#include <cstddef>
 
 #include <chrono>
 #include <filesystem>
@@ -22,6 +25,8 @@ namespace batch
             completed,
             failed,
         };
+
+        using Counts = enums::array<State, std::size_t>;
     }
 
     namespace statistics

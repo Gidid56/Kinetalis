@@ -1,6 +1,7 @@
 #pragma once
 #include "basics.h"
 #include "lattice/types.h"
+#include "utility/enums.h"
 
 class output::Phases : public output::Writer
 {
@@ -24,8 +25,8 @@ public:
 
     struct Data : public kmc::Observer::Snapshot
     {
-        std::map<Phase, Fraction> fractions{};
-        std::map<Phase, Length> correlation_lengths{};
+        enums::array<Phase, Fraction> fractions{};
+        enums::array<Phase, Length> correlation_lengths{};
     };
 
     static constexpr lattice::Coordination max_coordination{ 12 };
@@ -68,7 +69,7 @@ private:
 
     lattice::Lattice const* lattice_{};
 
-    std::map<Phase, Count> counts_, correlation_;
+    enums::array<Phase, Count> counts_{}, correlation_{};
 
     lattice::Distance next_neighbor_distance_{};
     Area outer_surface_area_{};

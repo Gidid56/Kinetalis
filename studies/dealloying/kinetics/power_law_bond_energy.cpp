@@ -106,9 +106,9 @@ std::string PowerLawBondEnergy::binding_parameters_text()
     return text;
 }
 
-std::string PowerLawBondEnergy::output_text() const
+std::string PowerLawBondEnergy::output_text(std::span<const event::Type> events) const
 {
     return std::format("Model = Power law bond energy\nDiffusion TS coordination = {}\n{}{}",
         diffusion_transition_state_coordination, binding_parameters_text(),
-        ElectrochemicalInterface::output_text());
+        ElectrochemicalInterface::output_text(events));
 }

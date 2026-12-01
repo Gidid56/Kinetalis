@@ -3,6 +3,8 @@
 #include "chemistry/atom.h"
 #include "physics/equations/kinetics.h"
 
+#include <algorithm>
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
@@ -22,6 +24,9 @@ void ElectrochemicalInterface::ensure_range(Constants const& constants)
         throw std::invalid_argument{
             "Charge transfer coefficient must be finite and between 0 and 1."
         };
+    for (auto const& prefactor : constants.prefactors)
+        if (prefactor and (*prefactor < Rate{} or not isfinite(*prefactor)))
+            throw std::invalid_argument{ "Rate prefactor must be finite and non-negative." };
 }
 
 namespace
@@ -67,27 +72,48 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energ
 Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy barrier,
                                      Ratio modulation) const
 {
-    return physics::equations::kinetics::tst_rate(
-        transmission_coefficient(type, element),
-        std::max<Energy>(0_eV, activation_gibbs_energy(type, barrier)),
-        temperature()) * modulation;
+    using namespace physics::equations::kinetics;
+
+    auto activation_energy{ activation_gibbs_energy(type, barrier) };
+    if (constants_.clamp_activation_energy)
+        activation_energy = std::max<Energy>(0_eV, activation_energy);
+
+    const auto prefactor{ constants_.prefactors.at(type).value_or(
+        tst_attempt_frequency(temperature())) };
+    if (prefactor == Rate{})
+        return {};
+
+    return transmission_coefficient(type, element) *
+           (prefactor * boltzmann_factor(activation_energy, temperature())) * modulation;
 }
 
-using namespace physics::equations::kinetics;
-static const auto reference_potential_erlebacher{ -log(1e-9) * thermal_voltage(300_K) };
-
-std::string ElectrochemicalInterface::output_text() const
+std::string ElectrochemicalInterface::output_text(std::span<const event::Type> events) const
 {
+    const bool deposition_enabled{
+        std::ranges::find(events, event::Type::deposition) != events.end() };
     std::string text;
     std::format_to(std::back_inserter(text),
         "Temperature = {}\nPotential = {:V}\n", temperature(), potential_);
-    std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
+    if (deposition_enabled)
+        std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
     std::format_to(std::back_inserter(text),
-        "Symmetry factor = {}\nReference potential = {:V}\n"
-        "Reference potential (Erlebacher) = {:V}\n",
-        constants_.charge_transfer_coefficient, constants_.reference_potential,
-        reference_potential_erlebacher);
+        "Symmetry factor = {}\nReference potential = {:V}\n",
+        constants_.charge_transfer_coefficient, constants_.reference_potential);
+    if (deposition_enabled)
+        std::format_to(std::back_inserter(text),
+            "Solvation energy = {:meV}\n", constants_.solvation_energy);
     std::format_to(std::back_inserter(text),
-        "Solvation energy = {:meV}\n", constants_.solvation_energy);
+        "Clamp activation energy = {}\n", constants_.clamp_activation_energy);
+    for (auto const type : enum_values<event::Type>())
+    {
+        if (type == event::Type::none or std::ranges::find(events, type) == events.end())
+            continue;
+
+        std::format_to(std::back_inserter(text), "{} prefactor = ", enum_name(type));
+        if (auto const prefactor{ constants_.prefactors.at(type) })
+            std::format_to(std::back_inserter(text), "{:Hz;.3g}\n", *prefactor);
+        else
+            text += "k_B T / h\n";
+    }
     return text;
 }
