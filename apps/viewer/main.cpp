@@ -24,7 +24,7 @@ int run_viewer()
         setups::pore_dealloying(
             CampaignType::passivation,
             10,         // at.% Au master alloy
-            60_mV,      // Overpotential
+            -20_mV,      // Overpotential
             300_K       // Temperature
         ),
         analysis_plans::basic

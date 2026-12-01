@@ -122,7 +122,7 @@ namespace studies::dealloying::campaigns
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::passivation,
-                { -90_mV, -70_mV, -50_mV, -30_mV },
+                { -80_mV, -60_mV, -40_mV, -20_mV },
                 { 10 }),
             .analysis_plan = analysis_plans::regime_outcome,
             .postprocessor = [](auto const& path) {

@@ -159,7 +159,7 @@ namespace studies::dealloying::setups
         setup.make_lattice = [x0, campaign_type] {
             return bulk_with_vacancy(x0, box_size(x0, campaign_type));
         };
-        auto potential{ critical_potential(x0, temperature) + overpotential };
+        auto potential{ critical_potential(x0, temperature, 10_mV) + overpotential };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
