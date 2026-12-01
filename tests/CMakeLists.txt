@@ -31,6 +31,7 @@ kinetalis_add_test_suite(lattice
 )
 kinetalis_add_test_suite(utility
     utility/file.cpp
+    utility/enums.cpp
 )
 add_subdirectory(chemistry)
 add_subdirectory(kinetics)

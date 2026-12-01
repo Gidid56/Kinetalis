@@ -36,6 +36,8 @@ public:
         block_update_queued = 1 << 3,
     };
 
+    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Flags);
+
     explicit Site(Position const& position, chemistry::Element element, Index index)
         : position_{ position },
           site_index_{ index },

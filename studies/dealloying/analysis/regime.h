@@ -21,6 +21,8 @@ public:
         arrested = 1 << 4,
     };
 
+    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Condition);
+
     explicit Regime(std::filesystem::path const& root = {})
         : Writer{ root },
           phases_{ root },

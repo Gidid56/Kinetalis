@@ -21,6 +21,10 @@ macro(kinetalis_add_external_dependencies)
     add_library(kinetalis_magic_enum INTERFACE)
     add_library(Kinetalis::magic_enum ALIAS kinetalis_magic_enum)
 
+    # Preserve named zero and composite values in enum-indexed containers.
+    # Flag reflection is requested explicitly where needed.
+    target_compile_definitions(kinetalis_magic_enum INTERFACE MAGIC_ENUM_NO_AUTO_IS_FLAGS)
+
     target_include_directories(
         kinetalis_magic_enum
         SYSTEM INTERFACE
