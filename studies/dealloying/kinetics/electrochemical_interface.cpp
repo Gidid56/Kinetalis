@@ -95,10 +95,8 @@ std::string ElectrochemicalInterface::output_text() const
         "Temperature = {}\nPotential = {:V}\n", temperature(), potential_);
     std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
     std::format_to(std::back_inserter(text),
-        "Symmetry factor = {}\nReference potential = {:V}\n"
-        "Reference potential (Erlebacher) = {:V}\n",
-        constants_.charge_transfer_coefficient, constants_.reference_potential,
-        reference_potential_erlebacher);
+        "Symmetry factor = {}\nReference potential = {:V}\n",
+        constants_.charge_transfer_coefficient, constants_.reference_potential);
     std::format_to(std::back_inserter(text),
         "Solvation energy = {:meV}\n", constants_.solvation_energy);
     std::format_to(std::back_inserter(text),
