@@ -1,13 +1,20 @@
 #pragma once
 #include "amplitude_profiles.h"
 
+#include <optional>
 #include <print>
 
 namespace studies::dealloying::postprocess
 {
     namespace passivation_detail
     {
-        using namespace amplitude_detail;
+        using amplitude_detail::Table;
+        using amplitude_detail::column;
+        using amplitude_detail::number;
+        using amplitude_detail::outcome;
+        using amplitude_detail::mean;
+        using amplitude_detail::median;
+        using amplitude_detail::stddev;
 
         struct Point
         {
