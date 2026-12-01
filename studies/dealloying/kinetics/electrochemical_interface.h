@@ -4,6 +4,7 @@
 
 #include "utility/enums.h"
 #include <optional>
+#include <span>
 
 namespace studies::dealloying::kinetics
 {
@@ -51,7 +52,7 @@ namespace studies::dealloying::kinetics
         }
 
         void refresh_rates() {}
-        std::string output_text() const;
+        std::string output_text(std::span<const event::Type> events = enum_values<event::Type>()) const;
 
         auto potential() const { return potential_; }
         auto concentration() const { return concentration_; }

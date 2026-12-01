@@ -3,6 +3,8 @@
 #include "chemistry/atom.h"
 #include "physics/equations/kinetics.h"
 
+#include <algorithm>
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
@@ -88,22 +90,26 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy ba
 using namespace physics::equations::kinetics;
 static const auto reference_potential_erlebacher{ -log(1e-9) * thermal_voltage(300_K) };
 
-std::string ElectrochemicalInterface::output_text() const
+std::string ElectrochemicalInterface::output_text(std::span<const event::Type> events) const
 {
+    const bool deposition_enabled{
+        std::ranges::find(events, event::Type::deposition) != events.end() };
     std::string text;
     std::format_to(std::back_inserter(text),
         "Temperature = {}\nPotential = {:V}\n", temperature(), potential_);
-    std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
+    if (deposition_enabled)
+        std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
     std::format_to(std::back_inserter(text),
         "Symmetry factor = {}\nReference potential = {:V}\n",
         constants_.charge_transfer_coefficient, constants_.reference_potential);
-    std::format_to(std::back_inserter(text),
-        "Solvation energy = {:meV}\n", constants_.solvation_energy);
+    if (deposition_enabled)
+        std::format_to(std::back_inserter(text),
+            "Solvation energy = {:meV}\n", constants_.solvation_energy);
     std::format_to(std::back_inserter(text),
         "Clamp activation energy = {}\n", constants_.clamp_activation_energy);
     for (auto const type : enum_values<event::Type>())
     {
-        if (type == event::Type::none)
+        if (type == event::Type::none or std::ranges::find(events, type) == events.end())
             continue;
 
         std::format_to(std::back_inserter(text), "{} prefactor = ", enum_name(type));

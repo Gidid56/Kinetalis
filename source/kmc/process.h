@@ -2,6 +2,7 @@
 #include "event.h"
 #include "utility/enums.h"
 
+#include <array>
 #include <cassert>
 #include <concepts>
 #include <cstddef>
@@ -99,6 +100,7 @@ namespace kmc
     {
     public:
         static constexpr std::size_t slot_count{ (Ts::slot_count + ... + std::size_t{}) };
+        static constexpr std::array<event::Type, sizeof...(Ts)> events{ Ts::event... };
         static_assert(
             ((Ts::cluster_size > 0 and Ts::cluster_size <= event::Location::capacity) && ...));
 
