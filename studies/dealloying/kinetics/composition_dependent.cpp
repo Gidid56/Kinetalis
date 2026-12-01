@@ -141,8 +141,8 @@ Rate CompositionDependent::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc));
 }
 
-std::string CompositionDependent::output_text() const
+std::string CompositionDependent::output_text(std::span<const event::Type> events) const
 {
     return std::format("Model = Composition-dependent linear EMT tangent (z = 6)\n{}",
-        ElectrochemicalInterface::output_text());
+        ElectrochemicalInterface::output_text(events));
 }

@@ -74,7 +74,7 @@ Rate GTC::rate(Descriptor const& desc) const
         desc.event, desc.element, barrier, modulation_ratio(baseline));
 }
 
-std::string GTC::output_text() const
+std::string GTC::output_text(std::span<const event::Type> events) const
 {
     return std::format(
         "Model = GTC (FCC NN-shell transition-state geometry)\n"
@@ -84,5 +84,5 @@ std::string GTC::output_text() const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        binding_parameters_text(), ElectrochemicalInterface::output_text());
+        binding_parameters_text(), ElectrochemicalInterface::output_text(events));
 }

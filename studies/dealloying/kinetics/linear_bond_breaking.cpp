@@ -83,12 +83,12 @@ Rate LinearBondBreaking::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc), modulation_ratio(desc));
 }
 
-std::string LinearBondBreaking::output_text() const
+std::string LinearBondBreaking::output_text(std::span<const event::Type> events) const
 {
     auto result{ std::format(
         "Model = Linear bond breaking\nBond energy = {:meV}\n{}",
         constants_.bond_energy,
-        ElectrochemicalInterface::output_text()) };
+        ElectrochemicalInterface::output_text(events)) };
     if (modulation_)
         result += std::format(
             "Modulated kinetic class = {}_{}_{}\nModulation ratio = {}\n",

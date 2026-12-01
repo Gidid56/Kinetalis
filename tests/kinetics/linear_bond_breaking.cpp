@@ -1,5 +1,6 @@
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/kinetics/descriptor_format.h"
+#include "dealloying/model.h"
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
@@ -141,6 +142,26 @@ namespace
             text = model.output_text();
             ut::expect(text.find("Clamp activation energy = false") != std::string::npos);
             ut::expect(text.find("dissolution prefactor = k_B T / h") == std::string::npos);
+        };
+
+        "settings report only configured event types"_test = [] {
+            kinetics::LinearBondBreaking model;
+            auto const text{ model.output_text(studies::dealloying::Processes::events) };
+            ut::expect(text.find("diffusion prefactor = ") != std::string::npos);
+            ut::expect(text.find("dissolution prefactor = ") != std::string::npos);
+            ut::expect(text.find("deposition prefactor = ") == std::string::npos);
+            ut::expect(text.find("Concentration = ") == std::string::npos);
+            ut::expect(text.find("Solvation energy = ") == std::string::npos);
+
+            constexpr std::array deposition{ event::Type::deposition };
+            auto const deposition_text{ model.output_text(deposition) };
+            ut::expect(deposition_text.find("deposition prefactor = ") != std::string::npos);
+            ut::expect(deposition_text.find("Concentration = ") != std::string::npos);
+            ut::expect(deposition_text.find("Solvation energy = ") != std::string::npos);
+            ut::expect(deposition_text.find("diffusion prefactor = ") == std::string::npos);
+
+            auto const standalone{ model.output_text() };
+            ut::expect(standalone.find("deposition prefactor = ") != std::string::npos);
         };
 
         "nonfinite bond energies are rejected"_test = [] {
