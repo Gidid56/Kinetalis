@@ -80,7 +80,7 @@ namespace
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             1e13_Hz * boltzmann_factor(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
-                            1e4_Hz * boltzmann_factor(barrier - e * potential, temperature));
+                            1e4_Hz * boltzmann_factor(Energy{ barrier - e * potential }, temperature));
                     }
                 }
             ut::expect(model.rate({ event::Type::dissolution, Ag, 0 }) > 1e4_Hz);
