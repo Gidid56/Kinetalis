@@ -4,6 +4,7 @@
 #include "dealloying/setups.h"
 #include "model.h"
 #include "dealloying/postprocess/amplitude_profiles.h"
+#include "dealloying/postprocess/passivation_kinetics.h"
 
 namespace studies::dealloying::postprocess
 {
@@ -110,6 +111,23 @@ namespace studies::dealloying::campaigns
                 { 7, 10, 15, 20, 30 }),
             .analysis_plan = analysis_plans::amplitude_profiles,
             .postprocessor = postprocess::find_amplitude_profiles,
+        };
+    }
+
+    inline Campaign passivation_kinetics()
+    {
+        return {
+            .name = "passivation kinetics",
+            .seed = seeds.at(9),
+            .replicate_count = 20,
+            .setups = generate_setups(
+                CampaignType::passivation,
+                { -90_mV, -70_mV, -50_mV, -30_mV },
+                { 10 }),
+            .analysis_plan = analysis_plans::regime_outcome,
+            .postprocessor = [](auto const& path) {
+                postprocess::generate_passivation_kinetics(path);
+            },
         };
     }
 
