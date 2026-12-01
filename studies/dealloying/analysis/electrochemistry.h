@@ -1,6 +1,7 @@
 #pragma once
 #include "kmc/event.h"
 #include "output/writer.h"
+#include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class Electrochemistry; }
 
@@ -20,9 +21,9 @@ public:
         using ElectricCurrent = physics::quantity::ElectricCurrent;
 
         // Commulative charge transfers per event
-        std::array<ChargeTransfer, events.size()> charge_transfers{};
+        enums::array<kmc::event::Type, ChargeTransfer> charge_transfers{};
         // Mean currents since previous snapshot
-        std::array<ElectricCurrent, events.size()> currents{};
+        enums::array<kmc::event::Type, ElectricCurrent> currents{};
 
         auto net_charge_transfer() const { return utility::sum(charge_transfers); }
         auto net_current() const { return utility::sum(currents); }
@@ -60,5 +61,5 @@ private:
     Electrochemistry::Data last_data_{};
 
     // Commulative charge transfer per event
-    std::array<ChargeTransfer, events.size()> charge_transfers_{};
+    enums::array<kmc::event::Type, ChargeTransfer> charge_transfers_{};
 };

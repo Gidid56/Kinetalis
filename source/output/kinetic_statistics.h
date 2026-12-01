@@ -3,6 +3,7 @@
 #include "types.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
+#include "utility/enums.h"
 
 #include <algorithm>
 #include <concepts>
@@ -21,6 +22,7 @@ namespace output
         using Writer::Writer;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
+        using Counts = enums::array<kmc::event::Outcome, CountMap>;
 
         auto& set_output_transitions(bool enabled)
         {
@@ -46,7 +48,8 @@ namespace output
                 simulation).model();
 
             last_descriptor_.reset();
-            counts_.clear();
+            for (auto& counts : counts_)
+                counts.clear();
             transitions_.clear();
         }
 
@@ -92,8 +95,12 @@ namespace output
                 return DescriptorFormat<Descriptor>::row(descriptor);
             };
 
-            for (auto const& [outcome, counts] : counts_)
+            for (auto outcome : enum_values<kmc::event::Outcome>())
             {
+                auto const& counts{ counts_[outcome] };
+                if (outcome != kmc::event::Outcome::active and counts.empty())
+                    continue;
+
                 std::string csv{ std::format("{},count\n", DescriptorFormat<Descriptor>::header()) };
                 for (auto const& [descriptor, count] : counts)
                     std::format_to(std::back_inserter(csv), "{},{}\n", row(descriptor), count);
@@ -122,7 +129,7 @@ namespace output
         bool output_transitions_{ false };
         ModelT const* model_{};
         std::optional<Descriptor> last_descriptor_{};
-        std::map<kmc::event::Outcome, CountMap> counts_;
+        Counts counts_{};
         std::map<Descriptor, CountMap> transitions_;
     };
 }

@@ -27,21 +27,22 @@ std::string Regime::settings() const
         format_conditions(stop_conditions_),
         format_conditions(marker_conditions_));
 
-    if (not thresholds_.empty())
-        text += "thresholds:\n";
+    auto append_parameters = [&](std::string_view name, auto const& parameters) {
+        bool first{ true };
+        for (auto condition : enum_values<Condition>())
+            if (auto const& value{ parameters[condition] })
+            {
+                if (first)
+                {
+                    text += std::format("{}:\n", name);
+                    first = false;
+                }
+                text += std::format("  {} = {}\n", condition, *value);
+            }
+    };
 
-    for (auto const& [condition, threshold] : thresholds_)
-    {
-        text += std::format("  {} = {}\n", condition, threshold);
-    }
-
-    if (not lookback_periods_.empty())
-        text += "lookback_periods:\n";
-
-    for (auto const& [condition, fraction] : lookback_periods_)
-    {
-        text += std::format("  {} = {}\n", condition, fraction);
-    }
+    append_parameters("thresholds", thresholds_);
+    append_parameters("lookback_periods", lookback_periods_);
     text += std::format("save_lattice = {}\n", save_lattice_);
 
     return text;
@@ -60,7 +61,7 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     observer_conditions_ = marker_conditions_ | stop_conditions_;
     reached_conditions_ = {};
 
-    snapshots_.clear();
+    snapshots_ = {};
     history_.clear();
 }
 
@@ -83,7 +84,7 @@ void Regime::observe_processed(kmc::event::Record const& record)
 
 auto Regime::lookback_start_step(Condition condition) const
 {
-    auto const fraction{ lookback_periods_.at(condition) };
+    auto const fraction{ lookback_periods_.at(condition).value() };
 
     return (1.0 - fraction) * phases_.last_data().step;
 }
@@ -119,12 +120,16 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
             if (not has_reached(condition) and meets(condition))
                 record(condition);
 
-    if (lookback_periods_.empty())
+    auto const configured_periods{ lookback_periods_ | std::views::filter([](auto const& period) {
+        return period.has_value();
+    }) | std::views::transform([](auto const& period) { return *period; }) };
+
+    if (std::ranges::empty(configured_periods))
         return;
 
     history_.emplace_back(phases_.last_data());
 
-    auto const max_lookback{ std::ranges::max(lookback_periods_ | std::views::values) };
+    auto const max_lookback{ std::ranges::max(configured_periods) };
     while (history_.front().step < (1 - max_lookback) * history_.back().step)
         history_.pop_front();
 }
@@ -132,7 +137,8 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
 void Regime::capture_final(kmc::Simulation const&)
 {
     if (not has_reached(stop_conditions_))
-        snapshots_.emplace(Condition::none, phases_.last_data());
+        if (not snapshots_[Condition::none])
+            snapshots_[Condition::none] = phases_.last_data();
 }
 
 bool Regime::meets(Condition condition) const
@@ -153,12 +159,12 @@ bool Regime::is_bifurcated() const
     auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
 
     return sphere::radius(pore_volume) / phases_.correlation_length(pore) >
-           thresholds_.at(Condition::bifurcated);
+           thresholds_.at(Condition::bifurcated).value();
 }
 
 bool Regime::is_porous() const
 {
-    return phases_.fraction(pristine) < thresholds_.at(Condition::porous);
+    return phases_.fraction(pristine) < thresholds_.at(Condition::porous).value();
 }
 
 bool Regime::is_coarsening() const
@@ -183,13 +189,13 @@ bool Regime::is_passivated() const
 
     auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
 
-    return passivation_fraction >= thresholds_.at(Condition::passivated);
+    return passivation_fraction >= thresholds_.at(Condition::passivated).value();
 }
 
 bool Regime::is_arrested() const
 {
     if (auto relative_dissolution_flux{ event_flux_.relative_flux(kmc::event::Type::dissolution) })
-        return *relative_dissolution_flux < thresholds_.at(Condition::arrested);
+        return *relative_dissolution_flux < thresholds_.at(Condition::arrested).value();
 
     return false;
 }
@@ -200,7 +206,7 @@ void Regime::record(Condition condition)
         return;
 
     reached_conditions_ |= condition;
-    snapshots_.emplace(condition, phases_.last_data());
+    snapshots_[condition] = phases_.last_data();
 
     if (save_lattice_)
         write<xyz>(
@@ -235,8 +241,13 @@ void Regime::write_final(kmc::Simulation const& kmc)
 
     text += '\n';
 
-    for (auto const& [condition, data] : snapshots_)
+    for (auto condition : enum_values<Condition>())
     {
+        auto const& snapshot{ snapshots_[condition] };
+        if (not snapshot)
+            continue;
+
+        auto const& data{ *snapshot };
         std::format_to(
             std::back_inserter(text),
             "{},{},{:v:}",

@@ -2,6 +2,9 @@
 #include "output/phases.h"
 #include "output/surface.h"
 #include "output/event_flux.h"
+#include "utility/enums.h"
+
+#include <optional>
 
 namespace studies::dealloying::analysis { class Regime; }
 
@@ -46,13 +49,13 @@ public:
 
     auto& set_lookback_period(Condition condition, Fraction fraction)
     {
-        lookback_periods_[condition] = fraction;
+        lookback_periods_.at(condition) = fraction;
         return *this;
     }
 
     auto& set_threshold(Condition condition, Factor threshold)
     {
-        thresholds_[condition] = threshold;
+        thresholds_.at(condition) = threshold;
         return *this;
     }
 
@@ -117,11 +120,11 @@ private:
     Condition stop_conditions_{}, marker_conditions_{},
         observer_conditions_{}, reached_conditions_{};
 
-    std::map<Condition, output::Phases::Data> snapshots_;
+    enums::array<Condition, std::optional<output::Phases::Data>> snapshots_{};
 
     std::deque<output::Phases::Data> history_;
-    std::map<Condition, Factor> thresholds_{};
-    std::map<Condition, Fraction> lookback_periods_{};
+    enums::array<Condition, std::optional<Factor>> thresholds_{};
+    enums::array<Condition, std::optional<Fraction>> lookback_periods_{};
 
     bool save_lattice_{};
 

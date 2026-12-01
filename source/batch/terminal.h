@@ -28,5 +28,5 @@ private:
     std::mutex mutex_;
     std::vector<Entry> entries_;
     std::size_t rendered_lines_{};
-    std::map<sample::State, std::size_t> counts_;
+    sample::Counts counts_{};
 };

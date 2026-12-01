@@ -1,5 +1,8 @@
 #pragma once
 #include <magic_enum/magic_enum_flags.hpp>
+#include <magic_enum/magic_enum_containers.hpp>
+
+#include <format>
 
 #include <bit>
 #include <ranges>
@@ -14,6 +17,9 @@ using magic_enum::enum_values;
 
 namespace enums
 {
+    template <class Enum, class T>
+    using array = magic_enum::containers::array<Enum, T>;
+
     template <class Enum>
     requires std::is_enum_v<Enum>
     constexpr auto selected_flags(Enum value)

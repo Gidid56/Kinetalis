@@ -11,14 +11,10 @@ using namespace batch;
 Terminal::Terminal(std::size_t sample_count, std::size_t worker_count)
     : sample_count_(sample_count),
       worker_count_(worker_count),
-      entries_(sample_count),
-      counts_{
-          { sample::State::waiting, sample_count },
-          { sample::State::running, 0 },
-          { sample::State::completed, 0 },
-          { sample::State::failed, 0 },
-      }
-{ }
+      entries_(sample_count)
+{
+    counts_[sample::State::waiting] = sample_count;
+}
 
 void Terminal::report(std::size_t row, sample::State state, std::string text)
 {
@@ -114,8 +110,8 @@ void Terminal::render()
     lines.emplace_back("");
 
     // Overall state
-    for (auto& [state, count] : counts_)
-        lines.back() += std::format("{}: {}   ", enum_name(state), count);
+    for (auto state : enum_values<sample::State>())
+        lines.back() += std::format("{}: {}   ", enum_name(state), counts_[state]);
 
     // Return to the beginning of the previous rendering
     if (rendered_lines_ > 0)

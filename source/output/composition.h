@@ -2,7 +2,7 @@
 #include "writer.h"
 #include "lattice/types.h"
 
-#include <map>
+#include "utility/enums.h"
 
 class output::Composition : public output::Writer
 {
@@ -24,5 +24,5 @@ private:
     void write_init(kmc::Simulation const&) override;
     void write_snapshot(kmc::Simulation const&) override;
 
-    std::map<chemistry::Element, std::size_t> element_counts_;
+    enums::array<chemistry::Element, std::size_t> element_counts_{};
 };

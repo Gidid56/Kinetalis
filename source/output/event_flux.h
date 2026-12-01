@@ -1,6 +1,7 @@
 #pragma once
 #include "kmc/event.h"
 #include "writer.h"
+#include "utility/enums.h"
 
 class output::EventFlux : public output::Writer
 {
@@ -12,7 +13,7 @@ public:
         kmc::Rate maximum{};
     };
 
-    using Data = std::map<kmc::event::Type, FluxData>;
+    using Data = enums::array<kmc::event::Type, FluxData>;
 
     using Writer::Writer;
 
@@ -42,5 +43,5 @@ private:
     physics::quantity::Time last_time_{};
     physics::quantity::TimeDifference residence_time_{};
 
-    Data data_;
+    Data data_{};
 };

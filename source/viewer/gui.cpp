@@ -57,9 +57,10 @@ void GUI::synchronize()
             }
 
         if (sample.eventFluxData)
-            for (auto& [event, fluxData] : *sample.eventFluxData)
+            for (auto event : enum_values<kmc::event::Type>())
             {
-                if (fluxData.value)
+                auto const& fluxData{ (*sample.eventFluxData)[event] };
+                if (event != kmc::event::Type::none and fluxData.value)
                     event_fluxes_[event].emplace_back(*fluxData.value / 1_Hz);
             }
     }
@@ -408,8 +409,12 @@ void GUI::showKineticStatistics()
         constexpr auto maxCoord{ 11 };
         constexpr auto width{ 0.25 };
 
-        for (auto&& [state, classes] : status_.kineticCounts)
+        for (auto state : enum_values<kmc::event::Outcome>())
         {
+            auto const& classes{ status_.kineticCounts[state] };
+            if (classes.empty())
+                continue;
+
             auto title{ std::format("{} classes", enum_name(state)) };
 
             if (TreeNode(title.c_str()))

@@ -154,7 +154,8 @@ namespace batch
     {
         file::append<txt>(
             campaign_path_ / "campaign",
-            std::format("{}\n", utility::format_map(counts_, "_samples = ", "\n")));
+            std::format("completed_samples = {}\nfailed_samples = {}\n",
+                counts_[sample::State::completed], counts_[sample::State::failed]));
 
         std::print("\n[{:%T}] Campaign completed successfully.\n", WallClock::now());
     }

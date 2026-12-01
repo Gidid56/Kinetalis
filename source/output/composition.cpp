@@ -33,7 +33,7 @@ std::string output::Composition::settings() const
 
 void output::Composition::capture_init(kmc::Simulation const& kmc)
 {
-    element_counts_.clear();
+    element_counts_.fill(0);
 
     for (auto& site : kmc.lattice().sites())
         if (site.is_occupied())
@@ -62,7 +62,7 @@ void output::Composition::write_init(kmc::Simulation const&)
 
 void output::Composition::write_snapshot(kmc::Simulation const& kmc)
 {
-    auto const occupied_sites{ utility::sum(element_counts_ | std::views::values) };
+    auto const occupied_sites{ utility::sum(element_counts_) };
 
     std::string line{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 

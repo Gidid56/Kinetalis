@@ -796,7 +796,7 @@ namespace
             plan.add<CheckingObserver>(32, setup.model.processes());
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(statistics.counts().contains(event::Outcome::accepted))
+            ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
             ut::expect(not statistics.transitions().empty())
                 << "descriptor-based transitions are recorded";

@@ -23,7 +23,7 @@ namespace viewer::gui
 
         using Model = studies::dealloying::Model;
         using KineticCounts = output::KineticStatistics<Model>::CountMap;
-        std::map<kmc::event::Outcome, KineticCounts> kineticCounts;
+        output::KineticStatistics<Model>::Counts kineticCounts{};
 
         void setData(kmc::Observer const&);
     };

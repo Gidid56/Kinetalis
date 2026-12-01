@@ -2,7 +2,7 @@
 #include "kmc/kinetics.h"
 #include "kmc/event.h"
 
-#include <magic_enum/magic_enum_containers.hpp>
+#include "utility/enums.h"
 #include <optional>
 
 namespace studies::dealloying::kinetics
@@ -24,7 +24,7 @@ namespace studies::dealloying::kinetics
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
-            magic_enum::containers::array<event::Type, std::optional<Rate>> prefactors{};
+            enums::array<event::Type, std::optional<Rate>> prefactors{};
         };
 
         static void ensure_range(MolarConcentration);
