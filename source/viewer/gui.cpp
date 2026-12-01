@@ -54,7 +54,7 @@ void GUI::synchronize()
         for (auto phase : output::Phases::active_phases)
         {
             phaseDiameters_[phase].emplace_back(sample.phasesData
-                ? sample.phasesData->correlation_lengths.at(phase) / 1_nm : missing);
+                ? static_cast<double>(sample.phasesData->correlation_lengths.at(phase) / 1_nm) : missing);
             phaseFractions_[phase].emplace_back(sample.phasesData
                 ? static_cast<double>(sample.phasesData->fractions.at(phase)) : missing);
         }
