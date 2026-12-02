@@ -76,9 +76,15 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
 void PoreExtent::write_init(kmc::Simulation const&)
 {
     std::string header{ default_header };
-    header += ",valid,r_111_ppp/nm,r_111_ppm/nm,r_111_pmp/nm,r_111_mpp/nm"
-              ",r_111_mmm/nm,r_111_mmp/nm,r_111_mpm/nm,r_111_pmm/nm\n";
-    write<csv>(writer_path(), header);
+    header += ",valid";
+    for (auto const& direction : directions)
+    {
+        header += ",r_111_";
+        for (auto component : direction)
+            header += component > 0 ? 'p' : 'm';
+        header += "/nm";
+    }
+    write<csv>(writer_path(), header += '\n');
 }
 
 void PoreExtent::write_snapshot(kmc::Simulation const& kmc)

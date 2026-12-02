@@ -14,14 +14,7 @@ public:
     using Writer::Writer;
 
     static constexpr math::Matrix<8, 3, int> directions{
-        lattice::Indices{ 1, 1, 1 },
-        lattice::Indices{ 1, 1, -1 },
-        lattice::Indices{ 1, -1, 1 },
-        lattice::Indices{ -1, 1, 1 },
-        lattice::Indices{ -1, -1, -1 },
-        lattice::Indices{ -1, -1, 1 },
-        lattice::Indices{ -1, 1, -1 },
-        lattice::Indices{ 1, -1, -1 },
+        math::Vector<2, int>{ 1, -1 }.cartesian_product()
     };
 
     static constexpr auto normals{ directions / std::numbers::sqrt3 };
