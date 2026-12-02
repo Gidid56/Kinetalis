@@ -98,6 +98,18 @@ namespace studies::dealloying::campaigns
         };
     }
 
+    inline Campaign pore_growth()
+    {
+        return {
+            .name = "pore growth",
+            .seed = seeds.at(9),
+            .replicate_count = 1,
+            .setups = generate_setups(CampaignType::bifurcation, { 0_mV }, { 10 }, { 300_K }),
+            .analysis_plan = analysis_plans::pore_growth,
+            .postprocessor = postprocess::find_regime_outcome,
+        };
+    }
+
     inline Campaign subcritical_amplitude_profiles()
     {
         return {
