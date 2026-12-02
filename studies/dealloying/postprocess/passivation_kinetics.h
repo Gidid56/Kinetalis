@@ -11,7 +11,6 @@ namespace studies::dealloying::postprocess
         using amplitude_detail::Table;
         using amplitude_detail::column;
         using amplitude_detail::number;
-        using amplitude_detail::outcome;
         using amplitude_detail::mean;
         using amplitude_detail::median;
         using amplitude_detail::stddev;
@@ -118,12 +117,10 @@ namespace studies::dealloying::postprocess
             {
                 auto const sample = sample_path == setup_path
                     ? std::string{ "0" } : sample_path.filename().string();
-                auto const conditions = outcome(sample_path);
-                if (not std::filesystem::exists(sample_path / "phases.csv") or
-                    conditions.find("arrested") == std::string::npos or
-                    conditions.find("porous") != std::string::npos)
+                // Include incomplete trajectories; normalize to the observed maximum.
+                if (not std::filesystem::exists(sample_path / "phases.csv"))
                 {
-                    std::println("Skipping {} / {}: no confirmed compact dissolution arrest.",
+                    std::println("Skipping {} / {}: missing phases.csv.",
                         setup, sample);
                     continue;
                 }
