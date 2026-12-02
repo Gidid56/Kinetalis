@@ -48,7 +48,7 @@ namespace studies::dealloying::analysis_plans
     {
         kmc::AnalysisPlan plan = basic(path);
 
-        plan.add<control::DurationLimit>(1_h);
+        plan.add<control::DurationLimit>(4_h);
 
         //plan.add<analysis::Electrochemistry>(path);
         //plan.add<output::KineticActivity<Model>>(path);

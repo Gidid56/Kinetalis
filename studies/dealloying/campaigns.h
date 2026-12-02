@@ -124,11 +124,7 @@ namespace studies::dealloying::campaigns
                 CampaignType::passivation,
                 { -80_mV, -60_mV, -40_mV, -20_mV },
                 { 10 }),
-            .analysis_plan = [](auto const& path) {
-                auto plan = analysis_plans::regime_outcome(path);
-                plan.get<control::DurationLimit>().set_cap(4_h);
-                return plan;
-            },
+            .analysis_plan = analysis_plans::regime_outcome,
             .postprocessor = [](auto const& path) {
                 postprocess::generate_passivation_kinetics(path);
             },
