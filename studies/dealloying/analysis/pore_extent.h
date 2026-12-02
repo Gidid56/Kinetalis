@@ -2,6 +2,8 @@
 #include "lattice/types.h"
 #include "output/writer.h"
 
+#include <numbers>
+
 namespace studies::dealloying::analysis { class PoreExtent; }
 
 // Directional support of an initially single-vacancy pore in an aligned fcc box.
@@ -11,7 +13,7 @@ class studies::dealloying::analysis::PoreExtent : public output::Writer
 public:
     using Writer::Writer;
 
-    static constexpr std::array directions{
+    static constexpr math::Matrix<8, 3, int> directions{
         lattice::Indices{ 1, 1, 1 },
         lattice::Indices{ 1, 1, -1 },
         lattice::Indices{ 1, -1, 1 },
@@ -22,9 +24,11 @@ public:
         lattice::Indices{ 1, -1, -1 },
     };
 
+    static constexpr auto normals{ directions / std::numbers::sqrt3 };
+
     struct Data
     {
-        std::array<lattice::Displacement, directions.size()> radii{};
+        math::Vector<directions.size(), lattice::Displacement> radii{};
         bool valid{};
     };
 

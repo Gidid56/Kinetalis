@@ -7,7 +7,8 @@
 #include "utility/file.h"
 
 #include <algorithm>
-#include <cmath>
+#include <iterator>
+#include <ranges>
 #include <stdexcept>
 
 using namespace utility::file;
@@ -25,16 +26,11 @@ void PoreExtent::capture_init(kmc::Simulation const& kmc)
             "Pore extent requires an aligned, fully periodic fcc box."
         };
 
-    lattice::Site const* seed{};
-    for (auto const& site : lattice.sites())
-    {
-        if (site.is_occupied())
-            continue;
-        if (seed)
-            throw std::invalid_argument{ "Pore extent requires exactly one initial vacancy." };
-        seed = &site;
-    }
-    if (not seed)
+    auto const& sites{ lattice.sites() };
+    auto const seed{ std::ranges::find_if(sites, &lattice::Site::is_vacant) };
+    if (seed == sites.end() or
+        std::ranges::find_if(std::next(seed), sites.end(), &lattice::Site::is_vacant) !=
+            sites.end())
         throw std::invalid_argument{ "Pore extent requires exactly one initial vacancy." };
 
     origin_ = seed->position();
@@ -50,43 +46,28 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
 
     auto const& lattice{ kmc.lattice() };
     auto const& box{ lattice.shape() };
-    auto const margin{ lattice.unit_cell().next_neighbor_distance().value() };
-    auto const inv_sqrt3{ 1.0 / std::sqrt(3.0) };
+    auto const margin{ lattice.unit_cell().next_neighbor_distance() };
+    auto const limit{ box.parameters().to<lattice::Displacement>() / 2 -
+                      lattice::Displacement{ margin } };
     bool found{};
 
-    for (auto const& site : lattice.sites())
+    for (auto const& site : lattice.sites() | std::views::filter(&lattice::Site::is_vacant))
     {
-        if (site.is_occupied())
-            continue;
-
         // Do not interpret a pore close to a periodic face using wrapped positions.
-        auto const centered{ site.position() - box.center() };
-        for (std::size_t axis{}; axis < 3; ++axis)
-            if (std::abs(centered[axis].value()) >=
-                box.parameters()[axis].value() / 2 - margin)
-            {
-                boundary_reached_ = true;
-                last_data_ = {};
-                return;
-            }
+        auto const centered{ abs(site.position() - box.center()) };
+        if (std::ranges::mismatch(centered, limit, std::ranges::less{}).in1 != centered.end())
+        {
+            boundary_reached_ = true;
+            last_data_ = {};
+            return;
+        }
 
-        auto const r{ site.position() - origin_ };
-        auto const x{ r.x() }, y{ r.y() }, z{ r.z() };
-        std::array const projections{
-            (x + y + z) * inv_sqrt3,
-            (x + y - z) * inv_sqrt3,
-            (x - y + z) * inv_sqrt3,
-            (-x + y + z) * inv_sqrt3,
-            (-x - y - z) * inv_sqrt3,
-            (-x - y + z) * inv_sqrt3,
-            (-x + y - z) * inv_sqrt3,
-            (x - y - z) * inv_sqrt3,
-        };
-
-        for (std::size_t i{}; i < directions.size(); ++i)
-            last_data_.radii[i] = found
-                ? std::max(last_data_.radii[i], projections[i])
-                : projections[i];
+        auto const projections{ normals.dot(site.position() - origin_) };
+        if (found)
+            std::ranges::transform(last_data_.radii, projections, last_data_.radii.begin(),
+                [](auto const& a, auto const& b) { return std::max(a, b); });
+        else
+            last_data_.radii = projections;
         found = true;
     }
     last_data_.valid = found;
