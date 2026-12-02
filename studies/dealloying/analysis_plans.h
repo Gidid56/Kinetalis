@@ -1,6 +1,7 @@
 #pragma once
 #include "dealloying/analysis/electrochemistry.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/pore_extent.h"
 #include "kmc/analysis_plan.h"
 #include "output/basics.h"
 #include "output/composition.h"
@@ -85,6 +86,16 @@ namespace studies::dealloying::analysis_plans
 
         plan.get<analysis::Regime>()
             .set_stop_conditions(passivated | porous);
+
+        return plan;
+    }
+
+    inline kmc::AnalysisPlan pore_growth(std::filesystem::path const& path)
+    {
+        auto plan = regime_outcome(path);
+
+        plan.add<analysis::PoreExtent>(path)
+            .set_resolution({ .min_snapshot_step = 1000, .snapshot_scale_factor = 1.05 });
 
         return plan;
     }
