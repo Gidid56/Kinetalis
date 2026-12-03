@@ -4,6 +4,7 @@
 #include "dealloying/setups.h"
 #include "model.h"
 #include "dealloying/postprocess/amplitude_profiles.h"
+#include "dealloying/postprocess/cascade_scaling.h"
 
 namespace studies::dealloying::postprocess
 {
@@ -23,6 +24,12 @@ namespace studies::dealloying::postprocess
     {
         batch::campaign::merge(campaignPath, "surface_excess");
         batch::campaign::summarize(campaignPath, "surface_excess");
+    }
+
+    inline void find_cascade_scaling(std::filesystem::path const& path)
+    {
+        find_regime_outcome(path);
+        generate_cascade_scaling(path);
     }
 
     void find_amplitude_profiles(std::filesystem::path const& campaignPath)
@@ -111,6 +118,22 @@ namespace studies::dealloying::campaigns
                 { 300_K }),
             .analysis_plan = analysis_plans::pore_growth,
             .postprocessor = postprocess::find_regime_outcome,
+        };
+    }
+
+    inline Campaign cascade_scaling()
+    {
+        return {
+            .name = "cascade scaling",
+            .seed = seeds.at(9),
+            .replicate_count = 20,
+            .setups = generate_setups(
+                CampaignType::bifurcation,
+                { -40_mV, 0_mV, 40_mV },
+                { 10 },
+                { 300_K }),
+            .analysis_plan = analysis_plans::cascade_scaling,
+            .postprocessor = postprocess::find_cascade_scaling,
         };
     }
 

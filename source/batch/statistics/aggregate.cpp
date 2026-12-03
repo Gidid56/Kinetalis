@@ -76,6 +76,16 @@ void Aggregator::add_sample(Dataset& dataset, std::filesystem::path const& path)
     for (std::size_t row_index{ 1 }; row_index < table.size(); ++row_index)
     {
         auto const& fields{ table[row_index] };
+        // Pore extent is undefined after reaching a periodic boundary.
+        // Its raw invalid rows contain blank radii, not zero measurements.
+        if (path.filename() == "pore_extent.csv")
+        {
+            auto const valid{ std::ranges::find(dataset.header, "valid") };
+            if (valid != dataset.header.end() and
+                fields[static_cast<std::size_t>(valid - dataset.header.begin())] == "0")
+                continue;
+        }
+
         csv::Table::Row key{ fields.begin(), fields.begin() + dataset.key_count };
 
         if (not encountered.emplace(key).second)

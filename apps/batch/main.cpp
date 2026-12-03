@@ -15,7 +15,7 @@ int batch::run(Options const& options)
 
     batch::Runner<dealloying::Model> batch{ options.results_directory, options.concurrency_count };
 
-    auto const successful = batch.run(dealloying::campaigns::pore_growth);
+    auto const successful = batch.run(dealloying::campaigns::cascade_scaling);
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }

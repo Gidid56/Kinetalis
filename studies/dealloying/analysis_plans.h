@@ -99,6 +99,16 @@ namespace studies::dealloying::analysis_plans
         return plan;
     }
 
+    inline kmc::AnalysisPlan cascade_scaling(std::filesystem::path const& path)
+    {
+        auto plan = pore_growth(path);
+
+        plan.add<output::KineticStatistics<Model>>(path)
+            .set_resolution(plan.get<analysis::PoreExtent>().resolution());
+
+        return plan;
+    }
+
     inline kmc::AnalysisPlan geometry(std::filesystem::path const& path)
     {
         kmc::AnalysisPlan plan = regime_outcome(path);
