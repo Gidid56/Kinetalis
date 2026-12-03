@@ -7,6 +7,12 @@ namespace batch::statistics
 {
     namespace csv = utility::csv;
     namespace file = utility::file;
+
+    enum class MissingKeyPolicy
+    {
+        ignore,
+        zero,
+    };
 }
 
 class batch::statistics::Samples
@@ -74,6 +80,7 @@ private:
     {
         csv::Table::Row header;
         std::size_t key_count{};
+        std::size_t samples{};
         std::vector<Row> rows;
         std::map<csv::Table::Row, std::size_t> row_indices;
     };
@@ -81,6 +88,8 @@ private:
     void aggregate_setup(std::filesystem::path const&) const;
 
     static void add_sample(Dataset&, std::filesystem::path const&);
+    static MissingKeyPolicy missing_key_policy(std::filesystem::path const&);
+    static void fill_missing_keys(Dataset&);
     static void write_dataset(Dataset const&, std::filesystem::path const&);
     static void copy_files(std::filesystem::path const&, std::filesystem::path const&, file::Type);
 

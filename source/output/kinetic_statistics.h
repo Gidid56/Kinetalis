@@ -121,9 +121,8 @@ namespace output
             for (auto outcome : enum_values<kmc::event::Outcome>())
             {
                 auto const counts{ descriptor_counts(outcome) };
-                if (outcome != kmc::event::Outcome::active and counts.empty())
-                    continue;
-
+                // An empty count table still represents an observed snapshot.
+                // Preserve it so ensemble aggregation can distinguish zero from missing.
                 std::string csv{ std::format("{},count\n", DescriptorFormat<Descriptor>::header()) };
                 for (auto const& [descriptor, count] : counts)
                     std::format_to(std::back_inserter(csv), "{},{}\n", row(descriptor), count);
