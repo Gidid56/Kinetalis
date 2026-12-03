@@ -101,10 +101,14 @@ namespace studies::dealloying::campaigns
     inline Campaign pore_growth()
     {
         return {
-            .name = "pore growth",
+            .name = "pore growth (scan)",
             .seed = seeds.at(9),
-            .replicate_count = 1,
-            .setups = generate_setups(CampaignType::bifurcation, { 0_mV }, { 10 }, { 300_K }),
+            .replicate_count = 20,
+            .setups = generate_setups(
+                CampaignType::bifurcation,
+                { -40_mV, 0_mV, 40_mV },
+                { 10, 15, 20 },
+                { 300_K }),
             .analysis_plan = analysis_plans::pore_growth,
             .postprocessor = postprocess::find_regime_outcome,
         };

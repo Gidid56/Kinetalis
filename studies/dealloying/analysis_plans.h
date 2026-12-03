@@ -49,7 +49,7 @@ namespace studies::dealloying::analysis_plans
     {
         kmc::AnalysisPlan plan = basic(path);
 
-        plan.add<control::DurationLimit>(1_h);
+        plan.add<control::DurationLimit>(1_min);
 
         //plan.add<analysis::Electrochemistry>(path);
         //plan.add<output::KineticActivity<Model>>(path);
@@ -94,8 +94,7 @@ namespace studies::dealloying::analysis_plans
     {
         auto plan = regime_outcome(path);
 
-        plan.add<analysis::PoreExtent>(path)
-            .set_resolution({ .min_snapshot_step = 1000, .snapshot_scale_factor = 1.05 });
+        plan.add<analysis::PoreExtent>(path);
 
         return plan;
     }
