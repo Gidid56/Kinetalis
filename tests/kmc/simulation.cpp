@@ -802,15 +802,13 @@ namespace
             using Subscription = Observer::Subscription;
 
             AnalysisPlan accepted;
-            auto const& a{ accepted.add<Statistics>(std::filesystem::path{},
-                Statistics::Outcomes{ Outcome::accepted }) };
+            auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
 
             AnalysisPlan active;
-            auto const& b{ active.add<Statistics>(std::filesystem::path{},
-                Statistics::Outcomes{ Outcome::active }) };
+            auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not Observer::has_subscription(
                 static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
@@ -843,8 +841,8 @@ namespace
             plan.add<output::KineticActivity<TestModel>>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             using Statistics = output::KineticStatistics<TestModel>;
-            auto& statistics{ plan.add<Statistics>(root,
-                Statistics::Outcomes{ event::Outcome::active, event::Outcome::accepted })
+            auto& statistics{ plan.add<Statistics>(root)
+                .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
             auto& site_population{ plan.add<output::SitePopulation>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
@@ -1178,9 +1176,12 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             AnalysisPlan plan;
-            auto& disabled{ plan.add<Probe>(false, Observer::Resolution{ 1, 1.0 }) };
-            auto& fast{ plan.add<Probe>(true, Observer::Resolution{ 2, 1.0 }) };
+            auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
+            auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
             auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };
+            // Settings changed after registration must be reflected at run entry.
+            disabled.active_ = false;
+            fast.active_ = true;
             plan.add<control::StepLimit>(5);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);

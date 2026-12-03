@@ -96,9 +96,9 @@ namespace studies::dealloying::analysis_plans
 
         auto& extent{ plan.add<analysis::PoreExtent>(path) };
 
-        using Statistics = output::KineticStatistics<Model>;
         using enum kmc::event::Outcome;
-        plan.add<Statistics>(path, Statistics::Outcomes{ active, accepted })
+        plan.add<output::KineticStatistics<Model>>(path)
+            .set_outcomes({ active, accepted })
             .set_resolution(extent.resolution());
 
         return plan;

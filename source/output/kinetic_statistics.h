@@ -24,17 +24,22 @@ namespace output
         using CountMap = std::map<Descriptor, std::size_t>;
         using Counts = enums::array<Outcome, CountMap>;
 
-        // Select outcomes at construction: AnalysisPlan caches subscriptions on add().
-        explicit KineticStatistics(std::filesystem::path const& root = {},
-            Outcomes outcomes = { Outcome::active, Outcome::accepted, Outcome::rejected })
-            : Writer{ root }
+        using Writer::Writer;
+
+        auto& set_outcomes(Outcomes outcomes)
         {
+            if (model_)
+                throw std::logic_error{ "Cannot change kinetic statistics outcomes after capture has started." };
+
+            enums::array<Outcome, bool> enabled{};
             for (auto outcome : outcomes)
             {
                 if (not magic_enum::enum_contains(outcome))
                     throw std::invalid_argument{ "Invalid kinetic statistics outcome." };
-                enabled_[outcome] = true;
+                enabled[outcome] = true;
             }
+            enabled_ = enabled;
+            return *this;
         }
 
         // Untracked outcomes remain empty; preserve the descriptor-based interface.
@@ -142,7 +147,12 @@ namespace output
         }
 
         ModelT const* model_{};
-        enums::array<Outcome, bool> enabled_{};
+        enums::array<Outcome, bool> enabled_ = [] {
+            enums::array<Outcome, bool> enabled{};
+            for (auto outcome : enum_values<Outcome>())
+                enabled[outcome] = true;
+            return enabled;
+        }();
         enums::array<Outcome, std::vector<std::size_t>> counts_{};
     };
 }
