@@ -796,6 +796,32 @@ namespace
             ut::expect(simulation.kinetics().kinetic_classes()[gold].is_initialized());
         };
 
+        "kinetic statistics request only the necessary observer services"_test = [] {
+            using Statistics = output::KineticStatistics<TestModel>;
+            using Outcome = event::Outcome;
+            using Subscription = Observer::Subscription;
+
+            AnalysisPlan accepted;
+            auto const& a{ accepted.add<Statistics>(std::filesystem::path{},
+                Statistics::Outcomes{ Outcome::accepted }) };
+            ut::expect(not accepted.requires_class_counts());
+            ut::expect(Observer::has_subscription(
+                static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
+
+            AnalysisPlan active;
+            auto const& b{ active.add<Statistics>(std::filesystem::path{},
+                Statistics::Outcomes{ Outcome::active }) };
+            ut::expect(active.requires_class_counts());
+            ut::expect(not Observer::has_subscription(
+                static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
+
+            AnalysisPlan all;
+            auto const& c{ all.add<Statistics>() };
+            ut::expect(all.requires_class_counts());
+            ut::expect(Observer::has_subscription(
+                static_cast<Observer const&>(c).subscriptions(), Subscription::selected));
+        };
+
         "legacy output observers write consistent predefined CSV columns"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
@@ -816,8 +842,9 @@ namespace
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<output::KineticActivity<TestModel>>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            auto& statistics{ plan.add<output::KineticStatistics<TestModel>>(root)
-                .set_output_transitions(true)
+            using Statistics = output::KineticStatistics<TestModel>;
+            auto& statistics{ plan.add<Statistics>(root,
+                Statistics::Outcomes{ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
             auto& site_population{ plan.add<output::SitePopulation>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
@@ -828,8 +855,13 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
-            ut::expect(not statistics.transitions().empty())
-                << "descriptor-based transitions are recorded";
+            ut::expect(not statistics.counts().at(event::Outcome::active).empty());
+            ut::expect(statistics.counts().at(event::Outcome::rejected).empty());
+            auto const statistics_root{ root / "kinetic_statistics" };
+            ut::expect(std::filesystem::exists(statistics_root / "accepted" / "000000 step_0.csv"));
+            ut::expect(std::filesystem::exists(statistics_root / "active" / "000000 step_0.csv"));
+            ut::expect(not std::filesystem::exists(statistics_root / "rejected"));
+            ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
             std::map<output::SitePopulation::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.lattice().sites())

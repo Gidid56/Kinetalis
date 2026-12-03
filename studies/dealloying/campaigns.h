@@ -26,7 +26,7 @@ namespace studies::dealloying::postprocess
         batch::campaign::summarize(campaignPath, "surface_excess");
     }
 
-    inline void find_cascade_scaling(std::filesystem::path const& path)
+    inline void find_pore_growth(std::filesystem::path const& path)
     {
         find_regime_outcome(path);
         generate_cascade_scaling(path);
@@ -117,23 +117,7 @@ namespace studies::dealloying::campaigns
                 { 10, 15, 20 },
                 { 300_K }),
             .analysis_plan = analysis_plans::pore_growth,
-            .postprocessor = postprocess::find_regime_outcome,
-        };
-    }
-
-    inline Campaign cascade_scaling()
-    {
-        return {
-            .name = "cascade scaling",
-            .seed = seeds.at(9),
-            .replicate_count = 20,
-            .setups = generate_setups(
-                CampaignType::bifurcation,
-                { -40_mV, 0_mV, 40_mV },
-                { 10 },
-                { 300_K }),
-            .analysis_plan = analysis_plans::cascade_scaling,
-            .postprocessor = postprocess::find_cascade_scaling,
+            .postprocessor = postprocess::find_pore_growth,
         };
     }
 

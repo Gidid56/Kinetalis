@@ -5,55 +5,50 @@
 #include "utility/file.h"
 #include "utility/enums.h"
 
-#include <algorithm>
-#include <concepts>
+#include <initializer_list>
 #include <map>
 #include <stdexcept>
-#include <type_traits>
-#include <optional>
 #include <vector>
 
 namespace output
 {
     // The model owns its descriptor and kinetic equivalence relation. The writer
-    // aggregates event observations and active kinetic-class populations.
+    // aggregates selected event outcomes and active kinetic-class populations.
     template <class ModelT>
     class KineticStatistics : public Writer
     {
     public:
-        using Writer::Writer;
+        using Outcome = kmc::event::Outcome;
+        using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
-        using Counts = enums::array<kmc::event::Outcome, CountMap>;
+        using Counts = enums::array<Outcome, CountMap>;
 
-        auto& set_output_transitions(bool enabled)
+        // Select outcomes at construction: AnalysisPlan caches subscriptions on add().
+        explicit KineticStatistics(std::filesystem::path const& root = {},
+            Outcomes outcomes = { Outcome::active, Outcome::accepted, Outcome::rejected })
+            : Writer{ root }
         {
-            output_transitions_ = enabled;
-            return *this;
+            for (auto outcome : outcomes)
+            {
+                if (not magic_enum::enum_contains(outcome))
+                    throw std::invalid_argument{ "Invalid kinetic statistics outcome." };
+                enabled_[outcome] = true;
+            }
         }
 
-        using TransitionCounts = std::map<Descriptor, CountMap>;
-
-        // Translate registered keys only for consumers of descriptor-based data.
+        // Untracked outcomes remain empty; preserve the descriptor-based interface.
         Counts counts() const
         {
             Counts result{};
-            for (auto outcome : enum_values<kmc::event::Outcome>())
-                result[outcome] = descriptor_counts(outcome);
-            return result;
-        }
-
-        TransitionCounts transitions() const
-        {
-            TransitionCounts result;
-            for (auto const& [keys, count] : transitions_)
-                result[model_->kinetics().descriptor(keys.first)]
-                      [model_->kinetics().descriptor(keys.second)] += count;
+            for (auto outcome : enum_values<Outcome>())
+                if (enabled_[outcome])
+                    result[outcome] = descriptor_counts(outcome);
             return result;
         }
 
     private:
-        CountMap descriptor_counts(kmc::event::Outcome outcome) const
+        CountMap descriptor_counts(Outcome outcome) const
         {
             CountMap result;
             auto const& counts{ counts_[outcome] };
@@ -64,11 +59,22 @@ namespace output
         }
 
         std::string_view name() const override { return "kinetic_statistics"; }
-        bool requires_class_counts() const override { return true; }
+        bool requires_class_counts() const override { return enabled_[Outcome::active]; }
 
         std::string settings() const override
         {
-            return std::format("output_transitions = {}", output_transitions_);
+            std::string result{ "outcomes =" };
+            bool first{ true };
+            for (auto outcome : enum_values<Outcome>())
+                if (enabled_[outcome])
+                {
+                    std::format_to(std::back_inserter(result),
+                        "{}{}", first ? " " : ", ", enum_name(outcome));
+                    first = false;
+                }
+            if (first)
+                result += " none";
+            return result;
         }
 
         void capture_init(kmc::Simulation const& simulation) override
@@ -76,82 +82,67 @@ namespace output
             model_ = &dynamic_cast<kmc::RejectionTreeSimulation<ModelT> const&>(
                 simulation).model();
 
-            last_key_.reset();
-            for (auto& counts : counts_)
-                counts.assign(simulation.kinetics().kinetic_classes().size(), 0);
-            transitions_.clear();
+            for (auto outcome : enum_values<Outcome>())
+            {
+                auto& counts{ counts_[outcome] };
+                if (enabled_[outcome])
+                    counts.assign(simulation.kinetics().kinetic_classes().size(), 0);
+                else
+                    counts.clear();
+            }
         }
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected;
+            auto flags{ Writer::subscriptions() };
+            if (enabled_[Outcome::accepted] or enabled_[Outcome::rejected])
+                flags |= Subscription::selected;
+            return flags;
         }
 
         void observe_selected(kmc::event::Record const& record) override
         {
+            if (not enabled_[record.outcome])
+                return;
+
             // The selected event already carries its registered kinetic class.
             auto const key{ record.class_key };
             auto& counts{ counts_[record.outcome] };
             if (key >= counts.size())
                 counts.resize(static_cast<std::size_t>(key) + 1);
             ++counts[key];
-
-            if (record.outcome == kmc::event::Outcome::rejected)
-                return;
-
-            if (last_key_)
-                ++transitions_[{ *last_key_, key }];
-
-            last_key_ = key;
         }
 
         void capture_snapshot(kmc::Simulation const& simulation) override
         {
-            auto& active{ counts_[kmc::event::Outcome::active] };
+            if (not enabled_[Outcome::active])
+                return;
+
+            auto& active{ counts_[Outcome::active] };
             auto const& counts{ simulation.class_counts() };
             active.assign(counts.begin(), counts.end());
         }
 
         void write_snapshot(kmc::Simulation const& simulation) override
         {
-            auto row = [](Descriptor const& descriptor) {
-                return DescriptorFormat<Descriptor>::row(descriptor);
-            };
-
-            for (auto outcome : enum_values<kmc::event::Outcome>())
+            for (auto outcome : enum_values<Outcome>())
             {
+                if (not enabled_[outcome])
+                    continue;
+
                 auto const counts{ descriptor_counts(outcome) };
                 // An empty count table still represents an observed snapshot.
-                // Preserve it so ensemble aggregation can distinguish zero from missing.
                 std::string csv{ std::format("{},count\n", DescriptorFormat<Descriptor>::header()) };
                 for (auto const& [descriptor, count] : counts)
-                    std::format_to(std::back_inserter(csv), "{},{}\n", row(descriptor), count);
+                    std::format_to(std::back_inserter(csv), "{},{}\n",
+                        DescriptorFormat<Descriptor>::row(descriptor), count);
                 utility::file::write<utility::file::Type::csv>(
                     writer_path() / enum_name(outcome) / snapshot_name(simulation.step()), csv);
             }
-
-            if (transitions_.empty() or not output_transitions_)
-                return;
-
-            auto const header{ DescriptorFormat<Descriptor>::header() };
-            auto const columns{ std::ranges::count(header, ',') + 1 };
-            std::string csv{ "from" };
-            csv.append(columns, ',');
-            csv += "to";
-            csv.append(columns, ',');
-            csv += std::format("\n{0},{0},count\n", header);
-            for (auto const& [from, destinations] : transitions())
-                for (auto const& [to, count] : destinations)
-                    std::format_to(std::back_inserter(csv), "{},{},{}\n",
-                        row(from), row(to), count);
-            utility::file::write<utility::file::Type::csv>(
-                writer_path() / "transitions" / snapshot_name(simulation.step()), csv);
         }
 
-        bool output_transitions_{ false };
         ModelT const* model_{};
-        std::optional<kmc::RateClassKey> last_key_{};
-        enums::array<kmc::event::Outcome, std::vector<std::size_t>> counts_{};
-        std::map<std::pair<kmc::RateClassKey, kmc::RateClassKey>, std::size_t> transitions_;
+        enums::array<Outcome, bool> enabled_{};
+        enums::array<Outcome, std::vector<std::size_t>> counts_{};
     };
 }
