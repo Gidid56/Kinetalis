@@ -15,7 +15,7 @@
 #include "dealloying/model.h"
 #include "output/kinetic_statistics.h"
 
-namespace studies::dealloying::analysis_plans
+namespace studies::dealloying::analysis::plans
 {
     using namespace physics::unit::literals;
 

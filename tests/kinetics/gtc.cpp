@@ -176,9 +176,9 @@ namespace
 
     ut::suite<"kinetics.gtc"> gtc_tests = [] {
         "dissolution retains power-law rates and an empty environment uses a direct midpoint"_test = [] {
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;
-            static_assert(kinetics::GTC::invalidation_hops == 2);
+            static_assert(kinetics::gtc::GTC::invalidation_hops == 2);
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })
@@ -196,9 +196,9 @@ namespace
         };
 
         "an explicitly specified saddle changes the diffusion rate only"_test = [] {
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             model.set_temperature(300_K).set_potential(0.85_V);
-            kinetics::GTC::Descriptor baseline{ event::Type::diffusion, Au, 6, 2.0,
+            kinetics::gtc::GTC::Descriptor baseline{ event::Type::diffusion, Au, 6, 2.0,
                 kinetics::gtc::FccEnvironment::full_mask };
             auto refined{baseline};
             refined.transition_state_coordination = 3.1;
@@ -206,7 +206,7 @@ namespace
             ut::expect(model.key(refined) != model.key(baseline));
             ut::expect(model.number_keys() == std::size_t{3});
             ut::expect(model.descriptor(model.key(refined)) == refined);
-            ut::expect(output::DescriptorFormat<kinetics::GTC::Descriptor>::row(refined).find(
+            ut::expect(output::DescriptorFormat<kinetics::gtc::GTC::Descriptor>::row(refined).find(
                 "nTS=3.1") != std::string::npos);
 
             kinetics::PowerLawBondEnergy reference;
@@ -228,7 +228,7 @@ namespace
             auto* target{*lattice.neighbors(source).begin()};
             target->set_element(lattice, chemistry::Element::none);
 
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             const auto desc{model.classify(event::Type::diffusion,
                 event::Location{&source, target}, lattice)};
             ut::expect(desc.event == event::Type::diffusion);
@@ -314,7 +314,7 @@ namespace
         };
 
         "cached admissible path affects the kinetic diffusion rate"_test = [] {
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             model.set_temperature(300_K).set_potential(0.85_V);
 
             constexpr std::array<unsigned,4> common{6,7,10,11};
@@ -331,9 +331,9 @@ namespace
                     if (std::abs(saddle-2.0)<1e-3)
                         continue;
 
-                    kinetics::GTC::Descriptor with_path{
+                    kinetics::gtc::GTC::Descriptor with_path{
                         event::Type::diffusion,Au,6,std::nullopt,mask};
-                    kinetics::GTC::Descriptor baseline{
+                    kinetics::gtc::GTC::Descriptor baseline{
                         event::Type::diffusion,Au,6,2.0,mask};
                     ut::expect(model.rate(with_path) != model.rate(baseline));
                     ut::expect(model.key(with_path) != model.key(baseline));
@@ -344,7 +344,7 @@ namespace
         };
 
         "explicit transition state is capped by the final lattice-site energy"_test = [] {
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             model.set_temperature(300_K).set_potential(0.85_V);
             const std::uint32_t target_only{1u<<14};
             // Only one target neighbor remains: any larger path coordination
@@ -428,7 +428,7 @@ namespace
             lattice.construct_sites();
             lattice.construct_neighbor_list();
             auto& source{lattice.sites().front()};
-            kinetics::GTC model;
+            kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy binding;
             model.set_temperature(300_K);
             const auto thermal{physics::equations::kinetics::thermal_energy(300_K)};
@@ -528,7 +528,7 @@ namespace
         };
 
         "GTC CSV labels distinguish occupancy masks and expose the effective saddle"_test = [] {
-            using Descriptor=kinetics::GTC::Descriptor;
+            using Descriptor=kinetics::gtc::GTC::Descriptor;
             Descriptor first{event::Type::diffusion,Au,6,std::nullopt,1u<<14};
             auto second{first};
             second.environment=1u<<9;
@@ -540,8 +540,8 @@ namespace
         };
 
         "nonfinite saddle coordinate is rejected before caching"_test = [] {
-            kinetics::GTC model;
-            kinetics::GTC::Descriptor desc{event::Type::diffusion, Au, 6,
+            kinetics::gtc::GTC model;
+            kinetics::gtc::GTC::Descriptor desc{event::Type::diffusion, Au, 6,
                 std::numeric_limits<double>::quiet_NaN()};
             ut::expect(ut::throws<std::invalid_argument>([&] {(void)model.key(desc);}));
         };

@@ -7,7 +7,7 @@
 #include <optional>
 #include <vector>
 
-namespace studies::dealloying::kinetics
+namespace studies::dealloying::kinetics::gtc
 {
     // Power-law binding energies with a geometry-dependent diffusion saddle.
     // FCC paths and Gaussian weights are precomputed and cached by the canonical
@@ -40,6 +40,6 @@ namespace studies::dealloying::kinetics
     private:
         std::map<Descriptor, kmc::RateClassKey> keys_;
         std::vector<Descriptor> descriptors_{Descriptor{}};
-        mutable std::shared_ptr<gtc::FccEnvironment const> environment_;
+        mutable std::shared_ptr<FccEnvironment const> environment_;
     };
 }

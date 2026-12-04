@@ -94,7 +94,7 @@ namespace
             auto setup{ setups::thin_film_dealloying(
                 10, 0.1_V, 300_K, 4_nm, 6_nm, 1_nm) };
             ut::expect(setup.model.kinetics().potential() ==
-                studies::dealloying::reference::critical_potential(10, 300_K) + 0.1_V);
+                studies::dealloying::setups::critical_potential(10, 300_K) + 0.1_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
             auto film{ setup.make_lattice() };

@@ -5,6 +5,7 @@
 
 using namespace kmc;
 using namespace studies::dealloying::kinetics;
+using namespace studies::dealloying::kinetics::gtc;
 
 GTC::Descriptor GTC::classify(
     event::Type type, event::Location const& location, lattice::Lattice const& lattice) const
@@ -20,7 +21,7 @@ GTC::Descriptor GTC::classify(
         // Lattice-independent canonical bit meanings; the expensive direction
         // to neighbor-list mapping is established only once per lattice.
         if (not environment_ or not environment_->belongs_to(lattice))
-            environment_ = std::make_shared<gtc::FccEnvironment>(lattice);
+            environment_ = std::make_shared<FccEnvironment>(lattice);
 
         result.environment = environment_->classify(source, *location.sites()[1]);
     }
@@ -61,8 +62,8 @@ Rate GTC::rate(Descriptor const& desc) const
     // the final-site bound for automatically classified hops.
     const double n_TS{desc.transition_state_coordination
         ? std::min(*desc.transition_state_coordination,
-            static_cast<double>(gtc::final_coordination(desc.environment)))
-        : gtc::saddle_coordination(desc.environment)};
+            static_cast<double>(final_coordination(desc.environment)))
+        : saddle_coordination(desc.environment)};
     if (not std::isfinite(n_TS) or n_TS < 0.0)
         throw std::invalid_argument{"GTC saddle coordination must be finite and nonnegative."};
 

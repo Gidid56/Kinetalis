@@ -47,7 +47,7 @@ namespace studies::dealloying::campaigns
     };
 
     inline auto generate_setups(
-        CampaignType campaign_type,
+        setups::CampaignType campaign_type,
         std::vector<ElectricPotential> overpotentials = { 0_V },
         std::vector<int> compositions = { 10 },
         std::vector<kmc::Temperature> temperatures = { 300_K })
@@ -81,8 +81,8 @@ namespace studies::dealloying::campaigns
 
             .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
             .replicate_count = 1,
-            .setups = generate_setups(CampaignType::dealloying, { -40_mV }, {10}),
-            .analysis_plan = analysis_plans::geometry,
+            .setups = generate_setups(setups::CampaignType::dealloying, { -40_mV }, {10}),
+            .analysis_plan = analysis::plans::geometry,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }
@@ -94,11 +94,11 @@ namespace studies::dealloying::campaigns
             .seed = "74fad755-112a3ee6-b6877ff0-68894d24-d135688c-053f4e8d-616db4c3-f78bc7d3",
             .replicate_count = 20,
             .setups = generate_setups(
-                CampaignType::bifurcation,
+                setups::CampaignType::bifurcation,
                 { -40_mV, 0_mV, 40_mV },
                 { 10, 15, 20 },
                 { 300_K }),
-            .analysis_plan = analysis_plans::pore_growth,
+            .analysis_plan = analysis::plans::pore_growth,
             .postprocessor = postprocess::find_pore_growth,
         };
     }
@@ -110,10 +110,10 @@ namespace studies::dealloying::campaigns
             .seed = "2141d92c-785407a0-c6ec0f1a-0f0fdc4a-247c9228-ddb4a89a-9b2eeb3e-398926f0",
             .replicate_count = 20,
             .setups = generate_setups(
-                CampaignType::passivation,
+                setups::CampaignType::passivation,
                 { -40_mV, -20_mV, -10_mV },
                 { 7, 10, 15, 20, 30 }),
-            .analysis_plan = analysis_plans::amplitude_profiles,
+            .analysis_plan = analysis::plans::amplitude_profiles,
             .postprocessor = postprocess::find_amplitude_profiles,
         };
     }
@@ -125,10 +125,10 @@ namespace studies::dealloying::campaigns
             .seed = "dbb8b3d1-919fc29d-adae49f7-7d15f484-65f84f76-bbed03fb-773a454a-bec55b19",
             .replicate_count = 20,
             .setups = generate_setups(
-                CampaignType::passivation,
+                setups::CampaignType::passivation,
                 subcritical_potentials,
                 full_composition_range),
-            .analysis_plan = analysis_plans::regime_outcome,
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }
@@ -140,10 +140,10 @@ namespace studies::dealloying::campaigns
             .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
             .replicate_count = 20,
             .setups = generate_setups(
-                CampaignType::bifurcation,
+                setups::CampaignType::bifurcation,
                 critical_potential_search_range,
                 full_composition_range),
-            .analysis_plan = analysis_plans::regime_outcome,
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }
@@ -155,11 +155,11 @@ namespace studies::dealloying::campaigns
             .seed = "f6bc3225-293bbc55-55aff5a8-036904c6-b18609f3-da660643-7efd5e4a-f71e9547",
             .replicate_count = 20,
             .setups = generate_setups(
-                CampaignType::bifurcation,
+                setups::CampaignType::bifurcation,
                 critical_potential_search_range,
                 { 10 },
                 temperature_range),
-            .analysis_plan = analysis_plans::regime_outcome,
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }
@@ -171,8 +171,8 @@ namespace studies::dealloying::campaigns
             .seed = "e02fce6d-918aa9ff-9b9ef10b-b64ab64c-a42205a1-62cd5c7d-5e3ce747-887a7707",
             .replicate_count = 20,
             .setups =
-                generate_setups(CampaignType::bifurcation, critical_potential_search_range, { 7 }),
-            .analysis_plan = analysis_plans::regime_outcome,
+                generate_setups(setups::CampaignType::bifurcation, critical_potential_search_range, { 7 }),
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_surface_excess,
         };
     }
@@ -209,7 +209,7 @@ namespace studies::dealloying::campaigns
                     kinetics::LinearBondBreaking::Modulation modulation{ descriptor, ratio };
                     setups.emplace_back(
                         setups::pore_dealloying(
-                            CampaignType::bifurcation,
+                            setups::CampaignType::bifurcation,
                             10,
                             overpotential,
                             300_K,
@@ -226,7 +226,7 @@ namespace studies::dealloying::campaigns
             .seed = "ecc5a451-fe78db88-24ac533e-9e219cd5-a0b71b23-efcc8525-94b3c53c-aa554d81",
             .replicate_count = 20,
             .setups = generate_modulation(),
-            .analysis_plan = analysis_plans::regime_outcome,
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }
@@ -238,10 +238,10 @@ namespace studies::dealloying::campaigns
             .seed = "ecb3fdf8-c7aee8e8-f2c709c2-125e82b0-7c8c8f25-c0e7ddef-9880f432-79e4f8f8",
             .replicate_count = 40,
             .setups = generate_setups(
-                CampaignType::passivation,
+                setups::CampaignType::passivation,
                 { 5_mV },
                 { 7, 10, 15, 20, 25, 30, 35, 40 }),
-            .analysis_plan = analysis_plans::regime_outcome,
+            .analysis_plan = analysis::plans::regime_outcome,
             .postprocessor = postprocess::find_regime_outcome,
         };
     }

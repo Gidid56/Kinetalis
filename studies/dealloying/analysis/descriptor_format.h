@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace studies::dealloying::kinetics::formatting
+namespace studies::dealloying::analysis::descriptor_format
 {
     inline constexpr std::string_view csv_header{
         "key:event,key:element,key:coordination,key:details"
@@ -36,13 +36,13 @@ namespace studies::dealloying::kinetics::formatting
 namespace output
 {
     template <>
-    struct DescriptorFormat<studies::dealloying::kinetics::GTC::Descriptor>
+    struct DescriptorFormat<studies::dealloying::kinetics::gtc::GTC::Descriptor>
     {
-        using Descriptor = studies::dealloying::kinetics::GTC::Descriptor;
+        using Descriptor = studies::dealloying::kinetics::gtc::GTC::Descriptor;
 
         static constexpr std::string_view header()
         {
-            return studies::dealloying::kinetics::formatting::csv_header;
+            return studies::dealloying::analysis::descriptor_format::csv_header;
         }
 
         static std::string details(Descriptor const& descriptor)
@@ -64,7 +64,7 @@ namespace output
 
         static std::string label(Descriptor const& descriptor)
         {
-            auto result{ studies::dealloying::kinetics::formatting::base_label(descriptor) };
+            auto result{ studies::dealloying::analysis::descriptor_format::base_label(descriptor) };
             if (auto const info{ details(descriptor) }; not info.empty())
                 result += "_" + info;
             return result;
@@ -72,7 +72,7 @@ namespace output
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::kinetics::formatting::base_row(
+            return studies::dealloying::analysis::descriptor_format::base_row(
                 descriptor, details(descriptor));
         }
     };
@@ -82,16 +82,16 @@ namespace output
     {
         using Descriptor = studies::dealloying::kinetics::LinearBondBreaking::Descriptor;
 
-        static constexpr std::string_view header() { return studies::dealloying::kinetics::formatting::csv_header; }
+        static constexpr std::string_view header() { return studies::dealloying::analysis::descriptor_format::csv_header; }
 
         static std::string label(Descriptor const& descriptor)
         {
-            return studies::dealloying::kinetics::formatting::base_label(descriptor);
+            return studies::dealloying::analysis::descriptor_format::base_label(descriptor);
         }
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::kinetics::formatting::base_row(descriptor, {});
+            return studies::dealloying::analysis::descriptor_format::base_row(descriptor, {});
         }
     };
 
@@ -100,7 +100,7 @@ namespace output
     {
         using Descriptor = studies::dealloying::kinetics::CompositionDependent::Descriptor;
 
-        static constexpr std::string_view header() { return studies::dealloying::kinetics::formatting::csv_header; }
+        static constexpr std::string_view header() { return studies::dealloying::analysis::descriptor_format::csv_header; }
 
         static std::string details(Descriptor const& descriptor)
         {
@@ -115,7 +115,7 @@ namespace output
 
         static std::string label(Descriptor const& descriptor)
         {
-            auto text{ studies::dealloying::kinetics::formatting::base_label(descriptor) };
+            auto text{ studies::dealloying::analysis::descriptor_format::base_label(descriptor) };
             if (auto const suffix{ details(descriptor) }; not suffix.empty())
                 text += "_" + suffix;
             return text;
@@ -123,7 +123,7 @@ namespace output
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::kinetics::formatting::base_row(descriptor, details(descriptor));
+            return studies::dealloying::analysis::descriptor_format::base_row(descriptor, details(descriptor));
         }
     };
 }

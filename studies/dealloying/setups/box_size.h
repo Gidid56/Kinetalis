@@ -2,7 +2,7 @@
 #include "chemistry/composition.h"
 #include "physics/physics.h"
 
-namespace studies::dealloying
+namespace studies::dealloying::setups
 {
     enum class CampaignType
     {

@@ -27,7 +27,7 @@
 // R^V=(3*pore_volume/(4*pi))^(1/3), R^A=3*l_pore/4.
 namespace studies::dealloying::postprocess
 {
-    namespace amplitude_detail
+    namespace amplitude_profiles_detail
     {
         using utility::csv::Table;
 
@@ -188,7 +188,7 @@ namespace studies::dealloying::postprocess
     inline void generate_amplitude_profiles(std::filesystem::path const& campaign_path,
                                             double bin_width = 0.01)
     {
-        using namespace amplitude_detail;
+        using namespace amplitude_profiles_detail;
         if (bin_width <= 0 or not std::isfinite(bin_width))
             throw std::invalid_argument("Reduced-radius bin width must be positive");
 

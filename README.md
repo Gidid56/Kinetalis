@@ -250,7 +250,7 @@ auto const successful = batch.run([] {
         .replicate_count = 1,
         .setups = { dealloying::setups::geometry_analysis(1_nm, false) },
         .analysis_plan = [](std::filesystem::path const& path) {
-            auto plan = dealloying::analysis_plans::basic(path);
+            auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);
             return plan;
         },

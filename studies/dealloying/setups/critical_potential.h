@@ -5,7 +5,7 @@
 #include <array>
 #include <cmath>
 
-namespace studies::dealloying::reference
+namespace studies::dealloying::setups
 {
     constexpr ElectricPotential critical_potential(
         chemistry::Composition::Quantity x0,

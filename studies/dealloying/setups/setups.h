@@ -23,7 +23,7 @@ namespace studies::dealloying::setups
         setup.make_lattice = [x0, campaign_type] {
             return configurations::bulk_with_vacancy(x0, box_size(x0, campaign_type));
         };
-        auto potential{ reference::critical_potential(x0, temperature) + overpotential };
+        auto potential{ critical_potential(x0, temperature) + overpotential };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
@@ -57,7 +57,7 @@ namespace studies::dealloying::setups
 
         // Same potential convention as pore_dealloying. The reference critical
         // potentials are calibrated for bulk pores, not for thin-film geometry.
-        const auto potential{ reference::critical_potential(x0, temperature) + overpotential };
+        const auto potential{ critical_potential(x0, temperature) + overpotential };
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)

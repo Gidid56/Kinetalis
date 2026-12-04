@@ -22,12 +22,12 @@ int run_viewer()
     //        { 1, 1, 1 } // Surface orientation
     //        ),
         setups::pore_dealloying(
-            CampaignType::passivation,
+            setups::CampaignType::passivation,
             10,         // at.% Au master alloy
             60_mV,      // Overpotential
             300_K       // Temperature
         ),
-        analysis_plans::basic
+        analysis::plans::basic
         );
 
     return viewer.
