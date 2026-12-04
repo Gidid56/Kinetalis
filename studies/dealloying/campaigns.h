@@ -4,6 +4,7 @@
 #include "dealloying/setups.h"
 #include "model.h"
 #include "dealloying/postprocess/amplitude_profiles.h"
+#include "dealloying/postprocess/pore_growth.h"
 
 namespace studies::dealloying::postprocess
 {
@@ -23,6 +24,12 @@ namespace studies::dealloying::postprocess
     {
         batch::campaign::merge(campaignPath, "surface_excess");
         batch::campaign::summarize(campaignPath, "surface_excess");
+    }
+
+    inline void find_pore_growth(std::filesystem::path const& path)
+    {
+        find_regime_outcome(path);
+        generate_pore_growth(path);
     }
 
     void find_amplitude_profiles(std::filesystem::path const& campaignPath)
@@ -95,6 +102,22 @@ namespace studies::dealloying::campaigns
             .setups = generate_setups(CampaignType::dealloying, { -40_mV }, {10}),
             .analysis_plan = analysis_plans::geometry,
             .postprocessor = postprocess::find_regime_outcome,
+        };
+    }
+
+    inline Campaign pore_growth()
+    {
+        return {
+            .name = "pore growth (scan)",
+            .seed = seeds.at(9),
+            .replicate_count = 20,
+            .setups = generate_setups(
+                CampaignType::bifurcation,
+                { -40_mV, 0_mV, 40_mV },
+                { 10, 15, 20 },
+                { 300_K }),
+            .analysis_plan = analysis_plans::pore_growth,
+            .postprocessor = postprocess::find_pore_growth,
         };
     }
 

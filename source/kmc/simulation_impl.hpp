@@ -27,6 +27,7 @@ namespace kmc
     {
         utility::Guard guard{ timer_ };
 
+        analysis_plan.refresh_subscriptions();
         configure_class_counts(analysis_plan.requires_class_counts());
 
         if (status_ == simulation::Status::created)

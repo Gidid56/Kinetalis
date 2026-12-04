@@ -14,6 +14,7 @@ target_sources(
         dealloying/kinetics/gtc_environment.cpp
         dealloying/kinetics/gtc_path_cache.cpp
         dealloying/analysis/regime.cpp
+        dealloying/analysis/pore_extent.cpp
 )
 
 target_include_directories(

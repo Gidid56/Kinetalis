@@ -33,7 +33,9 @@ void Writer::take_snapshot(kmc::Simulation const& kmc)
         .time = kmc.time(),
     };
 
-    if (last_snapshot_ == now)
+    // Snapshot datasets are keyed by accepted step. Rejections can advance
+    // time without changing that key; finalization still runs independently.
+    if (last_snapshot_ and last_snapshot_->step == now.step)
         return;
 
     capture_snapshot(kmc);

@@ -24,6 +24,9 @@ public:
     [[nodiscard]] auto writer_path() const { return root_ / name(); }
     [[nodiscard]] auto& last_snapshot() const { return last_snapshot_; }
 
+    // Snapshots are unique per accepted step, including the terminal snapshot.
+    // A rejection-only tail after the last snapshot is not a separate
+    // snapshot interval. Final hooks still receive the actual terminal state.
     virtual void capture_init(kmc::Simulation const&) { }
     virtual void capture_snapshot(kmc::Simulation const&) { }
     virtual void capture_final(kmc::Simulation const&) { }

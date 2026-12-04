@@ -1,10 +1,12 @@
 #include "kmc/simulation.h"
+#include "batch/runner.h"
 #include "kmc/process.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/kinetics/composition_dependent.h"
 #include "output/basics.h"
 #include "output/composition.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/pore_extent.h"
 #include "physics/equations/kinetics.h"
 #include "kmc/analysis_plan.h"
 #include "lattice/lattice.h"
@@ -15,6 +17,7 @@
 #include "output/event_flux.h"
 #include "output/surface.h"
 #include "utility/csv.h"
+#include "utility/file.h"
 
 #include <algorithm>
 #include <array>
@@ -434,6 +437,172 @@ namespace
     }
 
     ut::suite<"kmc.simulation"> simulation_tests = [] {
+        "terminal rejection does not duplicate a step snapshot"_test = [] {
+            struct StopAfterRejection final : Observer
+            {
+                bool rejected{};
+                std::string_view name() const override { return "stop-after-rejection"; }
+                void observe_selected(event::Record const& record) override
+                {
+                    rejected = record.outcome == event::Outcome::rejected;
+                }
+                bool stop_requested(Simulation const& simulation) const override
+                {
+                    return rejected or simulation.step() >= 120;
+                }
+            };
+            struct Probe final : output::Writer
+            {
+                std::vector<Observer::Snapshot> snapshots;
+                std::optional<Observer::Snapshot> terminal;
+                std::string_view name() const override { return "snapshot-probe"; }
+                void capture_snapshot(Simulation const& simulation) override
+                {
+                    snapshots.push_back({ simulation.step(), simulation.time() });
+                }
+                void capture_final(Simulation const& simulation) override
+                {
+                    terminal = Observer::Snapshot{ simulation.step(), simulation.time() };
+                }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan plan;
+            auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
+            auto& stop{ plan.add<StopAfterRejection>() };
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(stop.rejected);
+            ut::expect(probe.terminal.has_value() and not probe.snapshots.empty());
+            if (not probe.terminal or probe.snapshots.empty())
+                return;
+            ut::expect(probe.snapshots.size() == simulation.step() + 1);
+            ut::expect(probe.snapshots.back().step == simulation.step());
+            ut::expect(probe.snapshots.back().time < simulation.time());
+            ut::expect(probe.terminal->step == simulation.step());
+            ut::expect(probe.terminal->time == simulation.time());
+            for (std::size_t i{}; i < probe.snapshots.size(); ++i)
+                ut::expect(probe.snapshots[i].step == i);
+        };
+
+        "batch skips postprocessing when a sample fails"_test = [] {
+            struct FailingObserver final : Observer
+            {
+                std::string_view name() const override { return "failing-observer"; }
+                void observe_started(Simulation const&) override
+                {
+                    throw std::runtime_error{ "deliberate sample failure" };
+                }
+            };
+            auto const root{ utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_batch_failure_test") };
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup()
+                {
+                    std::error_code ec;
+                    std::filesystem::remove_all(path, ec);
+                }
+            } cleanup{ root };
+
+            for (bool fail : { true, false })
+            {
+                bool postprocessed{};
+                batch::Runner<TestModel> runner{ root, 1 };
+                auto const success{ runner.run([&] {
+                    batch::Campaign<TestModel> campaign;
+                    campaign.name = fail ? "failure" : "success";
+                    campaign.replicate_count = 1;
+                    campaign.setups.push_back(make_setup());
+                    campaign.analysis_plan = [fail](std::filesystem::path const& path) {
+                        AnalysisPlan plan;
+                        if (fail and path.filename() == "0")
+                        {
+                            utility::file::write<utility::file::Type::txt>(path / "partial", "partial data");
+                            plan.add<FailingObserver>();
+                        }
+                        else
+                            plan.add<StopWithoutStepping>(false);
+                        return plan;
+                    };
+                    campaign.postprocessor = [&](std::filesystem::path const&) { postprocessed = true; };
+                    return campaign;
+                }) };
+                ut::expect(success == not fail);
+                ut::expect(postprocessed == not fail);
+                if (fail)
+                    ut::expect(std::filesystem::exists(root / "failure" / "setups" / "0" / "partial.txt"));
+            }
+        };
+
+        "pore extent measures directional support and permanently invalidates at a periodic face"_test = [] {
+            using studies::dealloying::analysis::PoreExtent;
+            auto setup{ make_setup() };
+            auto const generator{ setup.make_lattice };
+            setup.make_lattice = [generator] {
+                auto lattice{ generator() };
+                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::Engine&) {
+                    lattice.center_site().set_element(lattice, Element::none);
+                });
+                return lattice;
+            };
+
+            TestSimulation simulation{ setup };
+            auto& lattice{ simulation.mutable_lattice() };
+            auto& seed{ lattice.center_site() };
+            auto const origin{ seed.position() };
+            PoreExtent extent;
+            // Invoke the writer capture interface without stepping the simulation.
+            // The manually modified lattice is never used for KMC event selection.
+            output::Writer& writer{ extent };
+            writer.capture_init(simulation);
+            writer.capture_snapshot(simulation);
+            ut::expect(extent.last_data().valid);
+            for (auto const& radius : extent.last_data().radii)
+                ut::expect(radius.value() == 0.0);
+
+            auto const half_cell{ (200_pm).value() };
+            auto const neighbor{ std::ranges::find_if(lattice.sites(), [&](auto const& site) {
+                auto const delta{ site.position() - origin };
+                return std::abs(delta[0].value() - half_cell) < half_cell * 1e-8 and
+                       std::abs(delta[1].value() - half_cell) < half_cell * 1e-8 and
+                       std::abs(delta[2].value()) < half_cell * 1e-8;
+            }) };
+            ut::expect(neighbor != lattice.sites().end());
+            if (neighbor == lattice.sites().end())
+                return;
+            neighbor->set_element(lattice, Element::none);
+            writer.capture_snapshot(simulation);
+            ut::expect(extent.last_data().valid);
+            for (std::size_t i{}; i < PoreExtent::directions.size(); ++i)
+            {
+                auto const& direction{ PoreExtent::directions[i] };
+                auto const expected{ direction[0] == 1 and direction[1] == 1
+                    ? 2 * half_cell / std::sqrt(3.0) : 0.0 };
+                ut::expect(std::abs(extent.last_data().radii[i].value() - expected)
+                    < half_cell * 1e-8);
+            }
+
+            auto const edge{ std::ranges::max_element(lattice.sites(), {}, [](auto const& site) {
+                return site.position()[0].value();
+            }) };
+            edge->set_element(lattice, Element::none);
+            writer.capture_snapshot(simulation);
+            ut::expect(not extent.last_data().valid);
+            edge->set_element(lattice, Element::Au);
+            writer.capture_snapshot(simulation);
+            ut::expect(not extent.last_data().valid);
+
+            // Multiple vacancies, no vacancy, and nonperiodic boxes are unsupported.
+            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
+            neighbor->set_element(lattice, Element::Au);
+            seed.set_element(lattice, Element::Au);
+            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
+            seed.set_element(lattice, Element::none);
+            lattice.set_periodic_boundaries(math::Axis::none);
+            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
+        };
+
         "stopping predicates use the supplied simulation without retaining a pointer"_test = [] {
             auto setup{ make_setup() };
             TestSimulation first{ setup };
@@ -796,6 +965,30 @@ namespace
             ut::expect(simulation.kinetics().kinetic_classes()[gold].is_initialized());
         };
 
+        "kinetic statistics request only the necessary observer services"_test = [] {
+            using Statistics = output::KineticStatistics<TestModel>;
+            using Outcome = event::Outcome;
+            using Subscription = Observer::Subscription;
+
+            AnalysisPlan accepted;
+            auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
+            ut::expect(not accepted.requires_class_counts());
+            ut::expect(Observer::has_subscription(
+                static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
+
+            AnalysisPlan active;
+            auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
+            ut::expect(active.requires_class_counts());
+            ut::expect(not Observer::has_subscription(
+                static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
+
+            AnalysisPlan all;
+            auto const& c{ all.add<Statistics>() };
+            ut::expect(all.requires_class_counts());
+            ut::expect(Observer::has_subscription(
+                static_cast<Observer const&>(c).subscriptions(), Subscription::selected));
+        };
+
         "legacy output observers write consistent predefined CSV columns"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
@@ -816,8 +1009,9 @@ namespace
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<output::KineticActivity<TestModel>>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            auto& statistics{ plan.add<output::KineticStatistics<TestModel>>(root)
-                .set_output_transitions(true)
+            using Statistics = output::KineticStatistics<TestModel>;
+            auto& statistics{ plan.add<Statistics>(root)
+                .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
             auto& site_population{ plan.add<output::SitePopulation>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
@@ -828,8 +1022,13 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
-            ut::expect(not statistics.transitions().empty())
-                << "descriptor-based transitions are recorded";
+            ut::expect(not statistics.counts().at(event::Outcome::active).empty());
+            ut::expect(statistics.counts().at(event::Outcome::rejected).empty());
+            auto const statistics_root{ root / "kinetic_statistics" };
+            ut::expect(std::filesystem::exists(statistics_root / "accepted" / "000000 step_0.csv"));
+            ut::expect(std::filesystem::exists(statistics_root / "active" / "000000 step_0.csv"));
+            ut::expect(not std::filesystem::exists(statistics_root / "rejected"));
+            ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
             std::map<output::SitePopulation::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.lattice().sites())
@@ -1146,9 +1345,12 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             AnalysisPlan plan;
-            auto& disabled{ plan.add<Probe>(false, Observer::Resolution{ 1, 1.0 }) };
-            auto& fast{ plan.add<Probe>(true, Observer::Resolution{ 2, 1.0 }) };
+            auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
+            auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
             auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };
+            // Settings changed after registration must be reflected at run entry.
+            disabled.active_ = false;
+            fast.active_ = true;
             plan.add<control::StepLimit>(5);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);

@@ -15,6 +15,16 @@ public:
             observer->set_resolution(resolution);
     }
 
+    // Optional observer settings may change subscriptions after add().
+    // Refresh once before each run, not in the event dispatch hot path.
+    void refresh_subscriptions()
+    {
+        for (auto& subscribers : subscriptions_)
+            subscribers.clear();
+        for (auto const& observer : observers_)
+            register_subscriptions(*observer);
+    }
+
     void observe_started(Simulation const& simulation)
     {
         for (auto& observer : observers_)
@@ -71,12 +81,8 @@ public:
         auto observer = std::make_unique<ObserverType>(std::forward<Arguments>(arguments)...);
 
         auto& result = *observer;
-        Observer& base = result;
-        auto const flags{ base.subscriptions() };
         observers_.push_back(std::move(observer));
-        for (auto subscription : subscription_flags_)
-            if (Observer::has_subscription(flags, subscription))
-                subscriptions_[subscription].push_back(&base);
+        register_subscriptions(result);
         return result;
     }
 
@@ -141,6 +147,14 @@ private:
         Subscription::snapshot,
         Subscription::stopping,
     };
+
+    void register_subscriptions(Observer& observer)
+    {
+        auto const flags{ observer.subscriptions() };
+        for (auto subscription : subscription_flags_)
+            if (Observer::has_subscription(flags, subscription))
+                subscriptions_[subscription].push_back(&observer);
+    }
 
     using Subscribers = std::vector<Observer*>;
 

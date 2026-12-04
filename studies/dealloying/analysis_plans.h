@@ -1,6 +1,7 @@
 #pragma once
 #include "dealloying/analysis/electrochemistry.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/pore_extent.h"
 #include "kmc/analysis_plan.h"
 #include "output/basics.h"
 #include "output/composition.h"
@@ -48,7 +49,7 @@ namespace studies::dealloying::analysis_plans
     {
         kmc::AnalysisPlan plan = basic(path);
 
-        plan.add<control::DurationLimit>(1_h);
+        plan.add<control::DurationLimit>(1_min);
 
         //plan.add<analysis::Electrochemistry>(path);
         //plan.add<output::KineticActivity<Model>>(path);
@@ -85,6 +86,20 @@ namespace studies::dealloying::analysis_plans
 
         plan.get<analysis::Regime>()
             .set_stop_conditions(passivated | porous);
+
+        return plan;
+    }
+
+    inline kmc::AnalysisPlan pore_growth(std::filesystem::path const& path)
+    {
+        auto plan = regime_outcome(path);
+
+        auto& extent{ plan.add<analysis::PoreExtent>(path) };
+
+        using enum kmc::event::Outcome;
+        plan.add<output::KineticStatistics<Model>>(path)
+            .set_outcomes({ active, accepted })
+            .set_resolution(extent.resolution());
 
         return plan;
     }

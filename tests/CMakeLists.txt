@@ -22,6 +22,8 @@ kinetalis_add_test_suite(kmc
     kmc/simulation.cpp
     kmc/process_slots.cpp
 )
+target_link_libraries(kinetalis_test_kmc_objects PUBLIC Kinetalis::batch)
+
 kinetalis_add_test_suite(lattice
     lattice/unitcell.cpp
     lattice/geometry.cpp
@@ -32,7 +34,13 @@ kinetalis_add_test_suite(lattice
 kinetalis_add_test_suite(utility
     utility/file.cpp
     utility/enums.cpp
+    utility/aggregation.cpp
+    utility/pore_growth.cpp
 )
+# Aggregation tests exercise the batch runtime. Propagate this dependency to
+# both the standalone utility executable and test_all through the object target.
+target_link_libraries(kinetalis_test_utility_objects PUBLIC Kinetalis::batch)
+
 add_subdirectory(chemistry)
 add_subdirectory(kinetics)
 add_subdirectory(simulation)

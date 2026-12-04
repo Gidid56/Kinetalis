@@ -32,8 +32,12 @@ void Aggregator::aggregate_setup(std::filesystem::path const& setup_path) const
         for (auto const& path : file::recursive_files(sample_path, file::Type::csv))
             add_sample(datasets[path.lexically_relative(sample_path)], path);
 
-    for (auto const& [relative, dataset] : datasets)
+    for (auto& [relative, dataset] : datasets)
+    {
+        if (missing_key_policy(relative) == MissingKeyPolicy::zero)
+            fill_missing_keys(dataset);
         write_dataset(dataset, setup_path / relative);
+    }
 }
 
 void Aggregator::add_sample(Dataset& dataset, std::filesystem::path const& path)
@@ -65,11 +69,23 @@ void Aggregator::add_sample(Dataset& dataset, std::filesystem::path const& path)
         reader.fail("Dataset has an inconsistent header");
     }
 
+    ++dataset.samples; // Existing input tables, including header-only tables.
+
     std::set<csv::Table::Row> encountered;
 
     for (std::size_t row_index{ 1 }; row_index < table.size(); ++row_index)
     {
         auto const& fields{ table[row_index] };
+        // Pore extent is undefined after reaching a periodic boundary.
+        // Its raw invalid rows contain blank radii, not zero measurements.
+        if (path.filename() == "pore_extent.csv")
+        {
+            auto const valid{ std::ranges::find(dataset.header, "valid") };
+            if (valid != dataset.header.end() and
+                fields[static_cast<std::size_t>(valid - dataset.header.begin())] == "0")
+                continue;
+        }
+
         csv::Table::Row key{ fields.begin(), fields.begin() + dataset.key_count };
 
         if (not encountered.emplace(key).second)
@@ -92,6 +108,33 @@ void Aggregator::add_sample(Dataset& dataset, std::filesystem::path const& path)
 
             row.values[column - dataset.key_count].add(*value);
         }
+    }
+}
+
+MissingKeyPolicy Aggregator::missing_key_policy(std::filesystem::path const& relative)
+{
+    // Sparse event counts: an omitted class in an existing snapshot is zero.
+    // A snapshot file that does not exist is not an observation.
+    auto const category{ relative.parent_path() };
+    if (category.parent_path() == "kinetic_statistics" and
+        (category.filename() == "active" or category.filename() == "accepted" or
+         category.filename() == "rejected"))
+        return MissingKeyPolicy::zero;
+
+    return MissingKeyPolicy::ignore;
+}
+
+void Aggregator::fill_missing_keys(Dataset& dataset)
+{
+    // Complete the union of observed keys after reading all input tables,
+    // including keys encountered for the first time in the last replicate.
+    for (auto& row : dataset.rows)
+    {
+        for (auto& values : row.values)
+            for (auto i{ row.samples }; i < dataset.samples; ++i)
+                values.add(0.0);
+
+        row.samples = dataset.samples;
     }
 }
 
