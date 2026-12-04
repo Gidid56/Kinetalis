@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "dealloying/analysis_plans.h"
-#include "dealloying/setups.h"
+#include "dealloying/analysis/plans.h"
+#include "dealloying/setups/setups.h"
 #include "viewer/core.h"
 #include "viewer/viewer.h"
 

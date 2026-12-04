@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "batch/runner.h"
-#include "dealloying/campaigns.h"
+#include "dealloying/campaigns/campaigns.h"
 #include "options.h"
 
 using namespace studies;

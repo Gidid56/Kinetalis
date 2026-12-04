@@ -1,46 +1,28 @@
 #pragma once
-#include "batch/campaign.h"
-#include "dealloying/analysis_plans.h"
-#include "dealloying/setups.h"
-#include "model.h"
-#include "dealloying/postprocess/amplitude_profiles.h"
-#include "dealloying/postprocess/pore_growth.h"
+#include "dealloying/analysis/plans.h"
+#include "dealloying/setups/setups.h"
+#include "dealloying/postprocess/outcomes.h"
+#include "utility/sequence.h"
 
-namespace studies::dealloying::postprocess
-{
-    void find_regime_outcome(std::filesystem::path const& campaignPath)
-    {
-        batch::campaign::merge(campaignPath, "regimes");
-        batch::campaign::summarize(campaignPath, "regimes");
-    }
-
-    void find_surface_outcome(std::filesystem::path const& campaignPath)
-    {
-        batch::campaign::merge(campaignPath, "surface");
-        batch::campaign::summarize(campaignPath, "surface");
-    }
-
-    void find_surface_excess(std::filesystem::path const& campaignPath)
-    {
-        batch::campaign::merge(campaignPath, "surface_excess");
-        batch::campaign::summarize(campaignPath, "surface_excess");
-    }
-
-    inline void find_pore_growth(std::filesystem::path const& path)
-    {
-        find_regime_outcome(path);
-        generate_pore_growth(path);
-    }
-
-    void find_amplitude_profiles(std::filesystem::path const& campaignPath)
-    {
-        find_regime_outcome(campaignPath);
-        generate_amplitude_profiles(campaignPath, 0.01);
-    }
-}
+#include <numbers>
 
 namespace studies::dealloying::campaigns
 {
+    inline std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> modulated_descriptors()
+    {
+        std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
+
+        for (lattice::Coordination coordination{ 7 }; coordination <= 10; ++coordination)
+            descriptors.emplace_back(kmc::event::Type::dissolution, chemistry::Element::Ag, coordination);
+
+        for (lattice::Coordination coordination{ 5 }; coordination <= 7; ++coordination)
+            descriptors.emplace_back(kmc::event::Type::diffusion, chemistry::Element::Au, coordination);
+
+        return descriptors;
+    }
+
+    inline constexpr std::array ratios{ 0.5, 1.0 / std::numbers::sqrt2, std::numbers::sqrt2, 2.0 };
+
     std::vector const dilute_composition_range{ 4, 7 };
     std::vector const main_composition_range{ 10, 15, 20, 25, 30, 35, 40 };
     std::vector const full_composition_range{ 4, 7, 10, 15, 20, 25, 30, 35, 40 };
@@ -94,10 +76,10 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "pore surface morphology",
-            //.seed = "6791dff7-d3b546b9-93e332b7-bacb20c4-f43b2c56-05008600-6a91e4fc-9a6e2626",
-            //.seed = "e7d526b4-723b3def-502439d4-e7c787e8-a5e24a89-6c7537a6-c9856836-93583aab",
-            //.seed = "84750a87-00df5231-b7b2b84b-e4fbf896-68b3d209-77fef6ff-23bc881f-f1ae0817",
-            .seed = seeds.at(0),
+
+
+
+            .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
             .replicate_count = 1,
             .setups = generate_setups(CampaignType::dealloying, { -40_mV }, {10}),
             .analysis_plan = analysis_plans::geometry,
@@ -109,7 +91,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "pore growth (scan)",
-            .seed = seeds.at(9),
+            .seed = "74fad755-112a3ee6-b6877ff0-68894d24-d135688c-053f4e8d-616db4c3-f78bc7d3",
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::bifurcation,
@@ -125,7 +107,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "subcritical amplitude profiles",
-            .seed = seeds.at(8),
+            .seed = "2141d92c-785407a0-c6ec0f1a-0f0fdc4a-247c9228-ddb4a89a-9b2eeb3e-398926f0",
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::passivation,
@@ -140,7 +122,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "subcritical passivation",
-            .seed = seeds.at(1),
+            .seed = "dbb8b3d1-919fc29d-adae49f7-7d15f484-65f84f76-bbed03fb-773a454a-bec55b19",
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::passivation,
@@ -155,7 +137,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "critical composition",
-            .seed = seeds.at(2),
+            .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::bifurcation,
@@ -170,7 +152,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "critical temperature",
-            .seed = seeds.at(3),
+            .seed = "f6bc3225-293bbc55-55aff5a8-036904c6-b18609f3-da660643-7efd5e4a-f71e9547",
             .replicate_count = 20,
             .setups = generate_setups(
                 CampaignType::bifurcation,
@@ -186,7 +168,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "surface excess (x07)",
-            .seed = seeds.at(4),
+            .seed = "e02fce6d-918aa9ff-9b9ef10b-b64ab64c-a42205a1-62cd5c7d-5e3ce747-887a7707",
             .replicate_count = 20,
             .setups =
                 generate_setups(CampaignType::bifurcation, critical_potential_search_range, { 7 }),
@@ -210,7 +192,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "surface geometry",
-            .seed = seeds.at(5),
+            .seed = "6995b027-5c2c8adf-d53c824a-80303835-17e233cc-c2936033-91ad59b1-dae4793f",
             .replicate_count = 20,
             .setups = radius_scan(0.5_nm, 30_nm),
         };
@@ -241,7 +223,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "sensitivity test",
-            .seed = seeds.at(6),
+            .seed = "ecc5a451-fe78db88-24ac533e-9e219cd5-a0b71b23-efcc8525-94b3c53c-aa554d81",
             .replicate_count = 20,
             .setups = generate_modulation(),
             .analysis_plan = analysis_plans::regime_outcome,
@@ -253,7 +235,7 @@ namespace studies::dealloying::campaigns
     {
         return {
             .name = "bifurcation radius",
-            .seed = seeds.at(7),
+            .seed = "ecb3fdf8-c7aee8e8-f2c709c2-125e82b0-7c8c8f25-c0e7ddef-9880f432-79e4f8f8",
             .replicate_count = 40,
             .setups = generate_setups(
                 CampaignType::passivation,

@@ -1,14 +1,10 @@
 #pragma once
-#include "kmc/setup.h"
 #include "lattice/lattice.h"
-#include "dealloying/kinetics/linear_bond_breaking.h"
-#include "parameters.h"
-#include "model.h"
 #include "simulation/engine.h"
 
 #include <stdexcept>
 
-namespace studies::dealloying::setups
+namespace studies::dealloying::configurations
 {
     using namespace lattice;
 
@@ -27,7 +23,7 @@ namespace studies::dealloying::setups
         return lattice;
     }
 
-    static inline Lattice
+    inline Lattice
     bulk_with_vacancy(chemistry::Composition::Quantity x0 = 10, Length side = 30_nm)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
@@ -47,7 +43,7 @@ namespace studies::dealloying::setups
     // Only x and y are periodic. The nominal box dimensions are rounded up
     // to whole supercell periods by Lattice::scale_shape(), so the layer
     // positions are calculated from the actual resulting box height.
-    static inline Lattice thin_film(
+    inline Lattice thin_film(
         chemistry::Composition::Quantity x0 = 10,
         Length side = 60_nm,
         Length box_height = 90_nm,
@@ -88,7 +84,7 @@ namespace studies::dealloying::setups
         return lattice;
     }
 
-    static inline Lattice
+    inline Lattice
     cut_sphere(Length box_side, physics::quantity::Radius radius, bool inverted)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, box_side) };
@@ -104,7 +100,7 @@ namespace studies::dealloying::setups
         return lattice;
     }
 
-    static inline Lattice
+    inline Lattice
     passivation_schematic(int dissolved_layers, int total_layers = 8, int noble_factor = 4)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 1.5_nm) };
@@ -145,90 +141,5 @@ namespace studies::dealloying::setups
             }
         });
         return lattice;
-    }
-
-    static inline Setup pore_dealloying(
-        CampaignType campaign_type,
-        chemistry::Composition::Quantity x0 = 10,
-        ElectricPotential overpotential = 0_V,
-        kmc::Temperature temperature = 300_K,
-        std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {})
-    {
-        Setup setup;
-
-        setup.make_lattice = [x0, campaign_type] {
-            return bulk_with_vacancy(x0, box_size(x0, campaign_type));
-        };
-        auto potential{ critical_potential(x0, temperature) + overpotential };
-
-        auto& kinetics{ setup.model.kinetics() };
-        kinetics.set_potential(potential)
-            .set_temperature(temperature)
-            .set_constants(kinetics::rate_laws::erlebacher);
-
-        //if (modulation)
-        //    kinetics.set_modulation(*modulation);
-        setup.name = std::format("T = {:K};x_Au = {};E = {:V}", temperature, x0, potential);
-        if (modulation)
-            setup.name += std::format("{}_{}_{} = {}", enum_name(modulation->descriptor.event),
-            modulation->descriptor.element, static_cast<unsigned>(modulation->descriptor.coordination),
-            modulation->ratio);
-
-        return setup;
-    }
-
-    static inline Setup thin_film_dealloying(
-        chemistry::Composition::Quantity x0 = 10,
-        ElectricPotential overpotential = 0_V,
-        kmc::Temperature temperature = 300_K,
-        Length side = 60_nm,
-        Length box_height = 90_nm,
-        Length substrate_thickness = 7.5_nm,
-        Indices surface_orientation = Indices::unit_z())
-    {
-        Setup setup;
-        setup.make_lattice = [=] {
-            return thin_film(x0, side, box_height, substrate_thickness, surface_orientation);
-        };
-
-        // Same potential convention as pore_dealloying. The reference critical
-        // potentials are calibrated for bulk pores, not for thin-film geometry.
-        const auto potential{ critical_potential(x0, temperature) + overpotential };
-        setup.model.kinetics()
-            .set_potential(potential)
-            .set_temperature(temperature)
-            .set_constants(kinetics::rate_laws::tst);
-        setup.name = std::format(
-            "thin film; x_Au = {}; side = {:nm}; box height = {:nm}; "
-            "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",
-            x0, side, box_height, substrate_thickness,
-            surface_orientation.x(), surface_orientation.y(), surface_orientation.z(),
-            temperature, potential);
-        return setup;
-    }
-
-    static inline Setup geometry_analysis(physics::quantity::Radius radius, bool inverted)
-    {
-        Setup setup;
-
-        setup.make_lattice = [radius, inverted] {
-            return cut_sphere(2 * radius + 1_nm, radius, inverted);
-        };
-        setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
-
-        return setup;
-    }
-
-    static inline Setup schematic(int layer)
-    {
-        Setup setup;
-
-        setup.make_lattice = [layer] {
-            return passivation_schematic(layer);
-        };
-        setup.name = std::format("schematic");
-        setup.seed = simulation::Engine::parse_seed(seeds[0]);
-
-        return setup;
     }
 }

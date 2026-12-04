@@ -66,7 +66,7 @@ Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, 
 auto const successful = batch.run(dealloying::campaigns::critical_potential_composition);
 ~~~
 
-Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns.h`](studies/dealloying/campaigns.h).
+Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns/campaigns.h`](studies/dealloying/campaigns/campaigns.h).
 
 | Example campaign | Purpose |
 | --- | --- |
@@ -90,7 +90,7 @@ Each campaign run creates a new directory under `results/` by default. Key files
 | `observer_settings.txt` | Observer settings, including stopping and detection criteria |
 | `setups/` | Per-sample model, lattice, seed, and measurement files |
 
-The batch runner derives separate random seeds for each replicate, independently of worker scheduling. For scientific reproducibility, retain the output together with the **exact source revision** and the campaign definition. The sampling and classification criteria can be inspected in [`studies/dealloying/analysis_plans.h`](studies/dealloying/analysis_plans.h).
+The batch runner derives separate random seeds for each replicate, independently of worker scheduling. For scientific reproducibility, retain the output together with the **exact source revision** and the campaign definition. The sampling and classification criteria can be inspected in [`studies/dealloying/analysis/plans.h`](studies/dealloying/analysis/plans.h).
 
 The built-in composition and surface-population observers use predefined column orders. With statically keyed kinetics (the default `LinearBondBreaking` model), kinetic-activity CSVs include the full class range from the outset, including zero-valued classes. Dynamically keyed kinetic models may produce run-dependent class columns; verify schema compatibility before aggregating such outputs.
 
@@ -227,7 +227,7 @@ Most studies can be implemented under `studies/` without modifying the KMC sched
 
 1. Define elementary processes implementing the [`kmc::Process` concept](source/kmc/process.h): `event`, `cluster_size`, `slot_count`, `is_candidate(Site const&)`, `execute(...)`, and `settings()`. Multi-site processes must provide `location(...)`; single-site processes get a default location. Optional `has_slot(...)`, `is_candidate(Location const&)`, and `is_rejected(...)` refine geometrical availability, candidate eligibility, and postselection rejection respectively.
 2. Implement a kinetic model deriving from [`kmc::Kinetics`](source/kmc/kinetics.h). Define `Descriptor`, `classify(event, location, lattice) -> Descriptor`, `key(descriptor) -> RateClassKey`, `descriptor(key) -> Descriptor`, `rate(descriptor) -> Rate`, `number_keys()`, `refresh_rates()`, and `output_text()`. The base caches rates and event types; derived models supply the physical calculations. Ensure the static `invalidation_hops` constant covers every source-site rate affected by an accepted lattice change (measured in nearest-neighbor hops).
-3. Combine the types into a `Model` and configure them in [setup factories](studies/dealloying/setups.h). The current study uses these aliases in [`model.h`](studies/dealloying/model.h):
+3. Combine the types into a `Model` and configure them in [setup factories](studies/dealloying/setups/setups.h). The current study uses these aliases in [`model.h`](studies/dealloying/model.h):
 
 ~~~cpp
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
@@ -236,7 +236,7 @@ using Setup = kmc::Setup<Model>;
 using Campaign = batch::Campaign<Model>;
 ~~~
 
-4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis_plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
+4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/campaigns/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
 For a small end-to-end smoke test, replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 

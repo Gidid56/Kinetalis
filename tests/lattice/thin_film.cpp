@@ -1,4 +1,4 @@
-#include "dealloying/setups.h"
+#include "dealloying/setups/setups.h"
 #include "lattice/lattice.h"
 #include "simulation/engine.h"
 
@@ -15,6 +15,7 @@ namespace
 {
     using chemistry::Element;
     namespace setups = studies::dealloying::setups;
+    namespace configurations = studies::dealloying::configurations;
 
     constexpr auto test_seed = "00000001-00000002-00000003-00000004-"
                                "00000005-00000006-00000007-00000008";
@@ -25,7 +26,7 @@ namespace
         constexpr auto box_height{ 6_nm };
         constexpr auto substrate{ 1_nm };
 
-        auto film{ setups::thin_film(25, side, box_height, substrate, orientation) };
+        auto film{ configurations::thin_film(25, side, box_height, substrate, orientation) };
         ut::expect(film.periodic_boundaries() == (math::Axis::x | math::Axis::y));
         ut::expect(film.shape().parameters().z().value() >= box_height.value());
 
@@ -79,13 +80,13 @@ namespace
 
         "film dimensions and composition are validated"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::thin_film(101, 4_nm, 6_nm, 1_nm);
+                (void)configurations::thin_film(101, 4_nm, 6_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::thin_film(25, 4_nm, 6_nm, 3_nm);
+                (void)configurations::thin_film(25, 4_nm, 6_nm, 3_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::thin_film(25, 0_nm, 6_nm, 1_nm);
+                (void)configurations::thin_film(25, 0_nm, 6_nm, 1_nm);
             }));
         };
 
@@ -93,7 +94,7 @@ namespace
             auto setup{ setups::thin_film_dealloying(
                 10, 0.1_V, 300_K, 4_nm, 6_nm, 1_nm) };
             ut::expect(setup.model.kinetics().potential() ==
-                critical_potential(10, 300_K) + 0.1_V);
+                studies::dealloying::reference::critical_potential(10, 300_K) + 0.1_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
             auto film{ setup.make_lattice() };

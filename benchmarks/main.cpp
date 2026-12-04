@@ -1,5 +1,5 @@
 #include "dealloying/model.h"
-#include "dealloying/setups.h"
+#include "dealloying/configurations/configurations.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "output/basics.h"
@@ -42,7 +42,7 @@ namespace
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.make_lattice = [box_side, &lattice_seconds] {
             auto const start{ Clock::now() };
-            auto lattice{ studies::dealloying::setups::bulk_with_vacancy(10, box_side) };
+            auto lattice{ studies::dealloying::configurations::bulk_with_vacancy(10, box_side) };
             lattice_seconds = std::chrono::duration<double>{ Clock::now() - start }.count();
             return lattice;
         };
