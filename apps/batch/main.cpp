@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "batch/runner.h"
-#include "dealloying/campaigns/campaigns.h"
+#include "dealloying/campaigns/mechanism/campaigns.h"
 #include "options.h"
 
 using namespace studies;
@@ -15,7 +15,7 @@ int batch::run(Options const& options)
 
     batch::Runner<dealloying::Model> batch{ options.results_directory, options.concurrency_count };
 
-    auto const successful = batch.run(dealloying::campaigns::pore_growth);
+    auto const successful = batch.run(dealloying::campaigns::mechanism::pore_growth);
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }

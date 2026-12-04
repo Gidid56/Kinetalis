@@ -2,7 +2,7 @@
 #include "chemistry/composition.h"
 #include "physics/physics.h"
 
-namespace studies::dealloying::setups
+namespace studies::dealloying::campaigns::mechanism
 {
     enum class BoxSizePreset
     {

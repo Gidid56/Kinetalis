@@ -15,6 +15,7 @@ target_sources(
         kinetics/gtc/path_cache.cpp
         analysis/regime.cpp
         analysis/pore_extent.cpp
+        campaigns/mechanism/campaigns.cpp
 )
 
 target_include_directories(
@@ -27,6 +28,8 @@ target_link_libraries(
     kinetalis_dealloying
     PUBLIC
         Kinetalis::core
+    PRIVATE
+        Kinetalis::batch
 )
 
 kinetalis_target_defaults(kinetalis_dealloying)

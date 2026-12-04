@@ -1,7 +1,5 @@
 #pragma once
 #include "dealloying/configurations/configurations.h"
-#include "dealloying/setups/box_size.h"
-#include "dealloying/setups/reference_critical_potential.h"
 #include "dealloying/model.h"
 
 #include <format>
@@ -12,18 +10,17 @@ namespace studies::dealloying::setups
     using namespace lattice;
 
     inline Setup internal_cavity(
-        BoxSizePreset box_size_preset,
-        chemistry::Composition::Quantity x0 = 10,
-        ElectricPotential overpotential = 0_V,
+        chemistry::Composition::Quantity x0,
+        ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
+        Length side = 30_nm,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {})
     {
         Setup setup;
 
-        setup.make_lattice = [x0, box_size_preset] {
-            return configurations::internal_cavity(x0, box_size(x0, box_size_preset));
+        setup.make_lattice = [x0, side] {
+            return configurations::internal_cavity(x0, side);
         };
-        auto potential{ reference_critical_potential(x0, temperature) + overpotential };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
@@ -42,8 +39,8 @@ namespace studies::dealloying::setups
     }
 
     inline Setup thin_film(
-        chemistry::Composition::Quantity x0 = 10,
-        ElectricPotential overpotential = 0_V,
+        chemistry::Composition::Quantity x0,
+        ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         Length side = 60_nm,
         Length box_height = 90_nm,
@@ -55,9 +52,6 @@ namespace studies::dealloying::setups
             return configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation);
         };
 
-        // Same potential convention as internal_cavity. The reference critical
-        // potentials are calibrated for bulk pores, not for thin-film geometry.
-        const auto potential{ reference_critical_potential(x0, temperature) + overpotential };
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)

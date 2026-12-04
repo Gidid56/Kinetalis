@@ -3,11 +3,11 @@
 - `model.h` and `process.h`: model composition and elementary events.
 - `kinetics/`: physical rate laws and kinetic classification.
 - `configurations/`: initial lattice geometry and composition.
-- `setups/`: model and lattice configuration, box sizing and reference critical potentials.
+- `setups/`: reusable model and lattice setup factories accepting explicit model potentials and dimensions.
 - `analysis/`: simulation observers, descriptor formatting and analysis plans.
-- `campaigns/`: parameter sweeps and experimental protocols.
+- `campaigns/`: publication- or investigation-specific parameter sweeps, calibration and protocols.
 - `postprocess/`: campaign-level data reduction.
 
-The reference potential table is calibrated for bulk pores. Existing pore and thin-film rate-law presets, campaign seeds, parameter ranges and output conventions are retained during the organizational refactor.
+The mechanism investigation lives in `campaigns/mechanism/`. Its critical-potential calibration and composition-dependent box-size presets are local to that investigation. Other investigations (historical thin-film work, nanostructures, redeposition during dealloying, multicomponent alloys and GTC) can be added as separate campaign groups when their definitions are available.
 
 Study namespaces follow the directory structure under `studies::dealloying`: `configurations`, `setups`, `kinetics` (including `kinetics::gtc`), `analysis` (including `analysis::plans`), `campaigns`, and `postprocess`. The root `model.h` defines the model aliases, `process.h` defines `process`, and descriptor-format specializations remain in `output`, the namespace of their primary template.

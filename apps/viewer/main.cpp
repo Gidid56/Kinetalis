@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "dealloying/analysis/plans.h"
-#include "dealloying/setups/setups.h"
+#include "dealloying/campaigns/mechanism/setups.h"
 #include "viewer/core.h"
 #include "viewer/viewer.h"
 
@@ -14,15 +14,15 @@ int run_viewer()
     viewer.createSimulation(
     //    setups::thin_film(
     //        25,         // at.% Au master alloy
-    //        500_mV,     // Overpotential
+    //        campaigns::mechanism::reference_critical_potential(25, 300_K) + 500_mV, // Model potential
     //        300_K,      // Temperature
     //        20_nm,      // Lateral dimensions
     //        30_nm,      // Total box height
     //        2.5_nm,     // Au substrate / vacuum thickness
     //        { 1, 1, 1 } // Surface orientation
     //        ),
-        setups::internal_cavity(
-            setups::BoxSizePreset::passivation,
+        campaigns::mechanism::internal_cavity(
+            campaigns::mechanism::BoxSizePreset::passivation,
             10,         // at.% Au master alloy
             60_mV,      // Overpotential
             300_K       // Temperature

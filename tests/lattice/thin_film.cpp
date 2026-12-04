@@ -92,9 +92,8 @@ namespace
 
         "thin film setup attaches generator and configures kinetics"_test = [] {
             auto setup{ setups::thin_film(
-                10, 0.1_V, 300_K, 4_nm, 6_nm, 1_nm) };
-            ut::expect(setup.model.kinetics().potential() ==
-                studies::dealloying::setups::reference_critical_potential(10, 300_K) + 0.1_V);
+                10, 0.9492_V, 300_K, 4_nm, 6_nm, 1_nm) };
+            ut::expect(setup.model.kinetics().potential() == 0.9492_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
             auto film{ setup.make_lattice() };

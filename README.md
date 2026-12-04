@@ -63,10 +63,10 @@ A **campaign** specifies the starting configurations, the number of independent 
 Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `batch.run(...)` call with:
 
 ~~~cpp
-auto const successful = batch.run(dealloying::campaigns::critical_potential_vs_composition);
+auto const successful = batch.run(dealloying::campaigns::mechanism::critical_potential_vs_composition);
 ~~~
 
-Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns/campaigns.h`](studies/dealloying/campaigns/campaigns.h).
+Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns/mechanism/campaigns.h`](studies/dealloying/campaigns/mechanism/campaigns.h).
 
 | Example campaign | Purpose |
 | --- | --- |
@@ -236,7 +236,7 @@ using Setup = kmc::Setup<Model>;
 using Campaign = batch::Campaign<Model>;
 ~~~
 
-4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/campaigns/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
+4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/campaigns/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
 For a small end-to-end smoke test, replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
