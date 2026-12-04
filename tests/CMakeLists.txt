@@ -25,7 +25,7 @@ kinetalis_add_test_suite(kmc
 target_link_libraries(kinetalis_test_kmc_objects PUBLIC Kinetalis::batch)
 
 kinetalis_add_test_suite(lattice
-    lattice/unitcell.cpp
+    lattice/unit_cell.cpp
     lattice/geometry.cpp
     lattice/ordering.cpp
     lattice/site.cpp

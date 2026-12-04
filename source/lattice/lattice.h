@@ -1,7 +1,7 @@
 #pragma once
 #include "shape.h"
 #include "site.h"
-#include "unitcell.h"
+#include "unit_cell.h"
 /*
    Represents a lattice structure.
 

@@ -87,7 +87,7 @@ namespace lattice
     }
     using shape::Shape;
 
-    namespace unitcell
+    namespace unit_cell
     {
         struct Site
         {
@@ -98,7 +98,7 @@ namespace lattice
 
         class UnitCell;
     }
-    using unitcell::UnitCell;
+    using unit_cell::UnitCell;
 
     class Cells;
     class Lattice;

@@ -9,7 +9,7 @@ target_sources(
         lattice/lattice.cpp
         lattice/shape.cpp
         lattice/site.cpp
-        lattice/unitcell.cpp
+        lattice/unit_cell.cpp
         
 
         output/writer.cpp

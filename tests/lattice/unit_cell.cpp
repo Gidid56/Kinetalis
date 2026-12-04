@@ -1,4 +1,4 @@
-#include "lattice/unitcell.h"
+#include "lattice/unit_cell.h"
 
 #include <algorithm>
 #include <array>
