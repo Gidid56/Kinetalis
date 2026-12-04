@@ -134,11 +134,17 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
         history_.pop_front();
 }
 
-void Regime::capture_final(kmc::Simulation const&)
+void Regime::capture_final(kmc::Simulation const& kmc)
 {
     if (not has_reached(stop_conditions_))
         if (not snapshots_[Condition::none])
-            snapshots_[Condition::none] = phases_.last_data();
+        {
+            auto data{ phases_.last_data() };
+            // The geometry is unchanged after a rejected event, but the
+            // terminal time may be later than the last accepted-step snapshot.
+            data.time = kmc.time();
+            snapshots_[Condition::none] = std::move(data);
+        }
 }
 
 bool Regime::meets(Condition condition) const

@@ -26,9 +26,15 @@ namespace batch
             run_samples();
             write_final();
 
+            if (counts_[sample::State::failed] != 0)
+            {
+                std::print(stderr, "Postprocessing skipped: campaign contains failed samples.\n");
+                return false;
+            }
+
             postprocess();
 
-            return counts_[sample::State::failed] == 0;
+            return true;
         }
         catch (std::exception const& exception)
         {
@@ -157,7 +163,11 @@ namespace batch
             std::format("completed_samples = {}\nfailed_samples = {}\n",
                 counts_[sample::State::completed], counts_[sample::State::failed]));
 
-        std::print("\n[{:%T}] Campaign completed successfully.\n", WallClock::now());
+        std::print(
+            "\n[{:%T}] Campaign completed with {} successful and {} failed samples.\n",
+            WallClock::now(),
+            counts_[sample::State::completed],
+            counts_[sample::State::failed]);
     }
 
     template <class ModelT>

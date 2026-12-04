@@ -22,6 +22,8 @@ kinetalis_add_test_suite(kmc
     kmc/simulation.cpp
     kmc/process_slots.cpp
 )
+target_link_libraries(kinetalis_test_kmc_objects PUBLIC Kinetalis::batch)
+
 kinetalis_add_test_suite(lattice
     lattice/unitcell.cpp
     lattice/geometry.cpp
