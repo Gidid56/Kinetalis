@@ -61,7 +61,7 @@ namespace studies::dealloying::postprocess
                 throw std::runtime_error{ std::format("Invalid numeric CSV field '{}'.", field) };
             if constexpr (std::floating_point<T>)
                 if (not std::isfinite(*value))
-                    throw std::runtime_error{ "Non-finite cascade scaling input." };
+                    throw std::runtime_error{ "Non-finite pore growth input." };
             return *value;
         }
 
@@ -70,7 +70,7 @@ namespace studies::dealloying::postprocess
             utility::csv::Reader reader{ path };
             auto table{ reader.read() };
             if (table.empty() or not table.rows_match_header())
-                reader.fail("Invalid cascade scaling input table");
+                reader.fail("Invalid pore growth input table");
             return table;
         }
 
@@ -201,14 +201,13 @@ namespace studies::dealloying::postprocess
     // Raw snapshot counts and equal-replicate first-passage ensemble statistics.
     // No rate fit, smoothing, baseline subtraction, or time alignment is applied.
     inline void generate_pore_growth(std::filesystem::path const& campaign_path,
-                                         double spacing = 0.1)
+                                     double spacing = 0.1)
     {
         using namespace pore_growth_detail;
         if (not std::isfinite(spacing) or spacing <= 0)
             throw std::invalid_argument{ "Radius spacing must be finite and positive." };
 
-        // Keep the established data directory for existing analysis scripts.
-        auto const output_path{ campaign_path / "cascade_scaling" };
+        auto const output_path{ campaign_path / "pore_growth" };
         std::filesystem::create_directories(output_path);
         utility::file::write<utility::file::Type::txt>(output_path / "settings",
             std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"

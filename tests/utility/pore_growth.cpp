@@ -78,7 +78,7 @@ namespace
                 { 10, 6, 1, 14, 8 } });
 
             generate_pore_growth(campaign.path, 0.5);
-            auto const root{ campaign.path / "cascade_scaling" };
+            auto const root{ campaign.path / "pore_growth" };
             auto const raw{ utility::csv::Reader(root / "samples").read() };
             auto const passages{ utility::csv::Reader(root / "first_passages").read() };
             auto const ensemble{ utility::csv::Reader(root / "ensemble").read() };
