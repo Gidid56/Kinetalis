@@ -2,7 +2,7 @@
 #include "bravais.h"
 #include "shape.h"
 /*
-   This header file defines a class 'UnitCell' within the 'lattice::unit_cell' namespace,
+   This header file defines a class 'UnitCell' within the 'lattice' namespace,
    inheriting from 'shape::Parallelepiped'. The 'UnitCell' class represents a fundamental
    unit cell within a crystal lattice and includes various static functions to generate
    and manipulate different types of unit cells based on Bravais lattice types and crystal
@@ -25,17 +25,25 @@
    the creation, manipulation, and computation of various properties of a unit cell, catering to
    different lattice types and crystal systems.
 */
-class lattice::unit_cell::UnitCell : public shape::Parallelepiped
+class lattice::UnitCell : public shape::Parallelepiped
 {
+public:
+    struct Site
+    {
+        Coordinate coordinate;
+        chemistry::Atom atom;
+    };
+    using Sites = std::vector<Site>;
+
 private:
     Bravais bravais_;
-    unit_cell::Sites sites_;
+    Sites sites_;
 
 public:
     constexpr UnitCell(
         Bravais bravais,
         lattice::Basis const& vectors,
-        unit_cell::Sites const& sites = { { site::origin } })
+        Sites const& sites = { { site::origin } })
         : shape::Parallelepiped{ vectors },
           bravais_{ bravais },
           sites_{ sites }
@@ -139,7 +147,7 @@ public:
     {
         return { Bravais::hP,
             vectors::conventional::hexagonal * parameters::hcp * parameter,
-            unit_cell::Sites{ { site::origin }, { site::hcp } } };
+            Sites{ { site::origin }, { site::hcp } } };
     }
 
     template <Bravais bravais>
@@ -165,7 +173,7 @@ public:
         return hcp(2 * atom.display_radius()).fill(atom);
     }
 
-    static constexpr unit_cell::Sites sites(Centering centering)
+    static constexpr Sites sites(Centering centering)
     {
         using namespace site;
 
@@ -183,7 +191,7 @@ public:
         }
     }
 
-    constexpr UnitCell& insert(unit_cell::Site site)
+    constexpr UnitCell& insert(Site site)
     {
         sites_.emplace_back(site);
         return *this;

@@ -87,18 +87,7 @@ namespace lattice
     }
     using shape::Shape;
 
-    namespace unit_cell
-    {
-        struct Site
-        {
-            Coordinate coordinate;
-            chemistry::Atom atom;
-        };
-        using Sites = std::vector<Site>;
-
-        class UnitCell;
-    }
-    using unit_cell::UnitCell;
+    class UnitCell;
 
     class Cells;
     class Lattice;

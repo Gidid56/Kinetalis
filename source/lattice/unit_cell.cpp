@@ -3,7 +3,6 @@
 #include "unit_cell.h"
 
 using namespace lattice;
-using namespace lattice::unit_cell;
 
 /**
  * Return the parallelepiped shape of the unit cell when its x-y-plane is rotated to

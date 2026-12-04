@@ -18,7 +18,7 @@ namespace
     using chemistry::Atom;
     using enum chemistry::Element;
 
-    ut::suite<"lattice.unitcell"> unitcell_tests = [] {
+    ut::suite<"lattice.unit_cell"> unit_cell_tests = [] {
         "cubic centerings contain the expected basis sites"_test = [] {
             auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm) };
             auto const body{ UnitCell::conventional<Bravais::cI>(400_pm) };
