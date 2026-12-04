@@ -10,7 +10,7 @@ This is a geometry-oriented exploratory campaign, not a reproduction of the publ
 
 ## Interactive viewer
 
-The viewer entry point in `apps/viewer/main.cpp` starts with a 25 at.% Au nanoparticle of radius 3 nm, at 0.98 V and 300 K, with 1 nm of initial vacuum padding. Edit the setup arguments directly to explore different conditions. The basic analysis plan imposes no campaign time limit or pore-regime stopping conditions.
+The viewer entry point in `apps/viewer/main.cpp` starts with a 25 at.% Au nanoparticle of radius 30 atom diameters (8.64 nm, diameter 17.28 nm), at 0.98 V and 300 K, with 1 nm of initial vacuum padding. Edit the setup arguments directly to explore different conditions. The basic analysis plan imposes no campaign time limit or pore-regime stopping conditions.
 
 ## Optional batch campaign
 
