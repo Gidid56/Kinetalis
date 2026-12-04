@@ -1,18 +1,18 @@
 # Kinetalis benchmarks
 
-The standalone `kinetalis_benchmarks` executable measures KMC performance
+The standalone `kinetalis_benchmark` executable measures KMC performance
 independently of the unit tests and CTest, using a Release-optimized build and
 no third-party benchmarking framework.
 
 ## Run on Windows
 
 Select **Windows | Benchmark | Release** in Visual Studio and run the
-`kinetalis_benchmarks` startup target, or use an MSVC Developer PowerShell:
+`kinetalis_benchmark` startup target, or use an MSVC Developer PowerShell:
 
 ```powershell
 cmake --preset windows-benchmark-release
 cmake --build --preset build-windows-benchmark-release
-.\build\windows-benchmark-release\Release\bin\kinetalis_benchmarks.exe
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ```
 
 ## Benchmark workload

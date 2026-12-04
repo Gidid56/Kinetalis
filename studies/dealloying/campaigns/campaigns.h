@@ -58,7 +58,7 @@ namespace studies::dealloying::campaigns
             for (chemistry::Composition::Quantity const x0 : compositions)
                 for (ElectricPotential overpotential : overpotentials)
                     setups.emplace_back(
-                        setups::pore_dealloying(campaign_type, x0, overpotential, temperature));
+                        setups::internal_cavity(campaign_type, x0, overpotential, temperature));
 
         return setups;
     }
@@ -208,7 +208,7 @@ namespace studies::dealloying::campaigns
                 {
                     kinetics::LinearBondBreaking::Modulation modulation{ descriptor, ratio };
                     setups.emplace_back(
-                        setups::pore_dealloying(
+                        setups::internal_cavity(
                             setups::CampaignType::bifurcation,
                             10,
                             overpotential,

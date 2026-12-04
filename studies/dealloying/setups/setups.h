@@ -11,7 +11,7 @@ namespace studies::dealloying::setups
 {
     using namespace lattice;
 
-    inline Setup pore_dealloying(
+    inline Setup internal_cavity(
         CampaignType campaign_type,
         chemistry::Composition::Quantity x0 = 10,
         ElectricPotential overpotential = 0_V,
@@ -41,7 +41,7 @@ namespace studies::dealloying::setups
         return setup;
     }
 
-    inline Setup thin_film_dealloying(
+    inline Setup thin_film(
         chemistry::Composition::Quantity x0 = 10,
         ElectricPotential overpotential = 0_V,
         kmc::Temperature temperature = 300_K,
@@ -55,7 +55,7 @@ namespace studies::dealloying::setups
             return configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation);
         };
 
-        // Same potential convention as pore_dealloying. The reference critical
+        // Same potential convention as internal_cavity. The reference critical
         // potentials are calibrated for bulk pores, not for thin-film geometry.
         const auto potential{ critical_potential(x0, temperature) + overpotential };
         setup.model.kinetics()

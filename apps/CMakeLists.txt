@@ -6,6 +6,6 @@ if(KINETALIS_BUILD_VIEWER)
     add_subdirectory(viewer)
 endif()
 
-if(KINETALIS_BUILD_BENCHMARKS)
-    add_subdirectory(benchmarks)
+if(KINETALIS_BUILD_BENCHMARK)
+    add_subdirectory(benchmark)
 endif()

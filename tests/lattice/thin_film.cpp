@@ -91,7 +91,7 @@ namespace
         };
 
         "thin film setup attaches generator and configures kinetics"_test = [] {
-            auto setup{ setups::thin_film_dealloying(
+            auto setup{ setups::thin_film(
                 10, 0.1_V, 300_K, 4_nm, 6_nm, 1_nm) };
             ut::expect(setup.model.kinetics().potential() ==
                 studies::dealloying::setups::critical_potential(10, 300_K) + 0.1_V);
