@@ -16,6 +16,7 @@ target_sources(
         analysis/regime.cpp
         analysis/pore_extent.cpp
         campaigns/mechanism/campaigns.cpp
+        campaigns/nanoparticle/campaigns.cpp
 )
 
 target_include_directories(

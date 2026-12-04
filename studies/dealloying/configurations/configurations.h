@@ -84,6 +84,36 @@ namespace studies::dealloying::configurations
         return lattice;
     }
 
+    // Free-standing spherical FCC alloy particle surrounded by vacant sites.
+    inline Lattice nanoparticle(
+        chemistry::Composition::Quantity x0,
+        physics::quantity::Radius radius,
+        Length padding = 1_nm)
+    {
+        if (x0 > 100)
+            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 100." };
+        if (radius <= 0_nm or padding <= 0_nm)
+            throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
+
+        using enum chemistry::Element;
+        UnitCell unit_cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        Lattice lattice{ unit_cell };
+        const auto side{ 2 * (radius + padding) };
+        lattice.scale_shape(Parameters{ side, side, side });
+        lattice.set_periodic_boundaries(math::Axis::none);
+        lattice.construct_sites();
+        lattice.construct_neighbor_list();
+
+        lattice.set_fill_function([x0, radius](Lattice& lattice, simulation::RandomEngine& rng) {
+            chemistry::Composition alloy{ { Ag, 100 - x0 }, { Au, x0 } };
+            lattice.set_label("Ag-Au nanoparticle");
+            // Initialize the master alloy before clearing the exterior.
+            lattice.fill(rng, alloy);
+            lattice.fill(none, shape::sphere(radius), false);
+        });
+        return lattice;
+    }
+
     inline Lattice
     spherical_geometry(Length box_side, physics::quantity::Radius radius, bool inverted)
     {

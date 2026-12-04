@@ -65,6 +65,29 @@ namespace studies::dealloying::setups
         return setup;
     }
 
+    inline Setup nanoparticle(
+        chemistry::Composition::Quantity x0,
+        ElectricPotential potential,
+        physics::quantity::Radius radius,
+        kmc::Temperature temperature = 300_K,
+        Length padding = 1_nm)
+    {
+        Setup setup;
+        setup.make_lattice = [=] {
+            return configurations::nanoparticle(x0, radius, padding);
+        };
+
+        setup.model.kinetics()
+            .set_potential(potential)
+            .set_temperature(temperature)
+            .set_constants(kinetics::rate_laws::erlebacher);
+
+        setup.name = std::format(
+            "nanoparticle; r = {:nm}; x_Au = {}; T = {:K}; E = {:V}",
+            radius, x0, temperature, potential);
+        return setup;
+    }
+
     inline Setup spherical_geometry(physics::quantity::Radius radius, bool inverted)
     {
         Setup setup;

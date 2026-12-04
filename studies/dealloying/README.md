@@ -8,6 +8,6 @@
 - `campaigns/`: publication- or investigation-specific parameter sweeps, calibration and protocols.
 - `postprocess/`: campaign-level data reduction.
 
-The mechanism investigation lives in `campaigns/mechanism/`. Its critical-potential calibration and composition-dependent box-size presets are local to that investigation. Other investigations (historical thin-film work, nanostructures, redeposition during dealloying, multicomponent alloys and GTC) can be added as separate campaign groups when their definitions are available.
+The mechanism investigation lives in `campaigns/mechanism/`. Its critical-potential calibration and composition-dependent box-size presets are local to that investigation. The nanoparticle investigation lives in `campaigns/nanoparticle/` and begins with a spherical Ag-Au alloy particle size scan. Other investigations (historical thin-film work, rods and junctions, redeposition during dealloying, multicomponent alloys and GTC) can be added as separate campaign groups when their definitions are available.
 
 Study namespaces follow the directory structure under `studies::dealloying`: `configurations`, `setups`, `kinetics` (including `kinetics::gtc`), `analysis` (including `analysis::plans`), `campaigns`, and `postprocess`. The root `model.h` defines the model aliases, `process.h` defines `process`, and descriptor-format specializations remain in `output`, the namespace of their primary template.

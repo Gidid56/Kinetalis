@@ -30,6 +30,7 @@ kinetalis_add_test_suite(lattice
     lattice/ordering.cpp
     lattice/site.cpp
     lattice/thin_film.cpp
+    lattice/nanoparticle.cpp
 )
 kinetalis_add_test_suite(utility
     utility/file.cpp
