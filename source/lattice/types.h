@@ -13,7 +13,7 @@
 #include <map>
 #include <vector>
 
-namespace simulation { class Engine; }
+namespace simulation { class RandomEngine; }
 
 namespace lattice
 {
@@ -103,7 +103,7 @@ namespace lattice
     class Cells;
     class Lattice;
 
-    using FillFunction = std::function<void(Lattice&, simulation::Engine&)>;
+    using FillFunction = std::function<void(Lattice&, simulation::RandomEngine&)>;
     using Generator = std::function<Lattice()>;
 }
 using lattice::Lattice;

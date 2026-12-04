@@ -91,7 +91,7 @@ namespace studies::dealloying::setups
             return configurations::passivation_schematic(layer);
         };
         setup.name = std::format("schematic");
-        setup.seed = simulation::Engine::parse_seed("6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d");
+        setup.seed = simulation::RandomEngine::parse_seed("6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d");
 
         return setup;
     }

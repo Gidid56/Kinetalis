@@ -20,7 +20,7 @@ target_sources(
         output/event_flux.cpp
         utility/csv.cpp
 
-        "simulation/engine.cpp"
+        "simulation/random_engine.cpp"
 )
 
 target_include_directories(

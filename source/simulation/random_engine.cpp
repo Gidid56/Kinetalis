@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "engine.h"
+#include "random_engine.h"
 
 #include "chemistry/composition.h"
 #include "lattice/shape.h"
@@ -10,11 +10,11 @@ using namespace simulation;
 /*
 	xoshiro256+ 1.0 was written by David Blackman and Sebastiano Vigna and
 	dedicated to the public domain. The state transition and output function
-	used by Engine::next() are adapted from their reference
+	used by RandomEngine::next() are adapted from their reference
 	implementation to an instance-owned C++ state.
 */
 
-auto Engine::parse_seed(std::string_view text) -> Seed
+auto RandomEngine::parse_seed(std::string_view text) -> Seed
 {
     constexpr std::size_t word_digits{ 8 };
     constexpr std::size_t expected_size{ seed_words * word_digits + seed_words - 1 };
@@ -42,7 +42,7 @@ auto Engine::parse_seed(std::string_view text) -> Seed
     return seed;
 }
 
-Seed Engine::generate_seed() noexcept
+Seed RandomEngine::generate_seed() noexcept
 {
     Seed seed;
 
@@ -56,7 +56,7 @@ Seed Engine::generate_seed() noexcept
     return seed;
 }
 
-math::Vector<3> Engine::direction()
+math::Vector<3> RandomEngine::direction()
 {
     const double polar_angle{ 2 * std::numbers::pi * probability().value() };
     const double z_projection{ 2 * probability().value() - 1 };
@@ -69,7 +69,7 @@ math::Vector<3> Engine::direction()
     };
 }
 
-chemistry::Element Engine::element(chemistry::Composition const& composition)
+chemistry::Element RandomEngine::element(chemistry::Composition const& composition)
 {
     const auto total_quantity{ composition.total_quantity() };
     if (total_quantity == 0)
@@ -87,7 +87,7 @@ chemistry::Element Engine::element(chemistry::Composition const& composition)
     throw std::logic_error{ "No element found in composition" };
 }
 
-lattice::Position Engine::position(lattice::Shape const& shape)
+lattice::Position RandomEngine::position(lattice::Shape const& shape)
 {
     lattice::Position position;
     do
@@ -96,7 +96,7 @@ lattice::Position Engine::position(lattice::Shape const& shape)
     return position;
 }
 
-lattice::Indices Engine::miller_indices(int max_index)
+lattice::Indices RandomEngine::miller_indices(int max_index)
 {
     if (max_index <= 0)
         throw std::invalid_argument{ "maxIndex must be greater than zero" };
@@ -131,7 +131,7 @@ lattice::Indices Engine::miller_indices(int max_index)
     return { indices[0], indices[1], indices[2] };
 }
 
-std::string Engine::seed_to_string(Seed const& seed, std::string_view separator)
+std::string RandomEngine::seed_to_string(Seed const& seed, std::string_view separator)
 {
     std::string text;
     text.reserve(seed_words * 8 + (seed_words - 1) * separator.size());
@@ -146,13 +146,13 @@ std::string Engine::seed_to_string(Seed const& seed, std::string_view separator)
     return text;
 }
 
-std::format_context::iterator std::formatter<simulation::Engine>::format(
-    simulation::Engine const& rng,
+std::format_context::iterator std::formatter<simulation::RandomEngine>::format(
+    simulation::RandomEngine const& rng,
     std::format_context& context) const
 {
     return std::format_to(
         context.out(),
         "Engine {}\nSeed = {}\n",
-        simulation::Engine::engine_name,
-        simulation::Engine::seed_to_string(rng.seed()));
+        simulation::RandomEngine::engine_name,
+        simulation::RandomEngine::seed_to_string(rng.seed()));
 }

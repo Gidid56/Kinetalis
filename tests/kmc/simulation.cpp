@@ -174,7 +174,7 @@ namespace
             lattice.set_periodic_boundaries(x | y | z);
             lattice.construct_sites();
             lattice.construct_neighbor_list();
-            lattice.set_fill_function([](lattice::Lattice& lattice, simulation::Engine&) {
+            lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
                 for (auto& site : lattice.sites())
                 {
                     if (site.index() % 9 == 0)
@@ -541,7 +541,7 @@ namespace
             auto const generator{ setup.make_lattice };
             setup.make_lattice = [generator] {
                 auto lattice{ generator() };
-                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::Engine&) {
+                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
                     lattice.center_site().set_element(lattice, Element::none);
                 });
                 return lattice;
@@ -946,7 +946,7 @@ namespace
             auto make_lattice{ setup.make_lattice };
             setup.make_lattice = [make_lattice] {
                 auto lattice{ make_lattice() };
-                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::Engine&) {
+                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
                     auto& vacancy{ lattice.sites().at(0) };
                     auto* silver{ *lattice.neighbors(vacancy).begin() };
                     vacancy.set_element(lattice, Element::none);

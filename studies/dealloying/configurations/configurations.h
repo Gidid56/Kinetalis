@@ -1,6 +1,6 @@
 #pragma once
 #include "lattice/lattice.h"
-#include "simulation/engine.h"
+#include "simulation/random_engine.h"
 
 #include <stdexcept>
 
@@ -27,7 +27,7 @@ namespace studies::dealloying::configurations
     internal_cavity(chemistry::Composition::Quantity x0 = 10, Length side = 30_nm)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
-        lattice.set_fill_function([x0](Lattice& lattice, simulation::Engine& rng) {
+        lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;
             chemistry::Composition composition{ { Ag, 100 - x0 }, { Au, x0 } };
             lattice.set_label("bulk with vacancy");
@@ -70,7 +70,7 @@ namespace studies::dealloying::configurations
         lattice.construct_neighbor_list();
 
         lattice.set_fill_function([x0, substrate_thickness](
-            Lattice& lattice, simulation::Engine& rng) {
+            Lattice& lattice, simulation::RandomEngine& rng) {
             chemistry::Composition alloy{ { Ag, 100 - x0 }, { Au, x0 } };
             lattice.set_label("Ag-Au thin film on Au substrate");
             lattice.fill(rng, alloy);
@@ -88,7 +88,7 @@ namespace studies::dealloying::configurations
     spherical_geometry(Length box_side, physics::quantity::Radius radius, bool inverted)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, box_side) };
-        lattice.set_fill_function([radius, inverted](Lattice& lattice, simulation::Engine& rng) {
+        lattice.set_fill_function([radius, inverted](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;
             lattice.set_label("nanopore");
             lattice.fill(inverted ? Au : none);
@@ -104,7 +104,7 @@ namespace studies::dealloying::configurations
     passivation_schematic(int dissolved_layers, int total_layers = 8, int noble_factor = 4)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 1.5_nm) };
-        lattice.set_fill_function([=](Lattice& lattice, simulation::Engine& rng) {
+        lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
             lattice.set_label("passivation schematic");
             using enum chemistry::Element;
 

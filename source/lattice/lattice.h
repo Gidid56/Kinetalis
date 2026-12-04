@@ -47,13 +47,13 @@ private:
 
 public:
     void fill(chemistry::Element);
-    void fill(simulation::Engine&, chemistry::Composition const&);
+    void fill(simulation::RandomEngine&, chemistry::Composition const&);
     void fill(chemistry::Element, Shape const&, bool place_inside = true);
-    void fill(simulation::Engine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
-    void fill_exact(simulation::Engine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    void fill(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    void fill_exact(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
 
     void set_fill_function(FillFunction&& function) { fill_function_ = std::move(function); }
-    void apply_fill_function(simulation::Engine& rng)
+    void apply_fill_function(simulation::RandomEngine& rng)
     {
         if (fill_function_)
             fill_function_(*this, rng);
@@ -61,7 +61,7 @@ public:
     void set_label(std::string const& label) { label_ = label; }
 
     void gradient_fill(
-        simulation::Engine&,
+        simulation::RandomEngine&,
         chemistry::Composition const& bottom,
         Displacement,
         chemistry::Composition const& top,

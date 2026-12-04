@@ -2,7 +2,7 @@
 
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
-#include "simulation/engine.h"
+#include "simulation/random_engine.h"
 #include "utility/csv.h"
 #include "utility/file.h"
 #include "utility/format.h"
@@ -61,7 +61,7 @@ namespace batch
     template <class ModelT>
     void Runner<ModelT>::generate_seeds()
     {
-        simulation::Engine campaign_engine{ campaign_.seed };
+        simulation::RandomEngine campaign_engine{ campaign_.seed };
 
         seed_generator_name_ = std::format("{}", campaign_engine);
         seeds_.resize(campaign_.sample_count());
@@ -73,7 +73,7 @@ namespace batch
             auto const first_seed{ setup_index == 0 ? campaign_engine.seed()
                                                     : campaign_engine.generate_seed() };
 
-            simulation::Engine replicate_engine{ first_seed };
+            simulation::RandomEngine replicate_engine{ first_seed };
 
             for (std::size_t replicate_index{}; replicate_index < campaign_.replicate_count;
                 ++replicate_index)
@@ -150,7 +150,7 @@ namespace batch
                 sample_name(sample_index),
                 sample_setup_index(sample_index),
                 sample_replicate_index(sample_index),
-                simulation::Engine::seed_to_string(seeds_[sample_index]));
+                simulation::RandomEngine::seed_to_string(seeds_[sample_index]));
 
         file::write<file::Type::csv>(campaign_path_ / "samples", text);
     }

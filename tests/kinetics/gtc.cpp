@@ -59,7 +59,7 @@ namespace
             lattice.set_periodic_boundaries(x | y | z);
             lattice.construct_sites();
             lattice.construct_neighbor_list();
-            lattice.set_fill_function([](lattice::Lattice& lattice, simulation::Engine&) {
+            lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
                 for (auto& site:lattice.sites())
                     if (site.index()%7==0)
                         site.set_element(lattice, chemistry::Element::none);

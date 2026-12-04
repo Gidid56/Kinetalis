@@ -1,6 +1,6 @@
 #include "dealloying/setups/setups.h"
 #include "lattice/lattice.h"
-#include "simulation/engine.h"
+#include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
 #include <cmath>
@@ -30,7 +30,7 @@ namespace
         ut::expect(film.periodic_boundaries() == (math::Axis::x | math::Axis::y));
         ut::expect(film.shape().parameters().z().value() >= box_height.value());
 
-        simulation::Engine rng{ test_seed };
+        simulation::RandomEngine rng{ test_seed };
         film.apply_fill_function(rng);
 
         const double half_height{ film.shape().parameters().z().value() / 2 };
