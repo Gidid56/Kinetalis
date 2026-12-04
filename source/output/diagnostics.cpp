@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "basics.h"
+#include "diagnostics.h"
 
 #include "kmc/simulation.h"
 #include "utility/file.h"

@@ -13,7 +13,7 @@ target_sources(
         
 
         output/writer.cpp
-        output/basics.cpp
+        output/diagnostics.cpp
         output/composition.cpp
         output/phases.cpp
         output/surface.cpp

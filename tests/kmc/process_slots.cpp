@@ -1,7 +1,7 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
-#include "output/basics.h"
+#include "output/diagnostics.h"
 #include "lattice/lattice.h"
 
 #include <boost/ut.hpp>

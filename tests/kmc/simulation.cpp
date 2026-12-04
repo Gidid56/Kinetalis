@@ -3,7 +3,7 @@
 #include "kmc/process.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/kinetics/composition_dependent.h"
-#include "output/basics.h"
+#include "output/diagnostics.h"
 #include "output/composition.h"
 #include "dealloying/analysis/regime.h"
 #include "dealloying/analysis/pore_extent.h"

@@ -9,7 +9,7 @@
 namespace output
 {
     template <class ModelT>
-    class Rates : public Writer
+    class RateClasses : public Writer
     {
     public:
         using Writer::Writer;

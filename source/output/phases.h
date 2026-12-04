@@ -1,5 +1,5 @@
 #pragma once
-#include "basics.h"
+#include "diagnostics.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
 

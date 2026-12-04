@@ -3,9 +3,9 @@
 #include "dealloying/analysis/regime.h"
 #include "dealloying/analysis/pore_extent.h"
 #include "kmc/analysis_plan.h"
-#include "output/basics.h"
+#include "output/diagnostics.h"
 #include "output/composition.h"
-#include "output/rates.h"
+#include "output/rate_classes.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "output/phases.h"
 #include "output/kinetic_activity.h"
@@ -24,7 +24,7 @@ namespace studies::dealloying::analysis::plans
         kmc::AnalysisPlan plan;
 
         plan.add<output::Config>(path);
-        plan.add<output::Rates<Model>>(path);
+        plan.add<output::RateClasses<Model>>(path);
         plan.add<output::Composition>(path);
         plan.add<output::Performance>(path);
 

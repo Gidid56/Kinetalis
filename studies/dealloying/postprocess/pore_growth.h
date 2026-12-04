@@ -1,6 +1,6 @@
 #pragma once
 
-#include "batch/statistics/statistics.h"
+#include "batch/statistics.h"
 #include "utility/csv.h"
 #include "utility/file.h"
 

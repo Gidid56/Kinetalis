@@ -2,7 +2,7 @@
 #include "kmc/analysis_plan.h"
 #include "kmc/setup.h"
 #include "kmc/simulation.h"
-#include "states.h"
+#include "state.h"
 
 class viewer::Viewer : public Magnum::Platform::Application
 {
