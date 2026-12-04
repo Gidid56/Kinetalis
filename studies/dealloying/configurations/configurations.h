@@ -24,7 +24,7 @@ namespace studies::dealloying::configurations
     }
 
     inline Lattice
-    bulk_with_vacancy(chemistry::Composition::Quantity x0 = 10, Length side = 30_nm)
+    internal_cavity(chemistry::Composition::Quantity x0 = 10, Length side = 30_nm)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::Engine& rng) {
@@ -85,7 +85,7 @@ namespace studies::dealloying::configurations
     }
 
     inline Lattice
-    cut_sphere(Length box_side, physics::quantity::Radius radius, bool inverted)
+    spherical_geometry(Length box_side, physics::quantity::Radius radius, bool inverted)
     {
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, box_side) };
         lattice.set_fill_function([radius, inverted](Lattice& lattice, simulation::Engine& rng) {

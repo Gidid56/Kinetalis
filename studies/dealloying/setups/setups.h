@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/configurations/configurations.h"
 #include "dealloying/setups/box_size.h"
-#include "dealloying/setups/critical_potential.h"
+#include "dealloying/setups/reference_critical_potential.h"
 #include "dealloying/model.h"
 
 #include <format>
@@ -12,7 +12,7 @@ namespace studies::dealloying::setups
     using namespace lattice;
 
     inline Setup internal_cavity(
-        CampaignType campaign_type,
+        BoxSizePreset box_size_preset,
         chemistry::Composition::Quantity x0 = 10,
         ElectricPotential overpotential = 0_V,
         kmc::Temperature temperature = 300_K,
@@ -20,10 +20,10 @@ namespace studies::dealloying::setups
     {
         Setup setup;
 
-        setup.make_lattice = [x0, campaign_type] {
-            return configurations::bulk_with_vacancy(x0, box_size(x0, campaign_type));
+        setup.make_lattice = [x0, box_size_preset] {
+            return configurations::internal_cavity(x0, box_size(x0, box_size_preset));
         };
-        auto potential{ critical_potential(x0, temperature) + overpotential };
+        auto potential{ reference_critical_potential(x0, temperature) + overpotential };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
@@ -57,7 +57,7 @@ namespace studies::dealloying::setups
 
         // Same potential convention as internal_cavity. The reference critical
         // potentials are calibrated for bulk pores, not for thin-film geometry.
-        const auto potential{ critical_potential(x0, temperature) + overpotential };
+        const auto potential{ reference_critical_potential(x0, temperature) + overpotential };
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)
@@ -71,19 +71,19 @@ namespace studies::dealloying::setups
         return setup;
     }
 
-    inline Setup geometry_analysis(physics::quantity::Radius radius, bool inverted)
+    inline Setup spherical_geometry(physics::quantity::Radius radius, bool inverted)
     {
         Setup setup;
 
         setup.make_lattice = [radius, inverted] {
-            return configurations::cut_sphere(2 * radius + 1_nm, radius, inverted);
+            return configurations::spherical_geometry(2 * radius + 1_nm, radius, inverted);
         };
         setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
 
         return setup;
     }
 
-    inline Setup schematic(int layer)
+    inline Setup passivation_schematic(int layer)
     {
         Setup setup;
 

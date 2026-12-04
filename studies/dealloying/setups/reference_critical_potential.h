@@ -7,7 +7,7 @@
 
 namespace studies::dealloying::setups
 {
-    constexpr ElectricPotential critical_potential(
+    constexpr ElectricPotential reference_critical_potential(
         chemistry::Composition::Quantity x0,
         physics::quantity::AbsoluteTemperature temperature = 300_K,
         ElectricPotential resolution = 0.1_mV)

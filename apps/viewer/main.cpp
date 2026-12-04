@@ -22,7 +22,7 @@ int run_viewer()
     //        { 1, 1, 1 } // Surface orientation
     //        ),
         setups::internal_cavity(
-            setups::CampaignType::passivation,
+            setups::BoxSizePreset::passivation,
             10,         // at.% Au master alloy
             60_mV,      // Overpotential
             300_K       // Temperature

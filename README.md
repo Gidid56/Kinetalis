@@ -63,17 +63,17 @@ A **campaign** specifies the starting configurations, the number of independent 
 Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `batch.run(...)` call with:
 
 ~~~cpp
-auto const successful = batch.run(dealloying::campaigns::critical_potential_composition);
+auto const successful = batch.run(dealloying::campaigns::critical_potential_vs_composition);
 ~~~
 
 Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns/campaigns.h`](studies/dealloying/campaigns/campaigns.h).
 
 | Example campaign | Purpose |
 | --- | --- |
-| `passivation_study()` | Explore pore growth and passivation below the transition |
-| `critical_potential_composition()` | Estimate the critical potential as a function of composition |
-| `critical_potential_temperature()` | Study the temperature dependence of the critical potential |
-| `pore_surface_morphology()` | Record pore evolution for morphological analysis |
+| `subcritical_passivation()` | Explore pore growth and passivation below the transition |
+| `critical_potential_vs_composition()` | Estimate the critical potential as a function of composition |
+| `critical_potential_vs_temperature()` | Study the temperature dependence of the critical potential |
+| `pore_morphology()` | Record pore evolution for morphological analysis |
 
 Use `--concurrency N` to run up to `N` independent samples simultaneously (default: 16), `--results-dir PATH` to select the output location (relative paths are resolved under `HOME`), or `--help` to see the options. Some predefined studies contain many simulations and are not intended as quick smoke tests.
 
@@ -248,7 +248,7 @@ auto const successful = batch.run([] {
         .name = "quick-test",
         .seed = "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008",
         .replicate_count = 1,
-        .setups = { dealloying::setups::geometry_analysis(1_nm, false) },
+        .setups = { dealloying::setups::spherical_geometry(1_nm, false) },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);
