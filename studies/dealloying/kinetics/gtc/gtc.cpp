@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "gtc.h"
-#include "gtc_path_cache.h"
+#include "path_cache.h"
 #include <memory>
 
 using namespace kmc;

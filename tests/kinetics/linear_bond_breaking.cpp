@@ -1,5 +1,5 @@
 #include "dealloying/kinetics/linear_bond_breaking.h"
-#include "dealloying/kinetics/descriptor_format.h"
+#include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
 #include "physics/equations/kinetics.h"
 

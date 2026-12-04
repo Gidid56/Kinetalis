@@ -1,0 +1,32 @@
+add_library(kinetalis_dealloying STATIC)
+add_library(Kinetalis::dealloying ALIAS kinetalis_dealloying)
+
+target_sources(
+    kinetalis_dealloying
+    PRIVATE        
+        kinetics/electrochemical_interface.cpp
+        kinetics/linear_bond_breaking.cpp
+        kinetics/composition_dependent.cpp
+        kinetics/power_law_bond_energy.cpp
+        analysis/electrochemistry.cpp
+        kinetics/gtc/gtc.cpp
+        kinetics/gtc/geometry.cpp
+        kinetics/gtc/environment.cpp
+        kinetics/gtc/path_cache.cpp
+        analysis/regime.cpp
+        analysis/pore_extent.cpp
+)
+
+target_include_directories(
+    kinetalis_dealloying
+    PUBLIC
+        "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/studies>"
+)
+
+target_link_libraries(
+    kinetalis_dealloying
+    PUBLIC
+        Kinetalis::core
+)
+
+kinetalis_target_defaults(kinetalis_dealloying)

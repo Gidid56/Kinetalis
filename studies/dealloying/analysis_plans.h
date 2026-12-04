@@ -6,7 +6,7 @@
 #include "output/basics.h"
 #include "output/composition.h"
 #include "output/rates.h"
-#include "dealloying/kinetics/descriptor_format.h"
+#include "dealloying/analysis/descriptor_format.h"
 #include "output/phases.h"
 #include "output/kinetic_activity.h"
 #include "output/grouped_kinetic_activity.h"

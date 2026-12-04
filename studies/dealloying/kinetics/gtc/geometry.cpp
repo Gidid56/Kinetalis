@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "gtc_geometry.h"
+#include "geometry.h"
 
 #include "lattice/lattice.h"
 #include "lattice/site.h"

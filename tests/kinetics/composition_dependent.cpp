@@ -1,6 +1,6 @@
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
-#include "dealloying/kinetics/descriptor_format.h"
+#include "dealloying/analysis/descriptor_format.h"
 #include "lattice/lattice.h"
 #include "physics/equations/kinetics.h"
 

@@ -6,7 +6,7 @@
 
 #include "lattice/lattice.h"
 #include "dealloying/process.h"
-#include "dealloying/kinetics/gtc_geometry.h"
+#include "dealloying/kinetics/gtc/geometry.h"
 #include "viewer/bridge.h"
 
 using namespace viewer::scene;

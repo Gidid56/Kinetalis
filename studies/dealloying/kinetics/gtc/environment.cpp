@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "gtc_environment.h"
+#include "environment.h"
 
 #include "lattice/lattice.h"
 #include "lattice/site.h"

@@ -1,6 +1,6 @@
 #pragma once
-#include "power_law_bond_energy.h"
-#include "gtc_environment.h"
+#include "dealloying/kinetics/power_law_bond_energy.h"
+#include "environment.h"
 #include <cstdint>
 #include <memory>
 #include <map>

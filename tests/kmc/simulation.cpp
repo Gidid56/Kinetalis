@@ -13,7 +13,7 @@
 #include "output/kinetic_activity.h"
 #include "output/kinetic_statistics.h"
 #include "output/site_population.h"
-#include "dealloying/kinetics/descriptor_format.h"
+#include "dealloying/analysis/descriptor_format.h"
 #include "output/event_flux.h"
 #include "output/surface.h"
 #include "utility/csv.h"
