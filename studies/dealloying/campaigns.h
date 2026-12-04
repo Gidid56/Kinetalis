@@ -4,7 +4,7 @@
 #include "dealloying/setups.h"
 #include "model.h"
 #include "dealloying/postprocess/amplitude_profiles.h"
-#include "dealloying/postprocess/cascade_scaling.h"
+#include "dealloying/postprocess/pore_growth.h"
 
 namespace studies::dealloying::postprocess
 {
@@ -29,7 +29,7 @@ namespace studies::dealloying::postprocess
     inline void find_pore_growth(std::filesystem::path const& path)
     {
         find_regime_outcome(path);
-        generate_cascade_scaling(path);
+        generate_pore_growth(path);
     }
 
     void find_amplitude_profiles(std::filesystem::path const& campaignPath)

@@ -21,7 +21,7 @@
 
 namespace studies::dealloying::postprocess
 {
-    namespace cascade_detail
+    namespace pore_growth_detail
     {
         using utility::csv::Table;
         using batch::statistics::Samples;
@@ -41,6 +41,7 @@ namespace studies::dealloying::postprocess
         struct Bin
         {
             std::size_t samples{};
+            Samples time;
             std::array<Samples, coordination_count + 1> values;
         };
 
@@ -170,7 +171,7 @@ namespace studies::dealloying::postprocess
             auto radius = [&] { return static_cast<double>(next) * spacing; };
             if (radius() == first.radius)
             {
-                consume(next, first.values);
+                consume(next, first.time, first.values);
                 ++next;
             }
 
@@ -190,7 +191,7 @@ namespace studies::dealloying::postprocess
                         [fraction](double left, double right) {
                             return std::lerp(left, right, fraction);
                         });
-                    consume(next, values);
+                    consume(next, std::lerp(a.time, b.time, fraction), values);
                     ++next;
                 }
             }
@@ -199,26 +200,31 @@ namespace studies::dealloying::postprocess
 
     // Raw snapshot counts and equal-replicate first-passage ensemble statistics.
     // No rate fit, smoothing, baseline subtraction, or time alignment is applied.
-    inline void generate_cascade_scaling(std::filesystem::path const& campaign_path,
+    inline void generate_pore_growth(std::filesystem::path const& campaign_path,
                                          double spacing = 0.1)
     {
-        using namespace cascade_detail;
+        using namespace pore_growth_detail;
         if (not std::isfinite(spacing) or spacing <= 0)
             throw std::invalid_argument{ "Radius spacing must be finite and positive." };
 
+        // Keep the established data directory for existing analysis scripts.
         auto const output_path{ campaign_path / "cascade_scaling" };
         std::filesystem::create_directories(output_path);
+        utility::file::write<utility::file::Type::txt>(output_path / "settings",
+            std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"
+                "time = absolute first-passage simulation time/s\n", spacing));
 
         auto const names{ labels() };
         Table::Row sample_header{ "key:setup", "key:sample", "step", "time/s", "r111/nm" };
         sample_header.insert(sample_header.end(), names.begin(), names.end());
         Table::Data samples{ std::move(sample_header) };
 
-        Table::Row passage_header{ "key:setup", "key:sample", "key:r111/nm" };
+        Table::Row passage_header{ "key:setup", "key:sample", "key:r111/nm", "time/s" };
         passage_header.insert(passage_header.end(), names.begin(), names.end());
         Table::Data passages{ std::move(passage_header) };
 
-        Table::Row ensemble_header{ "key:setup", "key:r111/nm", "samples" };
+        Table::Row ensemble_header{ "key:setup", "key:r111/nm", "samples",
+            "time_mean/s", "time_median/s", "time_std_dev/s" };
         for (auto const& name : names)
             for (auto suffix : { "_mean", "_median", "_std_dev" })
                 ensemble_header.push_back(name + suffix);
@@ -248,10 +254,12 @@ namespace studies::dealloying::postprocess
                     samples.push_back(std::move(row));
                 }
 
-                first_passages(points, spacing, [&](std::size_t index, Values const& values) {
+                first_passages(points, spacing, [&](std::size_t index, double time, Values const& values) {
                     auto& bin{ bins[index] };
                     ++bin.samples;
-                    Table::Row row{ setup, sample, std::format("{:.12g}", index * spacing) };
+                    bin.time.add(time);
+                    Table::Row row{ setup, sample, std::format("{:.12g}", index * spacing),
+                        std::format("{:.17g}", time) };
                     for (std::size_t j{}; j < values.size(); ++j)
                     {
                         bin.values[j].add(values[j]);
@@ -264,7 +272,10 @@ namespace studies::dealloying::postprocess
             for (auto const& [index, bin] : bins)
             {
                 Table::Row row{ setup, std::format("{:.12g}", index * spacing),
-                    std::format("{}", bin.samples) };
+                    std::format("{}", bin.samples),
+                    std::format("{:.17g}", bin.time.mean()),
+                    std::format("{:.17g}", bin.time.median()),
+                    std::format("{:.17g}", bin.time.standard_deviation()) };
                 for (auto const& values : bin.values)
                 {
                     row.push_back(std::format("{:.17g}", values.mean()));

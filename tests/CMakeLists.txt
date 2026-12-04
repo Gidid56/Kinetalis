@@ -33,6 +33,7 @@ kinetalis_add_test_suite(utility
     utility/file.cpp
     utility/enums.cpp
     utility/aggregation.cpp
+    utility/pore_growth.cpp
 )
 # Aggregation tests exercise the batch runtime. Propagate this dependency to
 # both the standalone utility executable and test_all through the object target.
