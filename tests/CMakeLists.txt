@@ -34,6 +34,10 @@ kinetalis_add_test_suite(utility
     utility/enums.cpp
     utility/aggregation.cpp
 )
+# Aggregation tests exercise the batch runtime. Propagate this dependency to
+# both the standalone utility executable and test_all through the object target.
+target_link_libraries(kinetalis_test_utility_objects PUBLIC Kinetalis::batch)
+
 add_subdirectory(chemistry)
 add_subdirectory(kinetics)
 add_subdirectory(simulation)
