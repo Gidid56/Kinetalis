@@ -142,7 +142,7 @@ The No-PCH configuration remains available locally but is not part of CI.
 
 ### Performance benchmarks
 
-The standalone [`kinetalis_benchmarks`](benchmarks/) executable measures lattice construction, total simulation initialization, and KMC execution separately. It is independent of CTest. On Windows, select **Windows | Benchmark | Release** or run:
+The standalone [`kinetalis_benchmarks`](apps/benchmarks/) executable measures lattice construction, total simulation initialization, and KMC execution separately. It is independent of CTest. On Windows, select **Windows | Benchmark | Release** or run:
 
 ~~~powershell
 cmake --preset windows-benchmark-release
@@ -150,7 +150,7 @@ cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmarks.exe
 ~~~
 
-The default Ag–Au workload uses a fixed seed, 100,000 accepted steps per measured run, and five runs per box size. Timing includes rejected event selections but is reported per *accepted* step. For reference measurements, hardware details, limitations, and guidance on reproducing results, see [benchmarks/README.md](benchmarks/README.md). Historical timings should not be treated as a performance guarantee for the current revision.
+The default Ag–Au workload uses a fixed seed, 100,000 accepted steps per measured run, and five runs per box size. Timing includes rejected event selections but is reported per *accepted* step. For reference measurements, hardware details, limitations, and guidance on reproducing results, see [apps/benchmarks/README.md](apps/benchmarks/README.md). Historical timings should not be treated as a performance guarantee for the current revision.
 
 ### Interactive viewer
 

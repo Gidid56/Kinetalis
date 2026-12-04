@@ -63,7 +63,3 @@ if(KINETALIS_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
 endif()
-
-if(KINETALIS_BUILD_BENCHMARKS)
-    add_subdirectory(benchmarks)
-endif()
