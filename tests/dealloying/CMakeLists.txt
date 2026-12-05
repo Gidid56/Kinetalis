@@ -1,4 +1,5 @@
 kinetalis_add_test_suite(dealloying Kinetalis::dealloying
+    configurations/internal_cavity.cpp
     configurations/thin_film.cpp
     configurations/nanoparticle.cpp
     configurations/nanorod.cpp

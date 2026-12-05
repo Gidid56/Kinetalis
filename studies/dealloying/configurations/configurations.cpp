@@ -38,6 +38,11 @@ namespace studies::dealloying::configurations
     Lattice
     internal_cavity(chemistry::Composition::Quantity x0, Length side)
     {
+        if (x0 > 100)
+            throw std::invalid_argument{ "Internal-cavity Au content must be between 0 and 100." };
+        if (side <= 0_nm)
+            throw std::invalid_argument{ "Internal-cavity box side must be positive." };
+
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;

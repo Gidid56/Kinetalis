@@ -3,6 +3,7 @@
 #include <magic_enum/magic_enum_bitwise.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 #include <string_view>
 
@@ -52,8 +53,8 @@ public:
         if (resolution.min_snapshot_step == 0)
             throw std::invalid_argument{ "Minimum snapshot step must be positive." };
 
-        if (resolution.snapshot_scale_factor < 1)
-            throw std::invalid_argument{ "Update snapshot scale factor must be at least one." };
+        if (not std::isfinite(resolution.snapshot_scale_factor) or resolution.snapshot_scale_factor < 1)
+            throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
     }
 
     virtual ~Observer() = default;

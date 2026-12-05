@@ -19,6 +19,18 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"kmc.observer"> tests = [] {
+        "invalid snapshot resolutions are rejected before execution"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Observer::validate({ 0, 1.0 });
+            }));
+            for (double factor : { 0.5, std::numeric_limits<double>::infinity(),
+                    std::numeric_limits<double>::quiet_NaN() })
+                ut::expect(ut::throws<std::invalid_argument>([=] {
+                    Observer::validate({ 1, factor });
+                }));
+            Observer::validate({ 1, 1.0 });
+        };
+
         "stopping predicates use the supplied simulation without retaining a pointer"_test = [] {
             auto setup{ make_setup() };
             TestSimulation first{ setup };
