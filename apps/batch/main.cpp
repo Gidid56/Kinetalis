@@ -3,6 +3,7 @@
 #include "batch/runner.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "options.h"
+#include "utility/build_info.h"
 
 using namespace studies;
 
@@ -28,6 +29,12 @@ int main(int const argc, char* argv[])
     try
     {
         auto const options = batch::options::parse({ argv, static_cast<std::size_t>(argc) });
+
+        if (options.show_version)
+        {
+            std::print("{}", kinetalis::build_info());
+            return EXIT_SUCCESS;
+        }
 
         if (options.show_help)
         {

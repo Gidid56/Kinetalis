@@ -5,6 +5,7 @@
 #include "simulation/random_engine.h"
 #include "utility/csv.h"
 #include "utility/file.h"
+#include "utility/build_info.h"
 #include "utility/format.h"
 
 namespace batch
@@ -112,6 +113,7 @@ namespace batch
     void Runner<ModelT>::write_campaign() const
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
+        file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, campaign_path_) };
         file::write<file::Type::csv>(
             campaign_path_ / "observer_resolution",

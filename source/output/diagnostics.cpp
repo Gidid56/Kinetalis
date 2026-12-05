@@ -4,6 +4,7 @@
 
 #include "kmc/simulation.h"
 #include "utility/file.h"
+#include "utility/build_info.h"
 
 using namespace utility;
 using enum file::Type;
@@ -26,6 +27,7 @@ void output::Config::write_init(kmc::Simulation const& kmc)
     file::write<txt>(root_path() / "lattice", std::format("{}", kmc.lattice()));
     file::write<txt>(root_path() / "seed", std::format("{}", kmc.rng()));
     file::write<txt>(root_path() / "processes", kmc.process_settings());
+    file::write<txt>(root_path() / "provenance", kinetalis::build_info());
 }
 
 void output::Time::write_init(kmc::Simulation const&)

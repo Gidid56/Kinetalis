@@ -7,6 +7,7 @@ namespace batch
         std::filesystem::path results_directory{ "results" };
         std::size_t concurrency_count{ 16 };
         bool show_help{};
+        bool show_version{};
     };
 
     int run(Options const&);
@@ -68,6 +69,9 @@ namespace batch::options
                 options.concurrency_count =
                     parse_positive_integer(next_value(arguments, i, argument), argument);
 
+            else if (argument == "--version")
+                options.show_version = true;
+
             else if (argument == "--help" or argument == "-h")
                 options.show_help = true;
 
@@ -84,6 +88,7 @@ namespace batch::options
         "Options:\n"
         "  --results-dir <path>   Results directory; default: {}\n"
         "  --concurrency <count>  Concurrent simulations; default: {}\n"
+        "  --version              Show embedded build provenance\n"
         "  -h, --help             Show this help"
     };
 }

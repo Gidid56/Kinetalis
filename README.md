@@ -14,6 +14,12 @@ Long-term development plans are tracked in [TODO.md](TODO.md).
 
 Supporting reference data and viewer assets are organized under [`resources/`](resources/README.md).
 
+## Reproducibility baseline (0.7.0)
+
+Version 0.7.0 intentionally does not preserve bitwise trajectories from earlier implementations. The numerical event selection is bounded, composition weights are continuous, and hierarchical seed generation no longer reuses parent RNG states. Physical rate laws are unchanged. For published results, retain the original tagged revision and recorded sample seeds.
+
+Build provenance is embedded in the executable and written to provenance.txt at campaign level and by the configuration observer. Use `kinetalis_batch --version` to inspect it. Git revision and dirty status are refreshed during builds, not when simulations run. The metadata includes CMake compiler, configuration, target and global C++ flags plus core compile options; it is not a complete reconstruction of the toolchain or all per-target options. Builds outside a Git checkout report unknown revision and modification status. Use clean committed builds for publication runs; a dirty flag does not preserve uncommitted source changes. Identical seeds and versions alone do not guarantee bitwise identity across different toolchains, build options or physical models.
+
 ## Requirements
 
 - A **C++23 compiler and standard library** (MSVC in Visual Studio 2026 or GCC 14+), including support for `<format>`, `<print>`, and ranges.

@@ -48,6 +48,8 @@ namespace
                 return campaign;
             }) };
             ut::expect(success);
+            ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
+            ut::expect(kinetalis::build_info().find("version = 0.7.0") != std::string_view::npos);
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)

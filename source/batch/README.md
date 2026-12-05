@@ -6,7 +6,7 @@ The runner derives sample seeds before launching workers; the sample order is re
 
 ## Data and reduction
 
-Each campaign gets a unique directory. setups.csv records setup descriptions, samples.csv records the seed of every sample, and observer settings/resolutions record the analysis protocol. Raw data lives under setups/<index>/samples/<replicate>/ (or directly under the setup for a single replicate). Failed samples prevent automatic postprocessing.
+Each campaign gets a unique directory. provenance.txt records the executable's embedded software revision and build settings; output::Config also writes it in individual sample directories. setups.csv records setup descriptions, samples.csv records the seed of every sample, and observer settings/resolutions record the analysis protocol. Raw data lives under setups/<index>/samples/<replicate>/ (or directly under the setup for a single replicate). Failed samples prevent automatic postprocessing.
 
 The aggregator joins tables by leading columns prefixed with key:, then calculates arithmetic mean, median and sample standard deviation (denominator $n-1$). The sample count describes the number of contributing observations, not necessarily the number of launched simulations.
 

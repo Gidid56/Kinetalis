@@ -38,6 +38,8 @@ target_link_libraries(
 )
 
 kinetalis_target_defaults(kinetalis_core)
+include(KinetalisBuildInfo)
+kinetalis_embed_build_info(kinetalis_core)
 
 add_library(kinetalis_batch_runtime STATIC)
 add_library(Kinetalis::batch ALIAS kinetalis_batch_runtime)

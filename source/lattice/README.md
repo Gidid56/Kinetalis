@@ -18,7 +18,7 @@ Site::set_element updates adjacent coordination counts and clears the changed si
 
 Periodic displacement is computed in fractional box coordinates, wrapping periodic components by subtracting their nearest integers. This is the minimum-image convention for orthogonal boxes; it is not a general closest-image search for arbitrary skew cells.
 
-Random filling samples integer composition weights independently. fill_exact instead samples without replacement from a specified inventory whose total must equal the number of selected sites. Regional fills do not redefine the master alloy. A gradient interpolates composition weights between two specified positions; the master alloy remains the reference for later analysis.
+Random filling samples relative composition weights independently. fill_exact instead samples without replacement from a specified inventory whose total must equal the number of selected sites. Regional fills do not redefine the master alloy. A gradient interpolates composition weights between two specified positions; the master alloy remains the reference for later analysis.
 
 Exact filling validates whole-number counts and uses an integer remaining inventory. Gradient filling interpolates normalized floating-point compositions directly, without integer quantization.
 
