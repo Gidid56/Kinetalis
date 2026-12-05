@@ -1,5 +1,6 @@
 #pragma once
 #include "lattice/lattice.h"
+#include <numbers>
 
 namespace studies::dealloying::configurations
 {
@@ -34,11 +35,19 @@ namespace studies::dealloying::configurations
         physics::quantity::Radius radius,
         Length padding = 1_nm);
 
-    // Geometry only: archived FCC(111) adsorbate configuration.
-    // Use the monolayer project's immobile-substrate, in-plane diffusion model.
-    lattice::Lattice monolayer(
-        chemistry::Composition::Quantity coverage,
-        chemistry::Element substrate = chemistry::Element::Pt,
-        chemistry::Element adsorbate = chemistry::Element::Au,
-        Length side = 200_nm);
+    // FCC(111) plane immediately above the Au support (one interplanar spacing).
+    // Both geometry and project-local process predicates use this same interval.
+    inline constexpr double monolayer_spacing{
+        2 * chemistry::Atom{ chemistry::Element::Au }.display_radius().value() *
+        std::numbers::sqrt2 / std::numbers::sqrt3
+    };
+
+    inline bool is_monolayer_site(lattice::Site const& site)
+    {
+        const auto z{ site.position().z().value() };
+        constexpr auto tolerance{ lattice::epsilon::length.value() };
+        return z >= -tolerance and z < monolayer_spacing - tolerance;
+    }
+
+    lattice::Lattice monolayer(chemistry::Composition composition, Length side = 200_nm);
 }

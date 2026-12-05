@@ -185,20 +185,16 @@ namespace studies::dealloying::configurations
         return cylindrical_geometry(composition, radius, padding, true);
     }
 
-    Lattice monolayer(chemistry::Composition::Quantity coverage,
-        chemistry::Element substrate, chemistry::Element adsorbate, Length side)
+    Lattice monolayer(chemistry::Composition composition, Length side)
     {
         using enum chemistry::Element;
-        if (coverage > 100 or side <= 0_nm or
-            not chemistry::element::is_valid(substrate) or not chemistry::element::is_valid(adsorbate))
+        if (composition.total_quantity() == 0 or side <= 0_nm)
             throw std::invalid_argument{ "Invalid monolayer composition or dimensions." };
+        for (auto const& [element, quantity] : composition)
+            if (quantity > 0 and element != Ag and element != Au and element != none)
+                throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
-        if constexpr (element_specific_neighbors)
-            if (std::ranges::find(active_elements, substrate) == active_elements.end() or
-                std::ranges::find(active_elements, adsorbate) == active_elements.end())
-                throw std::invalid_argument{ "Monolayer elements must be configured for element-specific neighbors." };
-
-        UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ substrate }) };
+        UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
         Lattice lattice{ cell, Indices{ 1, 1, 1 } };
         lattice.scale_shape(Parameters{ side, side, 1.2_nm });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
@@ -206,11 +202,15 @@ namespace studies::dealloying::configurations
         lattice.construct_neighbor_list();
 
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.set_label("monolayer on substrate");
-            lattice.fill(substrate);
-            const chemistry::Composition layer{ { adsorbate, coverage }, { none, 100 - coverage } };
-            lattice.fill(rng, layer, shape::sheet(0.25_nm).move_by(math::Axis::z, -0.12_nm));
-            lattice.fill(none, shape::sheet(0.75_nm).move_by(math::Axis::z, 0.35_nm));
+            lattice.set_label("monolayer on Au substrate");
+            lattice.fill(Au);
+            for (auto& site : lattice.sites())
+            {
+                if (is_monolayer_site(site))
+                    site.set_element(lattice, rng.element(composition));
+                else if (site.position().z().value() >= -epsilon::length.value())
+                    site.set_element(lattice, none);
+            }
         });
         return lattice;
     }

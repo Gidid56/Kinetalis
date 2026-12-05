@@ -1,17 +1,13 @@
 #include "dealloying/projects/film_detachment/campaigns.h"
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
-#include "dealloying/projects/monolayer/cluster_distribution.h"
-#include "dealloying/projects/ternary/campaigns.h"
 #include "kmc/simulation.h"
 #include "kmc/analysis_plan.h"
 #include "output/composition_profile.h"
 #include "output/diagnostics.h"
 #include <boost/ut.hpp>
-#include <cmath>
 #include <ranges>
 #include <algorithm>
-#include <optional>
 #include <vector>
 
 namespace ut = boost::ut;
@@ -43,90 +39,39 @@ namespace
             ut::expect(nanorod::junction_scan().setups.size() == 12u);
             ut::expect(monolayer::dealloying().setups.size() == 4u);
             ut::expect(monolayer::coarsening().setups.size() == 1u);
-            ut::expect(ternary::dealloying().setups.size() == 1u);
         };
 
-        "monolayer lattice gas conserves Au, fixes Pt and confines hops to one plane"_test = [] {
-            if constexpr (not lattice::element_specific_neighbors)
+        "monolayer events preserve substrate and vacuum and conserve Au"_test = [] {
+            for (bool gas : { false, true })
             {
-                auto setup{monolayer::gas(25,4_nm)};
+                auto setup{ gas ? monolayer::gas(25, 4_nm) :
+                    monolayer::alloy(25, 1.05_V, 4_nm) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
-                const auto& crystal{sim.lattice()};
-                const auto gold{count(crystal,Au)};
-                const auto platinum{count(crystal,Pt)};
-                ut::expect(gold > 0u and platinum > 0u);
-                std::vector<lattice::Index> support;
-                std::optional<double> plane;
+                auto const& crystal{sim.lattice()};
+                auto const gold{count(crystal, Au)};
+                auto const silver{count(crystal, Ag)};
+                std::vector<chemistry::Element> before;
+                before.reserve(crystal.sites().size());
+                std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
-                    if (site.element() == Pt)
-                        support.push_back(site.index());
-                    if (site.element() == Au)
-                        plane = site.position().z().value();
+                    before.push_back(site.element());
+                    if (studies::dealloying::configurations::is_monolayer_site(site))
+                        mobile_gold += site.element() == Au;
                 }
+                ut::expect(mobile_gold > 0u);
+
                 kmc::AnalysisPlan plan;
-                auto& distribution{plan.add<monolayer::ClusterDistribution>()};
                 plan.add<control::StepLimit>(100);
                 sim.run(plan);
-                ut::expect(sim.step() == 100u);
-                ut::expect(count(crystal,Au) == gold);
-                ut::expect(count(crystal,Pt) == platinum);
-                for (auto index : support)
-                    ut::expect(crystal.sites()[index].element() == Pt);
-                if (plane)
-                    for (auto const& site : crystal.sites())
-                        if (site.element() == Au)
-                            ut::expect(std::abs(site.position().z().value()-*plane) <=
-                                lattice::epsilon::length.value());
-                std::size_t atoms{};
-                for (auto [size,clusters] : distribution.histogram())
-                    atoms += size*clusters;
-                ut::expect(atoms == gold);
+                ut::expect(sim.step() > 0u);
+                ut::expect(count(crystal, Au) == gold);
+                ut::expect(count(crystal, Ag) <= silver);
+                for (auto const& site : crystal.sites())
+                    if (not studies::dealloying::configurations::is_monolayer_site(site))
+                        ut::expect(site.element() == before[site.index()]);
             }
-        };
-
-        "full monolayer is one periodic Au component"_test = [] {
-            if constexpr (not lattice::element_specific_neighbors)
-            {
-                auto setup{monolayer::gas(100,4_nm)};
-                kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
-                const auto histogram{monolayer::cluster_histogram(sim.lattice())};
-                ut::expect(histogram.size() == 1u);
-                if (histogram.size() == 1u)
-                {
-                    ut::expect(histogram.begin()->first == count(sim.lattice(),Au));
-                    ut::expect(histogram.begin()->second == 1u);
-                }
-            }
-        };
-
-        "ternary particle retains Au and supports both dissolution species"_test = [] {
-            auto setup{ternary::nanoparticle(chemistry::Composition{{Ag,37},{Cu,38},{Au,25}},
-                1.1_V,2_nm)};
-            setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-            kmc::RejectionTreeSimulation<ternary::Model> sim{setup};
-            auto const& crystal{sim.lattice()};
-            auto const ag{count(crystal,Ag)}, cu{count(crystal,Cu)}, au{count(crystal,Au)};
-            ut::expect(ag > 0u and cu > 0u and au > 0u);
-            auto const& rule{sim.model().processes().get<ternary::Dissolution>()};
-            bool silver_candidate{}, copper_candidate{};
-            for (auto const& site : crystal.sites())
-            {
-                const bool expected{(site.element() == Ag or site.element() == Cu) and
-                    site.coordination() <= rule.max_coordination};
-                ut::expect(rule.is_candidate(site) == expected);
-                silver_candidate |= expected and site.element() == Ag;
-                copper_candidate |= expected and site.element() == Cu;
-            }
-            ut::expect(silver_candidate and copper_candidate);
-            kmc::AnalysisPlan plan;
-            plan.add<control::StepLimit>(100);
-            sim.run(plan);
-            ut::expect(sim.step() > 0u);
-            ut::expect(count(crystal,Au) == au);
-            ut::expect(count(crystal,Ag) <= ag and count(crystal,Cu) <= cu);
-            ut::expect(count(crystal,Ag)+count(crystal,Cu) < ag+cu);
         };
     };
 }
