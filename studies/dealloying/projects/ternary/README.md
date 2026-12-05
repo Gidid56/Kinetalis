@@ -1,0 +1,7 @@
+# Ideal ternary dealloying
+
+A minimal example of Ag–Cu–Au dealloying using the same linear bond-breaking rate law as the thesis. dealloying() initializes a random FCC particle (5 nm radius, 1 nm padding) with Ag37Cu38Au25 at.%, at 300 K and 0.98 V, using the TST preset and 0.15 eV per bond. One replicate and a one-minute wall-clock cap make this an adaptable demonstration, not a calibrated ternary phase-diagram or electrochemical prediction.
+
+The project-local dissolution process accepts Ag and Cu equally; Au is retained. Diffusion uses the ordinary coordination rules. All pairs have the same bond cost (ideal solid solution), and both dissolving species use the same electrochemical barrier parameters. Thus Ag and Cu are kinetically interchangeable in this particular example. Distinct standard potentials, mixed-bond energetics, ionic charges, solution chemistry and Cu-specific redox mechanisms are intentionally not resolved. This illustrates support for multiple chemical species, not new morphology physics relative to an equivalent binary alloy.
+
+Cu is enabled in lattice::active_elements for the existing rate-class machinery and composition writers. The default binary dissolution process is unchanged. Static kinetic class IDs and CSV column layouts can differ from older binary builds. The example records composition, surface statistics, rates, physical time and XYZ snapshots. Select ternary::dealloying in apps/batch/main.cpp and include this project's campaigns.h.

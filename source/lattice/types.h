@@ -21,7 +21,7 @@ namespace lattice
     inline constexpr std::array active_elements{
         chemistry::Element::Ag,
         chemistry::Element::Au,
-        //chemistry::Element::Cu,
+        chemistry::Element::Cu,
     };
 
     inline constexpr bool element_specific_neighbors{ false };

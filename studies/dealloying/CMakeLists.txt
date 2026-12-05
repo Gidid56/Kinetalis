@@ -30,6 +30,9 @@ target_sources(
         projects/film_detachment/setups.cpp
         projects/film_detachment/campaigns.cpp
         projects/nanorod/campaigns.cpp
+        projects/monolayer/campaigns.cpp
+        projects/monolayer/cluster_distribution.cpp
+        projects/ternary/campaigns.cpp
 )
 
 target_include_directories(
