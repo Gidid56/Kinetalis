@@ -108,7 +108,7 @@ namespace test::simulation_fixture
     static_assert(kmc::Process<SiteRule>);
     static_assert(kmc::Process<ClusterRule>);
 
-    using Processes = kmc::Processes<SiteRule, ClusterRule>;
+    using TestProcesses = kmc::Processes<SiteRule, ClusterRule>;
 
     // Test-only static class mapping. Preserve the original fixture's key order
     // and rates, without depending on a production electrochemical model.
@@ -184,15 +184,15 @@ namespace test::simulation_fixture
         static constexpr std::size_t invalidation_hops{ 2 };
     };
 
-    using TestModel = kmc::Model<TestKinetics, Processes>;
+    using TestModel = kmc::Model<TestKinetics, TestProcesses>;
     using TestSimulation = RejectionTreeSimulation<TestModel>;
-    using TwoHopModel = kmc::Model<TwoHopKinetics, Processes>;
+    using TwoHopModel = kmc::Model<TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
 
     template <class KineticsT = TestKinetics>
-    Setup<kmc::Model<KineticsT, Processes>> make_setup()
+    Setup<kmc::Model<KineticsT, TestProcesses>> make_setup()
     {
-        using ModelT = kmc::Model<KineticsT, Processes>;
+        using ModelT = kmc::Model<KineticsT, TestProcesses>;
         Setup<ModelT> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
@@ -221,7 +221,7 @@ namespace test::simulation_fixture
     }
 
     template <class SimulationT>
-    void expect_reference_state(SimulationT const& simulation, Processes const& processes, Step step)
+    void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, Step step)
     {
         auto const& lattice{ simulation.lattice() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
@@ -321,7 +321,7 @@ namespace test::simulation_fixture
     class CheckingObserverT final : public Observer
     {
     public:
-        explicit CheckingObserverT(Step target, Processes processes = {}, Step initial_step = 0)
+        explicit CheckingObserverT(Step target, TestProcesses processes = {}, Step initial_step = 0)
             : Observer{ Resolution{ 1, 1.0 } }, target_{ target },
               last_step_{ initial_step }, processes_{ processes }
         { }
@@ -403,7 +403,7 @@ namespace test::simulation_fixture
     private:
         Step target_{};
         Step last_step_{};
-        Processes processes_;
+        TestProcesses processes_;
         std::size_t selections_{};
         std::size_t rejections_{};
         std::size_t processed_{};

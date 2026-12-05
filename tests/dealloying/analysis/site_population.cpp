@@ -17,7 +17,7 @@ namespace
         "site populations are independent of composition-dependent kinetic classes"_test = [] {
             auto base_setup{ make_setup() };
             using CompositionModel = kmc::Model<
-                studies::dealloying::kinetics::CompositionDependent, Processes>;
+                studies::dealloying::kinetics::CompositionDependent, TestProcesses>;
             Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;

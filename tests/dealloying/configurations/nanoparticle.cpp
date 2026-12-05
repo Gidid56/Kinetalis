@@ -3,6 +3,7 @@
 #include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
+#include <initializer_list>
 #include <stdexcept>
 
 namespace ut = boost::ut;
@@ -80,7 +81,7 @@ namespace
 
         "nonpositive radii are rejected for particles and pores"_test = [] {
             for (bool inverted : { false, true })
-                for (auto radius : { 0_nm, -1_nm })
+                for (auto radius : std::initializer_list<physics::quantity::Radius>{ 0_nm, -1_nm })
                     ut::expect(ut::throws<std::invalid_argument>([=] {
                         (void)configurations::nanoparticle(alloy, radius, 1_nm, inverted);
                     }));
