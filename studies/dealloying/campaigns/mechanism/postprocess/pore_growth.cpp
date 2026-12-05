@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "pore_growth.h"
+#include "dealloying/postprocess/outcomes.h"
 #include "batch/statistics.h"
 #include "utility/csv.h"
 #include "utility/file.h"
@@ -19,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace studies::dealloying::postprocess
+namespace studies::dealloying::campaigns::mechanism::postprocess
 {
     namespace
     {
@@ -287,5 +288,11 @@ namespace studies::dealloying::postprocess
         Table{ std::move(samples) }.write(output_path / "samples");
         Table{ std::move(passages) }.write(output_path / "first_passages");
         Table{ std::move(ensemble) }.write(output_path / "ensemble");
+    }
+
+    void process_pore_growth(std::filesystem::path const& path)
+    {
+        dealloying::postprocess::summarize_regimes(path);
+        generate_pore_growth(path);
     }
 }

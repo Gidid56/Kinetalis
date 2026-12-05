@@ -16,13 +16,13 @@ target_sources(
         analysis/regime.cpp
         analysis/pore_extent.cpp
         analysis/plans.cpp
-        postprocess/amplitude_profiles.cpp
-        postprocess/pore_growth.cpp
         postprocess/outcomes.cpp
         configurations/configurations.cpp
         setups/setups.cpp
         campaigns/mechanism/setups.cpp
         campaigns/mechanism/plans.cpp
+        campaigns/mechanism/postprocess/amplitude_profiles.cpp
+        campaigns/mechanism/postprocess/pore_growth.cpp
         campaigns/mechanism/campaigns.cpp
         campaigns/nanoparticle/campaigns.cpp
 )

@@ -4,6 +4,8 @@
 #include "dealloying/setups/setups.h"
 #include "plans.h"
 #include "dealloying/postprocess/outcomes.h"
+#include "postprocess/amplitude_profiles.h"
+#include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
 
 #include <numbers>
@@ -67,7 +69,7 @@ namespace studies::dealloying::campaigns::mechanism
         return {
             .name = "critical composition",
             .replicate_count = 20,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -79,7 +81,7 @@ namespace studies::dealloying::campaigns::mechanism
             .replicate_count = 1,
             .setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, {10}),
             .analysis_plan = plans::geometry,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -125,7 +127,7 @@ namespace studies::dealloying::campaigns::mechanism
                 subcritical_overpotentials,
                 full_composition_range),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -140,7 +142,7 @@ namespace studies::dealloying::campaigns::mechanism
                 critical_overpotential_range,
                 full_composition_range),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -156,7 +158,7 @@ namespace studies::dealloying::campaigns::mechanism
                 { 10 },
                 temperature_range),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -169,7 +171,7 @@ namespace studies::dealloying::campaigns::mechanism
             .setups =
                 internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 7 }),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_surface_excess,
+            .postprocessor = dealloying::postprocess::summarize_surface_excess,
         };
     }
 
@@ -229,7 +231,7 @@ namespace studies::dealloying::campaigns::mechanism
             .replicate_count = 20,
             .setups = modulation_scan(),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 
@@ -244,7 +246,7 @@ namespace studies::dealloying::campaigns::mechanism
                 { 5_mV },
                 { 7, 10, 15, 20, 25, 30, 35, 40 }),
             .analysis_plan = plans::regime_outcome,
-            .postprocessor = postprocess::summarize_regimes,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
 }

@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "amplitude_profiles.h"
+#include "dealloying/postprocess/outcomes.h"
 #include "utility/csv.h"
 #include "utility/file.h"
 
@@ -25,7 +26,7 @@
 // Reads the individual phases.csv files; never averages at equal KMC steps.
 // Geometric convention: fcc lattice with four sites per conventional cell,
 // R^V=(3*pore_volume/(4*pi))^(1/3), R^A=3*l_pore/4.
-namespace studies::dealloying::postprocess
+namespace studies::dealloying::campaigns::mechanism::postprocess
 {
     namespace
     {
@@ -271,5 +272,11 @@ namespace studies::dealloying::postprocess
         Table{ std::move(sample_profiles) }.write(output_path / "samples");
         Table{ std::move(ensemble_profiles) }.write(output_path / "ensemble");
         Table{ std::move(peaks) }.write(output_path / "peaks");
+    }
+
+    void process_amplitude_profiles(std::filesystem::path const& campaignPath)
+    {
+        dealloying::postprocess::summarize_regimes(campaignPath);
+        generate_amplitude_profiles(campaignPath, 0.01);
     }
 }
