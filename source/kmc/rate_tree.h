@@ -1,4 +1,6 @@
 #pragma once
+#include <cmath>
+#include <stdexcept>
 
 namespace kmc::rate_tree
 {
@@ -13,6 +15,40 @@ namespace kmc::rate_tree
     inline constexpr std::size_t baseLevel{ 4 };
     inline constexpr std::size_t allocationBlockLevels{ 8 };
     inline constexpr std::size_t maxHeight{ 32 };
+
+    // Restrict a rounded residual to the half-open interval [0,total).
+    // A positive residual at the upper endpoint is a rounding artifact.
+    inline void bound_residual(Rate& residual, Rate total)
+    {
+        if (not std::isfinite(total.value()) or total <= Rate{} or
+            not std::isfinite(residual.value()) or residual < Rate{})
+            throw std::domain_error{ "Invalid rate-selection interval." };
+        if (residual >= total)
+            residual = Rate{ std::nextafter(total.value(), 0.0) };
+    }
+
+    // Select within a finite block or slot array. Subtraction can leave an
+    // upper-endpoint residual after traversing every positive interval.
+    template <class RateAt>
+    std::size_t select_interval(Rate& residual, std::size_t count, RateAt rate_at)
+    {
+        std::size_t last_positive{ count };
+        for (std::size_t i{}; i < count; ++i)
+        {
+            const auto rate{ rate_at(i) };
+            if (rate <= Rate{})
+                continue;
+            last_positive = i;
+            if (residual < rate)
+                return i;
+            residual -= rate;
+        }
+
+        if (last_positive == count)
+            throw std::logic_error{ "Selected rate interval contains no positive rates." };
+        residual = Rate{ std::nextafter(rate_at(last_positive).value(), 0.0) };
+        return last_positive;
+    }
 
     namespace branch
     {
@@ -87,10 +123,13 @@ namespace kmc::rate_tree
         Index index(Rate& selected_rate) const
         {
             const auto left_rate{ branch(Direction::left).rate_sum() };
-            const auto direction{ selected_rate >= left_rate };
-
-            return direction * Child::index_bit |
-                   branch(direction).index(selected_rate -= direction * left_rate);
+            const auto right_rate{ branch(Direction::right).rate_sum() };
+            const bool right{ right_rate > Rate{} and selected_rate >= left_rate };
+            if (right)
+                selected_rate -= left_rate;
+            const auto child_rate{ right ? right_rate : left_rate };
+            bound_residual(selected_rate, child_rate);
+            return right * Child::index_bit | branch(right).index(selected_rate);
         }
 
         auto& branch(Index index)
@@ -162,7 +201,11 @@ namespace kmc::rate_tree
             branch.update_rates(updates);
         }
 
-        Index index(Rate& selected_rate) const override { return branch.index(selected_rate); }
+        Index index(Rate& selected_rate) const override
+        {
+            bound_residual(selected_rate, branch.rate_sum());
+            return branch.index(selected_rate);
+        }
 
         Branch<level> branch;
     };

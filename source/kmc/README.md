@@ -25,6 +25,6 @@ Class populations are maintained only when requested by an observer. They count 
 
 observe_selected sees the pre-event configuration and the advanced clock; observe_processed sees the accepted change after rate updates. Snapshots are scheduled by accepted step. See [output](../output/README.md) for measurement semantics.
 
-## Numerical limitation
+## Numerical event selection
 
-Rate sums and residuals use binary64. Sequential subtraction need not invert rounded addition exactly, so an upper-endpoint residual can leave its selected interval. Bounded searches and saturation to the rightmost positive-rate interval are a deferred robustness fix, not part of the current implementation. See the [roadmap](../../TODO.md).
+Rate sums and residuals use binary64. The tree bounds residuals to positive child intervals, and both site and event-slot scans are bounded to their actual arrays. A rounded upper endpoint saturates to the rightmost positive interval; an empty selected interval is an error. This prevents out-of-range traversal without changing the physical rate law. Extreme rate ratios remain limited by binary64 sampling resolution.

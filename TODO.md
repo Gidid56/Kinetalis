@@ -17,6 +17,3 @@ Long-term ideas, not part of the current observer or benchmark refactoring.
 
 These are deferred projects. The existing Ag–Au dealloying benchmark remains the current performance baseline.
 
-## Numerical event selection
-
-- [ ] Preserve existing subtraction-based sampling and RNG consumption, but bound site and slot scans and handle floating-point upper-endpoint residuals by selecting the rightmost positive-rate interval. Avoid zero-rate/unallocated branches; diagnose an entirely empty selected interval. Test rounding boundaries and partial blocks before changing the scheduler.
