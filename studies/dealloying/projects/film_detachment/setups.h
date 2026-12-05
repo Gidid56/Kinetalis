@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/model.h"
 
-namespace studies::dealloying::projects::thin_film
+namespace studies::dealloying::projects::film_detachment
 {
     Setup supported_pillar(
         physics::quantity::Radius radius = 2_nm,

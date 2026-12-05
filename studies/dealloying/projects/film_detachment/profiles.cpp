@@ -5,7 +5,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace studies::dealloying::projects::composition_gradient
+namespace studies::dealloying::projects::film_detachment
 {
     namespace
     {

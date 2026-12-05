@@ -1,7 +1,7 @@
 #pragma once
 #include "lattice/types.h"
 
-namespace studies::dealloying::projects::composition_gradient
+namespace studies::dealloying::projects::film_detachment
 {
     // The archived continuous profiles interpolate from 50 at.% Au
     // at the lower bound towards x0 at the upper bound.
