@@ -7,7 +7,6 @@
 #include "dealloying/analysis/electrochemistry.h"
 #include "output/composition_profile.h"
 #include "output/diagnostics.h"
-#include <array>
 #include <cmath>
 
 namespace studies::dealloying::projects::film_detachment
@@ -16,7 +15,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         enum class Profile { uniform, stepped, linear, exponential };
 
-        Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.75_nm)
+        Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             Setup setup;
             setup.make_lattice = [=] {

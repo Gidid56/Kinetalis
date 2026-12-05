@@ -35,7 +35,7 @@ namespace studies::dealloying::configurations
         Length padding = 1_nm);
 
     // Geometry only: archived FCC(111) adsorbate configuration.
-    // An immobile-substrate kinetic model is required before simulating it.
+    // Use the monolayer project's immobile-substrate, in-plane diffusion model.
     lattice::Lattice monolayer(
         chemistry::Composition::Quantity coverage,
         chemistry::Element substrate = chemistry::Element::Pt,

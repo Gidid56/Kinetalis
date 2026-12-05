@@ -17,7 +17,7 @@ The goal is to recover early necking at the substrate and tip thickening, follow
 
 - uniform_film(): 2022 uniform Ag75Au25 film, 40 x 40 x 60 nm nominal box, 5 nm substrate and vacuum, 100 replicates as published. Layer-resolved elemental occupancies and accepted dissolution currents, without atomistic snapshots for all replicates.
 - pillar(): supported pure-Au pillar described above.
-- composition_profiles(): 2025 uniform, stepped, linear and exponential films in a 60 x 60 x 90 nm box with 7.5 nm substrate and vacuum. The recovered stepped profile has five layers from 50 to 30 at.% Au; the linear and stepped transition spans the lower half of the alloy (reconstruction choice). Exponential profile x_Au(d) = 0.25 + 0.25 exp(-d/lambda), with lambda = 18.75 nm for the nominal full-layer profile.
+- composition_profiles(): 2025 uniform, stepped, linear and exponential films in a 60 x 60 x 90 nm box with 7.5 nm substrate and vacuum. The recovered stepped profile has five layers from 50 to 30 at.% Au; the linear and stepped transition spans the lower half of the alloy (reconstruction choice). Exponential profile x_Au(d) = 0.25 + 0.25 exp(-d/lambda), with lambda = 18.8 nm for the principal published profile.
 - decay_length_scan(): uniform reference and 2.3, 4.7, 9.4, 18.8 nm decay lengths.
 
 All alloy films use the published (111) orientation, 300 K, 1.1 V, historical Erlebacher prefactors, 0.15 eV bond cost and maximum dissolution coordination nine. The existing isolated-atom diffusion exception is retained.

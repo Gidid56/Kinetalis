@@ -6,6 +6,7 @@ kinetalis_add_test_suite(dealloying Kinetalis::dealloying
     configurations/monolayer.cpp
     projects/film_detachment/profiles.cpp
     projects/film_detachment/supported_pillar.cpp
+    projects/campaigns.cpp
     schematics/passivation.cpp
     kinetics/composition_dependent.cpp
     kinetics/linear_bond_breaking.cpp
