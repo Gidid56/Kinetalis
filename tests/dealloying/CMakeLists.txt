@@ -14,4 +14,5 @@ kinetalis_add_test_suite(dealloying Kinetalis::dealloying
     analysis/regime.cpp
     analysis/site_population.cpp
     projects/mechanism/pore_growth.cpp
+    projects/mechanism/calibration.cpp
 )

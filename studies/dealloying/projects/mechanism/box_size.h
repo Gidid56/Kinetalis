@@ -1,6 +1,7 @@
 #pragma once
 #include "chemistry/composition.h"
 #include "physics/physics.h"
+#include <stdexcept>
 
 namespace studies::dealloying::projects::mechanism
 {
@@ -28,6 +29,9 @@ namespace studies::dealloying::projects::mechanism
 
     constexpr Length box_size(chemistry::Composition::Quantity x0, BoxSizePreset box_size_preset)
     {
+        if (x0 == 0 or x0 > 100)
+            throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 100]." };
+
         constexpr auto default_x0 = 10.0;
 
         return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1.0);

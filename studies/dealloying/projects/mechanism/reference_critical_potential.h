@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace studies::dealloying::projects::mechanism
 {
@@ -17,6 +18,13 @@ namespace studies::dealloying::projects::mechanism
             300_K,
             350_K,
         };
+
+        if (not std::isfinite(temperature.value()) or
+            temperature < temperatures.front() or temperature > temperatures.back())
+            throw std::invalid_argument{ "Temperature outside calibrated range [250, 350] K." };
+
+        if (not std::isfinite(resolution.value()) or resolution <= 0_V)
+            throw std::invalid_argument{ "Reference potential resolution must be finite and positive." };
 
         std::array<ElectricPotential, temperatures.size()> potentials;
 
@@ -36,11 +44,8 @@ namespace studies::dealloying::projects::mechanism
             case 35: potentials = { 0.9750_V, 0.9554_V, 0.9600_V }; break;
             case 40: potentials = { 0.9950_V, 0.9745_V, 0.9850_V }; break;
 
-            default: return {};
+            default: throw std::invalid_argument{ "No reference potential for this composition." };
         }
-
-        if (temperature < temperatures.front() or temperature > temperatures.back())
-            return {};
 
         for (std::size_t i{ 1 }; i < temperatures.size(); ++i)
         {
