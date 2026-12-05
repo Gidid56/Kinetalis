@@ -1,6 +1,6 @@
 #pragma once
 #include "types.h"
-#include "engine.h"
+#include "random_engine.h"
 #include "lattice/lattice.h"
 
 #include "utility/timer.h"
@@ -51,7 +51,7 @@ protected:
             site.set_pristine(true);
     }
 
-    simulation::Engine rng_;
+    simulation::RandomEngine rng_;
     lattice::Lattice lattice_;
 
     std::uint64_t step_{};

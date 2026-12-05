@@ -14,10 +14,9 @@ using namespace viewer;
 namespace
 {
     constexpr PackedState mask8{ 0xFF };
-    constexpr PackedState mask16{ 0xFFFF };
 
     constexpr unsigned elementShift{ 0 }, coordinationShift{ 8 }, maxNeighborsShift{ 16 },
-        layerShift{ 24 }, flagsShift{ 40 };
+        flagsShift{ 24 };
 }
 
 static_assert(
@@ -42,7 +41,6 @@ SiteState Bridge::capture(lattice::Site const& site) noexcept
     return { .element = site.element(),
         .coordination = site.coordination(),
         .maxNeighbors = site.max_neighbors(),
-        .layer = site.layer(),
         .pristine = site.is_pristine() };
 }
 
@@ -51,7 +49,6 @@ PackedState Bridge::pack(SiteState state) noexcept
     return (static_cast<PackedState>(static_cast<std::uint8_t>(state.element)) << elementShift) |
            (static_cast<PackedState>(state.coordination) << coordinationShift) |
            (static_cast<PackedState>(state.maxNeighbors) << maxNeighborsShift) |
-           (static_cast<PackedState>(state.layer) << layerShift) |
            (static_cast<PackedState>(state.pristine) << flagsShift);
 }
 
@@ -60,7 +57,6 @@ SiteState Bridge::unpack(PackedState packed) noexcept
     return { .element = static_cast<chemistry::Element>((packed >> elementShift) & mask8),
         .coordination = static_cast<lattice::Coordination>((packed >> coordinationShift) & mask8),
         .maxNeighbors = static_cast<lattice::Coordination>((packed >> maxNeighborsShift) & mask8),
-        .layer = static_cast<lattice::Layer>((packed >> layerShift) & mask16),
         .pristine = static_cast<bool>((packed >> flagsShift) & mask8) };
 }
 

@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "batch/campaign.h"
-#include "statistics.h"
+#include "batch/statistics.h"
 
 using namespace batch::statistics;
 using namespace utility;

@@ -49,20 +49,6 @@ void Site::update_neighbors(Lattice& lattice, std::int_fast8_t delta)
     }
 }
 
-physics::quantity::Displacement Site::layer_position(math::Axis axis) const
-{
-    if (enum_flags_test(axis, math::Axis::r2))
-        return sqrt(position_.r_squared<2>());
-
-    if (enum_flags_test(axis, math::Axis::r3))
-        return sqrt(position_.r_squared<3>());
-
-    if (math::is_dim<3>(axis))
-        return position_[axis];
-
-    throw std::invalid_argument{ "Invalid layer axis." };
-}
-
 Coordination Site::coordination(Element element) const
 {
     return element_neighbors_[elementKey(element)];

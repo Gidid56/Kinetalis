@@ -1,7 +1,8 @@
 #include "pch.h"
 
-#include "dealloying/analysis_plans.h"
-#include "dealloying/setups.h"
+#include "chemistry/atom.h"
+#include "dealloying/analysis/plans.h"
+#include "dealloying/setups/setups.h"
 #include "viewer/core.h"
 #include "viewer/viewer.h"
 
@@ -11,24 +12,18 @@ int run_viewer()
 {
     Viewer viewer;
 
+    constexpr auto atom_diameter{ 2 * chemistry::Atom{ chemistry::Element::Au }.display_radius() };
+
     viewer.createSimulation(
-    //    setups::thin_film_dealloying(
-    //        25,         // at.% Au master alloy
-    //        500_mV,     // Overpotential
-    //        300_K,      // Temperature
-    //        20_nm,      // Lateral dimensions
-    //        30_nm,      // Total box height
-    //        2.5_nm,     // Au substrate / vacuum thickness
-    //        { 1, 1, 1 } // Surface orientation
-    //        ),
-        setups::pore_dealloying(
-            CampaignType::passivation,
-            10,         // at.% Au master alloy
-            60_mV,      // Overpotential
-            300_K       // Temperature
+        setups::nanoparticle(
+            25,        // at.% Au master alloy
+            0.98_V,    // Model potential
+            30 * atom_diameter, // Particle radius (30 atom diameters)
+            300_K,     // Temperature
+            1_nm       // Vacuum padding
         ),
-        analysis_plans::basic
-        );
+        analysis::plans::basic
+    );
 
     return viewer.
         run().

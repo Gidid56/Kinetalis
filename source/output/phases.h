@@ -1,5 +1,5 @@
 #pragma once
-#include "basics.h"
+#include "diagnostics.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
 
@@ -74,6 +74,4 @@ private:
     lattice::Distance next_neighbor_distance_{};
     Area outer_surface_area_{};
     std::size_t site_count_{};
-
-    // TODO by layers
 };

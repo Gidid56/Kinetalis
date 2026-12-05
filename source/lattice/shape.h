@@ -1,8 +1,7 @@
 #pragma once
-#pragma once
 #include "types.h"
 
-// Local coordiantes inside the shape range from [0, 0, 0] to (1, 1, 1)
+// Local coordinates inside the shape range from [0, 0, 0] to (1, 1, 1)
 
 // Shape is the abstract base class of all 3D geometric shapes in this library.
 class lattice::shape::Shape
@@ -28,10 +27,10 @@ public:
     // 3D rotation angles are alpha, beta, gamma (yaw, pitch, and roll), about axes z, y, x, respectively
     Shape& rotate(Angles const&);
 
-    // Transfroms world coordinates [m] to dimensionless local coordinates
+    // Transforms world coordinates [m] to dimensionless local coordinates
     Coordinate coordinate(Position const&) const;
 
-    // Transfroms dimensionless local coordinates to world coordinates [m]
+    // Transforms dimensionless local coordinates to world coordinates [m]
     Position position(Coordinate const&) const;
 
     // Checks if the shape contains the position in world coordinates [m]

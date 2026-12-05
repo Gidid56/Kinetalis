@@ -79,7 +79,8 @@ Viewer::Viewer(const Arguments& arguments)
 
 Viewer::~Viewer()
 {
-    stopWorker();
+    resetScene();
+    simulation_.reset();
     gui_.reset();
 
     ImPlot::DestroyContext();
@@ -88,6 +89,10 @@ Viewer::~Viewer()
 
 void viewer::Viewer::createAnalysisPlan(kmc::PlanFactory planFactory)
 {
+    if (not simulation_)
+        throw std::logic_error{ "Cannot create a simulation analysis plan without a simulation." };
+
+    resetScene();
     analysisPlan_ = planFactory({});
 
     auto& lattice{ simulation_->mutable_lattice() };
@@ -99,7 +104,7 @@ void viewer::Viewer::createAnalysisPlan(kmc::PlanFactory planFactory)
 
     analysisPlan_.set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
 
-    load(lattice);
+    displayLattice(lattice);
 
     std::print(
         "\nCreated KMC simulation.\n\n{}\n{}\n{}\n",
@@ -110,6 +115,34 @@ void viewer::Viewer::createAnalysisPlan(kmc::PlanFactory planFactory)
 
 Viewer& Viewer::load(Lattice& lattice)
 {
+    if (simulation_ and &lattice == &simulation_->mutable_lattice())
+        throw std::invalid_argument{ "Standalone loading requires an externally owned lattice." };
+
+    resetScene();
+    simulation_.reset();
+    visualBridge_ = &analysisPlan_.add<Bridge>(lattice, analysisPlan_);
+    displayLattice(lattice);
+    return *this;
+}
+
+void Viewer::resetScene()
+{
+    stopWorker();
+
+    // Destroy scene objects before releasing their lattice and bridge references.
+    atoms_.reset();
+    frame_.reset();
+    lattice_ = nullptr;
+    visualBridge_ = nullptr;
+    trajectory_ = nullptr;
+    analysisPlan_ = {};
+    lastMouseReleaseTime_ = {};
+    lastMouseClickPosition_ = {};
+    gui_->reset();
+}
+
+void Viewer::displayLattice(Lattice& lattice)
+{
     lattice_ = &lattice;
 
     alignCameraTo(math::Vector<3>::unit_x());
@@ -118,8 +151,6 @@ Viewer& Viewer::load(Lattice& lattice)
     frame_ = std::make_unique<scene::Frame>(lattice.shape());
 
     gui_->reset();
-
-    return *this;
 }
 
 Viewer& Viewer::setTask(Task task)
@@ -203,6 +234,9 @@ void Viewer::consumeControlRequest()
 
 Viewer& Viewer::alignCameraTo(math::Vector<3> axis)
 {
+    if (not lattice_)
+        return *this;
+
     auto upAxis{ axis.cross(math::Vector<3>::unit_z()) == math::Vector<3>{}
                      ? math::Vector<3>::unit_y()
                      : math::Vector<3>::unit_z() };
@@ -298,7 +332,7 @@ void Viewer::pointerReleaseEvent(PointerEvent& event)
     if (gui_->handlePointerReleaseEvent(event))
         return;
 
-    if (event.pointer() == Pointer::MouseRight)
+    if (event.pointer() == Pointer::MouseRight and atoms_)
     {
         atoms_->resetHighlights();
         gui_->clearHighlight();
@@ -325,6 +359,9 @@ void Viewer::pointerReleaseEvent(PointerEvent& event)
 
 void Viewer::doubleClickEvent(PointerEvent& event)
 {
+    if (not atoms_ or not visualBridge_ or not lattice_)
+        return;
+
     indexBuffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth).bind();
     atoms_->draw(camera_->camera(), true);
 

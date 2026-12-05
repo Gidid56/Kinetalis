@@ -84,16 +84,6 @@ void Phases::observe_selected(kmc::event::Record const& record)
             }
 }
 
-//if constexpr (use_layers)
-//{
-//	phasesByLayers_[Phase::pore][site.layer()] -= delta;
-//	phasesByLayers_[Phase::solid][site.layer()] += delta;
-//	if (site.isPhase(Phase::silver))
-//		phasesByLayers_[Phase::silver][site.layer()] += delta;
-//	if (site.isPhase(Phase::pristine))
-//		phasesByLayers_[Phase::pristine][site.layer()] += delta;
-//}
-
 void Phases::observe_processed(kmc::event::Record const& record)
 {
     if (record.type != kmc::event::Type::diffusion)
@@ -173,12 +163,3 @@ void Phases::write_snapshot(kmc::Simulation const& kmc)
     file::append<csv>(writer_path(), text += '\n');
 }
 
-//if constexpr (lattice::use_layers)
-//{
-//	std::string text;
-//
-//	for (auto const& position : kmc.lattice().layers() | std::views::keys)
-//		std::format_to(std::back_inserter(text), "{:nm}\n", position);
-//
-//	write<csv>(root_path() / "layers", text);
-//}

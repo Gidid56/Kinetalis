@@ -74,21 +74,30 @@ void GUI::synchronize()
 
 void GUI::draw()
 {
-    synchronize();
+    if (viewer_.simulation() and viewer_.lattice())
+        synchronize();
     newFrame();
 
     ImGui::SetNextWindowPos(ImVec2{ 4, 8 });
     ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    showSimulationControls();
-    showSimulationStatus();
-    showViewerControls();
+    if (viewer_.simulation() and viewer_.lattice())
+    {
+        showSimulationControls();
+        showSimulationStatus();
+    }
 
     if (viewer_.lattice())
+    {
+        showViewerControls();
         showLatticeStats(*viewer_.lattice());
+    }
 
-    showKineticStatistics();
-    showDealloyingAnalysis();
+    if (viewer_.simulation() and viewer_.lattice())
+    {
+        showKineticStatistics();
+        showDealloyingAnalysis();
+    }
 
     ImGui::End();
 
@@ -247,13 +256,6 @@ void GUI::showSelection(lattice::Index index, Lattice const& lattice)
             TableNextColumn();
             TextUnformatted(std::format(locale_, "{:L}", index).c_str());
 
-            if constexpr (use_layers)
-            {
-                TableNextColumn();
-                TextUnformatted("Monolayer");
-                TableNextColumn();
-                TextUnformatted(std::format(locale_, "{:L}", state.layer).c_str());
-            }
 
             EndTable();
         }
@@ -275,11 +277,6 @@ void GUI::showViewerControls()
         RadioButton("ID", &viewMode, std::to_underlying(ViewMode::ID));
         SameLine();
         RadioButton("Pristine", &viewMode, std::to_underlying(ViewMode::Pristine));
-        if constexpr (use_layers)
-        {
-            SameLine();
-            RadioButton("Layers", &viewMode, std::to_underlying(ViewMode::Layers));
-        }
 
         Separator();
         atoms.set(ViewMode{ viewMode });

@@ -1,33 +1,9 @@
 #pragma once
 #include "shape.h"
 #include "site.h"
-#include "unitcell.h"
-/*
-   Represents a lattice structure.
-
-   Public Interface:
-   - Constructors gather necessary building blocks (unit cell, optional Miller indices).
-   - Methods for lattice construction: construct sites, paths, and layers.
-
-   Private Attributes:
-   - 'UnitCell unitCell_': Stores the unit cell, the fundamental repeating unit of the lattice.
-   - 'Indices millerIndices_': Specifies the top surface orientation via Miller indices.
-   - 'shape::Parallelepiped shape_': Defines the lattice's outer shape for periodic boundaries.
-
-   - 'Axis periodicBoundaries_{}': Specifies periodic boundary configurations for the lattice.
-   - 'Length maxPathLength_{}': Sets the maximum length for diffusion paths in the lattice.
-   - 'Axis layerAxis_{ Axis::Z }': Identifies the axis for layer construction within the lattice.
-
-   - 'Sites sites_': Contains lattice sites created during construction.
-   - 'Paths paths_': Stores paths between lattice sites.
-   - 'Layers layers_': Manages layers within the lattice for analysis and manipulation.
-
-   Note:
-   - 'lattice::Lattice' collects essential components (unit cell, Miller indices) during construction,
-     while dedicated methods ('constructSites', 'constructNeighborList', 'constructLayers') handle actual lattice creation.
-   - 'millerIndices_' define the top surface orientation, and 'shape_' sets the outer shape of the lattice,
-     enabling periodic boundaries in all dimensions.
-*/
+#include "unit_cell.h"
+// Owns the lattice sites, neighbor indices and periodic simulation-cell geometry.
+// Construct sites and neighbors before applying a fill function or starting KMC.
 class lattice::Lattice
 {
 public:
@@ -37,23 +13,21 @@ public:
 
     void construct_sites();
     void construct_neighbor_list();
-    void construct_layers(math::Axis);
 
 private:
     void rotate_up();
     void sort_sites_by_hilbert();
     void make_periodic();
-    Layers::iterator get_layer(physics::quantity::Displacement);
 
 public:
     void fill(chemistry::Element);
-    void fill(simulation::Engine&, chemistry::Composition const&);
+    void fill(simulation::RandomEngine&, chemistry::Composition const&);
     void fill(chemistry::Element, Shape const&, bool place_inside = true);
-    void fill(simulation::Engine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
-    void fill_exact(simulation::Engine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    void fill(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    void fill_exact(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
 
     void set_fill_function(FillFunction&& function) { fill_function_ = std::move(function); }
-    void apply_fill_function(simulation::Engine& rng)
+    void apply_fill_function(simulation::RandomEngine& rng)
     {
         if (fill_function_)
             fill_function_(*this, rng);
@@ -61,7 +35,7 @@ public:
     void set_label(std::string const& label) { label_ = label; }
 
     void gradient_fill(
-        simulation::Engine&,
+        simulation::RandomEngine&,
         chemistry::Composition const& bottom,
         Displacement,
         chemistry::Composition const& top,
@@ -120,12 +94,10 @@ public:
 
     auto periodic_boundaries() const { return periodic_boundaries_; }
     auto max_path_length() const { return max_path_length_; }
-    auto layer_axis() const { return layer_axis_; }
 
     auto& sites() { return sites_; }
     auto& sites() const { return sites_; }
     auto& neighbors() const { return neighbors_; }
-    auto& layers() const { return layers_; }
     auto& fill_function() const { return fill_function_; }
     auto& master_alloy() const { return master_alloy_; }
     auto& label() const { return label_; }
@@ -137,11 +109,9 @@ private:
 
     Distance max_path_length_{};
     math::Axis periodic_boundaries_{};
-    math::Axis layer_axis_{ math::Axis::z };
 
     Sites sites_;
     Neighbors neighbors_;
-    Layers layers_;
 
     lattice::FillFunction fill_function_;
     chemistry::Composition master_alloy_{};

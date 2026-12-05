@@ -1,7 +1,7 @@
 #pragma once
 #include "kmc/observer.h"
 #include "sample.h"
-#include "states.h"
+#include "state.h"
 
 class viewer::Bridge final : public kmc::Observer
 {

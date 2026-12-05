@@ -3,7 +3,7 @@
 #include "lattice.h"
 
 #include "cells.h"
-#include "simulation/engine.h"
+#include "simulation/random_engine.h"
 
 #include <cstdint>
 
@@ -18,12 +18,8 @@ Lattice::Lattice(UnitCell const& unit_cell, Indices miller_indices)
       max_path_length_{ unit_cell.next_neighbor_distance() }
 { }
 
-// The constructSites() method first calculates the number of unit cells necessary
-// to cover the shape by calling unitCell_.multiplesToCover(shape_).
-// It then iterates through each unit cell that would cover the shape
-// and each site in the unit cell to determine the position of the site in the lattice.
-// If the position of the site is within the shape, a new Site object is created
-// with the position and atom, and added to the sites_ container.
+// Enumerate unit-cell sites covering the box, retain those inside its shape,
+// then align and order the resulting lattice.
 void Lattice::construct_sites()
 {
     if (not sites_.empty())
@@ -56,7 +52,6 @@ void Lattice::construct_sites()
 
 void Lattice::rotate_up()
 {
-    //if (not orthogonal(unitCell_.system()))
     if (not shape_.is_rectangular())
         return;
 
@@ -256,54 +251,6 @@ void Lattice::construct_neighbor_list()
     neighbors_.shrink_to_fit();
 }
 
-constexpr auto compPosition = [](physics::quantity::Displacement const& left,
-                                  physics::quantity::Displacement const& right) {
-    return abs(left - right) <= epsilon::length;
-};
-
-Layers::iterator Lattice::get_layer(physics::quantity::Displacement position)
-{
-    auto upper{ layers_.lower_bound(position) };
-    auto closest{ layers_.end() };
-
-    auto consider = [&](auto candidate) {
-        if (candidate == layers_.end() or not compPosition(position, candidate->first))
-            return;
-
-        if (closest == layers_.end() or
-            math::abs(position - candidate->first) < math::abs(position - closest->first))
-            closest = candidate;
-    };
-
-    consider(upper);
-    if (upper != layers_.begin())
-        consider(std::prev(upper));
-
-    if (closest != layers_.end())
-        return closest;
-    return layers_.try_emplace(position).first;
-}
-
-void Lattice::construct_layers(math::Axis axis)
-{
-    if constexpr (not use_layers)
-        return;
-
-    layer_axis_ = axis;
-    layers_.clear();
-
-    for (Index index{}; auto& site : sites_)
-        get_layer(site.layer_position(axis))->second.emplace_back(index++);
-
-    for (Layer layer{}; auto const& indices : layers_ | std::views::values)
-    {
-        for (auto const index : indices)
-            sites_.at(index).set_layer(layer);
-
-        ++layer;
-    }
-}
-
 void Lattice::fill(Element element)
 {
     master_alloy_ = Composition{ element };
@@ -312,7 +259,7 @@ void Lattice::fill(Element element)
         site.set_element(*this, element);
 }
 
-void Lattice::fill(simulation::Engine& rng, Composition const& composition)
+void Lattice::fill(simulation::RandomEngine& rng, Composition const& composition)
 {
     master_alloy_ = composition;
 
@@ -332,7 +279,7 @@ void Lattice::fill(Element element, Shape const& shape, bool place_inside)
 }
 
 void Lattice::fill(
-    simulation::Engine& rng,
+    simulation::RandomEngine& rng,
     Composition const& composition,
     Shape const& shape,
     bool place_inside)
@@ -347,7 +294,7 @@ void Lattice::fill(
 }
 
 void Lattice::fill_exact(
-    simulation::Engine& rng,
+    simulation::RandomEngine& rng,
     Composition const& composition,
     Shape const& shape,
     bool place_inside)
@@ -373,7 +320,7 @@ void Lattice::fill_exact(
 }
 
 void Lattice::gradient_fill(
-    simulation::Engine& rng,
+    simulation::RandomEngine& rng,
     Composition const& bottom,
     Displacement bottom_pos,
     Composition const& top,
@@ -381,7 +328,6 @@ void Lattice::gradient_fill(
     std::function<double(double)> function,
     math::Axis axis)
 {
-    auto height{ shape_.parameters()[axis] };
     auto direction{ shape_.vectors()[axis].normalized() };
     constexpr auto resolution{ 1'000 };
 
@@ -554,9 +500,6 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         enum_flags_name(lattice.periodic_boundaries()),
         lattice.max_path_length());
 
-    if constexpr (use_layers)
-        out = std::format_to(out, "Layers perpendicular to {}-axis.\n", lattice.layer_axis());
-
     out = std::format_to(out, "\nSite composition\n");
 
     for (auto& element : active_elements)
@@ -575,14 +518,10 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
     out = std::format_to(
         out,
         "\nLattice Settings\n"
-        //"active_elements = {}\n"
         "element_specific_neighbors = {}\n"
-        "use_layers = {}\n"
         "epsilon::length = {:fm}\n"
         "epsilon::coordinate = {}\n",
-        //format_range(lattice::active_elements),
         lattice::element_specific_neighbors,
-        lattice::use_layers,
         lattice::epsilon::length,
         lattice::epsilon::coordinate);
 

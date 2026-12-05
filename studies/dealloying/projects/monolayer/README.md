@@ -1,0 +1,3 @@
+# Monolayer on a substrate
+
+Independent historical research project. The recovered `configurations::monolayer` factory in `dealloying/configurations/configurations.h` constructs an FCC(111) Pt substrate with Au adsorbates and vacancies, configurable coverage and nominal lateral dimensions of 200 nm. The nominal box height and sheet positions follow the archive. This is currently a geometry-only configuration: the default kinetic model does not support an immobile Pt substrate, and Pt is not in the configured active element list. No simulation campaign is defined until the kinetic model and historical protocol are established.

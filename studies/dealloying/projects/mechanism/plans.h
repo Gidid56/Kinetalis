@@ -1,0 +1,11 @@
+#pragma once
+#include "kmc/analysis_plan.h"
+#include <filesystem>
+
+namespace studies::dealloying::projects::mechanism::plans
+{
+    kmc::AnalysisPlan regime_outcome(std::filesystem::path const& path);
+    kmc::AnalysisPlan amplitude_profiles(std::filesystem::path const& path);
+    kmc::AnalysisPlan pore_growth(std::filesystem::path const& path);
+    kmc::AnalysisPlan geometry(std::filesystem::path const& path);
+}

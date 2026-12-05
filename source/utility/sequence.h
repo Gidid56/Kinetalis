@@ -1,6 +1,9 @@
 #pragma once
+#include "math/functions.h"
+
 #include <cmath>
 #include <concepts>
+#include <limits>
 #include <stdexcept>
 #include <vector>
 

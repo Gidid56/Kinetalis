@@ -122,7 +122,7 @@
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "KINETALIS_BUILD_BENCHMARKS": "ON",
+        "KINETALIS_BUILD_BENCHMARK": "ON",
         "KINETALIS_BUILD_BATCH": "OFF",
         "KINETALIS_BUILD_TESTS": "OFF",
         "KINETALIS_BUILD_VIEWER": "OFF",
@@ -208,7 +208,7 @@
       "displayName": "Windows | Benchmark | Release",
       "configurePreset": "windows-benchmark-release",
       "targets": [
-        "kinetalis_benchmarks"
+        "kinetalis_benchmark"
       ]
     },
     {

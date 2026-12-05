@@ -1,15 +1,15 @@
 # Compile each module once, and link its objects into both the module test
 # executable and the combined test_all executable.
-function(kinetalis_add_test_suite suite)
+function(kinetalis_add_test_suite suite library)
     set(objects kinetalis_test_${suite}_objects)
     set(executable kinetalis_test_${suite})
 
     add_library(${objects} OBJECT ${ARGN})
-    target_link_libraries(${objects} PRIVATE Kinetalis::dealloying)
+    target_link_libraries(${objects} PUBLIC ${library})
     kinetalis_target_defaults(${objects})
 
     add_executable(${executable} "${PROJECT_SOURCE_DIR}/tests/main.cpp")
-    target_link_libraries(${executable} PRIVATE Kinetalis::dealloying ${objects})
+    target_link_libraries(${executable} PRIVATE ${objects})
     kinetalis_target_defaults(${executable})
 
     add_test(NAME ${suite} COMMAND ${executable})
@@ -17,32 +17,34 @@ function(kinetalis_add_test_suite suite)
     set_property(GLOBAL APPEND PROPERTY KINETALIS_TEST_EXECUTABLES ${executable})
 endfunction()
 
-kinetalis_add_test_suite(kmc
+kinetalis_add_test_suite(kmc Kinetalis::core
     kmc/rate_tree.cpp
+    kmc/kinetics.cpp
     kmc/simulation.cpp
     kmc/process_slots.cpp
+    kmc/observer.cpp
 )
-target_link_libraries(kinetalis_test_kmc_objects PUBLIC Kinetalis::batch)
-
-kinetalis_add_test_suite(lattice
-    lattice/unitcell.cpp
+kinetalis_add_test_suite(lattice Kinetalis::core
+    lattice/unit_cell.cpp
     lattice/geometry.cpp
     lattice/ordering.cpp
     lattice/site.cpp
-    lattice/thin_film.cpp
 )
-kinetalis_add_test_suite(utility
+kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
-    utility/aggregation.cpp
-    utility/pore_growth.cpp
 )
-# Aggregation tests exercise the batch runtime. Propagate this dependency to
-# both the standalone utility executable and test_all through the object target.
-target_link_libraries(kinetalis_test_utility_objects PUBLIC Kinetalis::batch)
+kinetalis_add_test_suite(batch Kinetalis::batch
+    batch/aggregation.cpp
+    batch/runner.cpp
+)
+kinetalis_add_test_suite(output Kinetalis::core
+    output/observers.cpp
+    output/composition_profile.cpp
+)
 
 add_subdirectory(chemistry)
-add_subdirectory(kinetics)
+add_subdirectory(dealloying)
 add_subdirectory(simulation)
 add_subdirectory(math)
 add_subdirectory(physics)
@@ -51,7 +53,7 @@ add_subdirectory(physics)
 # It contains exactly the same suites as the individual CTest executables.
 get_property(test_objects GLOBAL PROPERTY KINETALIS_TEST_OBJECTS)
 add_executable(test_all "${PROJECT_SOURCE_DIR}/tests/main.cpp")
-target_link_libraries(test_all PRIVATE Kinetalis::dealloying ${test_objects})
+target_link_libraries(test_all PRIVATE ${test_objects})
 kinetalis_target_defaults(test_all)
 
 # Build everything; executing tests remains an explicit user action.

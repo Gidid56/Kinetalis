@@ -1,4 +1,4 @@
-kinetalis_add_test_suite(physics
+kinetalis_add_test_suite(physics Kinetalis::core
     arithmetic.cpp
     catalogue.cpp
     constants.cpp

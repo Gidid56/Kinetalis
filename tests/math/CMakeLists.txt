@@ -1,4 +1,4 @@
-kinetalis_add_test_suite(math
+kinetalis_add_test_suite(math Kinetalis::core
     format.cpp
     functions.cpp
     interop_physics.cpp

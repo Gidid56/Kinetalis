@@ -9,18 +9,19 @@ target_sources(
         lattice/lattice.cpp
         lattice/shape.cpp
         lattice/site.cpp
-        lattice/unitcell.cpp
+        lattice/unit_cell.cpp
         
 
         output/writer.cpp
-        output/basics.cpp
+        output/diagnostics.cpp
         output/composition.cpp
+        output/composition_profile.cpp
         output/phases.cpp
         output/surface.cpp
         output/event_flux.cpp
         utility/csv.cpp
 
-        "simulation/engine.cpp"
+        "simulation/random_engine.cpp"
 )
 
 target_include_directories(

@@ -261,7 +261,6 @@ Point::setColor(lattice::Index index, SiteState const& site, ViewMode viewMode, 
 
             //case ViewMode::Type: color_ = colorID(site.type()); break;    // TODO
 
-        case ViewMode::Layers: color_ = colorID(site.layer); break;
 
         case ViewMode::Pristine:
             color_ = colorPhase(

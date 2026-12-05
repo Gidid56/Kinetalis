@@ -2,10 +2,11 @@
 
 **Kinetalis** is a C++23 framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
 
-Kinetalis provides two applications:
+Kinetalis provides three [applications](apps/README.md):
 
 - **`kinetalis_batch`** runs parameter studies with independent simulation replicates and saves numerical results.
 - **`kinetalis_viewer`** displays simulations interactively in 3D (optional).
+- **`kinetalis_benchmark`** measures simulation performance (optional).
 
 The dealloying study in [`studies/dealloying/`](studies/dealloying/) is a working example of how to use the framework.
 
@@ -63,17 +64,17 @@ A **campaign** specifies the starting configurations, the number of independent 
 Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `batch.run(...)` call with:
 
 ~~~cpp
-auto const successful = batch.run(dealloying::campaigns::critical_potential_composition);
+auto const successful = batch.run(dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
-Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/campaigns.h`](studies/dealloying/campaigns.h).
+Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/projects/mechanism/campaigns.h`](studies/dealloying/projects/mechanism/campaigns.h).
 
 | Example campaign | Purpose |
 | --- | --- |
-| `passivation_study()` | Explore pore growth and passivation below the transition |
-| `critical_potential_composition()` | Estimate the critical potential as a function of composition |
-| `critical_potential_temperature()` | Study the temperature dependence of the critical potential |
-| `pore_surface_morphology()` | Record pore evolution for morphological analysis |
+| `subcritical_passivation()` | Explore pore growth and passivation below the transition |
+| `critical_potential_vs_composition()` | Estimate the critical potential as a function of composition |
+| `critical_potential_vs_temperature()` | Study the temperature dependence of the critical potential |
+| `pore_morphology()` | Record pore evolution for morphological analysis |
 
 Use `--concurrency N` to run up to `N` independent samples simultaneously (default: 16), `--results-dir PATH` to select the output location (relative paths are resolved under `HOME`), or `--help` to see the options. Some predefined studies contain many simulations and are not intended as quick smoke tests.
 
@@ -90,7 +91,7 @@ Each campaign run creates a new directory under `results/` by default. Key files
 | `observer_settings.txt` | Observer settings, including stopping and detection criteria |
 | `setups/` | Per-sample model, lattice, seed, and measurement files |
 
-The batch runner derives separate random seeds for each replicate, independently of worker scheduling. For scientific reproducibility, retain the output together with the **exact source revision** and the campaign definition. The sampling and classification criteria can be inspected in [`studies/dealloying/analysis_plans.h`](studies/dealloying/analysis_plans.h).
+The batch runner derives separate random seeds for each replicate, independently of worker scheduling. For scientific reproducibility, retain the output together with the **exact source revision** and the campaign definition. The sampling and classification criteria can be inspected in [`studies/dealloying/analysis/plans.h`](studies/dealloying/analysis/plans.h).
 
 The built-in composition and surface-population observers use predefined column orders. With statically keyed kinetics (the default `LinearBondBreaking` model), kinetic-activity CSVs include the full class range from the outset, including zero-valued classes. Dynamically keyed kinetic models may produce run-dependent class columns; verify schema compatibility before aggregating such outputs.
 
@@ -110,14 +111,14 @@ cmake --build --preset build-windows-tests-debug
 ctest --preset test-windows-tests-debug
 ~~~
 
-The `kinetalis_tests` target **builds nine test executables** without running them: eight individual modules (`chemistry`, `kinetics`, `kmc`, `lattice`, `math`, `physics`, `simulation`, and `utility`) and `test_all.exe`. In Visual Studio, select `test_all.exe` as the **Startup Item** and run it to execute every suite. The test sources are compiled once and shared between the module executables and `test_all.exe`.
+The `kinetalis_tests` target **builds eleven test executables** without running them: ten individual modules (`batch`, `chemistry`, `dealloying`, `kmc`, `lattice`, `math`, `output`, `physics`, `simulation`, and `utility`) and `test_all.exe`. In Visual Studio, select `test_all.exe` as the **Startup Item** and run it to execute every suite. The test sources are compiled once and shared between the module executables and `test_all.exe`.
 
 ~~~powershell
 cmake --build build/windows-tests-debug --target test_all
 .\build\windows-tests-debug\Debug\bin\test_all.exe
 ~~~
 
-`ctest --preset test-windows-tests-debug` also runs all tests, reporting results separately for each of the eight modules.
+`ctest --preset test-windows-tests-debug` also runs all tests, reporting results separately for each of the ten modules.
 
 For optional checks, select `windows-tests-analysis` (clang-tidy enabled) or
 `windows-tests-no-pch` (precompiled headers disabled). Both have matching
@@ -142,15 +143,15 @@ The No-PCH configuration remains available locally but is not part of CI.
 
 ### Performance benchmarks
 
-The standalone [`kinetalis_benchmarks`](benchmarks/) executable measures lattice construction, total simulation initialization, and KMC execution separately. It is independent of CTest. On Windows, select **Windows | Benchmark | Release** or run:
+The standalone [`kinetalis_benchmark`](apps/benchmark/) executable measures lattice construction, total simulation initialization, and KMC execution separately. It is independent of CTest. On Windows, select **Windows | Benchmark | Release** or run:
 
 ~~~powershell
 cmake --preset windows-benchmark-release
 cmake --build --preset build-windows-benchmark-release
-.\build\windows-benchmark-release\Release\bin\kinetalis_benchmarks.exe
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ~~~
 
-The default Ag–Au workload uses a fixed seed, 100,000 accepted steps per measured run, and five runs per box size. Timing includes rejected event selections but is reported per *accepted* step. For reference measurements, hardware details, limitations, and guidance on reproducing results, see [benchmarks/README.md](benchmarks/README.md). Historical timings should not be treated as a performance guarantee for the current revision.
+The default Ag–Au workload uses a fixed seed, 100,000 accepted steps per measured run, and five runs per box size. Timing includes rejected event selections but is reported per *accepted* step. For reference measurements, hardware details, limitations, and guidance on reproducing results, see [apps/benchmark/README.md](apps/benchmark/README.md). Historical timings should not be treated as a performance guarantee for the current revision.
 
 ### Interactive viewer
 
@@ -198,6 +199,8 @@ policy. Review scripts before executing them.
 
 ## Framework overview
 
+Module READMEs describe implementation contracts and scientific assumptions: [KMC](source/kmc/README.md), [lattice](source/lattice/README.md), [chemistry](source/chemistry/README.md), [physics](source/physics/README.md), [math](source/math/README.md), [simulation](source/simulation/README.md), [output](source/output/README.md), [batch](source/batch/README.md), [viewer](source/viewer/README.md), and [utilities](source/utility/README.md). Study-specific explanations are in [kinetics](studies/dealloying/kinetics/README.md), [GTC](studies/dealloying/kinetics/gtc/README.md), and [analysis](studies/dealloying/analysis/README.md). See also [tests](tests/README.md) and [tools](tools/README.md).
+
 Kinetalis separates **which events can occur and how fast** from **how events are sampled, executed, and measured**. The KMC core is generic; the dealloying study provides concrete processes, a kinetic model, and simulation setups.
 
 | Component | Responsibility |
@@ -227,7 +230,7 @@ Most studies can be implemented under `studies/` without modifying the KMC sched
 
 1. Define elementary processes implementing the [`kmc::Process` concept](source/kmc/process.h): `event`, `cluster_size`, `slot_count`, `is_candidate(Site const&)`, `execute(...)`, and `settings()`. Multi-site processes must provide `location(...)`; single-site processes get a default location. Optional `has_slot(...)`, `is_candidate(Location const&)`, and `is_rejected(...)` refine geometrical availability, candidate eligibility, and postselection rejection respectively.
 2. Implement a kinetic model deriving from [`kmc::Kinetics`](source/kmc/kinetics.h). Define `Descriptor`, `classify(event, location, lattice) -> Descriptor`, `key(descriptor) -> RateClassKey`, `descriptor(key) -> Descriptor`, `rate(descriptor) -> Rate`, `number_keys()`, `refresh_rates()`, and `output_text()`. The base caches rates and event types; derived models supply the physical calculations. Ensure the static `invalidation_hops` constant covers every source-site rate affected by an accepted lattice change (measured in nearest-neighbor hops).
-3. Combine the types into a `Model` and configure them in [setup factories](studies/dealloying/setups.h). The current study uses these aliases in [`model.h`](studies/dealloying/model.h):
+3. Combine the types into a `Model` and configure them in [setup factories](studies/dealloying/setups/setups.h). The current study uses these aliases in [`model.h`](studies/dealloying/model.h):
 
 ~~~cpp
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
@@ -236,9 +239,9 @@ using Setup = kmc::Setup<Model>;
 using Campaign = batch::Campaign<Model>;
 ~~~
 
-4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis_plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
+4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/projects/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
-For a small end-to-end smoke test, replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
+For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `output/diagnostics.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
 ~~~cpp
 auto const successful = batch.run([] {
@@ -248,9 +251,9 @@ auto const successful = batch.run([] {
         .name = "quick-test",
         .seed = "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008",
         .replicate_count = 1,
-        .setups = { dealloying::setups::geometry_analysis(1_nm, false) },
+        .setups = { dealloying::setups::internal_cavity(10, 0.85_V, 300_K, 5_nm) },
         .analysis_plan = [](std::filesystem::path const& path) {
-            auto plan = dealloying::analysis_plans::basic(path);
+            auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);
             return plan;
         },
@@ -284,7 +287,7 @@ The main options are:
 | `KINETALIS_BUILD_BATCH` | `ON` | Build the batch application |
 | `KINETALIS_BUILD_VIEWER` | `OFF` | Build the graphical viewer |
 | `KINETALIS_BUILD_TESTS` | `ON` | Build the unit tests |
-| `KINETALIS_BUILD_BENCHMARKS` | `OFF` | Build the standalone performance benchmarks |
+| `KINETALIS_BUILD_BENCHMARK` | `OFF` | Build the standalone performance benchmarks |
 | `KINETALIS_ENABLE_PCH` | `ON` | Use precompiled headers |
 | `KINETALIS_ENABLE_CLANG_TIDY` | `OFF` | Run static analysis during compilation |
 | `KINETALIS_WARNINGS_AS_ERRORS` | `OFF` | Treat compiler warnings as errors |
