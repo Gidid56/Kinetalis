@@ -15,6 +15,7 @@ target_sources(
         kinetics/gtc/path_cache.cpp
         analysis/regime.cpp
         analysis/pore_extent.cpp
+        analysis/plans.cpp
         configurations/configurations.cpp
         setups/setups.cpp
         campaigns/mechanism/setups.cpp

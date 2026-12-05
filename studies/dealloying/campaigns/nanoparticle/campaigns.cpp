@@ -2,6 +2,8 @@
 #include "campaigns.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
+#include "output/diagnostics.h"
+#include "output/surface.h"
 
 #include <array>
 
