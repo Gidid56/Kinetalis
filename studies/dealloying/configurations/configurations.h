@@ -21,7 +21,4 @@ namespace studies::dealloying::configurations
         Length padding = 1_nm,
         bool inverted = false,
         bool randomize_center = false);
-
-    lattice::Lattice
-    passivation_schematic(int dissolved_layers, int total_layers = 8, int noble_factor = 4);
 }

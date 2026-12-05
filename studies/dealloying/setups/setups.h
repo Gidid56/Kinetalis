@@ -26,6 +26,4 @@ namespace studies::dealloying::setups
         physics::quantity::Radius radius,
         kmc::Temperature temperature = 300_K,
         Length padding = 1_nm);
-
-    Setup passivation_schematic(int layer);
 }

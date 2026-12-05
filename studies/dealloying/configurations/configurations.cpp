@@ -129,47 +129,4 @@ namespace studies::dealloying::configurations
         });
         return lattice;
     }
-
-    Lattice
-    passivation_schematic(int dissolved_layers, int total_layers, int noble_factor)
-    {
-        Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 1.5_nm) };
-        lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.set_label("passivation schematic");
-            using enum chemistry::Element;
-
-            auto layer{ lattice.shape() };
-            layer.scale(math::Vector<3>{ 1.0, 1.0, 1.0 / total_layers });
-
-            const auto full_z{ lattice.shape().vectors().z() };
-            const auto layer_z{ layer.vectors().z() };
-            layer.move_by((layer_z - full_z) / 2);
-
-            const auto layer_sites{ lattice.sites().size() / total_layers };
-            const auto noble_sites{ layer_sites / noble_factor };
-
-            chemistry::Composition alloy{ { Au, noble_sites }, { Ag, layer_sites - noble_sites } };
-            chemistry::Composition dealloyed{ { Au, dissolved_layers * noble_sites },
-                { none, layer_sites - dissolved_layers * noble_sites } };
-
-            for (int i = 0; i < total_layers; ++i)
-            {
-                if (i < total_layers - dissolved_layers)
-                {
-                    lattice.fill_exact(rng, alloy, layer);
-                }
-                else if (i == total_layers - dissolved_layers)
-                {
-                    lattice.fill_exact(rng, dealloyed, layer);
-                }
-                else
-                {
-                    lattice.fill(none, layer);
-                }
-
-                layer.move_by(layer_z);
-            }
-        });
-        return lattice;
-    }
 }

@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "setups.h"
 #include "dealloying/configurations/configurations.h"
-#include "simulation/random_engine.h"
 #include <format>
 #include <stdexcept>
 
@@ -90,19 +89,6 @@ namespace studies::dealloying::setups
         setup.name = std::format(
             "nanoparticle; r = {:nm}; x_Au = {}; T = {:K}; E = {:V}",
             radius, x0, temperature, potential);
-        return setup;
-    }
-
-    Setup passivation_schematic(int layer)
-    {
-        Setup setup;
-
-        setup.make_lattice = [layer] {
-            return configurations::passivation_schematic(layer);
-        };
-        setup.name = std::format("schematic");
-        setup.seed = simulation::RandomEngine::parse_seed("6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d");
-
         return setup;
     }
 }

@@ -19,6 +19,7 @@ target_sources(
         postprocess/outcomes.cpp
         configurations/configurations.cpp
         setups/setups.cpp
+        schematics/schematics.cpp
         campaigns/mechanism/setups.cpp
         campaigns/mechanism/plans.cpp
         campaigns/mechanism/postprocess/amplitude_profiles.cpp
