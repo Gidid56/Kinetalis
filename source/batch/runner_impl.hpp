@@ -70,18 +70,14 @@ namespace batch
 
         for (std::size_t setup_index{}; setup_index < setup_count; ++setup_index)
         {
-            auto const first_seed{ setup_index == 0 ? campaign_engine.seed()
-                                                    : campaign_engine.generate_seed() };
-
-            simulation::RandomEngine replicate_engine{ first_seed };
+            simulation::RandomEngine replicate_engine{ campaign_engine.generate_seed() };
 
             for (std::size_t replicate_index{}; replicate_index < campaign_.replicate_count;
                 ++replicate_index)
             {
                 auto const sample_index{ replicate_index * setup_count + setup_index };
 
-                seeds_[sample_index] = replicate_index == 0 ? replicate_engine.seed()
-                                                            : replicate_engine.generate_seed();
+                seeds_[sample_index] = replicate_engine.generate_seed();
             }
         }
     }
