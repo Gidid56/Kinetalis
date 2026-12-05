@@ -1,7 +1,7 @@
 #pragma once
 #include "lattice/types.h"
 
-namespace studies::dealloying::campaigns::composition_gradient
+namespace studies::dealloying::projects::composition_gradient
 {
     // The archived continuous profiles interpolate from 50 at.% Au
     // at the lower bound towards x0 at the upper bound.

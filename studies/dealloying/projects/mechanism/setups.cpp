@@ -4,7 +4,7 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/configurations/configurations.h"
 
-namespace studies::dealloying::campaigns::mechanism
+namespace studies::dealloying::projects::mechanism
 {
     // Translate the investigation's calibrated overpotential and sizing
     // conventions into a reusable setup with an absolute model potential.

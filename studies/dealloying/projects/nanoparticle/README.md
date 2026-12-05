@@ -17,7 +17,7 @@ The viewer entry point in `apps/viewer/main.cpp` starts with a 25 at.% Au nanopa
 Select the campaign with:
 
 ```cpp
-#include "dealloying/campaigns/nanoparticle/campaigns.h"
+#include "dealloying/projects/nanoparticle/campaigns.h"
 // ...
-batch.run(dealloying::campaigns::nanoparticle::size_scan);
+batch.run(dealloying::projects::nanoparticle::size_scan);
 ```

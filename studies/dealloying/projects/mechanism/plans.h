@@ -2,7 +2,7 @@
 #include "kmc/analysis_plan.h"
 #include <filesystem>
 
-namespace studies::dealloying::campaigns::mechanism::plans
+namespace studies::dealloying::projects::mechanism::plans
 {
     kmc::AnalysisPlan regime_outcome(std::filesystem::path const& path);
     kmc::AnalysisPlan amplitude_profiles(std::filesystem::path const& path);

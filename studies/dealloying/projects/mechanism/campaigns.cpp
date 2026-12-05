@@ -10,7 +10,7 @@
 
 #include <numbers>
 
-namespace studies::dealloying::campaigns::mechanism
+namespace studies::dealloying::projects::mechanism
 {
     namespace
     {

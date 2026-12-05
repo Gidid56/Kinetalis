@@ -20,13 +20,13 @@ target_sources(
         configurations/configurations.cpp
         setups/setups.cpp
         schematics/schematics.cpp
-        campaigns/mechanism/setups.cpp
-        campaigns/mechanism/plans.cpp
-        campaigns/mechanism/postprocess/amplitude_profiles.cpp
-        campaigns/mechanism/postprocess/pore_growth.cpp
-        campaigns/mechanism/campaigns.cpp
-        campaigns/nanoparticle/campaigns.cpp
-        campaigns/composition_gradient/profiles.cpp
+        projects/mechanism/setups.cpp
+        projects/mechanism/plans.cpp
+        projects/mechanism/postprocess/amplitude_profiles.cpp
+        projects/mechanism/postprocess/pore_growth.cpp
+        projects/mechanism/campaigns.cpp
+        projects/nanoparticle/campaigns.cpp
+        projects/composition_gradient/profiles.cpp
 )
 
 target_include_directories(

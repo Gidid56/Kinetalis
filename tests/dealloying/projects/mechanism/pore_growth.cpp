@@ -1,4 +1,4 @@
-#include "dealloying/campaigns/mechanism/postprocess/pore_growth.h"
+#include "dealloying/projects/mechanism/postprocess/pore_growth.h"
 #include "utility/csv.h"
 #include "utility/file.h"
 
@@ -19,7 +19,7 @@ using namespace boost::ut::literals;
 
 namespace
 {
-    using namespace studies::dealloying::campaigns::mechanism::postprocess;
+    using namespace studies::dealloying::projects::mechanism::postprocess;
     using utility::csv::Table;
 
     // Read the public CSV output independently of the postprocessor's helpers.

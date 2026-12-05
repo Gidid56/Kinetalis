@@ -3,7 +3,7 @@ kinetalis_add_test_suite(dealloying Kinetalis::dealloying
     configurations/nanoparticle.cpp
     configurations/nanorod.cpp
     configurations/monolayer.cpp
-    campaigns/composition_gradient/profiles.cpp
+    projects/composition_gradient/profiles.cpp
     schematics/passivation.cpp
     kinetics/composition_dependent.cpp
     kinetics/linear_bond_breaking.cpp
@@ -12,5 +12,5 @@ kinetalis_add_test_suite(dealloying Kinetalis::dealloying
     analysis/pore_extent.cpp
     analysis/regime.cpp
     analysis/site_population.cpp
-    campaigns/mechanism/pore_growth.cpp
+    projects/mechanism/pore_growth.cpp
 )

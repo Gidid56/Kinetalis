@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace studies::dealloying::campaigns::mechanism::postprocess
+namespace studies::dealloying::projects::mechanism::postprocess
 {
     namespace
     {

@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/model.h"
 
-namespace studies::dealloying::campaigns::mechanism
+namespace studies::dealloying::projects::mechanism
 {
     Campaign regime_postprocessing();
     Campaign pore_morphology();

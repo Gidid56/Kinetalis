@@ -1,4 +1,4 @@
-#include "dealloying/campaigns/composition_gradient/profiles.h"
+#include "dealloying/projects/composition_gradient/profiles.h"
 #include "dealloying/configurations/configurations.h"
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
@@ -10,7 +10,7 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    namespace gradient = studies::dealloying::campaigns::composition_gradient;
+    namespace gradient = studies::dealloying::projects::composition_gradient;
     namespace configurations = studies::dealloying::configurations;
 
     ut::suite<"dealloying.composition_gradient"> gradient_tests = [] {

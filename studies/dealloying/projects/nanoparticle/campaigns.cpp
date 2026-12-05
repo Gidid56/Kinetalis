@@ -7,7 +7,7 @@
 
 #include <array>
 
-namespace studies::dealloying::campaigns::nanoparticle
+namespace studies::dealloying::projects::nanoparticle
 {
     Campaign size_scan()
     {

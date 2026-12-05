@@ -26,7 +26,7 @@
 // Reads the individual phases.csv files; never averages at equal KMC steps.
 // Geometric convention: fcc lattice with four sites per conventional cell,
 // R^V=(3*pore_volume/(4*pi))^(1/3), R^A=3*l_pore/4.
-namespace studies::dealloying::campaigns::mechanism::postprocess
+namespace studies::dealloying::projects::mechanism::postprocess
 {
     namespace
     {

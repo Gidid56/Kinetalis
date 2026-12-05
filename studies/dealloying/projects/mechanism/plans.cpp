@@ -10,7 +10,7 @@
 #include "output/grouped_kinetic_activity.h"
 #include "output/site_population.h"
 
-namespace studies::dealloying::campaigns::mechanism::plans
+namespace studies::dealloying::projects::mechanism::plans
 {
     using namespace physics::unit::literals;
 
