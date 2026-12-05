@@ -8,6 +8,17 @@ namespace studies::dealloying::setups
 {
     using namespace lattice;
 
+    namespace
+    {
+        void apply_modulation(auto& model, kinetics::LinearBondBreaking::Modulation const& modulation)
+        {
+            if constexpr (requires { model.set_modulation(modulation); })
+                model.set_modulation(modulation);
+            else
+                throw std::invalid_argument{ "Selected kinetic model does not support rate modulation." };
+        }
+    }
+
     Setup internal_cavity(
         chemistry::Composition::Quantity x0,
         ElectricPotential potential,
@@ -26,8 +37,8 @@ namespace studies::dealloying::setups
             .set_temperature(temperature)
             .set_constants(kinetics::rate_laws::erlebacher);
 
-        //if (modulation)
-        //    kinetics.set_modulation(*modulation);
+        if (modulation)
+            apply_modulation(kinetics, *modulation);
         setup.name = std::format("T = {:K};x_Au = {};E = {:V}", temperature, x0, potential);
         if (modulation)
             setup.name += std::format("{}_{}_{} = {}", enum_name(modulation->descriptor.event),

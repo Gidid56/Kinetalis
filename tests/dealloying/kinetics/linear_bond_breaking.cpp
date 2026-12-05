@@ -1,6 +1,7 @@
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
+#include "dealloying/setups/setups.h"
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
@@ -152,6 +153,28 @@ namespace
             model.set_constants(kinetics::rate_laws::tst);
             expect_rate(model.rate(descriptor), 2 * original);
             ut::expect(model.potential() == 0.85_V);
+        };
+
+        "internal cavity setup applies requested modulation or rejects unsupported models"_test = [] {
+            namespace setups = studies::dealloying::setups;
+            const kinetics::LinearBondBreaking::Descriptor selected{ event::Type::dissolution, Ag, 9 };
+            const kinetics::LinearBondBreaking::Descriptor other{ event::Type::dissolution, Ag, 8 };
+            const kinetics::LinearBondBreaking::Modulation modulation{ selected, 2.0 };
+            const auto baseline{ setups::internal_cavity(10, 0.85_V) };
+
+            [&]<class Kinetics>(Kinetics const& unmodulated) {
+                if constexpr (requires (Kinetics& model) { model.set_modulation(modulation); })
+                {
+                    const auto setup{ setups::internal_cavity(10, 0.85_V, 300_K, 30_nm, modulation) };
+                    Kinetics const& modulated{ setup.model.kinetics() };
+                    expect_rate(modulated.rate(selected), 2 * unmodulated.rate(selected));
+                    expect_rate(modulated.rate(other), unmodulated.rate(other));
+                }
+                else
+                    ut::expect(ut::throws<std::invalid_argument>([&] {
+                        (void)setups::internal_cavity(10, 0.85_V, 300_K, 30_nm, modulation);
+                    }));
+            }(baseline.model.kinetics());
         };
 
         "deposition retains its TST transmission coefficient"_test = [] {
