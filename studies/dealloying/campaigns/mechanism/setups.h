@@ -11,4 +11,6 @@ namespace studies::dealloying::campaigns::mechanism
         ElectricPotential overpotential = 0_V,
         kmc::Temperature temperature = 300_K,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
+
+    Setup spherical_geometry(physics::quantity::Radius radius, bool inverted);
 }

@@ -3,6 +3,7 @@
 #include "dealloying/configurations/configurations.h"
 #include "simulation/random_engine.h"
 #include <format>
+#include <stdexcept>
 
 namespace studies::dealloying::setups
 {
@@ -71,9 +72,14 @@ namespace studies::dealloying::setups
         kmc::Temperature temperature,
         Length padding)
     {
+        if (x0 > 100)
+            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 100." };
+
         Setup setup;
         setup.make_lattice = [=] {
-            return configurations::nanoparticle(x0, radius, padding);
+            using enum chemistry::Element;
+            return configurations::nanoparticle(
+                chemistry::Composition{ { Ag, 100 - x0 }, { Au, x0 } }, radius, padding);
         };
 
         setup.model.kinetics()
@@ -84,18 +90,6 @@ namespace studies::dealloying::setups
         setup.name = std::format(
             "nanoparticle; r = {:nm}; x_Au = {}; T = {:K}; E = {:V}",
             radius, x0, temperature, potential);
-        return setup;
-    }
-
-    Setup spherical_geometry(physics::quantity::Radius radius, bool inverted)
-    {
-        Setup setup;
-
-        setup.make_lattice = [radius, inverted] {
-            return configurations::spherical_geometry(2 * radius + 1_nm, radius, inverted);
-        };
-        setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
-
         return setup;
     }
 

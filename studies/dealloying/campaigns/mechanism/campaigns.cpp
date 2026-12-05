@@ -183,7 +183,7 @@ namespace studies::dealloying::campaigns::mechanism
 
             for (bool inverted : { true, false })
                 for (auto radius{ 0_nm }; radius < max_radius; radius += radius_step)
-                    setups.emplace_back(setups::spherical_geometry(radius, inverted));
+                    setups.emplace_back(spherical_geometry(radius, inverted));
 
             return setups;
         }

@@ -2,7 +2,7 @@
 
 Geometry inspired by McCue et al., *Apparent Inverse Gibbs-Thomson Effect in Dealloyed Nanoporous Nanoparticles*, Phys. Rev. Lett. **108**, 225503 (2012), https://doi.org/10.1103/PhysRevLett.108.225503.
 
-A spherical, randomly occupied FCC Ag-Au alloy particle is cut from a cubic lattice surrounded by vacant sites. All boundaries are nonperiodic. The default initial clearance is 1 nm per side. No Wulff relaxation, initial pore, or substrate is imposed.
+A spherical, randomly occupied FCC Ag-Au alloy particle is cut from a cubic lattice surrounded by vacant sites. All boundaries are periodic, with vacant padding separating periodic images. The default initial clearance is 1 nm per side. No Wulff relaxation, initial pore, or substrate is imposed. The simulation uses a centered particle; the reusable geometry factory also supports inverted geometry and random center offsets.
 
 The initial size scan uses radii of 8, 11, 18 and 30 Au atom diameters (approximately particle diameters of 4, 6, 10 and 17 nm) and Au contents of 15, 25 and 35 at.%. The atom diameter is twice the Au display radius, consistent with the FCC nearest-neighbor spacing used to construct the lattice. The temperature is 300 K.
 

@@ -27,7 +27,5 @@ namespace studies::dealloying::setups
         kmc::Temperature temperature = 300_K,
         Length padding = 1_nm);
 
-    Setup spherical_geometry(physics::quantity::Radius radius, bool inverted);
-
     Setup passivation_schematic(int layer);
 }

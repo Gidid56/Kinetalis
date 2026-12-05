@@ -86,48 +86,46 @@ namespace studies::dealloying::configurations
         return lattice;
     }
 
-    // Free-standing spherical FCC alloy particle surrounded by vacant sites.
     Lattice nanoparticle(
-        chemistry::Composition::Quantity x0,
+        chemistry::Composition composition,
         physics::quantity::Radius radius,
-        Length padding)
+        Length padding,
+        bool inverted,
+        bool randomize_center)
     {
-        if (x0 > 100)
-            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 100." };
-        if (radius <= 0_nm or padding <= 0_nm)
-            throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
-
         using enum chemistry::Element;
-        UnitCell unit_cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
-        Lattice lattice{ unit_cell };
-        const auto side{ 2 * (radius + padding) };
-        lattice.scale_shape(Parameters{ side, side, side });
-        lattice.set_periodic_boundaries(math::Axis::none);
-        lattice.construct_sites();
-        lattice.construct_neighbor_list();
+        if (composition.total_quantity() == 0)
+            throw std::invalid_argument{ "Nanoparticle composition must not be empty." };
+        for (auto const& [element, quantity] : composition)
+            if (quantity > 0 and std::ranges::find(active_elements, element) == active_elements.end())
+                throw std::invalid_argument{ "Nanoparticle composition contains an inactive element." };
+        if (radius < 0_nm or padding <= 0_nm)
+            throw std::invalid_argument{ "Nanoparticle radius must be nonnegative and padding positive." };
 
-        lattice.set_fill_function([x0, radius](Lattice& lattice, simulation::RandomEngine& rng) {
-            chemistry::Composition alloy{ { Ag, 100 - x0 }, { Au, x0 } };
-            lattice.set_label("Ag-Au nanoparticle");
-            // Initialize the master alloy before clearing the exterior.
-            lattice.fill(rng, alloy);
-            lattice.fill(none, shape::sphere(radius), false);
-        });
-        return lattice;
-    }
+        Lattice lattice{ cube<Bravais::cF>(Au, 2 * (radius + padding)) };
+        lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
+            lattice.set_label(inverted ? "nanopore" : "nanoparticle");
 
-    Lattice
-    spherical_geometry(Length box_side, physics::quantity::Radius radius, bool inverted)
-    {
-        Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, box_side) };
-        lattice.set_fill_function([radius, inverted](Lattice& lattice, simulation::RandomEngine& rng) {
-            using enum chemistry::Element;
-            lattice.set_label("nanopore");
-            lattice.fill(inverted ? Au : none);
-            if (radius > 0_nm)
-                lattice.fill(
-                    inverted ? none : Au,
-                    shape::sphere(radius).move_by(rng.position(lattice.unit_cell())));
+            // Pure phases need no random alloy sampling. In particular, the
+            // pure-Au geometry scan retains its original random-center sequence.
+            if (composition.size() == 1)
+                lattice.fill(composition.begin()->first);
+            else
+                lattice.fill(rng, composition);
+
+            if (radius == 0_nm)
+            {
+                if (not inverted)
+                    lattice.fill(none, lattice.shape());
+                return;
+            }
+
+            auto sphere{ shape::sphere(radius) };
+            if (randomize_center)
+                sphere.move_by(rng.position(lattice.unit_cell()));
+
+            // Remove the material inside the sphere for a pore, outside for a particle.
+            lattice.fill(none, sphere, inverted);
         });
         return lattice;
     }
