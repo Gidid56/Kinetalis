@@ -17,8 +17,6 @@ namespace chemistry
     // proportions, for example during random lattice filling. Element::none is
     // permitted and represents vacant or otherwise unoccupied lattice sites.
     // Equivalent ratios are not reduced automatically.
-    //
-    //
     class Composition
     {
     public:

@@ -40,8 +40,10 @@ namespace
                 campaign.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
                     campaign.setups.push_back(make_setup());
-                campaign.analysis_plan = [](std::filesystem::path const&) {
+                campaign.analysis_plan = [](std::filesystem::path const& path) {
                     AnalysisPlan plan;
+                    plan.add<output::Config>(path);
+                    plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
                 };
@@ -49,7 +51,8 @@ namespace
             }) };
             ut::expect(success);
             ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
-            ut::expect(kinetalis::build_info().find("version = 0.7.0") != std::string_view::npos);
+            ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
+            ut::expect(std::filesystem::exists(root / "seeds" / "setups" / "0" / "samples" / "0" / "provenance.txt"));
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)

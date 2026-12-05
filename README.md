@@ -67,10 +67,10 @@ The preset expects GCC 14 at `/usr/bin/gcc-14` and `/usr/bin/g++-14`. For other 
 
 A **campaign** specifies the starting configurations, the number of independent replicates, the measurements to record, and any conditions for stopping the simulations.
 
-Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `batch.run(...)` call with:
+Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `run_campaign(...)` call with:
 
 ~~~cpp
-auto const successful = batch.run(dealloying::projects::mechanism::critical_potential_vs_composition);
+auto const successful = run_campaign(dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
 Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/projects/mechanism/campaigns.h`](studies/dealloying/projects/mechanism/campaigns.h).

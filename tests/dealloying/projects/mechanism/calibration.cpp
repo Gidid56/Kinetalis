@@ -28,6 +28,9 @@ namespace
                 (void)reference_critical_potential(11);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)reference_critical_potential(10.5);
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)reference_critical_potential(10, 249_K);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {

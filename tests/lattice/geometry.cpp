@@ -1,4 +1,5 @@
 #include "lattice/lattice.h"
+#include "simulation/random_engine.h"
 
 #include <algorithm>
 #include <array>
@@ -107,6 +108,27 @@ namespace
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))
                 << "4x4x4 conventional fcc cells";
             check_neighbor_graph(lattice);
+        };
+
+        "exact filling preserves discrete inventories and rejects fractional counts"_test = [] {
+            auto crystal{ make_lattice<Bravais::cF>() };
+            using enum chemistry::Element;
+            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
+            const auto sites{ crystal.sites().size() };
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                crystal.fill_exact(rng,
+                    chemistry::Composition{{Au,1.5},{Ag,static_cast<double>(sites)-1.5}},
+                    crystal.shape());
+            }));
+            crystal.fill_exact(rng, chemistry::Composition{{Au,64},{Ag,96},{none,sites-160}},
+                crystal.shape());
+            const auto count = [&](chemistry::Element element) {
+                return std::ranges::count_if(crystal.sites(),
+                    [element](auto const& site) { return site.element() == element; });
+            };
+            ut::expect(count(Au) == 64);
+            ut::expect(count(Ag) == 96);
+            ut::expect(static_cast<std::size_t>(count(none)) == sites-160);
         };
 
         "fully periodic fcc bcc and simple cubic have 12 8 and 6 neighbors"_test = [] {
