@@ -1,0 +1,96 @@
+#include "../support/simulation_fixture.h"
+#include "output/diagnostics.h"
+#include <boost/ut.hpp>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
+namespace ut = boost::ut;
+using namespace boost::ut::literals;
+using namespace physics::unit::literals;
+
+namespace
+{
+    using namespace kmc;
+    using namespace test::simulation_fixture;
+
+    ut::suite<"kmc.observer"> tests = [] {
+        "stopping predicates use the supplied simulation without retaining a pointer"_test = [] {
+            auto setup{ make_setup() };
+            TestSimulation first{ setup };
+            TestSimulation second{ setup };
+
+            AnalysisPlan plan;
+            plan.add<control::StepLimit>(1);
+
+            ut::expect(not plan.stop_requested(first));
+            ut::expect(not plan.stop_requested(second));
+
+            ut::expect(first.run(plan) == simulation::Status::analysed);
+            ut::expect(ut::eq(first.step(), Step{ 1 }));
+            ut::expect(plan.stop_requested(first));
+            ut::expect(not plan.stop_requested(second));
+        };
+
+        "observer dispatch respects subscriptions and independent snapshot deadlines"_test = [] {
+            struct Probe final : Observer
+            {
+                explicit Probe(bool active, Resolution resolution)
+                    : Observer{ resolution }, active_{ active } { }
+
+                std::string_view name() const override { return "dispatch-probe"; }
+            private:
+                Subscription subscriptions() const override
+                {
+                    return active_ ? Subscription::all : Subscription::none;
+                }
+
+            public:
+                // If the disabled observer is polled, it would terminate the run.
+                bool stop_requested(Simulation const&) const override { return not active_; }
+                void observe_selected(event::Record const&) override { ++selected_; }
+                void observe_processed(event::Record const&) override { ++processed_; }
+                void observe_started(Simulation const&) override { ++started_; }
+                void observe_completed(Simulation const&) override { ++completed_; }
+                void take_snapshot(Simulation const& simulation) override
+                {
+                    snapshots_.push_back(simulation.step());
+                }
+
+                bool active_{};
+                std::size_t selected_{}, processed_{}, started_{}, completed_{};
+                std::vector<Step> snapshots_;
+            };
+
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan plan;
+            auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
+            auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
+            auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };
+            // Settings changed after registration must be reflected at run entry.
+            disabled.active_ = false;
+            fast.active_ = true;
+            plan.add<control::StepLimit>(5);
+
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(ut::eq(simulation.step(), Step{ 5 }));
+            ut::expect(ut::eq(disabled.started_, std::size_t{ 1 }));
+            ut::expect(ut::eq(disabled.completed_, std::size_t{ 1 }));
+            ut::expect(ut::eq(disabled.selected_, std::size_t{}));
+            ut::expect(ut::eq(disabled.processed_, std::size_t{}));
+            ut::expect(disabled.snapshots_.empty());
+            ut::expect(ut::eq(fast.processed_, std::size_t{ 5 }));
+            ut::expect(ut::eq(slow.processed_, std::size_t{ 5 }));
+            ut::expect(ut::that % fast.selected_ >= fast.processed_);
+            ut::expect(ut::eq(slow.selected_, fast.selected_));
+            ut::expect(fast.snapshots_ == std::vector<Step>{ 0, 2, 4 } or
+                       fast.snapshots_ == std::vector<Step>{ 1, 2, 4 });
+            ut::expect(slow.snapshots_ == std::vector<Step>{ 0, 3 } or
+                       slow.snapshots_ == std::vector<Step>{ 1, 3 });
+        };
+    };
+}

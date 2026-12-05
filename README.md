@@ -110,14 +110,14 @@ cmake --build --preset build-windows-tests-debug
 ctest --preset test-windows-tests-debug
 ~~~
 
-The `kinetalis_tests` target **builds nine test executables** without running them: eight individual modules (`chemistry`, `kinetics`, `kmc`, `lattice`, `math`, `physics`, `simulation`, and `utility`) and `test_all.exe`. In Visual Studio, select `test_all.exe` as the **Startup Item** and run it to execute every suite. The test sources are compiled once and shared between the module executables and `test_all.exe`.
+The `kinetalis_tests` target **builds eleven test executables** without running them: ten individual modules (`batch`, `chemistry`, `dealloying`, `kmc`, `lattice`, `math`, `output`, `physics`, `simulation`, and `utility`) and `test_all.exe`. In Visual Studio, select `test_all.exe` as the **Startup Item** and run it to execute every suite. The test sources are compiled once and shared between the module executables and `test_all.exe`.
 
 ~~~powershell
 cmake --build build/windows-tests-debug --target test_all
 .\build\windows-tests-debug\Debug\bin\test_all.exe
 ~~~
 
-`ctest --preset test-windows-tests-debug` also runs all tests, reporting results separately for each of the eight modules.
+`ctest --preset test-windows-tests-debug` also runs all tests, reporting results separately for each of the ten modules.
 
 For optional checks, select `windows-tests-analysis` (clang-tidy enabled) or
 `windows-tests-no-pch` (precompiled headers disabled). Both have matching

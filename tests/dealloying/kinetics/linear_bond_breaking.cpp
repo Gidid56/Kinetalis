@@ -4,6 +4,9 @@
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
+#include <array>
+#include <set>
+#include <format>
 #include <cmath>
 
 #include <boost/ut.hpp>
@@ -40,6 +43,33 @@ namespace
             ut::expect(model.output_text().find("Linear bond breaking") != std::string::npos);
             ut::expect(output::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==
                 std::string_view{ "key:event,key:element,key:coordination,key:details" });
+        };
+
+        "static keys and CSV labels distinguish all production descriptors"_test = [] {
+            kinetics::LinearBondBreaking model;
+            using Descriptor = kinetics::LinearBondBreaking::Descriptor;
+            using Format = output::DescriptorFormat<Descriptor>;
+            std::set<RateClassKey> keys;
+            std::set<std::string> labels;
+            constexpr std::array events{ event::Type::diffusion, event::Type::dissolution,
+                event::Type::deposition };
+
+            for (auto event : events)
+                for (auto element : lattice::active_elements)
+                    for (lattice::Coordination z{}; z < lattice::max_coordination; ++z)
+                    {
+                        Descriptor const descriptor{ event, element, z };
+                        auto const key{ model.key(descriptor) };
+                        ut::expect(key != RateClassKey{});
+                        ut::expect(key < model.number_keys());
+                        ut::expect(keys.insert(key).second);
+                        ut::expect(model.descriptor(key) == descriptor);
+                        auto const label{ std::format("{}_{}_{}", enum_name(event), element,
+                            static_cast<unsigned>(z)) };
+                        ut::expect(Format::label(descriptor) == label);
+                        ut::expect(labels.insert(label).second);
+                    }
+            ut::expect(ut::eq(keys.size() + 1, model.number_keys()));
         };
 
         "default TST rates retain the original formula"_test = [] {
