@@ -22,6 +22,7 @@ target_sources(
         configurations/configurations.cpp
         setups/setups.cpp
         campaigns/mechanism/setups.cpp
+        campaigns/mechanism/plans.cpp
         campaigns/mechanism/campaigns.cpp
         campaigns/nanoparticle/campaigns.cpp
 )
