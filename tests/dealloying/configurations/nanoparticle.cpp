@@ -16,14 +16,20 @@ namespace
     namespace setups = studies::dealloying::setups;
 
     using enum chemistry::Element;
-    const chemistry::Composition alloy{ { Ag, 75 }, { Au, 25 } };
+    // Boost.UT may execute suites during static destruction. Construct the
+    // composition on demand instead of accessing a destroyed global map.
+    chemistry::Composition make_alloy()
+    {
+        return chemistry::Composition{ { Ag, 75 }, { Au, 25 } };
+    }
+
     constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
     constexpr auto seed{ "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008" };
 
     ut::suite<"dealloying.nanoparticle"> nanoparticle_tests = [] {
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
-            auto particle{ configurations::nanoparticle(alloy, radius) };
+            auto particle{ configurations::nanoparticle(make_alloy(), radius) };
             ut::expect(particle.periodic_boundaries() == periodic);
 
             simulation::RandomEngine rng{ seed };
@@ -83,7 +89,7 @@ namespace
             for (bool inverted : { false, true })
                 for (auto radius : std::initializer_list<physics::quantity::Radius>{ 0_nm, -1_nm })
                     ut::expect(ut::throws<std::invalid_argument>([=] {
-                        (void)configurations::nanoparticle(alloy, radius, 1_nm, inverted);
+                        (void)configurations::nanoparticle(make_alloy(), radius, 1_nm, inverted);
                     }));
         };
 
@@ -95,7 +101,7 @@ namespace
                 (void)setups::nanoparticle(101, 0.98_V, 2_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::nanoparticle(alloy, 2_nm, 0_nm);
+                (void)configurations::nanoparticle(make_alloy(), 2_nm, 0_nm);
             }));
         };
     };
