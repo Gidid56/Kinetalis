@@ -1,4 +1,14 @@
 #include "dealloying/postprocess/pore_growth.h"
+#include "utility/csv.h"
+#include "utility/file.h"
+
+#include <algorithm>
+#include <format>
+#include <ranges>
+#include <stdexcept>
+#include <string_view>
+#include <initializer_list>
+#include <utility>
 
 #include <boost/ut.hpp>
 #include <cmath>
@@ -11,6 +21,24 @@ namespace
 {
     using namespace studies::dealloying::postprocess;
     using utility::csv::Table;
+
+    // Read the public CSV output independently of the postprocessor's helpers.
+    std::size_t column(Table::Row const& header, std::string_view name)
+    {
+        auto const it{ std::ranges::find(header, name) };
+        if (it == header.end())
+            throw std::runtime_error{ std::format("Missing output column '{}'.", name) };
+        return static_cast<std::size_t>(it - header.begin());
+    }
+
+    template <class T>
+    T number(std::string_view field)
+    {
+        auto const value{ utility::csv::parse<T>(field) };
+        if (not value)
+            throw std::runtime_error{ std::format("Invalid output field '{}'.", field) };
+        return *value;
+    }
 
     struct TemporaryCampaign
     {
@@ -87,8 +115,6 @@ namespace
             ut::expect(passages.size() == 9u);
             ut::expect(ensemble.size() == 6u);
 
-            using pore_growth_detail::column;
-            using pore_growth_detail::number;
             auto const& p{ passages.front() };
             std::size_t matched{};
             for (auto const& row : passages | std::views::drop(1))

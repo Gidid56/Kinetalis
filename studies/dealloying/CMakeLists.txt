@@ -16,6 +16,9 @@ target_sources(
         analysis/regime.cpp
         analysis/pore_extent.cpp
         analysis/plans.cpp
+        postprocess/amplitude_profiles.cpp
+        postprocess/pore_growth.cpp
+        postprocess/outcomes.cpp
         configurations/configurations.cpp
         setups/setups.cpp
         campaigns/mechanism/setups.cpp
