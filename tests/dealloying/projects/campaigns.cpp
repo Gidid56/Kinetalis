@@ -41,7 +41,7 @@ namespace
             ut::expect(monolayer::coarsening().setups.size() == 1u);
         };
 
-        "monolayer events preserve substrate and conserve Au"_test = [] {
+        "monolayer events preserve support and vacuum and conserve Au"_test = [] {
             for (auto orientation : { lattice::Indices{1,1,1}, lattice::Indices{0,0,1}, lattice::Indices{1,1,0} })
             for (bool gas : { false, true })
             {
@@ -54,12 +54,12 @@ namespace
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;
                 before.reserve(crystal.sites().size());
-                const auto lower_bound{ studies::dealloying::configurations::monolayer_lower_bound(orientation) };
+                const auto spacing{ studies::dealloying::configurations::monolayer_spacing(orientation) };
                 std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
                     before.push_back(site.element());
-                    if (studies::dealloying::configurations::is_monolayer_site(site, lower_bound))
+                    if (studies::dealloying::configurations::is_monolayer_site(site, spacing))
                         mobile_gold += site.element() == Au;
                 }
                 ut::expect(mobile_gold > 0u);
@@ -71,7 +71,7 @@ namespace
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);
                 for (auto const& site : crystal.sites())
-                    if (not studies::dealloying::configurations::is_monolayer_site(site, lower_bound))
+                    if (not studies::dealloying::configurations::is_monolayer_site(site, spacing))
                         ut::expect(site.element() == before[site.index()]);
             }
         };

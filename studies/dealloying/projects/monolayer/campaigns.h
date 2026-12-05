@@ -6,39 +6,39 @@ namespace studies::dealloying::projects::monolayer
 {
     struct Dissolution : process::Dissolution
     {
-        double lower_bound{ configurations::monolayer_lower_bound({ 1, 1, 1 }) };
+        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
-            return configurations::is_monolayer_site(site, lower_bound) and
+            return configurations::is_monolayer_site(site, spacing) and
                 process::Dissolution::is_candidate(site);
         }
 
         std::string settings() const
         {
-            return process::Dissolution::settings() + std::format("\nmonolayer_lower_bound/m = {}", lower_bound);
+            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
         }
     };
 
     struct Diffusion : process::Diffusion
     {
-        double lower_bound{ configurations::monolayer_lower_bound({ 1, 1, 1 }) };
+        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
-            return configurations::is_monolayer_site(site, lower_bound) and
+            return configurations::is_monolayer_site(site, spacing) and
                 process::Diffusion::is_candidate(site);
         }
 
         bool is_candidate(kmc::event::Location const& location) const
         {
-            return configurations::is_monolayer_site(*location.sites()[1], lower_bound) and
+            return configurations::is_monolayer_site(*location.sites()[1], spacing) and
                 process::Diffusion::is_candidate(location);
         }
 
         std::string settings() const
         {
-            return process::Diffusion::settings() + std::format("\nmonolayer_lower_bound/m = {}", lower_bound);
+            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
         }
     };
 

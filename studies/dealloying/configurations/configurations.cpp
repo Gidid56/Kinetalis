@@ -187,26 +187,46 @@ namespace studies::dealloying::configurations
         return cylindrical_geometry(composition, radius, padding, true);
     }
 
-    double monolayer_lower_bound(Indices surface_orientation)
+    namespace
     {
-        const auto divisor{ std::gcd(std::gcd(std::abs(surface_orientation.x()),
-            std::abs(surface_orientation.y())), std::abs(surface_orientation.z())) };
-        if (divisor == 0)
-            throw std::invalid_argument{ "Miller indices must not all be zero." };
+        struct MonolayerDimensions
+        {
+            double spacing;
+            double height;
+        };
 
-        const auto hkl{ surface_orientation / divisor };
-        const double h{ static_cast<double>(hkl.x()) };
-        const double k{ static_cast<double>(hkl.y()) };
-        const double l{ static_cast<double>(hkl.z()) };
-        const double norm{ std::sqrt(h*h + k*k + l*l) };
-        const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+        MonolayerDimensions monolayer_dimensions(Indices orientation)
+        {
+            const auto divisor{ std::gcd(std::gcd(std::abs(orientation.x()),
+                std::abs(orientation.y())), std::abs(orientation.z())) };
+            if (divisor == 0)
+                throw std::invalid_argument{ "Miller indices must not all be zero." };
 
-        // FCC basis sites introduce half-spaced atomic planes unless h, k and l are all odd.
-        const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
-        const double spacing{ cell.parameters().x().value() / (all_odd ? norm : 2*norm) };
-        const double half_height{ cell.oriented_periodic_supercell(hkl).parameters().z().value()/2 };
-        // The parallelepiped includes its upper boundary and excludes its lower boundary.
-        return half_height - spacing + epsilon::length.value();
+            const auto hkl{ orientation / divisor };
+            std::array components{ std::abs(static_cast<double>(hkl.x())),
+                std::abs(static_cast<double>(hkl.y())), std::abs(static_cast<double>(hkl.z())) };
+            std::ranges::sort(components);
+            const auto [h,k,l]{ components };
+            const double norm{ std::sqrt(h*h + k*k + l*l) };
+            const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+            const double a{ cell.parameters().x().value() };
+
+            // FCC basis: all-odd reduced Miller indices have full interplanar
+            // spacing; otherwise the atomic planes are half-spaced.
+            const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
+            const double spacing{ a / (all_odd ? norm : 2*norm) };
+
+            // The largest normal projection of an FCC nearest-neighbor bond
+            // is a(h_max + h_mid)/(2 |hkl|). Retain exactly that many planes
+            // on either side of the mobile plane.
+            const double supporting_planes{ (k+l) / (all_odd ? 2.0 : 1.0) };
+            return { spacing, (2*supporting_planes + 1)*spacing };
+        }
+    }
+
+    double monolayer_spacing(Indices surface_orientation)
+    {
+        return monolayer_dimensions(surface_orientation).spacing;
     }
 
     Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
@@ -219,9 +239,15 @@ namespace studies::dealloying::configurations
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
         UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
-        const double lower_bound{ monolayer_lower_bound(surface_orientation) };
+        const auto [spacing, height]{ monolayer_dimensions(surface_orientation) };
         Lattice lattice{ cell, surface_orientation };
-        lattice.scale_shape(Parameters{ side, side, lattice.shape().parameters().z() });
+        const auto dimensions{ lattice.shape().parameters() };
+        // Only lateral dimensions must remain integer supercell multiples.
+        lattice.scale_shape(math::Vector<3>{
+            std::ceil(side.value()/dimensions.x().value()),
+            std::ceil(side.value()/dimensions.y().value()),
+            height/dimensions.z().value()
+        });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
@@ -231,8 +257,10 @@ namespace studies::dealloying::configurations
             lattice.fill(Au);
             for (auto& site : lattice.sites())
             {
-                if (is_monolayer_site(site, lower_bound))
+                if (is_monolayer_site(site, spacing))
                     site.set_element(lattice, rng.element(composition));
+                else if (site.position().z().value() > spacing/2 + epsilon::length.value())
+                    site.set_element(lattice, none);
             }
         });
         return lattice;

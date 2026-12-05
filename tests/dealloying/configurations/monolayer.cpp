@@ -16,13 +16,14 @@ namespace
     namespace configurations = studies::dealloying::configurations;
 
     ut::suite<"dealloying.monolayer"> monolayer_tests = [] {
-        "one oriented cell supports exactly one mobile surface plane"_test = [] {
+        "minimal slab retains a complete mobile neighbor shell"_test = [] {
             using enum chemistry::Element;
             constexpr std::array orientations{
                 lattice::Indices{1,1,1}, lattice::Indices{0,0,1},
                 lattice::Indices{1,1,0}, lattice::Indices{2,2,2}
             };
             constexpr std::array expected_coordination{9,8,7,9};
+            constexpr std::array supporting_planes{1,1,2,1};
             for (std::size_t i{}; i < orientations.size(); ++i)
             {
                 auto const orientation{ orientations[i] };
@@ -33,37 +34,50 @@ namespace
                 empty.apply_fill_function(rng);
                 ut::expect(full.periodic_boundaries() == (math::Axis::x | math::Axis::y));
                 ut::expect(full.miller_indices() == orientation);
-                const auto height{full.unit_cell().oriented_periodic_supercell(orientation).parameters().z()};
-                ut::expect(std::abs(full.shape().parameters().z().value()-height.value()) <=
+                const auto spacing{configurations::monolayer_spacing(orientation)};
+                const auto height{(2*supporting_planes[i]+1)*spacing};
+                ut::expect(std::abs(full.shape().parameters().z().value()-height) <=
                     lattice::epsilon::length.value());
                 ut::expect(full.sites().size() == empty.sites().size());
                 if (full.sites().size() != empty.sites().size() or full.sites().empty())
                     continue;
 
-                const auto top{std::ranges::max_element(full.sites(), {},
-                    [](auto const& site){return site.position().z().value();})->position().z().value()};
-                const auto lower_bound{configurations::monolayer_lower_bound(orientation)};
-                std::size_t mobile{}, support{};
+                std::size_t mobile{}, support{}, vacuum{};
+                std::optional<double> mobile_z;
                 for (std::size_t j{}; j < full.sites().size(); ++j)
                 {
                     auto const& site{full.sites()[j]};
-                    const bool mobile_site{configurations::is_monolayer_site(site, lower_bound)};
-                    ut::expect(mobile_site == (std::abs(site.position().z().value()-top) <=
-                        lattice::epsilon::length.value()));
-                    ut::expect(site.element() == Au);
+                    const bool mobile_site{configurations::is_monolayer_site(site, spacing)};
+                    const auto z{site.position().z().value()};
                     if (mobile_site)
                     {
                         ++mobile;
+                        if (mobile_z)
+                            ut::expect(std::abs(z-*mobile_z) <= lattice::epsilon::length.value());
+                        else
+                            mobile_z = z;
+                        ut::expect(site.element() == Au);
                         ut::expect(empty.sites()[j].element() == none);
+                        ut::expect(site.max_neighbors() == 12u);
+                        ut::expect(site.is_surface());
                         ut::expect(static_cast<int>(site.coordination()) == expected_coordination[i]);
+                    }
+                    else if (z < 0)
+                    {
+                        ++support;
+                        ut::expect(site.element() == Au);
+                        ut::expect(empty.sites()[j].element() == Au);
                     }
                     else
                     {
-                        ++support;
-                        ut::expect(empty.sites()[j].element() == Au);
+                        ++vacuum;
+                        ut::expect(site.element() == none);
+                        ut::expect(empty.sites()[j].element() == none);
                     }
                 }
-                ut::expect(mobile > 0u and support > 0u);
+                ut::expect(mobile > 0u);
+                ut::expect(support == mobile*supporting_planes[i]);
+                ut::expect(vacuum == mobile*supporting_planes[i]);
             }
         };
 

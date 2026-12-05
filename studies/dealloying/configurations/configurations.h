@@ -34,12 +34,14 @@ namespace studies::dealloying::configurations
         physics::quantity::Radius radius,
         Length padding = 1_nm);
 
-    // Lower coordinate threshold for the highest atomic plane of one oriented FCC cell.
-    double monolayer_lower_bound(lattice::Indices surface_orientation);
+    // Spacing of successive atomic planes in the oriented FCC lattice.
+    double monolayer_spacing(lattice::Indices surface_orientation);
 
-    inline bool is_monolayer_site(lattice::Site const& site, double lower_bound)
+    inline bool is_monolayer_site(lattice::Site const& site, double spacing)
     {
-        return site.position().z().value() >= lower_bound;
+        const auto z{ site.position().z().value() };
+        constexpr auto tolerance{ lattice::epsilon::length.value() };
+        return z > -spacing/2 + tolerance and z <= spacing/2 + tolerance;
     }
 
     lattice::Lattice monolayer(
