@@ -26,8 +26,11 @@ target_sources(
         projects/mechanism/postprocess/pore_growth.cpp
         projects/mechanism/campaigns.cpp
         projects/nanoparticle/campaigns.cpp
-        projects/composition_gradient/profiles.cpp
-        projects/thin_film/setups.cpp
+        projects/film_detachment/profiles.cpp
+        projects/film_detachment/setups.cpp
+        projects/film_detachment/campaigns.cpp
+        projects/nanorod/campaigns.cpp
+        projects/monolayer/campaigns.cpp
 )
 
 target_include_directories(

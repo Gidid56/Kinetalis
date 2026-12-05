@@ -1,4 +1,4 @@
-#include "dealloying/projects/thin_film/setups.h"
+#include "dealloying/projects/film_detachment/setups.h"
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
 #include <cmath>
@@ -10,7 +10,7 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    namespace thin_film = studies::dealloying::projects::thin_film;
+    namespace thin_film = studies::dealloying::projects::film_detachment;
 
     ut::suite<"dealloying.thin_film.supported_pillar"> pillar_tests = [] {
         "supported pillar has an Au base, finite shaft, cap and vacuum"_test = [] {

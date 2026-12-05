@@ -1,6 +1,6 @@
 # Batch application
 
-Select the campaign in main.cpp and rebuild. The current entry point selects the mechanism pore-growth campaign. It does not accept a campaign name at runtime.
+Select the campaign in main.cpp and rebuild. The current entry point selects the mechanism pore-growth campaign. Include the desired project's campaigns.h and pass its factory to run_campaign; the model type is deduced from the factory. It does not accept a campaign name at runtime.
 
 ~~~text
 kinetalis_batch --concurrency 8

@@ -4,8 +4,9 @@ kinetalis_add_test_suite(dealloying Kinetalis::dealloying
     configurations/nanoparticle.cpp
     configurations/nanorod.cpp
     configurations/monolayer.cpp
-    projects/composition_gradient/profiles.cpp
-    projects/thin_film/supported_pillar.cpp
+    projects/film_detachment/profiles.cpp
+    projects/film_detachment/supported_pillar.cpp
+    projects/campaigns.cpp
     schematics/passivation.cpp
     kinetics/composition_dependent.cpp
     kinetics/linear_bond_breaking.cpp

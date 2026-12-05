@@ -34,11 +34,18 @@ namespace studies::dealloying::configurations
         physics::quantity::Radius radius,
         Length padding = 1_nm);
 
-    // Geometry only: archived FCC(111) adsorbate configuration.
-    // An immobile-substrate kinetic model is required before simulating it.
+    // Spacing of successive atomic planes in the oriented FCC lattice.
+    double monolayer_spacing(lattice::Indices surface_orientation);
+
+    inline bool is_monolayer_site(lattice::Site const& site, double spacing)
+    {
+        const auto z{ site.position().z().value() };
+        constexpr auto tolerance{ lattice::epsilon::length.value() };
+        return z > -spacing/2 + tolerance and z <= spacing/2 + tolerance;
+    }
+
     lattice::Lattice monolayer(
-        chemistry::Composition::Quantity coverage,
-        chemistry::Element substrate = chemistry::Element::Pt,
-        chemistry::Element adsorbate = chemistry::Element::Au,
-        Length side = 200_nm);
+        chemistry::Composition composition,
+        Length side = 200_nm,
+        lattice::Indices surface_orientation = { 1, 1, 1 });
 }

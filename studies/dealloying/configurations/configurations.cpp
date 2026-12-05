@@ -2,6 +2,8 @@
 #include "configurations.h"
 #include "simulation/random_engine.h"
 #include <algorithm>
+#include <cmath>
+#include <numeric>
 #include <stdexcept>
 
 namespace studies::dealloying::configurations
@@ -185,32 +187,81 @@ namespace studies::dealloying::configurations
         return cylindrical_geometry(composition, radius, padding, true);
     }
 
-    Lattice monolayer(chemistry::Composition::Quantity coverage,
-        chemistry::Element substrate, chemistry::Element adsorbate, Length side)
+    namespace
+    {
+        struct MonolayerDimensions
+        {
+            double spacing;
+            double height;
+        };
+
+        MonolayerDimensions monolayer_dimensions(Indices orientation)
+        {
+            const auto divisor{ std::gcd(std::gcd(std::abs(orientation.x()),
+                std::abs(orientation.y())), std::abs(orientation.z())) };
+            if (divisor == 0)
+                throw std::invalid_argument{ "Miller indices must not all be zero." };
+
+            const auto hkl{ orientation / divisor };
+            std::array components{ std::abs(static_cast<double>(hkl.x())),
+                std::abs(static_cast<double>(hkl.y())), std::abs(static_cast<double>(hkl.z())) };
+            std::ranges::sort(components);
+            const auto [h,k,l]{ components };
+            const double norm{ std::sqrt(h*h + k*k + l*l) };
+            const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+            const double a{ cell.parameters().x().value() };
+
+            // FCC basis: all-odd reduced Miller indices have full interplanar
+            // spacing; otherwise the atomic planes are half-spaced.
+            const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
+            const double spacing{ a / (all_odd ? norm : 2*norm) };
+
+            // The largest normal projection of an FCC nearest-neighbor bond
+            // is a(h_max + h_mid)/(2 |hkl|). Retain exactly that many planes
+            // on either side of the mobile plane.
+            const double supporting_planes{ (k+l) / (all_odd ? 2.0 : 1.0) };
+            return { spacing, (2*supporting_planes + 1)*spacing };
+        }
+    }
+
+    double monolayer_spacing(Indices surface_orientation)
+    {
+        return monolayer_dimensions(surface_orientation).spacing;
+    }
+
+    Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
-        if (coverage > 100 or side <= 0_nm or
-            not chemistry::element::is_valid(substrate) or not chemistry::element::is_valid(adsorbate))
+        if (composition.total_quantity() == 0 or side <= 0_nm)
             throw std::invalid_argument{ "Invalid monolayer composition or dimensions." };
+        for (auto const& [element, quantity] : composition)
+            if (quantity > 0 and element != Ag and element != Au and element != none)
+                throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
-        if constexpr (element_specific_neighbors)
-            if (std::ranges::find(active_elements, substrate) == active_elements.end() or
-                std::ranges::find(active_elements, adsorbate) == active_elements.end())
-                throw std::invalid_argument{ "Monolayer elements must be configured for element-specific neighbors." };
-
-        UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ substrate }) };
-        Lattice lattice{ cell, Indices{ 1, 1, 1 } };
-        lattice.scale_shape(Parameters{ side, side, 1.2_nm });
+        UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        const auto [spacing, height]{ monolayer_dimensions(surface_orientation) };
+        Lattice lattice{ cell, surface_orientation };
+        const auto dimensions{ lattice.shape().parameters() };
+        // Only lateral dimensions must remain integer supercell multiples.
+        lattice.scale_shape(math::Vector<3>{
+            std::ceil(side.value()/dimensions.x().value()),
+            std::ceil(side.value()/dimensions.y().value()),
+            height/dimensions.z().value()
+        });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
 
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.set_label("monolayer on substrate");
-            lattice.fill(substrate);
-            const chemistry::Composition layer{ { adsorbate, coverage }, { none, 100 - coverage } };
-            lattice.fill(rng, layer, shape::sheet(0.25_nm).move_by(math::Axis::z, -0.12_nm));
-            lattice.fill(none, shape::sheet(0.75_nm).move_by(math::Axis::z, 0.35_nm));
+            lattice.set_label("monolayer on Au substrate");
+            lattice.fill(Au);
+            for (auto& site : lattice.sites())
+            {
+                if (is_monolayer_site(site, spacing))
+                    site.set_element(lattice, rng.element(composition));
+                else if (site.position().z().value() > spacing/2 + epsilon::length.value())
+                    site.set_element(lattice, none);
+            }
         });
         return lattice;
     }
