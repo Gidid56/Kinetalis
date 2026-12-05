@@ -78,15 +78,12 @@ namespace
             ut::expect(pore.number_atoms() > 0u);
         };
 
-        "zero radius gives an empty particle or fully occupied bulk"_test = [] {
+        "nonpositive radii are rejected for particles and pores"_test = [] {
             for (bool inverted : { false, true })
-            {
-                auto lattice{ configurations::nanoparticle(alloy, 0_nm, 1_nm, inverted) };
-                simulation::RandomEngine rng{ seed };
-                lattice.apply_fill_function(rng);
-                ut::expect(lattice.number_atoms() == (inverted ? lattice.sites().size() : 0u));
-                ut::expect(lattice.master_alloy().fraction(Au) == 0.25);
-            }
+                for (auto radius : { 0_nm, -1_nm })
+                    ut::expect(ut::throws<std::invalid_argument>([=] {
+                        (void)configurations::nanoparticle(alloy, radius, 1_nm, inverted);
+                    }));
         };
 
         "invalid nanoparticle dimensions and composition are rejected"_test = [] {
@@ -95,9 +92,6 @@ namespace
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)setups::nanoparticle(101, 0.98_V, 2_nm);
-            }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::nanoparticle(alloy, -1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::nanoparticle(alloy, 2_nm, 0_nm);

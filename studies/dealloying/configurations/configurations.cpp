@@ -99,8 +99,8 @@ namespace studies::dealloying::configurations
         for (auto const& [element, quantity] : composition)
             if (quantity > 0 and std::ranges::find(active_elements, element) == active_elements.end())
                 throw std::invalid_argument{ "Nanoparticle composition contains an inactive element." };
-        if (radius < 0_nm or padding <= 0_nm)
-            throw std::invalid_argument{ "Nanoparticle radius must be nonnegative and padding positive." };
+        if (radius <= 0_nm or padding <= 0_nm)
+            throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
 
         Lattice lattice{ cube<Bravais::cF>(Au, 2 * (radius + padding)) };
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
@@ -112,13 +112,6 @@ namespace studies::dealloying::configurations
                 lattice.fill(composition.begin()->first);
             else
                 lattice.fill(rng, composition);
-
-            if (radius == 0_nm)
-            {
-                if (not inverted)
-                    lattice.fill(none, lattice.shape());
-                return;
-            }
 
             auto sphere{ shape::sphere(radius) };
             if (randomize_center)

@@ -14,7 +14,7 @@ namespace studies::dealloying::configurations
         lattice::Indices surface_orientation = lattice::Indices::unit_z());
 
     // Periodic spherical geometry: solid particle or, if inverted, a cavity.
-    // A zero radius denotes an empty particle or a fully filled bulk lattice.
+    // Radius and padding must be strictly positive.
     lattice::Lattice nanoparticle(
         chemistry::Composition composition,
         physics::quantity::Radius radius,
