@@ -74,21 +74,30 @@ void GUI::synchronize()
 
 void GUI::draw()
 {
-    synchronize();
+    if (viewer_.simulation() and viewer_.lattice())
+        synchronize();
     newFrame();
 
     ImGui::SetNextWindowPos(ImVec2{ 4, 8 });
     ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    showSimulationControls();
-    showSimulationStatus();
-    showViewerControls();
+    if (viewer_.simulation() and viewer_.lattice())
+    {
+        showSimulationControls();
+        showSimulationStatus();
+    }
 
     if (viewer_.lattice())
+    {
+        showViewerControls();
         showLatticeStats(*viewer_.lattice());
+    }
 
-    showKineticStatistics();
-    showDealloyingAnalysis();
+    if (viewer_.simulation() and viewer_.lattice())
+    {
+        showKineticStatistics();
+        showDealloyingAnalysis();
+    }
 
     ImGui::End();
 

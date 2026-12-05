@@ -18,6 +18,7 @@ public:
 
     void createAnalysisPlan(kmc::PlanFactory);
 
+    // The standalone lattice must outlive the Viewer or the next load.
     Viewer& load(Lattice&);
     Viewer& setTask(Task);
     Viewer& run() { return setTask(Task::Run); }
@@ -33,6 +34,8 @@ public:
     auto& analysisPlan() { return analysisPlan_; }
 
 private:
+    void resetScene();
+    void displayLattice(Lattice&);
     void stopWorker();
     void consumeControlRequest();
 
@@ -73,7 +76,8 @@ template <class ModelT>
 kmc::Simulation&
 viewer::Viewer::createSimulation(kmc::Setup<ModelT> const& setup, kmc::PlanFactory planFactory)
 {
-    stopWorker();
+    resetScene();
+    simulation_.reset();
 
     simulation_ = std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup);
     createAnalysisPlan(planFactory);
