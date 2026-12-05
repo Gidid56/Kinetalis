@@ -27,6 +27,7 @@ target_sources(
         projects/mechanism/campaigns.cpp
         projects/nanoparticle/campaigns.cpp
         projects/composition_gradient/profiles.cpp
+        projects/thin_film/setups.cpp
 )
 
 target_include_directories(
