@@ -78,8 +78,8 @@ namespace studies::dealloying::setups
     Setup nanoparticle(
         chemistry::Composition::Quantity x0,
         ElectricPotential potential,
-        physics::quantity::Radius radius,
         kmc::Temperature temperature,
+        physics::quantity::Radius radius,
         Length padding)
     {
         if (x0 > 100)

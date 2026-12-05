@@ -23,7 +23,7 @@ namespace studies::dealloying::setups
     Setup nanoparticle(
         chemistry::Composition::Quantity x0,
         ElectricPotential potential,
-        physics::quantity::Radius radius,
         kmc::Temperature temperature = 300_K,
+        physics::quantity::Radius radius = 18_nm,
         Length padding = 1_nm);
 }

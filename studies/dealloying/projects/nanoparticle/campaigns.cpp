@@ -32,7 +32,7 @@ namespace studies::dealloying::projects::nanoparticle
         for (auto x0 : compositions)
             for (auto radius : radii)
                 campaign.setups.emplace_back(
-                    setups::nanoparticle(x0, 0.98_V, radius * atom_diameter, 300_K));
+                    setups::nanoparticle(x0, 0.98_V, 300_K, radius * atom_diameter));
 
         return campaign;
     }
