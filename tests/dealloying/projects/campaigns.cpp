@@ -41,11 +41,12 @@ namespace
             ut::expect(monolayer::coarsening().setups.size() == 1u);
         };
 
-        "monolayer events preserve substrate and vacuum and conserve Au"_test = [] {
+        "monolayer events preserve substrate and conserve Au"_test = [] {
+            for (auto orientation : { lattice::Indices{1,1,1}, lattice::Indices{0,0,1}, lattice::Indices{1,1,0} })
             for (bool gas : { false, true })
             {
-                auto setup{ gas ? monolayer::gas(25, 4_nm) :
-                    monolayer::alloy(25, 1.05_V, 4_nm) };
+                auto setup{ gas ? monolayer::gas(25, 4_nm, orientation) :
+                    monolayer::alloy(25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
                 auto const& crystal{sim.lattice()};
@@ -53,11 +54,12 @@ namespace
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;
                 before.reserve(crystal.sites().size());
+                const auto lower_bound{ studies::dealloying::configurations::monolayer_lower_bound(orientation) };
                 std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
                     before.push_back(site.element());
-                    if (studies::dealloying::configurations::is_monolayer_site(site))
+                    if (studies::dealloying::configurations::is_monolayer_site(site, lower_bound))
                         mobile_gold += site.element() == Au;
                 }
                 ut::expect(mobile_gold > 0u);
@@ -69,7 +71,7 @@ namespace
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);
                 for (auto const& site : crystal.sites())
-                    if (not studies::dealloying::configurations::is_monolayer_site(site))
+                    if (not studies::dealloying::configurations::is_monolayer_site(site, lower_bound))
                         ut::expect(site.element() == before[site.index()]);
             }
         };

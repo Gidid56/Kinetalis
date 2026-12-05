@@ -2,6 +2,8 @@
 #include "configurations.h"
 #include "simulation/random_engine.h"
 #include <algorithm>
+#include <cmath>
+#include <numeric>
 #include <stdexcept>
 
 namespace studies::dealloying::configurations
@@ -185,7 +187,29 @@ namespace studies::dealloying::configurations
         return cylindrical_geometry(composition, radius, padding, true);
     }
 
-    Lattice monolayer(chemistry::Composition composition, Length side)
+    double monolayer_lower_bound(Indices surface_orientation)
+    {
+        const auto divisor{ std::gcd(std::gcd(std::abs(surface_orientation.x()),
+            std::abs(surface_orientation.y())), std::abs(surface_orientation.z())) };
+        if (divisor == 0)
+            throw std::invalid_argument{ "Miller indices must not all be zero." };
+
+        const auto hkl{ surface_orientation / divisor };
+        const double h{ static_cast<double>(hkl.x()) };
+        const double k{ static_cast<double>(hkl.y()) };
+        const double l{ static_cast<double>(hkl.z()) };
+        const double norm{ std::sqrt(h*h + k*k + l*l) };
+        const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+
+        // FCC basis sites introduce half-spaced atomic planes unless h, k and l are all odd.
+        const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
+        const double spacing{ cell.parameters().x().value() / (all_odd ? norm : 2*norm) };
+        const double half_height{ cell.oriented_periodic_supercell(hkl).parameters().z().value()/2 };
+        // The parallelepiped includes its upper boundary and excludes its lower boundary.
+        return half_height - spacing + epsilon::length.value();
+    }
+
+    Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
         if (composition.total_quantity() == 0 or side <= 0_nm)
@@ -195,8 +219,9 @@ namespace studies::dealloying::configurations
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
         UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
-        Lattice lattice{ cell, Indices{ 1, 1, 1 } };
-        lattice.scale_shape(Parameters{ side, side, 1.2_nm });
+        const double lower_bound{ monolayer_lower_bound(surface_orientation) };
+        Lattice lattice{ cell, surface_orientation };
+        lattice.scale_shape(Parameters{ side, side, lattice.shape().parameters().z() });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
@@ -206,10 +231,8 @@ namespace studies::dealloying::configurations
             lattice.fill(Au);
             for (auto& site : lattice.sites())
             {
-                if (is_monolayer_site(site))
+                if (is_monolayer_site(site, lower_bound))
                     site.set_element(lattice, rng.element(composition));
-                else if (site.position().z().value() >= -epsilon::length.value())
-                    site.set_element(lattice, none);
             }
         });
         return lattice;

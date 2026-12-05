@@ -4,6 +4,8 @@
 #include <cmath>
 #include <optional>
 #include <stdexcept>
+#include <algorithm>
+#include <array>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -14,50 +16,64 @@ namespace
     namespace configurations = studies::dealloying::configurations;
 
     ut::suite<"dealloying.monolayer"> monolayer_tests = [] {
-        "one mobile plane above a gold substrate and below vacuum"_test = [] {
+        "one oriented cell supports exactly one mobile surface plane"_test = [] {
             using enum chemistry::Element;
-            auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm) };
-            auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm) };
-            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-            full.apply_fill_function(rng);
-            empty.apply_fill_function(rng);
-            ut::expect(full.periodic_boundaries() == (math::Axis::x | math::Axis::y));
-            ut::expect(full.miller_indices() == lattice::Indices{1,1,1});
-            ut::expect(full.sites().size() == empty.sites().size());
-            if (full.sites().size() != empty.sites().size())
-                return;
-
-            std::size_t mobile{}, support{}, vacuum{};
-            std::optional<double> plane;
-            for (std::size_t i{}; i < full.sites().size(); ++i)
+            constexpr std::array orientations{
+                lattice::Indices{1,1,1}, lattice::Indices{0,0,1},
+                lattice::Indices{1,1,0}, lattice::Indices{2,2,2}
+            };
+            constexpr std::array expected_coordination{9,8,7,9};
+            for (std::size_t i{}; i < orientations.size(); ++i)
             {
-                auto const& site{ full.sites()[i] };
-                if (configurations::is_monolayer_site(site))
+                auto const orientation{ orientations[i] };
+                auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation) };
+                auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation) };
+                simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
+                full.apply_fill_function(rng);
+                empty.apply_fill_function(rng);
+                ut::expect(full.periodic_boundaries() == (math::Axis::x | math::Axis::y));
+                ut::expect(full.miller_indices() == orientation);
+                const auto height{full.unit_cell().oriented_periodic_supercell(orientation).parameters().z()};
+                ut::expect(std::abs(full.shape().parameters().z().value()-height.value()) <=
+                    lattice::epsilon::length.value());
+                ut::expect(full.sites().size() == empty.sites().size());
+                if (full.sites().size() != empty.sites().size() or full.sites().empty())
+                    continue;
+
+                const auto top{std::ranges::max_element(full.sites(), {},
+                    [](auto const& site){return site.position().z().value();})->position().z().value()};
+                const auto lower_bound{configurations::monolayer_lower_bound(orientation)};
+                std::size_t mobile{}, support{};
+                for (std::size_t j{}; j < full.sites().size(); ++j)
                 {
-                    ++mobile;
+                    auto const& site{full.sites()[j]};
+                    const bool mobile_site{configurations::is_monolayer_site(site, lower_bound)};
+                    ut::expect(mobile_site == (std::abs(site.position().z().value()-top) <=
+                        lattice::epsilon::length.value()));
                     ut::expect(site.element() == Au);
-                    ut::expect(empty.sites()[i].element() == none);
-                    const auto z{site.position().z().value()};
-                    if (plane)
-                        ut::expect(std::abs(z - *plane) <= lattice::epsilon::length.value());
+                    if (mobile_site)
+                    {
+                        ++mobile;
+                        ut::expect(empty.sites()[j].element() == none);
+                        ut::expect(static_cast<int>(site.coordination()) == expected_coordination[i]);
+                    }
                     else
-                        plane = z;
+                    {
+                        ++support;
+                        ut::expect(empty.sites()[j].element() == Au);
+                    }
                 }
-                else
-                {
-                    const bool below{ site.position().z().value() < -lattice::epsilon::length.value() };
-                    ut::expect(site.element() == (below ? Au : none));
-                    ut::expect(site.element() == empty.sites()[i].element());
-                    if (below) ++support;
-                    else ++vacuum;
-                }
+                ut::expect(mobile > 0u and support > 0u);
             }
-            ut::expect(mobile > 0u and support > 0u and vacuum > 0u);
         };
 
-        "empty composition weights are rejected"_test = [] {
+        "invalid monolayer parameters are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::monolayer(chemistry::Composition{});
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)configurations::monolayer(chemistry::Composition{chemistry::Element::Au},
+                    4_nm, {0,0,0});
             }));
         };
     };

@@ -1,6 +1,5 @@
 #pragma once
 #include "lattice/lattice.h"
-#include <numbers>
 
 namespace studies::dealloying::configurations
 {
@@ -35,19 +34,16 @@ namespace studies::dealloying::configurations
         physics::quantity::Radius radius,
         Length padding = 1_nm);
 
-    // FCC(111) plane immediately above the Au support (one interplanar spacing).
-    // Both geometry and project-local process predicates use this same interval.
-    inline constexpr double monolayer_spacing{
-        2 * chemistry::Atom{ chemistry::Element::Au }.display_radius().value() *
-        std::numbers::sqrt2 / std::numbers::sqrt3
-    };
+    // Lower coordinate threshold for the highest atomic plane of one oriented FCC cell.
+    double monolayer_lower_bound(lattice::Indices surface_orientation);
 
-    inline bool is_monolayer_site(lattice::Site const& site)
+    inline bool is_monolayer_site(lattice::Site const& site, double lower_bound)
     {
-        const auto z{ site.position().z().value() };
-        constexpr auto tolerance{ lattice::epsilon::length.value() };
-        return z >= -tolerance and z < monolayer_spacing - tolerance;
+        return site.position().z().value() >= lower_bound;
     }
 
-    lattice::Lattice monolayer(chemistry::Composition composition, Length side = 200_nm);
+    lattice::Lattice monolayer(
+        chemistry::Composition composition,
+        Length side = 200_nm,
+        lattice::Indices surface_orientation = { 1, 1, 1 });
 }
