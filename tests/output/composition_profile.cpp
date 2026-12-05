@@ -54,6 +54,34 @@ namespace
             check_profile(z, simulation, math::Axis::z);
         };
 
+        "irregular plane spacing uses nearest-plane indexing"_test = [] {
+            auto setup{ make_setup() };
+            const auto generator{ setup.make_lattice };
+            setup.make_lattice = [generator] {
+                auto lattice{ generator() };
+                // Artificial spacing perturbation for testing the observer.
+                // The test model uses the unchanged neighbor graph.
+                for (auto& site : lattice.sites())
+                {
+                    auto position{ site.position() };
+                    if (position.z().value() > lattice::epsilon::length.value())
+                    {
+                        position.z() = lattice::Displacement{ position.z().value() + 30e-12 };
+                        site.set_position(position);
+                    }
+                }
+                return lattice;
+            };
+
+            TestSimulation simulation{ setup };
+            kmc::AnalysisPlan plan;
+            auto& profile{ plan.add<output::CompositionProfile>() };
+            plan.add<control::StepLimit>(100);
+            simulation.run(plan);
+            ut::expect(not profile.uses_direct_indexing());
+            check_profile(profile, simulation, math::Axis::z);
+        };
+
         "non-Cartesian profile directions are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
                 output::CompositionProfile profile{ {}, math::Axis::x | math::Axis::y };
