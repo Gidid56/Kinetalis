@@ -1,4 +1,5 @@
 #include "dealloying/kinetics/gtc/gtc.h"
+#include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/analysis/descriptor_format.h"
