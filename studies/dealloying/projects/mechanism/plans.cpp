@@ -20,11 +20,6 @@ namespace studies::dealloying::projects::mechanism::plans
 
         plan.add<control::DurationLimit>(1_min);
 
-        //plan.add<analysis::Electrochemistry>(path);
-        //plan.add<output::KineticActivity<Model>>(path);
-        //plan.add<output::KineticStatistics<Model>>(path).set_resolution(
-        //    { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
-
         using enum analysis::Regime::Condition;
 
         plan.add<analysis::Regime>(path)
@@ -33,16 +28,11 @@ namespace studies::dealloying::projects::mechanism::plans
             .set_stop_conditions(porous | arrested)
             .set_marker_conditions(bifurcated | passivated | porous | arrested)
 
-            // Regime-detection thresholds and lookback periods
-            // Values correspond to the criteria used in the published analysis [...]
+            // Mechanism-investigation regime-detection thresholds.
             .set_threshold(bifurcated, 1.0) // R_vol / ℓ_ac
             .set_threshold(passivated, 1.0) // f_pas
             .set_threshold(porous, 0.8)     // φ_pristine
-            .set_threshold(arrested, 1e-6)  // Γ_dis / Γ_dis,max (historical maximum of snapshot-averaged flux)
-
-            //.set_lookback_period(coarsening, 0.1)
-            //.set_stop_conditions(coarsening)
-            ;
+            .set_threshold(arrested, 1e-6);  // Γ_dis / Γ_dis,max (historical maximum of snapshot-averaged flux)
 
         return plan;
     }
@@ -77,19 +67,11 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         kmc::AnalysisPlan plan = regime_outcome(path);
 
-        //plan.get<control::DurationLimit>().set_cap(1_d);
-
         plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
 
-        //plan.add<output::Lattice>(path).set_save_bulk(false).set_resolution(
-        //    { .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 });
-
-        // Keep full GTC rate classes, but report their exact, grouped activity
-        // without iterating all encountered environments at every KMC event.
+        // Group kinetic-class activity without scanning all environments at each event.
         plan.add<output::GroupedKineticActivity<Model>>(path);
         plan.add<output::SitePopulation>(path);
-        //plan.add<output::KineticStatistics<Model>>(path).set_resolution(
-        //    { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
 
         return plan;
     }

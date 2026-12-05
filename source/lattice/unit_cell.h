@@ -1,30 +1,8 @@
 #pragma once
 #include "bravais.h"
 #include "shape.h"
-/*
-   This header file defines a class 'UnitCell' within the 'lattice' namespace,
-   inheriting from 'shape::Parallelepiped'. The 'UnitCell' class represents a fundamental
-   unit cell within a crystal lattice and includes various static functions to generate
-   and manipulate different types of unit cells based on Bravais lattice types and crystal
-   systems.
-
-   - Constructors allow the creation of unit cells with specified Bravais types, lattice vectors,
-	 and optional sites.
-   - Static functions generate conventional and primitive unit cells for various Bravais lattice
-	 types and crystal systems, using specific parameters and angles.
-   - Additional static functions create unit cells for specific lattice types, such as hexagonal
-	 close-packed (hcp).
-   - Functions enable modification and manipulation of the unit cell, including insertion of sites,
-	 filling with atoms, setting atoms at specific indices, and computing properties like Miller
-	 planes, periodic rotated shapes, covering multiples for shapes, next neighbor distance, metrics,
-	 packing fraction, and more.
-   - Overridden functions provide iterators, access to the unit cell's shape, its Bravais type,
-	 crystal system, and sites.
-
-   This class encapsulates versatile functionality to handle crystal lattice structures, allowing for
-   the creation, manipulation, and computation of various properties of a unit cell, catering to
-   different lattice types and crystal systems.
-*/
+// Crystal unit cell with fractional site coordinates and conventional or primitive
+// constructors for supported Bravais lattices.
 class lattice::UnitCell : public shape::Parallelepiped
 {
 public:

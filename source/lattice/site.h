@@ -1,28 +1,7 @@
 #pragma once
 #include "types.h"
-/*
-   Represents an individual lattice site within the lattice structure.
-
-   Note:
-   - Instances of 'lattice::Site' are constructed and managed within 'Lattice::constructSites'.
-   - Stored in the 'Sites = std::vector<Site>;' attribute of the 'lattice::Lattice' class.
-   - Indices within this class relate to 'std::vector' indices of sites and paths in 'lattice::Lattice'.
-
-   Public Interface:
-   - Constructors: Initialize site position, element, and index based on provided parameters.
-   - Methods for setting and accessing site properties: element, neighbors, position, etc.
-   - Functionality to manage site state: setting element, index, position, layer, and checking site properties.
-   - Methods to handle site interactions: insertion, executing events, updating, and determining events.
-   - Utility functions to query site characteristics: occupancy, surface/bulk status, neighbors, and indices.
-
-   Private Attributes:
-   - 'chemistry::Element element_': Represents the element occupying the lattice site.
-   - 'Coordination coordination_, maxNeighbors_': Track neighboring sites and the maximum allowed neighbors.
-   - 'bool pristine_': Marks the site as pristine or modified.
-   - 'Layer layer_': Indicates the layer of the lattice site within the lattice structure.
-   - 'Index siteIndex_, neighborIndex_': Identifies the site and path indices.
-   - 'Position position_': Represents the 3D spatial position of the lattice site.
-*/
+// A lattice site stores its occupancy, local coordination and cached simulation flags.
+// Neighbor indices refer to the owning lattice's contiguous neighbor list.
 
 class lattice::Site
 {
@@ -66,8 +45,6 @@ public:
     void set_site_update_queued(bool enabled) { set<Flags::site_update_queued>(enabled); }
     void set_block_update_queued(bool enabled) { set<Flags::block_update_queued>(enabled); }
     void set_layer(Layer layer) { layer_.set(layer); }
-    //void setOriginal(Position const& position) { original_ = position; }
-    //void resetOriginal() { original_ = position_; }
 
     void insert(Site*, Index);
 

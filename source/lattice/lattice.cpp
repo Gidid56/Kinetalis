@@ -18,12 +18,8 @@ Lattice::Lattice(UnitCell const& unit_cell, Indices miller_indices)
       max_path_length_{ unit_cell.next_neighbor_distance() }
 { }
 
-// The constructSites() method first calculates the number of unit cells necessary
-// to cover the shape by calling unitCell_.multiplesToCover(shape_).
-// It then iterates through each unit cell that would cover the shape
-// and each site in the unit cell to determine the position of the site in the lattice.
-// If the position of the site is within the shape, a new Site object is created
-// with the position and atom, and added to the sites_ container.
+// Enumerate unit-cell sites covering the box, retain those inside its shape,
+// then align and order the resulting lattice.
 void Lattice::construct_sites()
 {
     if (not sites_.empty())
@@ -56,7 +52,6 @@ void Lattice::construct_sites()
 
 void Lattice::rotate_up()
 {
-    //if (not orthogonal(unitCell_.system()))
     if (not shape_.is_rectangular())
         return;
 
@@ -381,7 +376,6 @@ void Lattice::gradient_fill(
     std::function<double(double)> function,
     math::Axis axis)
 {
-    auto height{ shape_.parameters()[axis] };
     auto direction{ shape_.vectors()[axis].normalized() };
     constexpr auto resolution{ 1'000 };
 
@@ -575,12 +569,10 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
     out = std::format_to(
         out,
         "\nLattice Settings\n"
-        //"active_elements = {}\n"
         "element_specific_neighbors = {}\n"
         "use_layers = {}\n"
         "epsilon::length = {:fm}\n"
         "epsilon::coordinate = {}\n",
-        //format_range(lattice::active_elements),
         lattice::element_specific_neighbors,
         lattice::use_layers,
         lattice::epsilon::length,

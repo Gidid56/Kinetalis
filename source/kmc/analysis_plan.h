@@ -2,8 +2,16 @@
 #include "observer.h"
 #include "utility/enums.h"
 
+#include <algorithm>
 #include <array>
-#include <limits>
+#include <concepts>
+#include <format>
+#include <iterator>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <typeinfo>
+#include <vector>
 #include <utility>
 
 class kmc::AnalysisPlan
@@ -111,8 +119,7 @@ public:
     {
         std::string text;
 
-        for (std::size_t index{}; auto& observer : observers_)
-            //if (auto const settings{ observer->settings() }; not settings.empty())
+        for (auto const& observer : observers_)
             std::format_to(
                 std::back_inserter(text),
                 "[{}]\n{}\n\n",

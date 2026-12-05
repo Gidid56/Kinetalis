@@ -1,4 +1,17 @@
 #pragma once
+#include "enums.h"
+
+#include <algorithm>
+#include <chrono>
+#include <concepts>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <print>
+#include <stdexcept>
+#include <string_view>
+#include <thread>
+#include <vector>
 
 namespace utility::file
 {
