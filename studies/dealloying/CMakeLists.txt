@@ -26,6 +26,7 @@ target_sources(
         campaigns/mechanism/postprocess/pore_growth.cpp
         campaigns/mechanism/campaigns.cpp
         campaigns/nanoparticle/campaigns.cpp
+        campaigns/composition_gradient/profiles.cpp
 )
 
 target_include_directories(
