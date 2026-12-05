@@ -8,7 +8,6 @@
 #include "output/composition_profile.h"
 #include "output/diagnostics.h"
 #include <boost/ut.hpp>
-#include <array>
 #include <cmath>
 #include <ranges>
 #include <algorithm>
@@ -71,8 +70,8 @@ namespace
                 plan.add<control::StepLimit>(100);
                 sim.run(plan);
                 ut::expect(sim.step() == 100u);
-                ut::expect(count(lattice,Au) == gold);
-                ut::expect(count(lattice,Pt) == platinum);
+                ut::expect(count(crystal,Au) == gold);
+                ut::expect(count(crystal,Pt) == platinum);
                 for (auto index : support)
                     ut::expect(crystal.sites()[index].element() == Pt);
                 if (plane)
@@ -108,7 +107,7 @@ namespace
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             kmc::RejectionTreeSimulation<ternary::Model> sim{setup};
             auto const& crystal{sim.lattice()};
-            auto const ag{count(crystal,Ag)}, cu{count(crystal,Cu)}, au{count(lattice,Au)};
+            auto const ag{count(crystal,Ag)}, cu{count(crystal,Cu)}, au{count(crystal,Au)};
             ut::expect(ag > 0u and cu > 0u and au > 0u);
             auto const& rule{sim.model().processes().get<ternary::Dissolution>()};
             bool silver_candidate{}, copper_candidate{};
@@ -125,7 +124,7 @@ namespace
             plan.add<control::StepLimit>(100);
             sim.run(plan);
             ut::expect(sim.step() > 0u);
-            ut::expect(count(lattice,Au) == au);
+            ut::expect(count(crystal,Au) == au);
             ut::expect(count(crystal,Ag) <= ag and count(crystal,Cu) <= cu);
             ut::expect(count(crystal,Ag)+count(crystal,Cu) < ag+cu);
         };
