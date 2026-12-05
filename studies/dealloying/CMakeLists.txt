@@ -15,6 +15,9 @@ target_sources(
         kinetics/gtc/path_cache.cpp
         analysis/regime.cpp
         analysis/pore_extent.cpp
+        configurations/configurations.cpp
+        setups/setups.cpp
+        campaigns/mechanism/setups.cpp
         campaigns/mechanism/campaigns.cpp
         campaigns/nanoparticle/campaigns.cpp
 )

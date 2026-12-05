@@ -1,4 +1,6 @@
 #include "dealloying/setups/setups.h"
+#include "dealloying/configurations/configurations.h"
+#include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
 #include <stdexcept>

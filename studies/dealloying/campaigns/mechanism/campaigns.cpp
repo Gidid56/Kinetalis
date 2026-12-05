@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "campaigns.h"
 #include "setups.h"
+#include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "utility/sequence.h"

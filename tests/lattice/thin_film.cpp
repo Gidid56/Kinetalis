@@ -1,4 +1,5 @@
 #include "dealloying/setups/setups.h"
+#include "dealloying/configurations/configurations.h"
 #include "lattice/lattice.h"
 #include "simulation/random_engine.h"
 
