@@ -1,32 +1,93 @@
 # Dealloying kinetics
 
-The process rules in [process.h](../process.h) define which lattice events can be selected; kinetic models define their rates. The default model permits Ag dissolution and nearest-neighbor diffusion of occupied sites. Diffusion to a vacant target can be rejected after selection by the target coordination criterion (with an exception for isolated atoms). The model does not contain explicit electrolyte transport.
+The process rules in [process.h](../process.h) define the candidate events and rejection constraints; kinetic models assign their rates. The default process collection permits Ag dissolution and nearest-neighbor vacancy hops of both Ag and Au, subject to coordination limits (including the isolated-atom diffusion exception). No explicit electrolyte transport, lattice relaxation or electron-transfer dynamics is resolved.
 
-## Electrochemical rate law
+## Transition-state rate framework
 
-For event type $i$, ElectrochemicalInterface evaluates
+Transition-state theory (TST) assigns a rate to crossing the dividing surface between initial and final basins. Its ideal prefactor $k_BT/h$ is a statistical flux scale, not the frequency of a particular vibrational mode. Replacing the full activation free energy by an effective energetic barrier absorbs unresolved entropy, solvent and recrossing effects into the parameters.
 
-$$r_i=m_i\tau_i\nu_i\exp[-G_i^\ddagger/(k_BT)].$$
+[ElectrochemicalInterface](electrochemical_interface.h) evaluates
 
-Here $m_i$ is optional rate modulation, $\tau_i$ the transmission coefficient and $\nu_i$ the attempt frequency. For diffusion and dissolution, $\tau_i=1$. For the deposition rate-law implementation it depends on concentration and molar volume; deposition is not enabled in the default process collection.
+$$r_i=m_i\tau_i\nu_i\exp[-G_i^\ddagger/(k_BT)],$$
 
-The lattice barrier $B$ is supplied by the kinetic model. For diffusion $G^\ddagger=B$; for dissolution $G^\ddagger=B-\alpha e(E-E_0)$. When enabled, clamping replaces negative activation energies with zero. The two presets are distinct conventions:
+where $m_i$ is optional rate modulation, $\nu_i$ is the specified prefactor (or $k_BT/h$), and $\tau_i=1$ for diffusion and dissolution. The quantity named activation Gibbs energy in code is an effective barrier, not an independently computed free energy.
 
-| Preset | Attempt frequency | Potential reference | Clamping |
+For a lattice barrier $B$ supplied by the kinetic model,
+
+$$G_{\rm dif}^\ddagger=B,\qquad G_{\rm dis}^\ddagger=B-\alpha e(E-E_0).$$
+
+For monovalent dissolution the ionic product shifts by $-e(E-E_0)$ relative to the metal; the saddle shifts by only $-\alpha e(E-E_0)$. Thus $\alpha$ is the dimensionless potential derivative of the barrier, not necessarily a literal fractional ionic charge. The expression is the local linear-barrier approximation underlying Butler–Volmer kinetics. The default $\alpha=1$ is a modeling choice.
+
+The kinetic reference $E_0$ is distinct from the equilibrium potential $E_{\rm eq}$ (current balance), the potential of zero charge $E_{\rm PZC}$ (zero excess surface charge), and the critical potential $E_{\rm crit}$ (morphology-selection threshold). The dissolution-only model cannot establish an electrochemical equilibrium potential on its own.
+
+## Historical and TST presets
+
+| Preset | Attempt frequency | Potential reference | Barrier clamping |
 | --- | --- | --- | --- |
 | tst | $k_BT/h$ unless specified | 0.535737863990985 V | enabled |
 | erlebacher | diffusion $10^{13}$ Hz; dissolution $10^4$ Hz | 0 V | disabled |
 
-The historical preset reproduces the chosen exponential rate convention, including rates above its prefactor for negative activation energies. It does not specify a historical deposition law. Model potentials and critical-potential calibrations must be interpreted with the corresponding preset and barrier definition.
+At fixed temperature and for a single dissolving species, an energy offset or a constant prefactor ratio can be absorbed into the potential reference. For equal lattice barriers and unclamped rates, matching the historical dissolution/diffusion rate ratio to the TST convention requires
 
-## Lattice barriers
+$$E_0=\frac{k_BT}{\alpha e}\ln\frac{\nu_{\rm dif}^{\rm hist}}{\nu_{\rm dis}^{\rm hist}}.$$
 
-LinearBondBreaking uses $B=n\epsilon$, with default bond cost $\epsilon=0.15$ eV and initial coordination $n$. It neglects transition-state bonding and differences in local chemical environment. Its descriptor contains event type, moving element and initial coordination. Modulation multiplies the rate for a matching descriptor.
+At 300 K and $\alpha=1$ this gives 0.53574 V. This matches relative rates, not their absolute values: the common TST prefactor at 300 K is about $6.25\times10^{12}$ Hz rather than $10^{13}$ Hz. At other temperatures the fixed offset and fixed historical prefactors no longer give the same relative rates. Clamping also breaks equivalence when activation energies are negative; it sets the barrier to zero, whereas the historical convention permits rates exceeding the prefactor.
 
-CompositionDependent uses element-pair bond costs from linear EMT tangents at coordination six. The dissolution barrier additionally includes the energy cost of removing the lattice-bound zero-coordination reference; this offset cancels for diffusion. Mixed bonds use the mean of the pure-element costs plus a pair correction.
+## Coordination-dependent lattice energies
 
-PowerLawBondEnergy uses a positive binding magnitude $b(n)=C n^a$. Dissolution removes the full initial binding; diffusion uses $\max(0,b(n)-b(2))$, i.e. a fixed transition-state coordination of two. Coefficients and exponents are species-dependent. [GTC](gtc/README.md) replaces that fixed diffusion saddle with a local geometric calculation.
+For an ideal FCC lattice, adatoms on (111) and (100) terraces have three and four nearest neighbors, respectively; kinks typically have six, terrace atoms eight or nine, and bulk atoms twelve. Coordination is a useful reduced measure of binding but does not uniquely identify a local geometry.
 
-The alternative composition-dependent and power-law constructors calibrate their default reference potential against the Ag9 dissolution rate of the linear model. Replacing their constants with a preset can overwrite this calibration. The current setup factories explicitly select a preset, so inspect their settings before comparing absolute potential scales.
+### LinearBondBreaking
 
-The model alias in [model.h](../model.h) selects the kinetics at compile time. The [mechanism calibration](../projects/mechanism/README.md) is not automatically recalibrated for alternative models.
+The default uses a common positive bond-breaking cost $b=0.15$ eV for Ag and Au, giving $B=nb$ for both diffusion and dissolution. This is an ideal-alloy approximation. Its descriptor contains event type, moving element and initial coordination; modulation multiplies the rate of a matching descriptor.
+
+The underlying linear energy can be interpreted as $\varepsilon_{\rm lat}(n)=\varepsilon_0-nb$. For diffusion, assigning the saddle energy $\varepsilon_0$ makes the offset cancel. For dissolution, a lattice-free saddle at zero energy instead costs $nb-\varepsilon_0$ before the electrochemical term. LinearBondBreaking uses a shifted reference without an explicit offset: its dissolution calibration absorbs any such contribution.
+
+### CompositionDependent
+
+Element-specific bond costs are motivated by tangents to effective-medium-theory (EMT) binding energies at kink coordination $n=6$, near the middle of the relevant surface-coordination range. Kinks also mediate attachment and detachment at steps. Unlike true pair bonds, these tangent slopes approximate many-body metallic cohesion over a restricted coordination interval.
+
+| Element | Positive bond cost (eV) | Signed tangent intercept (eV) |
+| --- | ---: | ---: |
+| Ag | 0.120 | -1.74 |
+| Cu | 0.150 | -1.92 |
+| Au | 0.150 | -2.31 |
+
+The code uses positive bond-breaking costs, so favorable mixing increases the cost. For a random binary FCC alloy, with mixing enthalpy per atom $\Delta h_{\rm mix}$,
+
+$$b_{MN}=\frac{b_{MM}+b_{NN}}2-\frac{\Delta h_{\rm mix}}{12x_Mx_N}.$$
+
+At equiatomic composition the corrections to the positive cost are +0.016 eV (Ag–Au), +0.030 eV (Cu–Au), and -0.027 eV (Cu–Ag). These phenomenological corrections compress alloy thermodynamics into nearest-neighbor pairs, not independently measured bond energies.
+
+The diffusion lattice barrier is $\sum_N n_N b_{MN}$; dissolution additionally costs $-\varepsilon_0^M$. The composition-dependent descriptor counts neighbors by element, using the stored counts when enabled or scanning the source's neighbor list otherwise.
+
+### PowerLawBondEnergy
+
+EMT binding energies are nonlinear in coordination. A power law $\varepsilon_{\rm lat}^M(n)=-C_M n^{a_M}$ better captures this behavior. The species exponents fitted to kink and bulk energies are 0.32 (Ag), 0.27 (Cu) and 0.25 (Au).
+
+The EMT tangent's intercept lies near a weakly coordinated state ($n\approx2$), not the isolated atom. This motivates a fixed effective saddle coordination of two in the power-law model:
+
+$$B_{\rm dif}=\max(0,C_M[n^{a_M}-2^{a_M}]),\qquad B_{\rm dis}=C_M n^{a_M}.$$
+
+[GTC](gtc/README.md) replaces this universal diffusion saddle with a path-dependent coordination.
+
+The composition-dependent and power-law constructors shift their default reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). Replacing their constants with a preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
+
+## Electrochemical extensions and scope
+
+The rate-law implementation includes the reverse deposition branch,
+
+$$G_{\rm dep}^\ddagger=E_{\rm solv}+(1-\alpha)e(E-E_0),\qquad \tau_{\rm dep}=c_M V_m^M,$$
+
+where $E_{\rm solv}$ is a positive effective solvation-energy parameter. The dimensionless concentration factor is the availability of an ion in a lattice-site-equivalent volume in the dilute-reservoir approximation (the implementation enforces a unit interval). Despite its code name, this is not a dynamical TST recrossing coefficient. Deposition is not enabled in the default process collection, and the historical preset specifies no deposition prefactor.
+
+The thesis also discusses a phenomenological field-assisted diffusion correction $-\beta e|E-E_{\rm PZC}|$. It would account for charging-dependent stabilization of the saddle without ion transfer. This is not implemented here; diffusion rates are potential independent. Neither the proposed symmetric field term nor a particular value of $\beta$ is a universal electrochemical law.
+
+## References
+
+- Eyring, *The Activated Complex in Chemical Reactions* (1935), [DOI](https://doi.org/10.1063/1.1749604).
+- Andersen, Panosetti and Reuter, *A Practical Guide to Surface Kinetic Monte Carlo Simulations* (2019), [DOI](https://doi.org/10.3389/fchem.2019.00202).
+- Stoltze, *Simulation of surface defects* (1994), [DOI](https://doi.org/10.1088/0953-8984/6/45/004): EMT coordination energies underlying the tangent and power-law approximations.
+- Ozoliņš, Wolverton and Zunger (1998), [DOI](https://doi.org/10.1103/PhysRevB.57.6427): alloy mixing enthalpies.
+- Erlebacher, *An Atomistic Description of Dealloying* (2004), [DOI](https://doi.org/10.1149/1.1784820): historical dealloying rate convention.
+- Kang et al., *Understanding ion-transfer reactions in silver electrodissolution and electrodeposition from first-principles calculations and experiments* (2024), [DOI](https://doi.org/10.1039/D3SC05791G).
