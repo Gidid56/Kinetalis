@@ -75,16 +75,25 @@ chemistry::Element RandomEngine::element(chemistry::Composition const& compositi
     if (total_quantity == 0)
         throw std::logic_error{ "Cannot select an element from an empty composition" };
 
-    const auto random_quantity{ integer(static_cast<std::uint64_t>(total_quantity) - 1) };
+    // A pure component needs no random draw.
+    if (composition.size() == 1)
+        return composition.begin()->first;
 
-    for (chemistry::Composition::Quantity sum{}; auto& [element, quantity] : composition)
+    const auto random_quantity{ probability().value() * total_quantity };
+    double sum{};
+    auto last{ composition.begin()->first };
+    for (auto const& [element, quantity] : composition)
     {
+        if (quantity <= 0)
+            continue;
+        last = element;
         sum += quantity;
-        if (random_quantity < static_cast<std::uint64_t>(sum))
+        if (random_quantity < sum)
             return element;
     }
 
-    throw std::logic_error{ "No element found in composition" };
+    // Saturate a rounded upper endpoint to the last positive component.
+    return last;
 }
 
 lattice::Position RandomEngine::position(lattice::Shape const& shape)

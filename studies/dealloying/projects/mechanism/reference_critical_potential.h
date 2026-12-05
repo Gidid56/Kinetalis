@@ -28,7 +28,10 @@ namespace studies::dealloying::projects::mechanism
 
         std::array<ElectricPotential, temperatures.size()> potentials;
 
-        switch (x0)
+        if (not std::isfinite(x0) or x0 < 0 or x0 > 100 or std::trunc(x0) != x0)
+            throw std::invalid_argument{ "No reference potential for this composition." };
+
+        switch (static_cast<int>(x0))
         {
             case 2: potentials = { 0.7500_V, 0.7300_V, 0.7000_V }; break;
 

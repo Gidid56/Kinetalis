@@ -2,7 +2,9 @@
 #include "element.h"
 #include "utility/ranges.h"
 
-#include <cstdint>
+#include <cmath>
+#include <type_traits>
+#include <stdexcept>
 #include <format>
 #include <initializer_list>
 #include <map>
@@ -10,23 +12,27 @@
 
 namespace chemistry
 {
-    // Represents an elemental composition through non-negative integer weights.
+    // Represents an elemental composition through finite non-negative real weights.
     // The weights may describe a stoichiometric formula or relative sampling
     // proportions, for example during random lattice filling. Element::none is
     // permitted and represents vacant or otherwise unoccupied lattice sites.
     // Equivalent ratios are not reduced automatically.
     //
-    // Fractional weights must be represented by an equivalent integer ratio.
     //
     class Composition
     {
     public:
-        using Quantity = std::uint64_t;
+        using Quantity = double;
 
         struct Component
         {
             Element element{};
             Quantity quantity{ 1 };
+
+            Component() = default;
+            template <class T> requires std::is_arithmetic_v<T>
+            constexpr Component(Element element, T weight)
+                : element{ element }, quantity{ static_cast<Quantity>(weight) } {}
 
             constexpr auto operator<=>(Component const&) const = default;
         };
@@ -61,10 +67,13 @@ namespace chemistry
 
         Composition& operator-=(Element element)
         {
-            if (not components_.contains(element) or components_.at(element) == 0)
-                throw std::out_of_range{ "Composition does not contain element." };
+            auto it{ components_.find(element) };
+            if (it == components_.end() or it->second < 1)
+                throw std::out_of_range{ "Composition contains less than one unit of element." };
 
-            --components_[element];
+            it->second -= 1;
+            if (it->second == 0)
+                components_.erase(it);
             return *this;
         }
 
@@ -82,7 +91,10 @@ namespace chemistry
 
         [[nodiscard]] auto fraction(Element element) const
         {
-            return quantity(element) / static_cast<double>(total_quantity());
+            const auto total{ total_quantity() };
+            if (total == 0)
+                throw std::domain_error{ "Empty composition has no fractions." };
+            return quantity(element) / total;
         }
 
         auto begin() const noexcept { return components_.begin(); }
@@ -93,6 +105,9 @@ namespace chemistry
     private:
         void add(Component const& component)
         {
+            if (not std::isfinite(component.quantity) or component.quantity < 0 or
+                not std::isfinite(total_quantity() + component.quantity))
+                throw std::invalid_argument{ "Composition weights and total must be finite and non-negative." };
             if (component.quantity == 0)
                 return;
 
@@ -124,7 +139,7 @@ struct std::formatter<chemistry::Composition>
         {
             out = std::format_to(out, "{}", symbol(element));
 
-            if (quantity > 1)
+            if (quantity != 1)
                 out = std::format_to(out, "{}", quantity);
         }
 

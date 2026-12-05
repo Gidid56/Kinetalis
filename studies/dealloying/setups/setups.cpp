@@ -82,7 +82,7 @@ namespace studies::dealloying::setups
         physics::quantity::Radius radius,
         Length padding)
     {
-        if (x0 > 100)
+        if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
             throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 100." };
 
         Setup setup;

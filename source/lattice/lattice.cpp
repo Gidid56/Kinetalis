@@ -302,19 +302,37 @@ void Lattice::fill_exact(
     const auto selected = std::ranges::count_if(sites_, [&](auto const& site) {
         return place_inside == shape.contains(site.position());
     });
-    if (composition.total_quantity() != selected)
+    // Exact filling interprets the input weights as absolute integer counts.
+    std::map<Element, std::uint64_t> remaining;
+    std::uint64_t total{};
+    for (auto const& [element, weight] : composition)
+    {
+        if (weight > static_cast<double>(selected) or std::trunc(weight) != weight)
+            throw std::invalid_argument{ "Exact filling requires integer site counts." };
+        const auto count{ static_cast<std::uint64_t>(weight) };
+        remaining.emplace(element, count);
+        total += count;
+    }
+    if (total != static_cast<std::uint64_t>(selected))
         throw std::invalid_argument{
             "Composition total quantity does not match the number of sites in the specified shape."
         };
 
-    auto remaining{ composition };
     for (auto& site : sites_)
     {
-        if (place_inside == shape.contains(site.position()))
+        if (place_inside != shape.contains(site.position()))
+            continue;
+        auto draw{ rng.integer(total - 1) };
+        for (auto& [element, count] : remaining)
         {
-            const auto element{ rng.element(remaining) };
-            site.set_element(*this, element);
-            remaining -= element;
+            if (draw < count)
+            {
+                site.set_element(*this, element);
+                --count;
+                --total;
+                break;
+            }
+            draw -= count;
         }
     }
 }
@@ -329,7 +347,10 @@ void Lattice::gradient_fill(
     math::Axis axis)
 {
     auto direction{ shape_.vectors()[axis].normalized() };
-    constexpr auto resolution{ 1'000 };
+    const auto bottom_total{ bottom.total_quantity() };
+    const auto top_total{ top.total_quantity() };
+    if (not (bottom_pos < top_pos) or bottom_total == 0 or top_total == 0)
+        throw std::invalid_argument{ "Gradient requires increasing bounds and nonempty compositions." };
 
     for (auto& site : sites_)
     {
@@ -338,22 +359,14 @@ void Lattice::gradient_fill(
         if (distance < bottom_pos or distance >= top_pos)
             continue;
 
-        double fraction{ function((distance - bottom_pos) / (top_pos - bottom_pos)) };
-
+        const double fraction{ function((distance - bottom_pos) / (top_pos - bottom_pos)) };
+        if (not std::isfinite(fraction) or fraction < 0 or fraction > 1)
+            throw std::domain_error{ "Gradient interpolation must be in [0, 1]." };
         Composition composition;
-
-        for (auto&& [element, quantity] : bottom)
-        {
-            composition += { element,
-                math::round<std::size_t>(
-                    (1 - fraction) * quantity * top.total_quantity() * resolution) };
-        }
-        for (auto&& [element, quantity] : top)
-        {
-            composition += { element,
-                math::round<std::size_t>(
-                    fraction * quantity * bottom.total_quantity() * resolution) };
-        }
+        for (auto const& [element, quantity] : bottom)
+            composition += { element, (1 - fraction) * (quantity / bottom_total) };
+        for (auto const& [element, quantity] : top)
+            composition += { element, fraction * (quantity / top_total) };
         site.set_element(*this, rng.element(composition));
     }
 }

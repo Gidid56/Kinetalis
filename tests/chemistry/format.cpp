@@ -37,6 +37,7 @@ namespace
 
             ut::expect(std::format("{}", vacancies) == std::string_view{ "None25Ag75" });
             ut::expect(std::format("{}", elemental) == std::string_view{ "AgAu2" });
+            ut::expect(std::format("{}", Composition{{Ag,0.75},{Au,0.25}}) == "Ag0.75Au0.25");
         };
     };
 }

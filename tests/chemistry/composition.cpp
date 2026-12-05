@@ -2,6 +2,7 @@
 
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include <limits>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -69,12 +70,28 @@ namespace
             ut::expect(composition.quantity(none) == 5);
             ut::expect(composition.total_quantity() == 90);
         };
-        "fractions use total integer weights"_test = [] {
+        "fractions use total weights"_test = [] {
             const Composition composition{ { Ag, 1 }, { Au, 3 } };
 
             ut::expect(ut::eq(composition.fraction(Ag), 0.25));
             ut::expect(ut::eq(composition.fraction(Au), 0.75));
             ut::expect(ut::eq(composition.fraction(Cu), 0.0));
+        };
+
+        "fractional weights and invalid quantities"_test = [] {
+            const Composition composition{ { Ag, 0.125 }, { Au, 0.375 } };
+            ut::expect(ut::eq(composition.total_quantity(), 0.5));
+            ut::expect(ut::eq(composition.fraction(Au), 0.75));
+            ut::expect(ut::throws<std::invalid_argument>([] { (void)Composition{{Ag,-0.1}}; }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)Composition{{Ag,std::numeric_limits<double>::infinity()}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)Composition{{Ag,std::numeric_limits<double>::quiet_NaN()}};
+            }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)Composition{}.fraction(Au); }));
+            auto fractional{ composition };
+            ut::expect(ut::throws<std::out_of_range>([&] { fractional -= Au; }));
         };
 
         "subtraction decrements the chosen element and rejects missing entries"_test = [] {

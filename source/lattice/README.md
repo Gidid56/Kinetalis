@@ -20,4 +20,6 @@ Periodic displacement is computed in fractional box coordinates, wrapping period
 
 Random filling samples integer composition weights independently. fill_exact instead samples without replacement from a specified inventory whose total must equal the number of selected sites. Regional fills do not redefine the master alloy. A gradient interpolates composition weights between two specified positions; the master alloy remains the reference for later analysis.
 
+Exact filling validates whole-number counts and uses an integer remaining inventory. Gradient filling interpolates normalized floating-point compositions directly, without integer quantization.
+
 See [chemistry](../chemistry/README.md) for composition semantics and [dealloying](../../studies/dealloying/README.md) for geometry factories.

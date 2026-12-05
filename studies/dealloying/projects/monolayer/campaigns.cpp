@@ -14,7 +14,7 @@ namespace studies::dealloying::projects::monolayer
         Setup layer(chemistry::Composition::Quantity x0, ElectricPotential potential,
             Length side, bool gas, lattice::Indices surface_orientation)
         {
-            if (x0 > 100)
+            if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
                 throw std::invalid_argument{"Monolayer Au fraction must be between 0 and 100."};
 
             Setup setup;

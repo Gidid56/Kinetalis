@@ -17,7 +17,7 @@ namespace studies::dealloying::projects::film_detachment
 
         chemistry::Composition alloy(chemistry::Composition::Quantity x0)
         {
-            if (x0 > 100)
+            if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
                 throw std::invalid_argument{ "Gradient Au content must be between 0 and 100." };
             using enum chemistry::Element;
             return chemistry::Composition{ { Ag, 100 - x0 }, { Au, x0 } };

@@ -106,6 +106,21 @@ namespace
                 ut::expect(rng.element(silver) == chemistry::Element::Ag);
         };
 
+        "fractional and scaled compositions sample equivalent probabilities"_test = [] {
+            using enum chemistry::Element;
+            RandomEngine a{ seed_text }, b{ seed_text };
+            const chemistry::Composition first{{Ag,0.25},{Au,0.75}};
+            const chemistry::Composition second{{Ag,1.0},{Au,3.0}};
+            std::size_t gold{};
+            for (std::size_t i{}; i < 10000; ++i)
+            {
+                const auto element{ a.element(first) };
+                ut::expect(element == b.element(second));
+                gold += element == Au;
+            }
+            ut::expect(gold > 7200u and gold < 7800u);
+        };
+
         "random directions are normalized and positions stay inside the shape"_test = [] {
             RandomEngine rng{ seed_text };
             auto const cube{ lattice::shape::cube(1_nm) };
