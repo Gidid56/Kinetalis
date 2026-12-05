@@ -1,0 +1,63 @@
+#include "../support/simulation_fixture.h"
+#include "output/composition_profile.h"
+#include "output/diagnostics.h"
+#include <boost/ut.hpp>
+#include <cmath>
+#include <stdexcept>
+
+namespace ut = boost::ut;
+using namespace boost::ut::literals;
+
+namespace
+{
+    using namespace test::simulation_fixture;
+
+    void check_profile(output::CompositionProfile const& profile,
+        kmc::Simulation const& simulation, math::Axis axis)
+    {
+        using Element = chemistry::Element;
+        std::size_t total{};
+        for (auto const& layer : profile.layers())
+        {
+            std::size_t sites{}, ag{}, au{}, vacancies{};
+            for (auto const& site : simulation.lattice().sites())
+                if (std::abs(site.position()[axis].value() - layer.position.value()) <=
+                    lattice::epsilon::length.value())
+                {
+                    ++sites;
+                    if (site.element() == Element::Ag) ++ag;
+                    if (site.element() == Element::Au) ++au;
+                    if (site.is_vacant()) ++vacancies;
+                }
+            ut::expect(ut::eq(layer.site_count, sites));
+            ut::expect(ut::eq(layer.count(Element::Ag), ag));
+            ut::expect(ut::eq(layer.count(Element::Au), au));
+            ut::expect(ut::eq(layer.count(Element::none), vacancies));
+            total += sites;
+        }
+        ut::expect(ut::eq(total, simulation.lattice().sites().size()));
+    }
+
+    ut::suite<"output.composition_profile"> profile_tests = [] {
+        "incremental Cartesian profiles agree with full lattice scans"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            kmc::AnalysisPlan plan;
+            auto& x{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::x) };
+            auto& y{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::y) };
+            auto& z{ plan.add<output::CompositionProfile>() };
+            plan.add<control::StepLimit>(100);
+            simulation.run(plan);
+            ut::expect(simulation.step() > 0u);
+            ut::expect(x.uses_direct_indexing() and y.uses_direct_indexing() and z.uses_direct_indexing());
+            check_profile(x, simulation, math::Axis::x);
+            check_profile(y, simulation, math::Axis::y);
+            check_profile(z, simulation, math::Axis::z);
+        };
+
+        "non-Cartesian profile directions are rejected"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                output::CompositionProfile profile{ {}, math::Axis::x | math::Axis::y };
+            }));
+        };
+    };
+}

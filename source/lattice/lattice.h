@@ -13,13 +13,11 @@ public:
 
     void construct_sites();
     void construct_neighbor_list();
-    void construct_layers(math::Axis);
 
 private:
     void rotate_up();
     void sort_sites_by_hilbert();
     void make_periodic();
-    Layers::iterator get_layer(physics::quantity::Displacement);
 
 public:
     void fill(chemistry::Element);
@@ -96,12 +94,10 @@ public:
 
     auto periodic_boundaries() const { return periodic_boundaries_; }
     auto max_path_length() const { return max_path_length_; }
-    auto layer_axis() const { return layer_axis_; }
 
     auto& sites() { return sites_; }
     auto& sites() const { return sites_; }
     auto& neighbors() const { return neighbors_; }
-    auto& layers() const { return layers_; }
     auto& fill_function() const { return fill_function_; }
     auto& master_alloy() const { return master_alloy_; }
     auto& label() const { return label_; }
@@ -113,11 +109,9 @@ private:
 
     Distance max_path_length_{};
     math::Axis periodic_boundaries_{};
-    math::Axis layer_axis_{ math::Axis::z };
 
     Sites sites_;
     Neighbors neighbors_;
-    Layers layers_;
 
     lattice::FillFunction fill_function_;
     chemistry::Composition master_alloy_{};

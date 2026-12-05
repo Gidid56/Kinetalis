@@ -21,3 +21,7 @@ $$c_p=\frac{C_p}{zN_p},\qquad \ell_p=\frac{d}{1-c_p}.$$
 This is a nearest-neighbor interfacial-density proxy, not a decay length obtained by fitting a spatial correlation function. It is zero for an absent phase and can diverge for a fully correlated phase. Comparisons presume compatible lattice topology and cutoff. The current phase definitions (pore, solid, pristine, silver) are study-specific; pristine means occupied and unmodified since initialization.
 
 Surface tracks surface sites and broken bonds incrementally. Neither count alone is a continuum surface area. See [dealloying analysis](../../studies/dealloying/analysis/README.md) for derived morphology criteria.
+
+## Composition profiles
+
+CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within the lattice length tolerance. Regularly spaced planes permit direct indexing from position using a cached reciprocal spacing; irregular planes use nearest-plane lookup. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Each fraction is normalized by all sites in the layer, including vacancies, unlike the global Composition observer. Output keys are step and layer, allowing step-aligned replicate averaging of both fractions and physical time. Radial shells are not part of this observer. The geometry must remain fixed during observation.

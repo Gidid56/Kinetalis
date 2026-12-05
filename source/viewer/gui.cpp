@@ -256,13 +256,6 @@ void GUI::showSelection(lattice::Index index, Lattice const& lattice)
             TableNextColumn();
             TextUnformatted(std::format(locale_, "{:L}", index).c_str());
 
-            if constexpr (use_layers)
-            {
-                TableNextColumn();
-                TextUnformatted("Monolayer");
-                TableNextColumn();
-                TextUnformatted(std::format(locale_, "{:L}", state.layer).c_str());
-            }
 
             EndTable();
         }
@@ -284,11 +277,6 @@ void GUI::showViewerControls()
         RadioButton("ID", &viewMode, std::to_underlying(ViewMode::ID));
         SameLine();
         RadioButton("Pristine", &viewMode, std::to_underlying(ViewMode::Pristine));
-        if constexpr (use_layers)
-        {
-            SameLine();
-            RadioButton("Layers", &viewMode, std::to_underlying(ViewMode::Layers));
-        }
 
         Separator();
         atoms.set(ViewMode{ viewMode });

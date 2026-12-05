@@ -16,7 +16,6 @@ namespace viewer
         Elements,
         Coordination,
         ID,
-        Layers,
         Pristine,
     };
 
@@ -25,7 +24,6 @@ namespace viewer
         chemistry::Element element{};
         lattice::Coordination coordination{};
         lattice::Coordination maxNeighbors{};
-        lattice::Layer layer{};
         bool pristine{}, highlighted{};
 
         bool isBulk() const noexcept { return coordination == maxNeighbors; }

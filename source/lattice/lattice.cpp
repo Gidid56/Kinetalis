@@ -251,54 +251,6 @@ void Lattice::construct_neighbor_list()
     neighbors_.shrink_to_fit();
 }
 
-constexpr auto compPosition = [](physics::quantity::Displacement const& left,
-                                  physics::quantity::Displacement const& right) {
-    return abs(left - right) <= epsilon::length;
-};
-
-Layers::iterator Lattice::get_layer(physics::quantity::Displacement position)
-{
-    auto upper{ layers_.lower_bound(position) };
-    auto closest{ layers_.end() };
-
-    auto consider = [&](auto candidate) {
-        if (candidate == layers_.end() or not compPosition(position, candidate->first))
-            return;
-
-        if (closest == layers_.end() or
-            math::abs(position - candidate->first) < math::abs(position - closest->first))
-            closest = candidate;
-    };
-
-    consider(upper);
-    if (upper != layers_.begin())
-        consider(std::prev(upper));
-
-    if (closest != layers_.end())
-        return closest;
-    return layers_.try_emplace(position).first;
-}
-
-void Lattice::construct_layers(math::Axis axis)
-{
-    if constexpr (not use_layers)
-        return;
-
-    layer_axis_ = axis;
-    layers_.clear();
-
-    for (Index index{}; auto& site : sites_)
-        get_layer(site.layer_position(axis))->second.emplace_back(index++);
-
-    for (Layer layer{}; auto const& indices : layers_ | std::views::values)
-    {
-        for (auto const index : indices)
-            sites_.at(index).set_layer(layer);
-
-        ++layer;
-    }
-}
-
 void Lattice::fill(Element element)
 {
     master_alloy_ = Composition{ element };
@@ -548,9 +500,6 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         enum_flags_name(lattice.periodic_boundaries()),
         lattice.max_path_length());
 
-    if constexpr (use_layers)
-        out = std::format_to(out, "Layers perpendicular to {}-axis.\n", lattice.layer_axis());
-
     out = std::format_to(out, "\nSite composition\n");
 
     for (auto& element : active_elements)
@@ -570,11 +519,9 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         out,
         "\nLattice Settings\n"
         "element_specific_neighbors = {}\n"
-        "use_layers = {}\n"
         "epsilon::length = {:fm}\n"
         "epsilon::coordinate = {}\n",
         lattice::element_specific_neighbors,
-        lattice::use_layers,
         lattice::epsilon::length,
         lattice::epsilon::coordinate);
 

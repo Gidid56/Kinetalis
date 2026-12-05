@@ -19,6 +19,7 @@ namespace output
 	class Performance;
 
 	class Composition;
+    class CompositionProfile;
 	class Phases;
     class Surface;
     class EventFlux;

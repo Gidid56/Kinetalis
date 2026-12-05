@@ -74,6 +74,4 @@ private:
     lattice::Distance next_neighbor_distance_{};
     Area outer_surface_area_{};
     std::size_t site_count_{};
-
-    // TODO by layers
 };

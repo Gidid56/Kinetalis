@@ -14,7 +14,7 @@ Construct the sites and neighbor lists before changing occupancy or starting a s
 
 A site's coordination is the number of occupied neighbors; max_neighbors is the actual number of geometrical neighbors. The surface predicate tests coordination against max_neighbors, not against an ideal bulk coordination. For explicit free surfaces, represent the surrounding vacuum with vacant lattice sites; an omitted neighbor beyond a nonperiodic box is not a vacancy.
 
-Site::set_element updates adjacent coordination counts and clears the changed site's pristine flag. Use this operation for occupancy changes. Element-specific counts and layer storage are optional compile-time features. The default active elements (Ag, Au) and maximum coordination (12) reflect the current FCC study.
+Site::set_element updates adjacent coordination counts and clears the changed site's pristine flag. Use this operation for occupancy changes. Element-specific counts are an optional compile-time feature. Layer-resolved analysis is owned by the [composition-profile observer](../output/README.md), not the lattice. The default active elements (Ag, Au) and maximum coordination (12) reflect the current FCC study.
 
 Periodic displacement is computed in fractional box coordinates, wrapping periodic components by subtracting their nearest integers. This is the minimum-image convention for orthogonal boxes; it is not a general closest-image search for arbitrary skew cells.
 

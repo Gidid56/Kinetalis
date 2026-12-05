@@ -40,6 +40,7 @@ kinetalis_add_test_suite(batch Kinetalis::batch
 )
 kinetalis_add_test_suite(output Kinetalis::core
     output/observers.cpp
+    output/composition_profile.cpp
 )
 
 add_subdirectory(chemistry)

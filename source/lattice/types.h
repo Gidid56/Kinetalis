@@ -24,7 +24,7 @@ namespace lattice
         //chemistry::Element::Cu,
     };
 
-    inline constexpr bool element_specific_neighbors{ false }, use_layers{ false };
+    inline constexpr bool element_specific_neighbors{ false };
 }
 
 namespace lattice
@@ -52,9 +52,6 @@ namespace lattice
     using physics::quantity::Diameter;
     using physics::quantity::Area;
     using physics::quantity::Volume;
-
-    using Layer = std::uint16_t;
-    using Layers = std::map<physics::quantity::Displacement, Neighbors>;
 
     using Coordinate = math::Vector<3, physics::SignedNumber>;
     using CoordinateBasis = math::Matrix<3, 3, physics::SignedNumber>;

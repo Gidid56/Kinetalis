@@ -44,13 +44,11 @@ public:
     void set_source_eligible(bool enabled) { set<Flags::source_eligible>(enabled); }
     void set_site_update_queued(bool enabled) { set<Flags::site_update_queued>(enabled); }
     void set_block_update_queued(bool enabled) { set<Flags::block_update_queued>(enabled); }
-    void set_layer(Layer layer) { layer_.set(layer); }
 
     void insert(Site*, Index);
 
     void update_neighbors(Lattice&, std::int_fast8_t);
 
-    physics::quantity::Displacement layer_position(math::Axis) const;
 
     bool is_occupied() const { return element_ != chemistry::Element::none; }
     bool is_vacant() const { return element_ == chemistry::Element::none; }
@@ -79,7 +77,6 @@ public:
     auto index() const { return site_index_; }
     auto neighbor_index() const { return neighbor_index_; }
     auto& position() const { return position_; }
-    Layer layer() const { return layer_.get(); }
     //auto& original() const { return original_; }
 
 private:
@@ -87,7 +84,6 @@ private:
     Coordination coordination_{}, max_neighbors_{};
     [[no_unique_address]] ElementNeighbors element_neighbors_{};
     Flags flags_{};
-    [[no_unique_address]] utility::Storage<Layer, use_layers> layer_{};
 
     Index site_index_{}, neighbor_index_{};
 
