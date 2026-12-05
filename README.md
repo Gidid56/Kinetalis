@@ -2,10 +2,11 @@
 
 **Kinetalis** is a C++23 framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
 
-Kinetalis provides two applications:
+Kinetalis provides three [applications](apps/README.md):
 
 - **`kinetalis_batch`** runs parameter studies with independent simulation replicates and saves numerical results.
 - **`kinetalis_viewer`** displays simulations interactively in 3D (optional).
+- **`kinetalis_benchmark`** measures simulation performance (optional).
 
 The dealloying study in [`studies/dealloying/`](studies/dealloying/) is a working example of how to use the framework.
 
@@ -198,6 +199,8 @@ policy. Review scripts before executing them.
 
 ## Framework overview
 
+Module READMEs describe implementation contracts and scientific assumptions: [KMC](source/kmc/README.md), [lattice](source/lattice/README.md), [chemistry](source/chemistry/README.md), [physics](source/physics/README.md), [math](source/math/README.md), [simulation](source/simulation/README.md), [output](source/output/README.md), [batch](source/batch/README.md), [viewer](source/viewer/README.md), and [utilities](source/utility/README.md). Study-specific explanations are in [kinetics](studies/dealloying/kinetics/README.md), [GTC](studies/dealloying/kinetics/gtc/README.md), and [analysis](studies/dealloying/analysis/README.md). See also [tests](tests/README.md) and [tools](tools/README.md).
+
 Kinetalis separates **which events can occur and how fast** from **how events are sampled, executed, and measured**. The KMC core is generic; the dealloying study provides concrete processes, a kinetic model, and simulation setups.
 
 | Component | Responsibility |
@@ -238,7 +241,7 @@ using Campaign = batch::Campaign<Model>;
 
 4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/projects/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
-For a small end-to-end smoke test, replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
+For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `output/diagnostics.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
 ~~~cpp
 auto const successful = batch.run([] {
@@ -248,7 +251,7 @@ auto const successful = batch.run([] {
         .name = "quick-test",
         .seed = "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008",
         .replicate_count = 1,
-        .setups = { dealloying::setups::spherical_geometry(1_nm, false) },
+        .setups = { dealloying::setups::internal_cavity(10, 0.85_V, 300_K, 5_nm) },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);

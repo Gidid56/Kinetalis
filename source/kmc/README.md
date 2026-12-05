@@ -1,0 +1,30 @@
+# Kinetic Monte Carlo
+
+The scheduler samples a continuous-time Markov jump process on a fixed lattice graph. The study supplies candidate events, rejection predicates and physical rates; the core does not calculate activation barriers.
+
+## Rejection sampling
+
+For candidate slots $i$ with rates $r_i$, the total selection intensity is $\Gamma=\sum_i r_i$. The waiting time is exponentially distributed,
+
+$$\Delta t=-\frac{\ln(1-u)}{\Gamma},\qquad P(i)=\frac{r_i}{\Gamma}.$$
+
+Independent uniform variates determine the waiting time and the selected slot. A postselection rejection is a null transition: physical time advances, but the configuration and accepted-step counter do not change. For a fixed state this thinning procedure gives each accepted transition its original rate. Candidate rates must therefore include rejected selections in the total; removing rejected events from the clock without changing the sampling distribution would be incorrect.
+
+Rates are constant between events in the current scheduler. Changing potential or temperature continuously during a waiting interval would require a different treatment of the integrated hazard.
+
+## Rate storage and updates
+
+- [process.h](process.h): compile-time process collection and fixed source-site slot layout. A location currently contains one or two sites.
+- [kinetics.h](kinetics.h): cached class rates, keyed by a model-defined descriptor. Key zero is reserved for inactive slots. The descriptor must distinguish every environment that has a different rate.
+- [rate_tree.h](rate_tree.h): binary rate-sum tree over blocks of 16 consecutive sites. A draw descends the tree, then scans site rates and finally slot rates by subtraction. Storage does not require a separate tree leaf per event.
+- [simulation_impl.hpp](simulation_impl.hpp): local reclassification after an accepted event. Affected source sites are collected within the kinetic model's invalidation radius (neighbor hops); changed block sums and their ancestors are recomputed. The radius must cover all sites whose eligibility or rate can change. Formerly eligible sources must also be updated so stale rates are removed.
+
+Class populations are maintained only when requested by an observer. They count candidate slots, not distinct atoms or accepted transitions. Global parameter changes require refreshing cached classes and rebuilding site/block rates with update_all_rates().
+
+## Observer contract
+
+observe_selected sees the pre-event configuration and the advanced clock; observe_processed sees the accepted change after rate updates. Snapshots are scheduled by accepted step. See [output](../output/README.md) for measurement semantics.
+
+## Numerical limitation
+
+Rate sums and residuals use binary64. Sequential subtraction need not invert rounded addition exactly, so an upper-endpoint residual can leave its selected interval. Bounded searches and saturation to the rightmost positive-rate interval are a deferred robustness fix, not part of the current implementation. See the [roadmap](../../TODO.md).

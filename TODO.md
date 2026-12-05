@@ -16,3 +16,7 @@ Long-term ideas, not part of the current observer or benchmark refactoring.
 - [ ] **Turn the example into a reusable showcase.** Include a documented non-dealloying study, correctness tests, and representative cases in the current `apps/benchmark/` framework.
 
 These are deferred projects. The existing Ag–Au dealloying benchmark remains the current performance baseline.
+
+## Numerical event selection
+
+- [ ] Preserve existing subtraction-based sampling and RNG consumption, but bound site and slot scans and handle floating-point upper-endpoint residuals by selecting the rightmost positive-rate interval. Avoid zero-rate/unallocated branches; diagnose an entirely empty selected interval. Test rounding boundaries and partial blocks before changing the scheduler.

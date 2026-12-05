@@ -79,4 +79,4 @@ dissolution, and rejected events.
 For meaningful comparisons between commits or implementations, use the same
 hardware, compiler settings, fixed seed, and physical workload, and minimize
 competing system activity. These are diagnostic measurements, not CI pass/fail
-thresholds. See the [main README](../README.md) for project context.
+thresholds. See the [main README](../../README.md) for project context.

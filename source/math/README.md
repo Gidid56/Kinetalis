@@ -1,18 +1,6 @@
-# Math test architecture
+# Mathematics
 
-The math tests mirror the physics test organization: each public area owns a named
-Boost.UT suite, compile-time contracts use `static_assert`, and runtime behavior
-uses `ut::expect`.
-
-Suites:
-
-- `math.functions`: scalar helpers, powers, rounding, axes, signs, ordinals.
-- `math.vector`: construction, access, reductions, geometry, arithmetic, exceptions.
-- `math.matrix`: construction, reductions, transpose, determinants, inverse,
-  structure predicates, products, arithmetic, look-at basis.
-- `math.format`: `std::formatter` behavior for vectors and matrices.
-- `math.interop.std`: built-in arithmetic, STL ranges/spans and `std::complex`.
-- `math.interop.physics`: dimensional compatibility with `physics::Quantity`.
+Fixed-size vectors and matrices use expression-based arithmetic so dimensional physical quantities can participate without converting to raw scalars. The following conventions are important for geometry and interoperability.
 
 ## Matrix range semantics
 
@@ -21,12 +9,11 @@ Suites:
 `std::span{matrix}`; `elements()` reports the total number of scalar
 elements, `N * M`. These contracts are covered by the matrix tests.
 
-## Compatibility findings
+## Numeric interoperability
 
 ### Physics quantities
 
-Compatibility is strong because vector/matrix multiplicative operations are
-mostly expression-based rather than constrained to `math::Arithmetic`:
+Vector/matrix multiplicative operations propagate quantity types:
 
 - `Vector<Length>::norm_squared()` -> `Area`
 - `Vector<Length>::norm()` -> `Length`
@@ -40,7 +27,7 @@ a dimensional vector uses `normalized()` instead.
 
 ### Standard library numeric types
 
-Built-in arithmetic types have full support.
+Built-in arithmetic types are the primary scalar types.
 
 `std::complex<T>` has useful algebraic support in `square`, `cube`,
 compile-time-exponent `power<>()`, vectors, matrices, determinants and inverses.
@@ -61,3 +48,5 @@ sqrt(sum(norm(x_i)))
 
 so the tests deliberately do not treat complex-vector `norm()` as a standard
 complex Euclidean norm.
+
+See [tests](../../tests/README.md) for the suite organization.
