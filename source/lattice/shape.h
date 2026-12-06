@@ -1,5 +1,11 @@
 #pragma once
 #include "types.h"
+#include "bravais.h"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+#include <stdexcept>
 
 // Local coordinates inside the shape range from [0, 0, 0] to (1, 1, 1)
 
@@ -18,31 +24,31 @@ public:
     { }
     constexpr virtual ~Shape() = default;
 
-    Shape& move_by(math::Vector<3, Displacement> const& translation);
-    Shape& move_by(math::Axis, Displacement);
+    constexpr Shape& move_by(math::Vector<3, Displacement> const& translation);
+    constexpr Shape& move_by(math::Axis, Displacement);
 
     // Counterclockwise rotation around the axis
-    Shape& rotate(math::Axis, Angle);
+    constexpr Shape& rotate(math::Axis, Angle);
 
     // 3D rotation angles are alpha, beta, gamma (yaw, pitch, and roll), about axes z, y, x, respectively
-    Shape& rotate(Angles const&);
+    constexpr Shape& rotate(Angles const&);
 
     // Transforms world coordinates [m] to dimensionless local coordinates
-    Coordinate coordinate(Position const&) const;
+    constexpr Coordinate coordinate(Position const&) const;
 
     // Transforms dimensionless local coordinates to world coordinates [m]
-    Position position(Coordinate const&) const;
+    constexpr Position position(Coordinate const&) const;
 
     // Checks if the shape contains the position in world coordinates [m]
-    bool contains(Position const&) const;
+    constexpr bool contains(Position const&) const;
 
     // Checks if the shape contains the position in dimensionless local coordinates
-    virtual bool contains(Coordinate const&) const = 0;
+    virtual constexpr bool contains(Coordinate const&) const = 0;
 
     // Returns the dimensions [x,y,z] of the smallest cuboid containing the entire shape
-    Parameters outer_cuboid() const;
+    constexpr Parameters outer_cuboid() const;
 
-    virtual Volume volume() const = 0;
+    virtual constexpr Volume volume() const = 0;
 
     constexpr void set_origin(Position const& center) { center_ = center; }
     constexpr void set_vectors(Basis const& vectors)
@@ -74,21 +80,21 @@ class lattice::shape::Parallelepiped : public Shape
 public:
     using Shape::contains;
     using Shape::Shape;
-    bool contains(Coordinate const&) const override;
-    Volume volume() const override;
+    constexpr bool contains(Coordinate const&) const override;
+    constexpr Volume volume() const override;
 
-    Parallelepiped& scale(math::Vector<3> const& scale);
-    Parallelepiped& scale(Parameters const& min);
+    constexpr Parallelepiped& scale(math::Vector<3> const& scale);
+    constexpr Parallelepiped& scale(Parameters const& min);
 
-    SurfaceBasis surface_basis() const;
-    Area surface_area(math::Axis) const;
-    Area surface_area() const;
+    constexpr SurfaceBasis surface_basis() const;
+    constexpr Area surface_area(math::Axis) const;
+    constexpr Area surface_area() const;
 
     // Returns the ratio of the volume of the parallelepiped to the product of its axes' lengths.
-    Ratio relative_volume() const;
+    constexpr Ratio relative_volume() const;
 
-    bool is_cube() const;
-    bool is_rectangular() const;
+    constexpr bool is_cube() const;
+    constexpr bool is_rectangular() const;
 };
 
 // Ellipsoid is an ellipsoidal shape defined by three arbitrarily oriented diameters.
@@ -98,10 +104,10 @@ class lattice::shape::Ellipsoid : public Shape
 public:
     using Shape::contains;
     using Shape::Shape;
-    bool contains(Coordinate const&) const override;
-    Volume volume() const override;
+    constexpr bool contains(Coordinate const&) const override;
+    constexpr Volume volume() const override;
 
-    Area surface_area() const;
+    constexpr Area surface_area() const;
 };
 
 // Cylindroid is a cylindrical shape defined by three parameters:
@@ -111,8 +117,8 @@ class lattice::shape::Cylindroid : public Shape
 public:
     using Shape::contains;
     using Shape::Shape;
-    bool contains(Coordinate const&) const override;
-    Volume volume() const override;
+    constexpr bool contains(Coordinate const&) const override;
+    constexpr Volume volume() const override;
 };
 
 // EllipticCone is a shape defined by three parameters:
@@ -123,12 +129,181 @@ class lattice::shape::EllipticCone : public Shape
 public:
     using Shape::contains;
     using Shape::Shape;
-    bool contains(Coordinate const&) const override;
-    Volume volume() const override;
+    constexpr bool contains(Coordinate const&) const override;
+    constexpr Volume volume() const override;
 };
 
 namespace lattice::shape
 {
+    namespace detail
+    {
+        inline constexpr auto is_inside = [](auto x) { return x >= 0 and x < 1; };
+    }
+
+    constexpr Shape& Shape::move_by(math::Vector<3, Displacement> const& translation)
+    {
+        center_ += translation;
+        return *this;
+    }
+
+    constexpr Shape& Shape::move_by(math::Axis axis, Displacement displacement)
+    {
+        center_ += vectors_[axis].normalized() * displacement;
+        return *this;
+    }
+
+    constexpr CoordinateBasis rotation(math::Axis axis, Angle angle)
+    {
+        auto c{ cos(angle) }, s{ sin(angle) };
+
+        switch (axis)
+        {
+            case math::Axis::x:
+                return {
+                    unit::x,
+                    Coordinate{ 0., c, -s },
+                    Coordinate{ 0., s, c },
+                };
+
+            case math::Axis::y:
+                return {
+                    Coordinate{ c, 0., s },
+                    unit::y,
+                    Coordinate{ -s, 0., c },
+                };
+
+            case math::Axis::z:
+                return {
+                    Coordinate{ c, -s, 0. },
+                    Coordinate{ s, c, 0. },
+                    unit::z,
+                };
+
+            default: throw std::logic_error{ "invalid axis of rotation" };
+        }
+    };
+
+    constexpr Shape& Shape::rotate(math::Axis axis, Angle angle)
+    {
+        set_vectors(vectors_.dot(rotation(axis, angle)));
+        return *this;
+    }
+
+    constexpr Shape& Shape::rotate(Angles const& angles)
+    {
+        set_vectors(vectors_.dot(rotation(math::Axis::z, angles[math::Axis::z]))
+                .dot(rotation(math::Axis::y, angles[math::Axis::y]))
+                .dot(rotation(math::Axis::x, angles[math::Axis::x])));
+        return *this;
+    }
+
+    constexpr Coordinate Shape::coordinate(Position const& position) const
+    {
+        return reciprocal_basis_.dot(position - center_) + site::center;
+    }
+
+    constexpr Position Shape::position(Coordinate const& coordinate) const
+    {
+        return center_ + vectors_.transpose_dot(coordinate - site::center);
+    }
+
+    constexpr bool Shape::contains(Position const& position) const
+    {
+        return contains(coordinate(position) - epsilon::coordinate);
+    }
+
+    constexpr Parameters Shape::outer_cuboid() const
+    {
+        constexpr math::Matrix vector_shifts{ math::Vector<2, int>{ 0, 1 }.cartesian_product() };
+
+        auto corners{ vector_shifts.dot(vectors_) };
+
+        return {
+            physics::ensure_non_negative(corners.column(0).max() - corners.column(0).min()),
+            physics::ensure_non_negative(corners.column(1).max() - corners.column(1).min()),
+            physics::ensure_non_negative(corners.column(2).max() - corners.column(2).min()),
+        };
+    }
+
+    constexpr Parallelepiped& Parallelepiped::scale(math::Vector<3> const& scale)
+    {
+        vectors_ *= scale;
+        parameters_ *= scale;
+        reciprocal_basis_ /= scale;
+        return *this;
+    }
+
+    constexpr Parallelepiped& Parallelepiped::scale(Parameters const& min)
+    {
+        return scale(ceil(min / parameters_).to<double>());
+    }
+
+    constexpr bool Parallelepiped::contains(Coordinate const& coordinate) const
+    {
+        return std::ranges::all_of(coordinate, detail::is_inside);
+    }
+
+    constexpr SurfaceBasis Parallelepiped::surface_basis() const { return reciprocal_basis_ * volume(); }
+
+    constexpr Area Parallelepiped::surface_area(math::Axis axis) const { return surface_basis()[axis].norm(); }
+
+    constexpr Area Parallelepiped::surface_area() const { return 2 * surface_basis().norms().sum(); }
+
+    constexpr Volume Parallelepiped::volume() const
+    {
+        // Equivalent to the scalar triple product
+        return Volume{} + abs(vectors_.determinant());
+    }
+
+    constexpr Ratio Parallelepiped::relative_volume() const { return volume() / parameters_.product(); }
+
+    constexpr bool Parallelepiped::is_cube() const
+    {
+        return parameters_.x() == parameters_.y() and parameters_.y() == parameters_.z() and
+               is_rectangular();
+    }
+
+    constexpr bool Parallelepiped::is_rectangular() const
+    {
+        return vectors_.dot(vectors_.transposed()).is_diagonal();
+    }
+
+    constexpr bool Ellipsoid::contains(Coordinate const& coordinate) const
+    {
+        return (coordinate - site::center).r_squared<3>() < math::square(0.5);
+    }
+
+    constexpr Volume Ellipsoid::volume() const { return std::numbers::pi / 6 * parameters_.product(); }
+
+    // Approximation for nearly spherical ellipsoids
+    // with a relative error of at most 1.178%
+    // Based on: Simple approximation for surface area of an ellipsoid
+    // https://www.johndcook.com/blog/2021/03/24/surface-area-ellipsoid/
+    constexpr Area Ellipsoid::surface_area() const
+    {
+        constexpr auto p{ 1.6 };
+        const math::Vector<3> l{ (parameters_ / 2) / 1_m };
+
+        return 4 * std::numbers::pi * math::square(1_m) *
+               std::pow((std::pow(l.x() * l.y(), p) + std::pow(l.y() * l.z(), p) + std::pow(l.z() * l.x(), p)) / 3, 1 / p);
+    }
+
+    constexpr bool Cylindroid::contains(Coordinate const& coordinate) const
+    {
+        return detail::is_inside(coordinate.z()) and
+               (coordinate - site::center).r_squared<2>() < math::square(0.5);
+    }
+
+    constexpr Volume Cylindroid::volume() const { return std::numbers::pi / 4 * parameters_.product(); }
+
+    constexpr bool EllipticCone::contains(Coordinate const& coordinate) const
+    {
+        return detail::is_inside(coordinate.z()) and
+               (coordinate - site::center).r_squared<2>() < math::square(0.5 * (1 - coordinate.z()));
+    }
+
+    constexpr Volume EllipticCone::volume() const { return std::numbers::pi / 12 * parameters_.product(); }
+
     constexpr Parallelepiped cube(Length side) { return Parallelepiped{ Parameters::all(side) }; }
     constexpr Parallelepiped cuboid(Length x, Length y, Length z)
     {
