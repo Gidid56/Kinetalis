@@ -16,7 +16,7 @@ function(kinetalis_embed_build_info target)
 
     # Configuration-dependent information is resolved by CMake, not at run time.
     file(GENERATE OUTPUT "${generated_dir}/settings.txt" CONTENT
-        "[Software]\nname = Kinetalis\nversion = ${PROJECT_VERSION}\n\n[Build]\ncompiler = ${CMAKE_CXX_COMPILER_ID}\ncompiler_version = ${CMAKE_CXX_COMPILER_VERSION}\nconfiguration = $<CONFIG>\nsystem = ${CMAKE_SYSTEM_NAME}\narchitecture = ${CMAKE_SYSTEM_PROCESSOR}\npointer_bytes = ${CMAKE_SIZEOF_VOID_P}\ncxx_standard = 23\ncxx_flags = ${CMAKE_CXX_FLAGS} ${config_flags}\ncore_compile_options = $<JOIN:$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>, >\n")
+        "[Software]\nname = Kinetalis\nversion = ${PROJECT_VERSION}\n\n[Build]\ncompiler = ${CMAKE_CXX_COMPILER_ID}\ncompiler_version = ${CMAKE_CXX_COMPILER_VERSION}\nconfiguration = $<CONFIG>\nsystem = ${CMAKE_SYSTEM_NAME}\narchitecture = ${CMAKE_SYSTEM_PROCESSOR}\npointer_bytes = ${CMAKE_SIZEOF_VOID_P}\ncxx_standard = ${KINETALIS_CXX_STANDARD}\ncxx_flags = ${CMAKE_CXX_FLAGS} ${config_flags}\ncore_compile_options = $<JOIN:$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>, >\n")
 
     # This target runs for every build. The generated translation unit changes
     # only when provenance changes, including on incremental builds.

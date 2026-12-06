@@ -1,6 +1,6 @@
 # Kinetalis
 
-**Kinetalis** is a C++23 framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
+**Kinetalis** is a C++26-mode framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
 
 Kinetalis provides three [applications](apps/README.md):
 
@@ -22,7 +22,7 @@ Build provenance is embedded in the executable and written to provenance.txt at 
 
 ## Requirements
 
-- A **C++23 compiler and standard library** (MSVC in Visual Studio 2026 or GCC 14+), including support for `<format>`, `<print>`, and ranges.
+- A **compiler and standard library supporting C++26 mode** (MSVC Build Tools 14.52+ in Visual Studio 2026, or GCC 14+), including support for `<format>`, `<print>`, and ranges. Kinetalis uses the common supported subset, not full C++26 conformance. MSVC builds enable the experimental `/Zc:cmath` option and `/std:c++latest`; GCC builds use `-std=c++26`. The MSVC option also changes the runtime math implementation, so numerical reproducibility across toolchains or older builds is not guaranteed.
 - **CMake 3.25+**, **Ninja**, and **Git**.
 - No separately installed C++ libraries for the core or batch application.
 
