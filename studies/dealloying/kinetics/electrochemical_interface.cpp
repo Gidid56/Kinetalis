@@ -14,22 +14,24 @@ using namespace studies::dealloying::kinetics;
 
 void ElectrochemicalInterface::ensure_range(MolarConcentration concentration)
 {
-    if (concentration < MolarConcentration{} or not isfinite(concentration))
-        throw std::invalid_argument{ "Concentration must be non-negative and finite." };
+    physics::validate_value<physics::Domain::non_negative,
+        physics::NumericalRange::finite, std::invalid_argument>(
+        concentration.value(), "Concentration must be non-negative and finite.");
 }
 
 void ElectrochemicalInterface::ensure_range(Constants const& constants)
 {
-    if (constants.solvation_energy <= Energy{} or not isfinite(constants.solvation_energy))
-        throw std::invalid_argument{ "Solvation energy must be positive and finite." };
-    if (not std::isfinite(constants.charge_transfer_coefficient) or
-        constants.charge_transfer_coefficient < 0 or constants.charge_transfer_coefficient > 1)
-        throw std::invalid_argument{
-            "Charge transfer coefficient must be finite and between 0 and 1."
-        };
+    using physics::Domain;
+    using physics::NumericalRange;
+    using physics::validate_value;
+    validate_value<Domain::positive, NumericalRange::finite, std::invalid_argument>(
+        constants.solvation_energy.value(), "Solvation energy must be positive and finite.");
+    validate_value<Domain::unit_interval, NumericalRange::finite, std::invalid_argument>(
+        constants.charge_transfer_coefficient, "Charge transfer coefficient must be finite and between 0 and 1.");
     for (auto const& prefactor : constants.prefactors)
-        if (prefactor and (*prefactor < Rate{} or not isfinite(*prefactor)))
-            throw std::invalid_argument{ "Rate prefactor must be finite and non-negative." };
+        if (prefactor)
+            validate_value<Domain::non_negative, NumericalRange::finite, std::invalid_argument>(
+                prefactor->value(), "Rate prefactor must be finite and non-negative.");
 }
 
 namespace

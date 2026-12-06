@@ -94,8 +94,9 @@ namespace chemistry
         {
             if (element == Element::none)
                 throw std::invalid_argument{ "Vacancies are implicit in a composition." };
-            if (not std::isfinite(fraction) or fraction < 0.0 or fraction > 1.0)
-                throw std::invalid_argument{ "Element fractions must be finite and in [0, 1]." };
+            physics::validate_value<physics::Domain::unit_interval,
+                physics::NumericalRange::finite, std::invalid_argument>(
+                fraction, "Element fractions must be finite and in [0, 1].");
             if (fraction == 0.0)
                 return;
 

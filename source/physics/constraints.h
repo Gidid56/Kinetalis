@@ -88,11 +88,13 @@ namespace physics::inline constraints
         }
     }
 
-    template <Domain domain, NumericalRange range = NumericalRange::finite>
-    constexpr void validate_value(math::Arithmetic auto value)
+    template <Domain domain, NumericalRange range = NumericalRange::finite,
+        typename Exception = std::domain_error>
+    constexpr void validate_value(math::Arithmetic auto value,
+        char const* message = "Value violates its physical domain or numerical range.")
     {
         if (not satisfies<domain, range>(value))
-            throw std::domain_error{ "Value violates its physical domain or numerical range." };
+            throw Exception{ message };
     }
 
     constexpr Domain abs_map(Domain domain)

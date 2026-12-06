@@ -68,8 +68,8 @@ namespace kmc
     private:
         static Rate checked_rate(Rate rate)
         {
-            if (not std::isfinite(rate.value()) or rate < Rate{})
-                throw std::domain_error{ "Kinetic rate must be finite and non-negative." };
+            physics::validate_value<physics::Domain::non_negative>(
+                rate.value(), "Kinetic rate must be finite and non-negative.");
 
             return rate;
         }
