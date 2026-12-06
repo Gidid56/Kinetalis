@@ -139,7 +139,7 @@ public:
     static constexpr UnitCell conventional(chemistry::Atom atom)
     {
         return conventional<bravais>(
-            parameters::smallest(centering(bravais)) * 2 * atom.display_radius())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2_ratio * atom.display_radius()).template to<Parameter>())
             .fill(atom);
     }
 
@@ -148,13 +148,13 @@ public:
     static constexpr UnitCell primitive(chemistry::Atom atom)
     {
         return primitive<bravais>(
-            parameters::smallest(centering(bravais)) * 2 * atom.display_radius())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2_ratio * atom.display_radius()).template to<Parameter>())
             .fill(atom);
     }
 
     static constexpr UnitCell hcp(chemistry::Atom atom)
     {
-        return hcp(2 * atom.display_radius()).fill(atom);
+        return hcp((2_ratio * atom.display_radius()).to<Parameter>()).fill(atom);
     }
 
     static constexpr Sites sites(Centering centering)
@@ -296,7 +296,7 @@ namespace lattice
     {
         auto outer_cuboid{ reciprocal_basis_.transposed() * shape.outer_cuboid() };
 
-        return ceil(abs(outer_cuboid)).sum_columns();
+        return ceil(abs(outer_cuboid)).sum_columns().to<physics::SignedNumber>();
     }
 
     constexpr Distance UnitCell::next_neighbor_distance() const

@@ -406,6 +406,7 @@ namespace math
         }
 
         template <typename T2>
+        requires (not requires { typename T2::Data; }) and requires(T a, T2 b) { a * b; }
         constexpr auto operator*(T2 other) const
         {
             Vector<N, decltype(T{} * T2{})> product;
@@ -414,6 +415,7 @@ namespace math
             return product;
         }
         template <typename T2>
+        requires (not requires { typename T2::Data; }) and requires(T a, T2 b) { a / b; }
         constexpr auto operator/(T2 other) const
         {
             Vector<N, decltype(T{} / T2{})> quotient;
@@ -440,7 +442,7 @@ namespace math
         }
 
         template <typename U>
-        requires requires(U a, T b) { a * b; } and (not requires { typename U::Data; })
+        requires (not requires { typename U::Data; }) and requires(U a, T b) { a * b; }
         friend constexpr auto operator*(U const& left, Vector const& right)
         {
             return right.transform([&](T const& value) { return left * value; });

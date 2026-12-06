@@ -148,8 +148,8 @@ namespace lattice
                 const auto by = sin(angles.z());
 
                 const auto cx = cos(angles.y());
-                const auto cy = (cos(angles.x()) - cx * bx) / by;
-                const auto cz = sqrt(1 - math::square(cx) - math::square(cy));
+                const auto cy = ((cos(angles.x()) - cx * bx) / by).to<physics::SignedNumber>();
+                const auto cz = sqrt(1 - math::square(cx) - math::square(cy)).to<physics::SignedNumber>();
 
                 return { unit::x, Coordinate{ bx, by, .0 }, Coordinate{ cx, cy, cz } };
             }
@@ -167,8 +167,8 @@ namespace lattice
                 const auto bx = cos(angle / 2);
                 const auto by = sin(angle / 2);
 
-                const auto cx = (2 * math::square(bx) - 1) / bx;
-                const auto cz = sqrt(1 - math::square(cx));
+                const auto cx = ((2 * math::square(bx) - 1) / bx).to<physics::SignedNumber>();
+                const auto cz = sqrt(1 - math::square(cx)).to<physics::SignedNumber>();
 
                 return {
                     Coordinate{ bx, -by, .0 },

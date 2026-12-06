@@ -258,6 +258,20 @@ namespace physics
             return *this;
         }
 
+        template <Domain other_domain, std::floating_point Other>
+        constexpr Quantity& operator*=(Quantity<Dimensionless, Reference::ratio, other_domain, Other> other) noexcept
+        {
+            assign_value(value_ * other.value());
+            return *this;
+        }
+
+        template <Domain other_domain, std::floating_point Other>
+        constexpr Quantity& operator/=(Quantity<Dimensionless, Reference::ratio, other_domain, Other> other) noexcept
+        {
+            assign_value(value_ / other.value());
+            return *this;
+        }
+
         constexpr auto operator*(math::Arithmetic auto other) const noexcept
         {
             return Quantity<Dimension, reference, multiply_map(domain, scalar_domain<decltype(other)>), decltype(value_ * other)>{
@@ -270,6 +284,20 @@ namespace physics
             return Quantity<Dimension, reference, divide_map(domain, scalar_domain<decltype(other)>), decltype(value_ / other)>{
                 value_ / other
             };
+        }
+
+        constexpr Quantity& operator+=(math::Arithmetic auto other) noexcept
+            requires IsDimensionless<Dimension>
+        {
+            assign_value(value_ + other);
+            return *this;
+        }
+
+        constexpr Quantity& operator-=(math::Arithmetic auto other) noexcept
+            requires IsDimensionless<Dimension>
+        {
+            assign_value(value_ - other);
+            return *this;
         }
 
         constexpr auto operator+(math::Arithmetic auto other) const noexcept

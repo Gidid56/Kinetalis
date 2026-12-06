@@ -387,54 +387,62 @@ namespace math
             return true;
         }
 
-        constexpr auto& operator+=(Arithmetic auto other)
+        template <typename U>
+        requires requires(Row& row, U const& other) { row += other; }
+        constexpr auto& operator+=(U const& other)
         {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] += other;
-            return *this;
-        }
-
-        constexpr auto& operator-=(Arithmetic auto other)
-        {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] -= other;
-            return *this;
-        }
-
-        constexpr auto& operator+=(Matrix const& other)
-        {
-            data_ += other.data_;
-            return *this;
-        }
-        constexpr auto& operator-=(Matrix const& other)
-        {
-            data_ -= other.data_;
-            return *this;
-        }
-
-        constexpr auto& operator+=(Vector<M, T> const& other)
-        {
-            data_ += other;
-            return *this;
-        }
-        constexpr auto& operator-=(Vector<M, T> const& other)
-        {
-            data_ -= other;
-            return *this;
-        }
-
-        constexpr auto& operator*=(Arithmetic auto other)
-        {
-            data_ *= other;
-            return *this;
-        }
-        constexpr auto& operator/=(Arithmetic auto other)
-        {
-            data_ /= other;
+            for (auto& row : data_)
+                row += other;
             return *this;
         }
 
         template <typename U>
+        requires requires(Row& row, U const& other) { row -= other; }
+        constexpr auto& operator-=(U const& other)
+        {
+            for (auto& row : data_)
+                row -= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a += b; }
+        constexpr auto& operator+=(Matrix<N, M, U> const& other)
+        {
+            for (std::size_t i{}; i < N; ++i)
+                data_[i] += other[i];
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a -= b; }
+        constexpr auto& operator-=(Matrix<N, M, U> const& other)
+        {
+            for (std::size_t i{}; i < N; ++i)
+                data_[i] -= other[i];
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T& a, U const& b) { a *= b; }
+        constexpr auto& operator*=(U const& other)
+        {
+            for (auto& row : data_)
+                row *= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T& a, U const& b) { a /= b; }
+        constexpr auto& operator/=(U const& other)
+        {
+            for (auto& row : data_)
+                row /= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T a, U b) { a * b; }
         constexpr auto operator*(U other) const
         {
             Matrix<N, M, decltype(T{} * U{})> product;
@@ -443,6 +451,7 @@ namespace math
             return product;
         }
         template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T a, U b) { a / b; }
         constexpr auto operator/(U other) const
         {
             Matrix<N, M, decltype(T{} / U{})> quotient;
@@ -469,7 +478,8 @@ namespace math
             return quotient;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
         constexpr Matrix& operator*=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -477,7 +487,8 @@ namespace math
             return *this;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
         constexpr Matrix& operator/=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -503,7 +514,8 @@ namespace math
             return quotient;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
         constexpr Matrix& operator*=(Matrix<N, M, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -511,7 +523,8 @@ namespace math
             return *this;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
         constexpr Matrix& operator/=(Matrix<N, M, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -548,7 +561,7 @@ namespace math
         }
 
         template <typename U>
-        requires requires(U a, T b) { a * b; } and (not requires { typename U::Data; })
+        requires (not requires { typename U::Data; }) and requires(U a, T b) { a * b; }
         friend constexpr auto operator*(U const& left, Matrix const& right)
         {
             return right.transform_rows([&](Row const& row) { return left * row; });

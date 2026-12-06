@@ -62,6 +62,7 @@ namespace physics::constant
         inline constexpr PositiveRatio pi{ std::numbers::pi };
         inline constexpr PositiveRatio sqrt2{ std::numbers::sqrt2 };
         inline constexpr PositiveRatio sqrt3{ std::numbers::sqrt3 };
+        inline constexpr PositiveRatio inv_sqrt3{ std::numbers::inv_sqrt3 };
         inline constexpr PositiveRatio inv_pi{ std::numbers::inv_pi };
         inline constexpr PositiveRatio ln2{ std::numbers::ln2 };
         inline constexpr PositiveRatio ln10{ std::numbers::ln10 };
