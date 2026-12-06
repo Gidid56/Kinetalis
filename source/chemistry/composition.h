@@ -56,6 +56,11 @@ namespace chemistry
             return physics::Fraction{ 1.0 - sum() };
         }
 
+        auto begin() const noexcept { return components_.begin(); }
+        auto end() const noexcept { return components_.end(); }
+        bool empty() const noexcept { return components_.empty(); }
+        auto size() const noexcept { return components_.size(); }
+
         [[nodiscard]] static Composition interpolate(
             Composition const& bottom, Composition const& top, physics::Fraction position)
         {
@@ -75,11 +80,6 @@ namespace chemistry
             result.validate_total();
             return result;
         }
-
-        auto begin() const noexcept { return components_.begin(); }
-        auto end() const noexcept { return components_.end(); }
-        bool empty() const noexcept { return components_.empty(); }
-        auto size() const noexcept { return components_.size(); }
 
     private:
         double sum() const
