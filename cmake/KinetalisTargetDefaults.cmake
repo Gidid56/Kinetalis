@@ -4,6 +4,8 @@ function(kinetalis_target_defaults target)
     # Keep CMake 3.25 compatibility: older CMake versions do not map cxx_std_26
     # to the available compiler switches. The explicit C++26 mode takes precedence
     # over the CMake-managed minimum and propagates to consumers of our headers.
+    # Kinetalis targets are C++ only; keep the flags language-independent so
+    # file(GENERATE) can record them in a single build-provenance file.
     target_compile_features(${target} PUBLIC cxx_std_23)
 
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
@@ -11,14 +13,14 @@ function(kinetalis_target_defaults target)
             message(FATAL_ERROR "Kinetalis requires MSVC Build Tools 14.52 or newer for /Zc:cmath.")
         endif()
         target_compile_options(${target} PUBLIC
-            "$<$<COMPILE_LANGUAGE:CXX>:/std:c++latest>"
-            "$<$<COMPILE_LANGUAGE:CXX>:/Zc:cmath>"
+            /std:c++latest
+            /Zc:cmath
         )
     elseif(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         if(CMAKE_CXX_COMPILER_VERSION VERSION_LESS 14)
             message(FATAL_ERROR "Kinetalis requires GCC 14 or newer for C++26 mode.")
         endif()
-        target_compile_options(${target} PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:-std=c++26>")
+        target_compile_options(${target} PUBLIC -std=c++26)
     else()
         target_compile_features(${target} PUBLIC cxx_std_26)
     endif()
