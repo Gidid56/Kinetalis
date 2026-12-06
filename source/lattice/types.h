@@ -37,7 +37,7 @@ namespace lattice
     using Coordination = std::uint8_t;
     // Implemented for static performance optimizations,
     // adjust for crystal system
-    static constexpr Coordination max_coordination{ 12 };
+    inline constexpr Coordination max_coordination{ 12 };
 
     using ElementNeighbors =
         utility::ArrayStorage<Coordination, std::size(active_elements), element_specific_neighbors>;

@@ -48,6 +48,6 @@ namespace studies::dealloying::kinetics::gtc
         // One 12-byte neighbor-list permutation per lattice site.
         std::vector<Slots> neighbor_slots_;
         // Map each canonical bit to an endpoint and a crystallographic direction.
-        std::array<Mapping, directions> hop_mappings_{};
+        static const std::array<Mapping, directions> hop_mappings_;
     };
 }

@@ -19,7 +19,7 @@ namespace
     struct Offset
     {
         int x{}, y{}, z{};
-        auto operator<=>(Offset const&) const = default;
+        constexpr auto operator<=>(Offset const&) const = default;
     };
 
     constexpr Offset operator+(Offset a, Offset b)
@@ -41,7 +41,7 @@ namespace
 
     constexpr Offset reference_hop{1, 1, 0};
 
-    std::uint8_t index_of(Offset direction)
+    constexpr std::uint8_t index_of(Offset direction)
     {
         for (std::size_t i{}; i < fcc_directions.size(); ++i)
             if (fcc_directions[i] == direction)
@@ -50,7 +50,7 @@ namespace
     }
 
     // The union of source and target NN positions, excluding both endpoints.
-    std::array<Offset, 18> spectators(Offset target)
+    constexpr std::array<Offset, 18> spectators(Offset target)
     {
         std::vector<Offset> sites;
         sites.reserve(18);
@@ -83,7 +83,7 @@ namespace
         std::array<int, 3> permutation{};
         std::array<int, 3> signs{};
 
-        Offset apply(Offset v) const
+        constexpr Offset apply(Offset v) const
         {
             std::array<int, 3> const coordinates{v.x, v.y, v.z};
             return {
@@ -94,7 +94,7 @@ namespace
         }
     };
 
-    Rotation to_reference(Offset hop)
+    constexpr Rotation to_reference(Offset hop)
     {
         std::array<int, 3> permutation{0, 1, 2};
         do
@@ -162,6 +162,37 @@ namespace
         };
     }
 }
+
+// The canonical mapping depends only on integer FCC geometry, not on a lattice.
+constinit const std::array<FccEnvironment::Mapping, FccEnvironment::directions>
+    FccEnvironment::hop_mappings_ = [] {
+    std::array<Mapping, directions> mappings{};
+    // Precompute the mapping for each of the 12 possible directed hops.
+    // A shared spectator is always read from the source neighbor list.
+    auto const reference{spectators(reference_hop)};
+    for (std::size_t d{}; d < fcc_directions.size(); ++d)
+    {
+        const Offset hop{fcc_directions[d]};
+        const Rotation rotation{to_reference(hop)};
+        const auto actual{spectators(hop)};
+
+        for (std::size_t bit{}; bit < site_count; ++bit)
+        {
+            const auto it{std::ranges::find_if(actual, [&](Offset position) {
+                return rotation.apply(position) == reference[bit];
+            })};
+            if (it == actual.end())
+                throw std::logic_error{"Incomplete FCC orientation mapping."};
+
+            const Offset position{*it};
+            const auto source_direction{std::ranges::find(fcc_directions, position)};
+            mappings[d][bit] = source_direction != fcc_directions.end()
+                ? SiteReference{0, index_of(position)}
+                : SiteReference{1, index_of(position - hop)};
+        }
+    }
+    return mappings;
+}();
 
 FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
     : lattice_{&lattice},
@@ -235,30 +266,6 @@ FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
         }
     }
 
-    // Precompute the mapping for each of the 12 possible directed hops.
-    // A shared spectator is always read from the source neighbor list.
-    auto const reference{spectators(reference_hop)};
-    for (std::size_t d{}; d < fcc_directions.size(); ++d)
-    {
-        const Offset hop{fcc_directions[d]};
-        const Rotation rotation{to_reference(hop)};
-        const auto actual{spectators(hop)};
-
-        for (std::size_t bit{}; bit < site_count; ++bit)
-        {
-            const auto it{std::ranges::find_if(actual, [&](Offset position) {
-                return rotation.apply(position) == reference[bit];
-            })};
-            if (it == actual.end())
-                throw std::logic_error{"Incomplete FCC orientation mapping."};
-
-            const Offset position{*it};
-            const auto source_direction{std::ranges::find(fcc_directions, position)};
-            hop_mappings_[d][bit] = source_direction != fcc_directions.end()
-                ? SiteReference{0, index_of(position)}
-                : SiteReference{1, index_of(position - hop)};
-        }
-    }
 }
 
 std::uint8_t FccEnvironment::direction_of(lattice::Position const& displacement) const

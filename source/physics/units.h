@@ -82,9 +82,9 @@ namespace physics
 
     namespace unit::index
     {
-        constexpr auto first{ std::to_underlying(Unit::second) };
-        constexpr auto last_base{ std::to_underlying(Unit::radian) };
-        constexpr auto last{ std::to_underlying(Unit::ppm) };
+        inline constexpr auto first{ std::to_underlying(Unit::second) };
+        inline constexpr auto last_base{ std::to_underlying(Unit::radian) };
+        inline constexpr auto last{ std::to_underlying(Unit::ppm) };
     }
 
     namespace unit

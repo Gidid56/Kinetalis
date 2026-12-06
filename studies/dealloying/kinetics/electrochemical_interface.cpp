@@ -31,13 +31,32 @@ void ElectrochemicalInterface::ensure_range(Constants const& constants)
 
 namespace
 {
-    constexpr auto fcc_molar_volume(Element element)
+    constexpr auto fcc_molar_volume_from_radius(physics::Length radius)
     {
-        auto atomic_radius{ chemistry::Atom{ element }.metallic_radius() };
-        auto lattice_constant{ *atomic_radius * 2 * std::numbers::sqrt2 };
+        auto lattice_constant{ radius * 2 * std::numbers::sqrt2 };
         auto atomic_volume{ math::cube(lattice_constant) / 4 };
         return atomic_volume * physics::constant::avogadro;
     }
+
+    constexpr auto fcc_molar_volumes = [] {
+        using Value = decltype(fcc_molar_volume_from_radius(physics::Length{}));
+        std::array<std::optional<Value>, std::to_underlying(Element::Og) + 1> values{};
+        for (std::size_t i{1}; i < values.size(); ++i)
+            if (const auto radius = chemistry::Atom{ static_cast<Element>(i) }.metallic_radius())
+                values[i] = fcc_molar_volume_from_radius(*radius);
+        return values;
+    }();
+
+    constexpr auto fcc_molar_volume(Element element)
+    {
+        const auto index{ std::to_underlying(element) };
+        if (index >= fcc_molar_volumes.size() or not fcc_molar_volumes[index])
+            throw std::invalid_argument{ "FCC molar volume requires a known metallic radius." };
+        return *fcc_molar_volumes[index];
+    }
+
+    static_assert(fcc_molar_volume(Element::Ag).value() > 0);
+    static_assert(fcc_molar_volume(Element::Au).value() > 0);
 }
 
 Ratio ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const

@@ -20,17 +20,17 @@ namespace studies::dealloying::kinetics::gtc
         struct Point
         {
             double x{}, y{}, z{};
-            auto operator<=>(Point const&) const = default;
+            constexpr auto operator<=>(Point const&) const = default;
         };
 
-        Point operator+(Point a, Point b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
-        Point operator-(Point a, Point b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
-        Point operator*(Point a, double k) { return {a.x*k, a.y*k, a.z*k}; }
-        Point operator/(Point a, double k) { return a*(1.0/k); }
-        double dot(Point a, Point b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
-        Point cross(Point a, Point b) { return {
+        constexpr Point operator+(Point a, Point b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
+        constexpr Point operator-(Point a, Point b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
+        constexpr Point operator*(Point a, double k) { return {a.x*k, a.y*k, a.z*k}; }
+        constexpr Point operator/(Point a, double k) { return a*(1.0/k); }
+        constexpr double dot(Point a, Point b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+        constexpr Point cross(Point a, Point b) { return {
             a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x}; }
-        double norm(Point a) { return std::sqrt(dot(a,a)); }
+        constexpr double norm(Point a) { return std::sqrt(dot(a,a)); }
 
         constexpr Point initial{};
         constexpr Point final{1,1,0};
@@ -50,7 +50,7 @@ namespace studies::dealloying::kinetics::gtc
         constexpr Mask full_mask{(Mask{1}<<18)-1};
         using Weights = std::array<float,18>;
 
-        std::array<Point,18> make_spectators()
+        constexpr std::array<Point,18> make_spectators()
         {
             std::vector<Point> positions;
             for (auto d: directions)
@@ -68,6 +68,17 @@ namespace studies::dealloying::kinetics::gtc
             std::ranges::copy(positions,out.begin());
             return out;
         }
+
+        constexpr auto spectator_positions{make_spectators()};
+
+        constexpr Mask final_neighbor_mask = [] {
+            Mask mask{};
+            for (unsigned i{}; i<spectator_positions.size(); ++i)
+                if (std::ranges::find(directions, spectator_positions[i]-final) != directions.end())
+                    mask |= Mask{1}<<i;
+            return mask;
+        }();
+        static_assert(std::popcount(final_neighbor_mask) == 11);
 
         struct Arc { std::vector<Point> samples; };
 
@@ -183,20 +194,16 @@ namespace studies::dealloying::kinetics::gtc
         {
             std::vector<Path> paths;
             Weights direct_midpoint_weights{};
-            Mask final_neighbor_mask{};
 
             Templates()
             {
-                auto const spectator{make_spectators()};
+                auto const& spectator{spectator_positions};
 
                 // Fallback transition state: midpoint of the direct hop.
                 // The target-site neighbors exclude the now-vacant source.
                 const Point midpoint{(initial+final)/2.0};
                 for (unsigned i{}; i<spectator.size(); ++i)
                 {
-                    if (std::ranges::find(directions, spectator[i]-final) != directions.end())
-                        final_neighbor_mask |= Mask{1}<<i;
-
                     const double separation{norm(midpoint-spectator[i])};
                     if (separation<=cutoff)
                     {
@@ -348,7 +355,7 @@ namespace studies::dealloying::kinetics::gtc
                     // entire path's maximum. Since epsilon=-C*n^a, the
                     // highest energy corresponds to the LOWEST coordination.
                     const double n_final{static_cast<double>(
-                        std::popcount(mask & geometry.final_neighbor_mask))};
+                        std::popcount(mask & final_neighbor_mask))};
                     result=std::min(best,n_final);
                 }
                 return result;
@@ -367,14 +374,6 @@ namespace studies::dealloying::kinetics::gtc
         if (occupancy & ~full_mask)
             throw std::invalid_argument{"GTC occupancy mask exceeds 18 bits."};
 
-        static const Mask neighbors{[] {
-            Mask mask{};
-            const auto positions{make_spectators()};
-            for (unsigned i{}; i<positions.size(); ++i)
-                if (std::ranges::find(directions, positions[i]-final) != directions.end())
-                    mask |= Mask{1}<<i;
-            return mask;
-        }()};
-        return std::popcount(occupancy & neighbors);
+        return std::popcount(occupancy & final_neighbor_mask);
     }
 }
