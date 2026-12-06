@@ -13,12 +13,13 @@ elements, `N * M`. These contracts are covered by the matrix tests.
 
 ### Physics quantities
 
-Vector/matrix multiplicative operations propagate quantity types:
+Vector/matrix binary and unary operations infer the result element type from the corresponding scalar expression, rather than copying the original container and modifying it. Compound assignments retain the storage type and require a valid scalar compound operation. Explicit `to<T>()` converts each element to a named target element type, and `to<ReferenceValue>()` or `to<DomainValue>()` delegates enum-template conversions to the scalar type. The math library does not depend on physical reference or domain enums.
 
 - `Vector<Length>::norm_squared()` -> `Area`
 - `Vector<Length>::norm()` -> `Length`
 - `Vector<Length>::normalized()` -> vector of dimensionless ratio quantities
-- dot/cross products propagate dimensions
+- vector subtraction of two zero-reference quantities yields a vector of differences
+- dot/cross products propagate dimensions and references, with a cross product deduced from the difference of products
 - matrix determinants and inverses propagate dimensions
 - vector/matrix formatters forward quantity-specific format specs
 
