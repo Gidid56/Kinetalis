@@ -243,8 +243,8 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             const DisplacementVector ac{ center_c - center_a };
             const Displacement projection{ axis_x.dot(ac) };
             const DisplacementVector normal_component{ ac - axis_x * projection };
-            const Displacement normal_length{ normal_component.norm() };
-            if (Distance{ normal_length } <= length_tolerance)
+            const Distance normal_length{ normal_component.norm() };
+            if (normal_length <= length_tolerance)
                 return intersections;
 
             const auto axis_y{ normal_component / normal_length };

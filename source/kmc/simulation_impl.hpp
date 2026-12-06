@@ -49,7 +49,7 @@ namespace kmc
                 return status_ = simulation::Status::exhausted;
             }
 
-            const auto escape_time{ 1.0 / total_rate };
+            const auto escape_time{ (1.0 / total_rate).template to<physics::quantity::Duration>() };
             time_ += -std::log1p(-rng_.probability()) * escape_time;
 
             auto const selection{ select_event_slot(total_rate) };

@@ -378,7 +378,7 @@ namespace
                 { 0_m, 4_m },
             };
 
-            using ReciprocalLength = decltype(1.0 / 1_m);
+            using ReciprocalLength = decltype(1.0 / Displacement{1.0});
 
             const auto inverse{ lengths.inverse() };
             using Inverse = std::remove_cvref_t<decltype(inverse)>;
@@ -395,7 +395,7 @@ namespace
             static_assert(
                 Like<
                     std::remove_cvref_t<decltype(first_identity_factor)>,
-                    SignedNumber>,
+                    Difference>,
                 "reciprocal length times length should stay a dimensionless Quantity");
 
             expect_close(

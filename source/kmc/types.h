@@ -20,6 +20,7 @@ namespace kmc
     using physics::quantity::Time;
 
     using Rate = physics::quantity::Frequency;
+    using RateDifference = physics::Quantity<physics::dimension::Frequency, physics::Reference::difference>;
     using Rates = std::vector<Rate>;
 
     namespace rate_tree { struct Interface; }
