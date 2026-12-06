@@ -47,6 +47,16 @@ namespace physics
         return ensure<Domain::unit_interval>(value);
     }
 
+    // The complement of a fraction remains in the unit interval.
+    // Like other arithmetic, this assumes an admissible input.
+    template <std::floating_point Value>
+    constexpr auto complement(Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Value> fraction) noexcept
+    {
+        return Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Value>{
+            Value{ 1 } - fraction.value()
+        };
+    }
+
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto sqrt(Quantity<Dimension, reference, domain, Value> value)
         requires IsRootable<2, Dimension>

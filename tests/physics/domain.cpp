@@ -20,6 +20,25 @@ namespace
     template <typename T, Domain expected>
     constexpr bool HasDomain = std::remove_cvref_t<T>::domain_value == expected;
 
+    template <typename T>
+    concept CanComplement = requires(T value) { physics::complement(value); };
+
+    static_assert(CanComplement<Fraction>);
+    static_assert(CanComplement<Probability>);
+    static_assert(not CanComplement<Ratio>);
+    static_assert(not CanComplement<Factor>);
+    static_assert(not CanComplement<Length>);
+    static_assert(not CanComplement<double>);
+    static_assert(std::same_as<decltype(complement(Fraction{ 0.25 })), Fraction>);
+    static_assert(complement(Fraction{}).value() == 1.0);
+    static_assert(complement(Fraction{ 1.0 }).value() == 0.0);
+    static_assert(complement(Fraction{ 0.25 }).value() == 0.75);
+    static_assert(complement(complement(Fraction{ 0.25 })).value() == 0.25);
+    static_assert(noexcept(complement(Fraction{})));
+    using FloatFraction = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, float>;
+    static_assert(std::same_as<decltype(complement(FloatFraction{ 0.25f })), FloatFraction>);
+    static_assert(complement(FloatFraction{ 0.25f }).value() == 0.75f);
+
     static_assert(Length{}.value() == 0.0);
     static_assert(Factor{}.value() == 0.0);
     static_assert(Ratio{}.value() == 0.0);

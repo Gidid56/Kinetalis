@@ -1,6 +1,7 @@
 #pragma once
 #include "element.h"
 #include "physics/quantities.h"
+#include "physics/functions.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,7 +54,7 @@ namespace chemistry
 
         [[nodiscard]] physics::Fraction vacancy_fraction() const
         {
-            return physics::Fraction{ 1.0 - sum() };
+            return physics::complement(solid_fraction());
         }
 
         auto begin() const noexcept { return components_.begin(); }

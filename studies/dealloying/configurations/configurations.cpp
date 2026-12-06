@@ -49,7 +49,7 @@ namespace studies::dealloying::configurations
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;
-            chemistry::Composition composition{ { Ag, 1.0 - x0.value() }, { Au, x0 } };
+            chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
             lattice.set_label("bulk with vacancy");
             lattice.fill(rng, composition);
             lattice.center_site().set_element(lattice, none);
@@ -92,7 +92,7 @@ namespace studies::dealloying::configurations
 
         lattice.set_fill_function([x0, substrate_thickness, composition_profile](
             Lattice& lattice, simulation::RandomEngine& rng) {
-            chemistry::Composition alloy{ { Ag, 1.0 - x0.value() }, { Au, x0 } };
+            chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
             lattice.set_label("Ag-Au thin film on Au substrate");
             lattice.fill(rng, alloy);
             if (composition_profile)
