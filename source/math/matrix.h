@@ -245,8 +245,8 @@ namespace math
         constexpr auto transpose_invert() const requires(N == M and N <= 3)
         {
             const auto determinant{ this->determinant() };
-            if (determinant == decltype(determinant){})
-                throw std::domain_error{ "Matrix is not invertible." };
+            if (determinant == decltype(determinant){} or not detail::finite_if_supported(determinant))
+                throw std::domain_error{ "Matrix determinant is zero or nonfinite." };
 
             const auto inv_determinant{ 1.0 / determinant };
 
@@ -302,7 +302,7 @@ namespace math
         constexpr bool is_invertible() const requires(N == M)
         {
             const auto determinant{ this->determinant() };
-            return determinant != decltype(determinant){};
+            return determinant != decltype(determinant){} and detail::finite_if_supported(determinant);
         }
 
         template <std::size_t O, typename U>

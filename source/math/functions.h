@@ -88,6 +88,21 @@ namespace math
                 static_cast<Value>(std::numeric_limits<Y>::epsilon()));
         }
 
+        template <typename T>
+        constexpr bool finite_if_supported(T const& value)
+        {
+            if constexpr (Scalar<T>)
+                return std::isfinite(ScalarTraits<T>::value(value));
+            else
+            {
+                using std::isfinite;
+                if constexpr (requires { { isfinite(value) } -> std::convertible_to<bool>; })
+                    return isfinite(value);
+                else
+                    return true; // Preserve algebra for types without a finiteness predicate.
+            }
+        }
+
         template <std::floating_point Value>
         constexpr bool close_values(Value lhs, Value rhs, Value absolute, Value relative)
         {

@@ -175,8 +175,8 @@ namespace math
         {
             const auto length{ norm() };
 
-            if (length == T{})
-                throw std::domain_error{ "Cannot normalize a zero vector." };
+            if (length == T{} or not detail::finite_if_supported(length))
+                throw std::domain_error{ "Cannot normalize a vector with a zero or nonfinite norm." };
 
             return *this /= length;
         }
@@ -184,8 +184,8 @@ namespace math
         {
             const auto length{ norm() };
 
-            if (length == decltype(length){})
-                throw std::domain_error{ "Cannot normalize a zero vector." };
+            if (length == decltype(length){} or not detail::finite_if_supported(length))
+                throw std::domain_error{ "Cannot normalize a vector with a zero or nonfinite norm." };
 
             return *this / length;
         }

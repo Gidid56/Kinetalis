@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -201,6 +202,18 @@ namespace
                 auto zero{ Vector<3>{} };
                 zero.normalize();
             })) << "in-place normalization of a zero vector should fail";
+        };
+
+        "normalization rejects nonfinite norms"_test = [] {
+            for (double value : { std::numeric_limits<double>::infinity(),
+                 std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::max() })
+            {
+                Vector vector{ value, 1.0 };
+                ut::expect(ut::throws<std::domain_error>([&] { (void)vector.normalized(); }));
+                ut::expect(ut::throws<std::domain_error>([&] { vector.normalize(); }));
+                ut::expect(ut::that % (vector[0] == value or std::isnan(vector[0])));
+                ut::expect(ut::that % (vector[1] == 1.0));
+            }
         };
 
         "dot and cross products follow standard 3D geometry"_test = [] {

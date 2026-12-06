@@ -5,6 +5,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <ranges>
 #include <string_view>
 #include <type_traits>
@@ -339,6 +340,20 @@ namespace
 
             static_assert(Matrix<3, 3, int>::identity().is_invertible());
             static_assert(not Matrix<3, 3, int>{}.is_invertible());
+        };
+
+        "nonfinite determinants are not invertible"_test = [] {
+            for (double value : { std::numeric_limits<double>::infinity(),
+                 std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::max() })
+            {
+                const Matrix matrix{ { value, 0.0 }, { 0.0, 2.0 } };
+                ut::expect(ut::that % (not matrix.is_invertible()));
+                ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.inverse(); }));
+                ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.transpose_invert(); }));
+            }
+            // No dimensionful determinant tolerance: a tiny valid SI basis is invertible.
+            constexpr Matrix tiny{ { 1E-10, 0.0 }, { 0.0, 1E-10 } };
+            static_assert(tiny.is_invertible());
         };
 
         "inverse reconstructs the identity matrix"_test = [] {

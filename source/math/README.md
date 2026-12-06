@@ -23,7 +23,7 @@ Vector/matrix multiplicative operations propagate quantity types:
 - vector/matrix formatters forward quantity-specific format specs
 
 `normalize()` in-place intentionally requires a floating-point element type, so
-a dimensional vector uses `normalized()` instead.
+a dimensional vector uses `normalized()` instead. Norms retain the direct square-root-of-squares algorithm. Normalization rejects zero and nonfinite norms, and matrix inversion rejects zero and nonfinite determinants, for scalar types supporting finiteness checks. No arbitrary absolute singularity threshold is used.
 
 Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic sums and products rely on numerical zero initialization.
 

@@ -5,6 +5,7 @@
 
 #include <cmath>
 #include <format>
+#include <limits>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -105,6 +106,23 @@ namespace
     static_assert(Matrix<4, 4, Factor>::identity().determinant().value() == 1.0);
 
     ut::suite<"math.interop.physics"> physics_tests = [] {
+        "dimensional algebra rejects nonfinite norms and determinants"_test = [] {
+            const auto infinity = std::numeric_limits<double>::infinity();
+            const auto nan = std::numeric_limits<double>::quiet_NaN();
+            for (double value : { infinity, nan })
+            {
+                const Vector vector{ Length{ value }, 1_m };
+                ut::expect(ut::throws<std::domain_error>([&] { (void)vector.normalized(); }));
+                const Matrix<2, 2, Length> matrix{ { Length{ value }, 0_m }, { 0_m, 1_m } };
+                ut::expect(ut::that % (not matrix.is_invertible()));
+                ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.inverse(); }));
+            }
+            constexpr Matrix<3, 3, Length> basis{
+                { 1_nm, 0_nm, 0_nm }, { 0_nm, 1_nm, 0_nm }, { 0_nm, 0_nm, 1_nm }
+            };
+            static_assert(basis.is_invertible());
+        };
+
         "generic algebra preserves physical dimensions"_test = [] {
             static_assert(
                 not Arithmetic<Length>,
