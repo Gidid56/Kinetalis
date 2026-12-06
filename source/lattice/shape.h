@@ -162,21 +162,21 @@ namespace lattice::shape
             case math::Axis::x:
                 return {
                     unit::x,
-                    Coordinate{ 0., c, -s },
-                    Coordinate{ 0., s, c },
+                    CoordinateFactor{ 0., c, -s },
+                    CoordinateFactor{ 0., s, c },
                 };
 
             case math::Axis::y:
                 return {
-                    Coordinate{ c, 0., s },
+                    CoordinateFactor{ c, 0., s },
                     unit::y,
-                    Coordinate{ -s, 0., c },
+                    CoordinateFactor{ -s, 0., c },
                 };
 
             case math::Axis::z:
                 return {
-                    Coordinate{ c, -s, 0. },
-                    Coordinate{ s, c, 0. },
+                    CoordinateFactor{ c, -s, 0. },
+                    CoordinateFactor{ s, c, 0. },
                     unit::z,
                 };
 

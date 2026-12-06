@@ -92,7 +92,7 @@ lattice::Position RandomEngine::position(lattice::Shape const& shape)
 {
     lattice::Position position;
     do
-        position = shape.position({ probability(), probability(), probability() });
+        position = shape.position({ probability().to<physics::SignedNumber>(), probability().to<physics::SignedNumber>(), probability().to<physics::SignedNumber>() });
     while (not shape.contains(position));
     return position;
 }

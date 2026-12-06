@@ -126,7 +126,8 @@ namespace
 
     using Vector = std::array<double, 3>;
 
-    Vector coordinates(lattice::Position const& position)
+    template <typename T>
+    Vector coordinates(math::Vector<3, T> const& position)
     {
         return {position.x().value(), position.y().value(), position.z().value()};
     }
@@ -270,7 +271,7 @@ FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
     }
 }
 
-std::uint8_t FccEnvironment::direction_of(lattice::Position const& displacement) const
+std::uint8_t FccEnvironment::direction_of(lattice::DisplacementVector const& displacement) const
 {
     const Vector v{coordinates(displacement)};
     std::array<int, 3> coordinate{};

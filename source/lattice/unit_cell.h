@@ -304,7 +304,7 @@ namespace lattice
         if (sites_.empty())
             throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };
 
-        constexpr auto shifts{ Coordinate{ -1, 0, 1 }.cartesian_product() };
+        constexpr auto shifts{ CoordinateDifference{ -1, 0, 1 }.cartesian_product() };
         std::optional<Distance> min_distance;
 
         for (auto& left : sites_)

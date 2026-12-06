@@ -27,3 +27,5 @@ See [chemistry](../chemistry/README.md) for composition semantics and [dealloyin
 ## Constant evaluation
 
 Bravais basis construction, shape transformations and geometric properties, and unit-cell geometric queries support constant evaluation. A temporary unit cell can allocate and release its site vector within a constant expression; a persistent unit cell retains runtime storage so arbitrary basis sizes remain supported. Lattice construction and actual neighbor lists remain runtime operations.
+
+Cartesian `Position` stores zero-reference coordinates; `DisplacementVector` stores signed position differences. Fractional `Coordinate` values use a zero reference, `CoordinateDifference` uses a difference reference, and `CoordinateBasis` uses multiplicative factors. The basis and reciprocal basis represent signed displacements. Translation accepts a displacement, not a position.

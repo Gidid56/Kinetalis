@@ -67,7 +67,7 @@ public:
     }
     auto& set_max_path_length(Length length)
     {
-        max_path_length_ = length;
+        max_path_length_ = length.to<Distance>();
         return *this;
     }
 

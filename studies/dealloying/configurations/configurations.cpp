@@ -27,7 +27,7 @@ namespace studies::dealloying::configurations
         {
             using enum math::Axis;
             UnitCell unit_cell{ UnitCell::conventional<bravais>(chemistry::Atom{ element }) };
-            Parameters min_dimensions{ side, side, side };
+            Parameters min_dimensions = Parameters::all(side.to<Distance>());
 
             Lattice lattice{ unit_cell, surface_orientation };
             lattice.scale_shape(min_dimensions);
@@ -85,7 +85,7 @@ namespace studies::dealloying::configurations
             UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
         };
         Lattice lattice{ unit_cell, surface_orientation };
-        lattice.scale_shape(Parameters{ side, side, box_height });
+        lattice.scale_shape(Parameters{ side.to<Distance>(), side.to<Distance>(), box_height.to<Distance>() });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
@@ -101,8 +101,8 @@ namespace studies::dealloying::configurations
             // At +/-half_height each sheet extends one substrate thickness
             // into the simulation box, reproducing the archived layout.
             const auto half_height{ lattice.shape().parameters().z() / 2 };
-            lattice.fill(none, shape::sheet(2 * substrate_thickness).move_by(math::Axis::z, half_height));
-            lattice.fill(Au, shape::sheet(2 * substrate_thickness).move_by(math::Axis::z, -half_height));
+            lattice.fill(none, shape::sheet(2_ratio * substrate_thickness).move_by(math::Axis::z, half_height));
+            lattice.fill(Au, shape::sheet(2_ratio * substrate_thickness).move_by(math::Axis::z, -half_height));
         });
         return lattice;
     }
@@ -119,7 +119,7 @@ namespace studies::dealloying::configurations
         if (radius <= 0_nm or padding <= 0_nm)
             throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
 
-        Lattice lattice{ cube<Bravais::cF>(Au, 2 * (radius + padding)) };
+        Lattice lattice{ cube<Bravais::cF>(Au, 2_ratio * (radius + padding)) };
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
             lattice.set_label(inverted ? "nanopore" : "nanoparticle");
 
@@ -132,7 +132,7 @@ namespace studies::dealloying::configurations
 
             auto sphere{ shape::sphere(radius) };
             if (randomize_center)
-                sphere.move_by(rng.position(lattice.unit_cell()));
+                sphere.move_by(rng.position(lattice.unit_cell()).to<Displacement>());
 
             // Remove the material inside the sphere for a pore, outside for a particle.
             lattice.fill(none, sphere, inverted);
@@ -149,7 +149,7 @@ namespace studies::dealloying::configurations
             if (radius <= 0_nm or padding <= 0_nm)
                 throw std::invalid_argument{ "Rod radius and padding must be positive." };
 
-            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2 * (radius + padding)) };
+            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2_ratio * (radius + padding)) };
             lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
                 lattice.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)

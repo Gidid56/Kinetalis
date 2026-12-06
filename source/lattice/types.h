@@ -54,7 +54,9 @@ namespace lattice
     using physics::quantity::Volume;
 
     using Coordinate = math::Vector<3, physics::SignedNumber>;
-    using CoordinateBasis = math::Matrix<3, 3, physics::SignedNumber>;
+    using CoordinateDifference = math::Vector<3, physics::Difference>;
+    using CoordinateFactor = math::Vector<3, physics::Factor>;
+    using CoordinateBasis = math::Matrix<3, 3, physics::Factor>;
 
     using Angle = physics::quantity::PlaneAngle;
     using Angles = math::Vector<3, Angle>;
@@ -62,10 +64,11 @@ namespace lattice
     using Parameter = Distance;
     using Parameters = math::Vector<3, Parameter>;
 
-    using BasisVector = math::Vector<3, Displacement>;
+    using DisplacementVector = math::Vector<3, Displacement>;
+    using BasisVector = DisplacementVector;
     using Basis = math::Matrix<3, 3, Displacement>;
 
-    using Position = math::Vector<3, physics::quantity::Displacement>;
+    using Position = math::Vector<3, physics::quantity::Position>;
     using Positions = std::vector<Position>;
 
     using ReciprocalVector = math::Vector<3, physics::Quantity<physics::dimension::Wavenumber, physics::Reference::difference>>;

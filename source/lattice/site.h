@@ -22,7 +22,7 @@ public:
           site_index_{ index },
           element_{ element }
     { }
-    explicit Site(Site& basis, Position const& translation)
+    explicit Site(Site& basis, DisplacementVector const& translation)
         : position_{ basis.position_ + translation },
           site_index_{ basis.site_index_ },
           element_{ basis.element_ }

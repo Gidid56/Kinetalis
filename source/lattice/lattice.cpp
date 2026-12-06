@@ -26,7 +26,7 @@ void Lattice::construct_sites()
         throw std::logic_error{ "Lattice sites have already been constructed." };
 
     Coordinate const dim{ unit_cell_.multiples_to_cover(shape_) };
-    Coordinate const center{ -0.5 * dim };
+    CoordinateDifference const center{ (-0.5 * dim).to<physics::Difference>() };
 
     sites_.reserve(static_cast<std::size_t>((dim + 1).product() * unit_cell_.sites().size()));
 
@@ -36,7 +36,7 @@ void Lattice::construct_sites()
                 for (auto&& [w, site] : unit_cell_.sites() | std::views::enumerate)
                 {
                     auto position{ unit_cell_.position(
-                        site.coordinate + center + Coordinate{ x, y, z }) };
+                        site.coordinate + center + CoordinateDifference{ x, y, z }) };
 
                     if (shape_.contains(position))
                     {
@@ -58,7 +58,7 @@ void Lattice::rotate_up()
     auto transform{ shape_.reciprocal_basis().normalized_rows() };
 
     for (auto& site : sites_)
-        site.set_position(shape_.center() + transform.dot(site.position()));
+        site.set_position(shape_.center() + transform.dot(site.position().to<Displacement>()));
 
     shape_.set_vectors(math::Matrix<3>::identity() * shape_.parameters());
 }
@@ -185,7 +185,7 @@ void Lattice::make_periodic()
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
             // for floating-point roundoff in the rotated supercell coordinates.
-            if (abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
+            if (abs(coordinate) + epsilon::coordinate >= (0.5 - periodicity_fraction).to<physics::Difference>())
             {
                 translated.emplace_back(
                     site,
@@ -347,7 +347,7 @@ void Lattice::gradient_fill(
 
     for (auto& site : sites_)
     {
-        auto distance{ direction.dot(site.position()) };
+        auto distance{ direction.dot(site.position()).to<Displacement>() };
 
         if (distance < bottom_pos or distance >= top_pos)
             continue;
