@@ -34,7 +34,7 @@ void ElectrochemicalInterface::ensure_range(Constants const& constants)
 
 namespace
 {
-    constexpr auto fcc_molar_volume_from_radius(physics::Length radius)
+    constexpr auto fcc_molar_volume_from_radius(physics::quantity::Length radius)
     {
         auto lattice_constant{ radius * 2 * std::numbers::sqrt2 };
         auto atomic_volume{ math::cube(lattice_constant) / 4 };
@@ -42,7 +42,7 @@ namespace
     }
 
     constexpr auto fcc_molar_volumes = [] {
-        using Value = decltype(fcc_molar_volume_from_radius(physics::Length{}));
+        using Value = decltype(fcc_molar_volume_from_radius(physics::quantity::Length{}));
         std::array<std::optional<Value>, std::to_underlying(Element::Og) + 1> values{};
         for (std::size_t i{1}; i < values.size(); ++i)
             if (const auto radius = chemistry::Atom{ static_cast<Element>(i) }.metallic_radius())
