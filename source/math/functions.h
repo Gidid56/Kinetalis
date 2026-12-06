@@ -46,6 +46,31 @@ namespace math
 
     namespace detail
     {
+        // Explicit element conversion: prefer a type's own conversion when it
+        // returns the requested element type, otherwise use a normal C++ cast.
+        template <typename To, typename From>
+        concept MemberCast = requires(From const& value) {
+            { value.template to<To>() } -> std::same_as<To>;
+        };
+
+        template <typename To, typename From>
+        concept ElementCastable = MemberCast<To, From> or requires(From const& value) {
+            static_cast<To>(value);
+        };
+
+        template <typename To, typename From>
+        requires ElementCastable<To, From>
+        constexpr To element_cast(From const& value)
+        {
+            if constexpr (MemberCast<To, From>)
+                return value.template to<To>();
+            else
+                return static_cast<To>(value);
+        }
+
+        template <typename T>
+        using SumType = decltype(std::declval<T>() + std::declval<T>());
+
         template <std::floating_point A, std::floating_point B = A>
         constexpr auto default_relative_tolerance()
         {
@@ -106,7 +131,13 @@ namespace math
         {
             return x > T{} ? 1 : (x < T{} ? -1 : 0);
         }
-        constexpr auto square(auto x) { return x * x; }
+        constexpr auto square(auto x)
+        {
+            if constexpr (requires { x.square(); })
+                return x.square();
+            else
+                return x * x;
+        }
         constexpr auto cube(auto x) { return x * x * x; }
 
         template <Arithmetic Base, std::integral Exponent>

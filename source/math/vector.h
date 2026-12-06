@@ -6,6 +6,9 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <functional>
+#include <type_traits>
+#include <utility>
 
 namespace math
 {
@@ -40,7 +43,7 @@ namespace math
         { }
 
         template <typename Other>
-        requires std::constructible_from<T, Other const&>
+        requires std::convertible_to<Other const&, T>
         constexpr Vector(Vector<N, Other> const& other)
         {
             for (std::size_t i = 0; i < N; ++i)
@@ -48,7 +51,7 @@ namespace math
         }
 
         template <typename Other>
-        requires std::assignable_from<T&, Other const&>
+        requires requires(T& target, Other const& source) { target = source; }
         constexpr Vector& operator=(Vector<N, Other> const& other)
         {
             for (std::size_t i = 0; i < N; ++i)
@@ -75,7 +78,26 @@ namespace math
         static constexpr Vector unit_z() requires(N >= 3) { return unit(Axis::z); }
         static constexpr Vector unit_w() requires(N >= 4) { return unit(Axis::w); }
 
-        constexpr auto operator<=>(Vector const&) const = default;
+        template <typename U>
+        requires requires(T a, U b) { { a == b } -> std::convertible_to<bool>; }
+        constexpr bool operator==(Vector<N, U> const& other) const
+        {
+            for (std::size_t i{}; i < N; ++i)
+                if (not (data_[i] == other[i]))
+                    return false;
+            return true;
+        }
+
+        template <typename U>
+        requires requires(T a, U b) { a <=> b; }
+        constexpr auto operator<=>(Vector<N, U> const& other) const
+        {
+            using Result = decltype(T{} <=> U{});
+            for (std::size_t i{}; i < N; ++i)
+                if (auto comparison = data_[i] <=> other[i]; comparison != 0)
+                    return comparison;
+            return Result::equivalent;
+        }
 
         constexpr T& x() requires(N >= 1) { return data_[0]; }
         constexpr T& y() requires(N >= 2) { return data_[1]; }
@@ -125,10 +147,15 @@ namespace math
         template <auto first, auto last>
         constexpr auto partial_sum() const requires(first >= 0 and first < last and last <= N)
         {
-            auto partial_sum{ data_[first] };
-            for (auto i{ first + 1 }; i < last; ++i)
-                partial_sum += data_[i];
-            return partial_sum;
+            if constexpr (first + 1 == last)
+                return data_[first];
+            else
+            {
+                detail::SumType<T> result{ data_[first] + data_[first + 1] };
+                for (auto i{ first + 2 }; i < last; ++i)
+                    result += data_[i];
+                return result;
+            }
         }
         constexpr auto sum() const { return this->partial_sum<0, N>(); }
 
@@ -159,7 +186,7 @@ namespace math
         template <auto dim>
         constexpr auto r_squared() const requires(dim >= 0 and dim <= N)
         {
-            decltype(square(T{})) r_squared{};
+            detail::SumType<decltype(square(T{}))> r_squared{};
             for (std::size_t i{}; i < dim; ++i)
                 r_squared += square(data_[i]);
             return r_squared;
@@ -193,7 +220,7 @@ namespace math
         template <typename T2>
         constexpr auto dot(Vector<N, T2> const& other) const
         {
-            decltype(T{} * T2{}) dot_product{};
+            detail::SumType<decltype(T{} * T2{})> dot_product{};
             for (std::size_t i{}; i < N; ++i)
                 dot_product += data_[i] * other[i];
             return dot_product;
@@ -201,7 +228,7 @@ namespace math
         template <typename T2>
         constexpr auto cross(Vector<N, T2> const& other) const requires(N == 3)
         {
-            return Vector<N, decltype(T{} * T2{})>{
+            return Vector<N, decltype(T{} * T2{} - T{} * T2{})>{
                 this->y() * other.z() - this->z() * other.y(),
                 this->z() * other.x() - this->x() * other.z(),
                 this->x() * other.y() - this->y() * other.x(),
@@ -234,12 +261,39 @@ namespace math
         }
 
         template <typename To>
+        requires detail::ElementCastable<To, T>
         constexpr auto to() const
         {
-            Vector<N, To> casted;
+            return transform([](T const& value) { return detail::element_cast<To>(value); });
+        }
+
+        template <auto... Options>
+        requires (sizeof...(Options) > 0) and requires(T const& value) {
+            value.template to<Options...>();
+        }
+        constexpr auto to() const
+        {
+            return transform([](T const& value) { return value.template to<Options...>(); });
+        }
+
+        template <typename Operation>
+        constexpr auto transform(Operation operation) const
+        {
+            using Result = std::remove_cvref_t<std::invoke_result_t<Operation&, T const&>>;
+            Vector<N, Result> result;
             for (std::size_t i{}; i < N; ++i)
-                casted[i] = static_cast<To>(data_[i]);
-            return casted;
+                result[i] = std::invoke(operation, data_[i]);
+            return result;
+        }
+
+        template <typename U, typename Operation>
+        constexpr auto transform(Vector<N, U> const& other, Operation operation) const
+        {
+            using Result = std::remove_cvref_t<std::invoke_result_t<Operation&, T const&, U const&>>;
+            Vector<N, Result> result;
+            for (std::size_t i{}; i < N; ++i)
+                result[i] = std::invoke(operation, data_[i], other[i]);
+            return result;
         }
 
         constexpr auto deref() const requires requires(T const& value) { *value; }
@@ -251,73 +305,104 @@ namespace math
             return dereferenced;
         }
 
-        constexpr auto& operator+=(Vector const& other)
+        template <typename U>
+        requires requires(T& a, U const& b) { a += b; }
+        constexpr auto& operator+=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
                 data_[i] += other[i];
             return *this;
         }
-        constexpr auto& operator-=(Vector const& other)
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a -= b; }
+        constexpr auto& operator-=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
                 data_[i] -= other[i];
             return *this;
         }
 
-        constexpr auto& operator+=(T other)
+        template <typename U>
+        requires requires(T& a, U const& b) { a += b; }
+        constexpr auto& operator+=(U const& other)
         {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] += other;
-            return *this;
-        }
-        constexpr auto& operator-=(T other)
-        {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] -= other;
+            for (auto& value : data_)
+                value += other;
             return *this;
         }
 
-        constexpr auto& operator*=(Arithmetic auto other)
+        template <typename U>
+        requires requires(T& a, U const& b) { a -= b; }
+        constexpr auto& operator-=(U const& other)
         {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] *= other;
-            return *this;
-        }
-        constexpr auto& operator/=(Arithmetic auto other)
-        {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] /= other;
+            for (auto& value : data_)
+                value -= other;
             return *this;
         }
 
-        template <Arithmetic T2>
-        constexpr auto& operator*=(Vector<N, T2> const& other)
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
+        constexpr auto& operator*=(U const& other)
+        {
+            for (auto& value : data_)
+                value *= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
+        constexpr auto& operator/=(U const& other)
+        {
+            for (auto& value : data_)
+                value /= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
+        constexpr auto& operator*=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
                 data_[i] *= other[i];
             return *this;
         }
-        template <Arithmetic T2>
-        constexpr auto& operator/=(Vector<N, T2> const& other)
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
+        constexpr auto& operator/=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
                 data_[i] /= other[i];
             return *this;
         }
 
-        template <typename Arg>
-        constexpr auto operator+(Arg&& other) const
+        template <typename U>
+        requires requires(T a, U b) { a + b; }
+        constexpr auto operator+(Vector<N, U> const& other) const
         {
-            auto sum{ *this };
-            sum += std::forward<Arg>(other);
-            return sum;
+            return transform(other, std::plus{});
         }
-        template <typename Arg>
-        constexpr auto operator-(Arg&& other) const
+
+        template <typename U>
+        requires requires(T a, U b) { a - b; }
+        constexpr auto operator-(Vector<N, U> const& other) const
         {
-            auto diff{ *this };
-            diff -= std::forward<Arg>(other);
-            return diff;
+            return transform(other, std::minus{});
+        }
+
+        template <typename U>
+        requires requires(T a, U b) { a + b; }
+        constexpr auto operator+(U const& other) const
+        {
+            return transform([&](T const& value) { return value + other; });
+        }
+
+        template <typename U>
+        requires requires(T a, U b) { a - b; }
+        constexpr auto operator-(U const& other) const
+        {
+            return transform([&](T const& value) { return value - other; });
         }
 
         template <typename T2>
@@ -354,58 +439,49 @@ namespace math
             return quotient;
         }
 
-        friend constexpr auto operator*(Arithmetic auto left, Vector const& right)
+        template <typename U>
+        requires requires(U a, T b) { a * b; } and (not requires { typename U::Data; })
+        friend constexpr auto operator*(U const& left, Vector const& right)
         {
-            return right * left;
+            return right.transform([&](T const& value) { return left * value; });
         }
 
         constexpr auto operator-() const
         {
-            Vector negated{ *this };
-            for (std::size_t i{}; i < N; ++i)
-                negated[i] *= -1;
-            return negated;
+            return transform([](T const& value) { return -value; });
         }
 
         inline friend constexpr auto abs(Vector const& vector)
         {
-            using std::abs;
-            Vector absolute;
-            for (std::size_t i{}; i < N; ++i)
-            {
-                if constexpr (std::unsigned_integral<T>)
-                    absolute[i] = vector[i];
-                else
-                    absolute[i] = abs(vector[i]);
-            }
-            return absolute;
+            return vector.transform([](T const& value) {
+                using std::abs;
+                if constexpr (std::unsigned_integral<T>) return value;
+                else return abs(value);
+            });
         }
 
         inline friend constexpr auto floor(Vector const& vector)
         {
-            using std::floor;
-            Vector rounded;
-            for (std::size_t i{}; i < N; ++i)
-                rounded[i] = floor(vector[i]);
-            return rounded;
+            return vector.transform([](T const& value) {
+                using std::floor;
+                return floor(value);
+            });
         }
 
         inline friend constexpr auto ceil(Vector const& vector)
         {
-            using std::ceil;
-            Vector rounded;
-            for (std::size_t i{}; i < N; ++i)
-                rounded[i] = ceil(vector[i]);
-            return rounded;
+            return vector.transform([](T const& value) {
+                using std::ceil;
+                return ceil(value);
+            });
         }
 
         inline friend constexpr auto round(Vector const& vector)
         {
-            using std::round;
-            Vector rounded;
-            for (std::size_t i{}; i < N; ++i)
-                rounded[i] = round(vector[i]);
-            return rounded;
+            return vector.transform([](T const& value) {
+                using std::round;
+                return round(value);
+            });
         }
     };
 

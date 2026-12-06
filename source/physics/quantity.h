@@ -162,6 +162,13 @@ namespace physics
             return Quantity<Dimension, reference, domain, To>{ static_cast<To>(value_) };
         }
 
+        constexpr auto square() const noexcept
+        {
+            constexpr auto result_domain = satisfies(domain, Domain::signed_unit_interval)
+                ? Domain::unit_interval : Domain::non_negative;
+            return (*this * *this).template to<result_domain>();
+        }
+
         constexpr auto operator-() const noexcept
         {
             return Quantity<Dimension, reference, negate_map(domain), decltype(-value_)>{
