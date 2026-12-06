@@ -15,13 +15,13 @@ namespace studies::dealloying::kinetics::composition_dependent
 
     // Positive bond-breaking costs: tangent slopes of the EMT binding
     // energies at coordination six (see thesis, Sec. 1.3.1).
-    Energy bond_energy(Element element)
+    EnergyDifference bond_energy(Element element)
     {
         switch (element)
         {
-            case Cu: return 0.150_eV;
-            case Ag: return 0.120_eV;
-            case Au: return 0.150_eV;
+            case Cu: return (0.150_eV).to<EnergyDifference>();
+            case Ag: return (0.120_eV).to<EnergyDifference>();
+            case Au: return (0.150_eV).to<EnergyDifference>();
             default:
                 throw std::logic_error{
                     std::format("linear bond energy not defined for {}", symbol(element))
@@ -31,13 +31,13 @@ namespace studies::dealloying::kinetics::composition_dependent
 
     // Signed z=0 intercepts of the same EMT tangents. These cancel from
     // diffusion barriers, but not from lattice-to-solution dissolution.
-    Energy zero_bond_energy(Element element)
+    EnergyDifference zero_bond_energy(Element element)
     {
         switch (element)
         {
-            case Ag: return -1.74_eV;
-            case Cu: return -1.92_eV;
-            case Au: return -2.31_eV;
+            case Ag: return (-1.74_eV).to<EnergyDifference>();
+            case Cu: return (-1.92_eV).to<EnergyDifference>();
+            case Au: return (-2.31_eV).to<EnergyDifference>();
             default:
                 throw std::logic_error{
                     std::format("zero-bond energy not defined for {}", symbol(element))
@@ -45,13 +45,13 @@ namespace studies::dealloying::kinetics::composition_dependent
         }
     }
 
-    Energy mixed_bond_correction(Element first, Element second)
+    EnergyDifference mixed_bond_correction(Element first, Element second)
     {
         switch (bond_pair(first, second))
         {
-            case bond_pair(Ag, Au): return 0.016_eV;
-            case bond_pair(Cu, Au): return 0.030_eV;
-            case bond_pair(Cu, Ag): return -0.027_eV;
+            case bond_pair(Ag, Au): return (0.016_eV).to<EnergyDifference>();
+            case bond_pair(Cu, Au): return (0.030_eV).to<EnergyDifference>();
+            case bond_pair(Cu, Ag): return (-0.027_eV).to<EnergyDifference>();
             default:
                 throw std::logic_error{ std::format(
                     "mixed bond correction not defined for {} and {}",
@@ -60,7 +60,7 @@ namespace studies::dealloying::kinetics::composition_dependent
         }
     }
 
-    Energy bond_energy(Element first, Element second)
+    EnergyDifference bond_energy(Element first, Element second)
     {
         if (first == second)
             return bond_energy(first);
@@ -79,7 +79,7 @@ CompositionDependent::CompositionDependent()
     using physics::constant::symbols::e;
     constexpr int coordination{ 9 };
     auto constants{ ElectrochemicalInterface::constants() };
-    const auto old_barrier{ coordination * 0.15_eV };
+    const auto old_barrier{ coordination * (0.15_eV).to<EnergyDifference>() };
     const auto new_barrier{ coordination * composition_dependent::bond_energy(Element::Ag) -
         composition_dependent::zero_bond_energy(Element::Ag) };
     constants.reference_potential +=
@@ -119,12 +119,12 @@ RateClassKey CompositionDependent::key(Descriptor const& desc)
     return key;
 }
 
-Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
+ActivationEnergy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
 {
     // All bonds are broken at the transition state. For diffusion the
     // lattice-bound z=0 offset cancels; dissolution leaves the lattice and
     // additionally pays the cost of that offset.
-    Energy barrier{};
+    EnergyDifference barrier{};
     for (auto&& [element, count] :
         std::views::zip(lattice::active_elements, desc.element_neighbors))
         barrier += count * composition_dependent::bond_energy(desc.element, element);

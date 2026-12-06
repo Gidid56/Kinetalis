@@ -25,7 +25,7 @@ namespace studies::dealloying::kinetics
         kmc::Rate rate(Descriptor const&) const;
 
     private:
-        Energy lattice_energy_barrier(Descriptor const&) const;
+        ActivationEnergy lattice_energy_barrier(Descriptor const&) const;
         std::map<Descriptor, kmc::RateClassKey> keys_;
         std::vector<Descriptor> descriptors_{ Descriptor{} };
     };

@@ -67,7 +67,7 @@ Rate GTC::rate(Descriptor const& desc) const
     if (not std::isfinite(n_TS) or n_TS < 0.0)
         throw std::invalid_argument{"GTC saddle coordination must be finite and nonnegative."};
 
-    const Energy barrier{std::max<Energy>(0_eV,
+    const ActivationEnergy barrier{std::max<EnergyDifference>((0_eV).to<EnergyDifference>(),
         binding_energy(desc.element, static_cast<double>(desc.coordination)) -
         binding_energy(desc.element, n_TS))};
 

@@ -6,7 +6,7 @@ using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
-void LinearBondBreaking::ensure_range(Energy bond_energy)
+void LinearBondBreaking::ensure_range(BondEnergy bond_energy)
 {
     physics::validate_value<physics::Domain::unrestricted,
         physics::NumericalRange::finite, std::invalid_argument>(
@@ -66,7 +66,7 @@ LinearBondBreaking::classify(event::Type type, event::Location const& location, 
 
 std::size_t LinearBondBreaking::number_keys() const noexcept { return key_count; }
 
-Energy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
+ActivationEnergy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
 {
     return constants_.bond_energy * desc.coordination;
 }

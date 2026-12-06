@@ -17,11 +17,11 @@ namespace studies::dealloying::kinetics
         };
 
         struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
-        struct Constants { Energy bond_energy{ 0.15_eV }; };
+        struct Constants { BondEnergy bond_energy{ (0.15_eV).to<EnergyDifference>() }; };
 
-        static void ensure_range(Energy);
+        static void ensure_range(BondEnergy);
 
-        auto& set_bond_energy(this auto& self, Energy bond_energy)
+        auto& set_bond_energy(this auto& self, EnergyDifference bond_energy)
         {
             ensure_range(bond_energy);
             self.constants_.bond_energy = bond_energy;
@@ -45,7 +45,7 @@ namespace studies::dealloying::kinetics
         Descriptor descriptor(kmc::RateClassKey key) const;
 
     protected:
-        Energy lattice_energy_barrier(Descriptor const&) const;
+        ActivationEnergy lattice_energy_barrier(Descriptor const&) const;
         Ratio modulation_ratio(Descriptor const&) const;
 
     private:

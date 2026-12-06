@@ -14,23 +14,23 @@ namespace studies::dealloying::kinetics::power_law_bond_energy
 {
     using enum chemistry::Element;
 
-    Energy dimer_bond_energy(Element element)
+    EnergyDifference dimer_bond_energy(Element element)
     {
         switch (element)
         {
-            case Al: return 1.609_eV;
-            case Ca: return 0.873_eV;
-            case Ni: return 2.107_eV;
-            case Cu: return 1.656_eV;
-            case Sr: return 0.816_eV;
-            case Rh: return 2.728_eV;
-            case Pd: return 1.846_eV;
-            case Ag: return 1.400_eV;
-            case Yb: return 0.759_eV;
-            case Ir: return 3.293_eV;
-            case Pt: return 2.771_eV;
-            case Au: return 1.808_eV;
-            case Pb: return 0.963_eV;
+            case Al: return (1.609_eV).to<EnergyDifference>();
+            case Ca: return (0.873_eV).to<EnergyDifference>();
+            case Ni: return (2.107_eV).to<EnergyDifference>();
+            case Cu: return (1.656_eV).to<EnergyDifference>();
+            case Sr: return (0.816_eV).to<EnergyDifference>();
+            case Rh: return (2.728_eV).to<EnergyDifference>();
+            case Pd: return (1.846_eV).to<EnergyDifference>();
+            case Ag: return (1.400_eV).to<EnergyDifference>();
+            case Yb: return (0.759_eV).to<EnergyDifference>();
+            case Ir: return (3.293_eV).to<EnergyDifference>();
+            case Pt: return (2.771_eV).to<EnergyDifference>();
+            case Au: return (1.808_eV).to<EnergyDifference>();
+            case Pb: return (0.963_eV).to<EnergyDifference>();
             default:
                 throw std::logic_error{
                     std::format("dimer bond energy not defined for {}", symbol(element))
@@ -63,8 +63,8 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     constexpr lattice::Coordination reference_coordination{ 9 };
 
     auto parameters{ ElectrochemicalInterface::constants() };
-    const Energy old_barrier{ reference_coordination * 0.15_eV };
-    const Energy new_barrier{ lattice_energy_barrier(
+    const EnergyDifference old_barrier{ reference_coordination * (0.15_eV).to<EnergyDifference>() };
+    const EnergyDifference new_barrier{ lattice_energy_barrier(
         { event::Type::dissolution, Element::Ag, reference_coordination }) };
 
     parameters.reference_potential +=
@@ -73,17 +73,17 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     set_potential(parameters.reference_potential);
 }
 
-Energy PowerLawBondEnergy::binding_energy(Element element, double coordination)
+EnergyDifference PowerLawBondEnergy::binding_energy(Element element, double coordination)
 {
     return power_law_bond_energy::dimer_bond_energy(element) *
            std::pow(coordination, power_law_bond_energy::coordination_exponent(element));
 }
 
-Energy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
+ActivationEnergy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
 {
-    const Energy initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
+    const EnergyDifference initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
     if (desc.event == event::Type::diffusion)
-        return std::max<Energy>(0_eV,
+        return std::max<EnergyDifference>((0_eV).to<EnergyDifference>(),
             initial - binding_energy(desc.element, diffusion_transition_state_coordination));
 
     // Dissolution has a lattice-free transition state (n_TS = 0).

@@ -20,7 +20,7 @@ namespace studies::dealloying::kinetics
         struct Constants
         {
             ElectricPotential reference_potential{ 0.535737863990985_V };
-            Energy solvation_energy{ 0.75_eV };
+            EnergyDifference solvation_energy{ (0.75_eV).to<EnergyDifference>() };
             double charge_transfer_coefficient{ 1.0 };
             bool clamp_activation_energy{ true };
 
@@ -59,11 +59,11 @@ namespace studies::dealloying::kinetics
         auto& constants() const { return constants_; }
 
     protected:
-        kmc::Rate rate(kmc::event::Type, chemistry::Element, Energy, Ratio = Ratio{ 1 }) const;
+        kmc::Rate rate(kmc::event::Type, chemistry::Element, ActivationEnergy, Ratio = Ratio{ 1 }) const;
 
     private:
         Ratio transmission_coefficient(kmc::event::Type, chemistry::Element) const;
-        Energy activation_gibbs_energy(kmc::event::Type, Energy) const;
+        ActivationEnergy activation_gibbs_energy(kmc::event::Type, ActivationEnergy) const;
 
         ElectricPotential potential_{ Constants{}.reference_potential };
         MolarConcentration concentration_{ standard_concentration };

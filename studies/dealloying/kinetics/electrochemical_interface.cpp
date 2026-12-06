@@ -71,12 +71,12 @@ Ratio ElectrochemicalInterface::transmission_coefficient(event::Type type, Eleme
         case event::Type::diffusion:
         case event::Type::dissolution: return 1;
         case event::Type::deposition:
-            return physics::ensure_unit_interval(fcc_molar_volume(element) * concentration_);
+            return physics::ensure_unit_interval((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
         default: return Ratio{ 1.0 };
     }
 }
 
-Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energy lattice_barrier) const
+ActivationEnergy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, ActivationEnergy lattice_barrier) const
 {
     using physics::constant::symbols::e;
     const auto alpha{ constants_.charge_transfer_coefficient };
@@ -93,14 +93,14 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energ
     }
 }
 
-Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy barrier,
+Rate ElectrochemicalInterface::rate(event::Type type, Element element, ActivationEnergy barrier,
                                      Ratio modulation) const
 {
     using namespace physics::equations::kinetics;
 
     auto activation_energy{ activation_gibbs_energy(type, barrier) };
     if (constants_.clamp_activation_energy)
-        activation_energy = std::max<Energy>(0_eV, activation_energy);
+        activation_energy = std::max<EnergyDifference>((0_eV).to<EnergyDifference>(), activation_energy);
 
     const auto prefactor{ constants_.prefactors.at(type).value_or(
         tst_attempt_frequency(temperature())) };
