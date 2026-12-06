@@ -43,7 +43,7 @@ public:
     constexpr bool contains(Position const&) const;
 
     // Checks if the shape contains the position in dimensionless local coordinates
-    virtual constexpr bool contains(Coordinate const&) const = 0;
+    constexpr virtual bool contains(Coordinate const&) const = 0;
 
     // Returns the dimensions [x,y,z] of the smallest cuboid containing the entire shape
     constexpr Parameters outer_cuboid() const;

@@ -1,5 +1,11 @@
 #pragma once
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
 #include <ranges>
+#include <stdexcept>
+#include <utility>
 
 namespace utility
 {
