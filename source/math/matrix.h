@@ -335,10 +335,16 @@ namespace math
             return dot_product;
         }
 
-        constexpr auto approx_equal(Matrix const& other, T epsilon) const
+        template <typename U, typename Absolute = T,
+            Arithmetic Relative = decltype(detail::default_relative_tolerance<T, U>())>
+        requires requires(T a, U b, Absolute absolute, Relative relative) {
+            math::is_close(a, b, absolute, relative);
+        }
+        constexpr bool is_close(Matrix<N, M, U> const& other, Absolute absolute_tolerance = {},
+            Relative relative_tolerance = detail::default_relative_tolerance<T, U>()) const
         {
             for (std::size_t i{}; i < N; ++i)
-                if (not data_[i].approx_equal(other[i], epsilon))
+                if (not data_[i].is_close(other[i], absolute_tolerance, relative_tolerance))
                     return false;
             return true;
         }

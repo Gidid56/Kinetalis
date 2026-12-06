@@ -27,6 +27,10 @@ a dimensional vector uses `normalized()` instead.
 
 Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic sums and products rely on numerical zero initialization.
 
+### Approximate comparisons
+
+Use `math::is_close(a, b, absolute_tolerance, relative_tolerance)` for real floating-point scalars and physical quantities. Vectors and matrices provide the same component-wise `is_close(other, absolute_tolerance, relative_tolerance)` interface. The comparison is symmetric and accepts a difference bounded by the larger of the absolute tolerance and the relative tolerance times the larger operand magnitude. Absolute tolerance defaults to zero; relative tolerance defaults to eight times the larger machine epsilon of the operand representations. Pass zero explicitly to disable either criterion. Physical operands must have matching dimensions and references; absolute tolerances must have matching dimensions but may be differences. Relative tolerance is a dimensionless arithmetic value. Negative or nonfinite tolerances are invalid. Equal infinities compare equal; NaNs never compare equal. Integral and complex operands are not supported by this approximate-comparison API; use exact equality or an explicitly chosen comparison instead.
+
 ### Standard library numeric types
 
 Built-in arithmetic types are the primary scalar types.

@@ -76,6 +76,10 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    static_assert(Matrix{ { 1.0, 0.0 }, { 1E20, 4.0 } }.is_close(
+        Matrix{ { 1.0, 1E-12 }, { 1.001E20, 4.0 } }, 1E-11, 0.002));
+    static_assert(not Matrix{ { 1.0, 0.0 }, { 1E20, 4.0 } }.is_close(
+        Matrix{ { 1.0, 1E-12 }, { 1.001E20, 4.0 } }, 0.0, 0.002));
     constexpr Matrix<2> constexpr_matrix{ { 3.0, 4.0 }, { 0.0, 5.0 } };
     static_assert(constexpr_matrix.norms() == Vector{ 5.0, 5.0 });
     static_assert(std::abs(constexpr_matrix.normalized_rows()[0].norm() - 1.0) < 1E-12);
@@ -436,7 +440,7 @@ namespace
                 Vector{ 14, 19, 24 });
         };
 
-        "approx_equal applies the supplied element tolerance"_test = [] {
+        "is_close applies the supplied element tolerance"_test = [] {
             const Matrix left{
                 { 1.0, 2.0 },
                 { 3.0, 4.0 },
@@ -447,8 +451,8 @@ namespace
                 { 3.0, 3.999 },
             };
 
-            const auto loose{ left.approx_equal(right, 0.002) };
-            const auto tight{ left.approx_equal(right, 0.0001) };
+            const auto loose{ left.is_close(right, 0.002, 0.0) };
+            const auto tight{ left.is_close(right, 0.0001, 0.0) };
 
             ut::expect(ut::that % loose == true)
                 << "left=" << std::format("{}", left)
@@ -577,7 +581,7 @@ namespace
                 Vector{ 1.0, 2.0, 3.0 }.normalized()
             };
             const auto matches_up{
-                basis.z().approx_equal(expected_up, 1E-12)
+                basis.z().is_close(expected_up, 1E-12, 0.0)
             };
 
             ut::expect(ut::that % matches_up == true)

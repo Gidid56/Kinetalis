@@ -138,6 +138,34 @@ namespace
                 "negative compile-time powers preserve floating-point base types");
         };
 
+        "combined absolute and relative tolerance"_test = [] {
+            static_assert(math::is_close(1.0, 1.0 + std::numeric_limits<double>::epsilon()));
+            static_assert(math::is_close(1.0F, 1.0 + 1E-7));
+            static_assert(not math::is_close(0.0, 1E-30));
+            static_assert(math::is_close(0.0, 1E-30, 1E-29, 0.0));
+            static_assert(math::is_close(1E20, 1.001E20, 0.0, 0.002));
+            static_assert(not math::is_close(1E20, 1.001E20, 0.0, 0.0001));
+            static_assert(math::is_close(-0.5, 0.5, 1.0, 0.0));
+            static_assert(not math::is_close(-0.5, 0.5, 0.99, 0.0));
+            constexpr auto maximum = std::numeric_limits<double>::max();
+            static_assert(not math::is_close(-maximum, maximum, maximum, 1.5));
+            static_assert(math::is_close(-maximum, maximum, 0.0, 2.0));
+            constexpr auto infinity = std::numeric_limits<double>::infinity();
+            constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
+            static_assert(math::is_close(infinity, infinity));
+            static_assert(not math::is_close(infinity, -infinity));
+            static_assert(not math::is_close(infinity, maximum));
+            static_assert(not math::is_close(nan, nan));
+            ut::expect(ut::throws<std::invalid_argument>([] { (void)math::is_close(1.0, 1.0, -1.0); }));
+            ut::expect(ut::throws<std::invalid_argument>([] { (void)math::is_close(1.0, 1.0, 0.0, -1.0); }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)math::is_close(1.0, 1.0, std::numeric_limits<double>::infinity());
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)math::is_close(1.0, 1.0, 0.0, std::numeric_limits<double>::quiet_NaN());
+            }));
+        };
+
         "round converts finite floating values to integers"_test = [] {
             static_assert(round<std::int32_t>(-0x1p31) == std::numeric_limits<std::int32_t>::min());
             static_assert(round<std::int32_t>(0x1p31 - 1) == std::numeric_limits<std::int32_t>::max());

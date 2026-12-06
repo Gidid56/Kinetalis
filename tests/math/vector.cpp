@@ -47,6 +47,9 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    static_assert(Vector{ 0.0, 1E20 }.is_close(Vector{ 1E-12, 1.001E20 }, 1E-11, 0.002));
+    static_assert(not Vector{ 0.0, 1E20 }.is_close(Vector{ 1E-12, 1.001E20 }, 0.0, 0.002));
+    static_assert(Vector{ 1.0F }.is_close(Vector{ 1.0 + 1E-7 }));
     constexpr Vector constexpr_vector{ 3.0, 4.0, 0.0 };
     static_assert(constexpr_vector.norm() == 5.0);
     static_assert(std::abs(constexpr_vector.normalized().norm() - 1.0) < 1E-12);
@@ -227,12 +230,12 @@ namespace
             static_assert(product[7] == Vector{ 2, 2, 2 });
         };
 
-        "approx_equal applies the supplied absolute tolerance"_test = [] {
+        "is_close applies the supplied absolute tolerance"_test = [] {
             const Vector left{ 1.0, 2.0, 3.0 };
             const Vector right{ 1.001, 1.999, 3.0005 };
 
-            const auto loose{ left.approx_equal(right, 0.002) };
-            const auto tight{ left.approx_equal(right, 0.0001) };
+            const auto loose{ left.is_close(right, 0.002, 0.0) };
+            const auto tight{ left.is_close(right, 0.0001, 0.0) };
 
             ut::expect(ut::that % loose == true)
                 << "left=" << std::format("{}", left)
@@ -244,7 +247,7 @@ namespace
                 << ", epsilon=0.0001";
 
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)left.approx_equal(right, -1.0);
+                (void)left.is_close(right, -1.0, 0.0);
             })) << "negative approximation tolerance should fail";
         };
 

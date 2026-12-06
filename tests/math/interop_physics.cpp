@@ -40,6 +40,28 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    template <typename A, typename B, typename Absolute>
+    concept CanCompare = requires(A a, B b, Absolute tolerance) {
+        math::is_close(a, b, tolerance, 0.0);
+    };
+
+    static_assert(CanCompare<Length, Length, Displacement>);
+    static_assert(not CanCompare<Length, Time, Length>);
+    static_assert(not CanCompare<Length, Displacement, Length>);
+    static_assert(not CanCompare<Length, Length, double>);
+    static_assert(not CanCompare<Length, Length, Time>);
+    static_assert(math::is_close(1_nm, 1.000001_nm, 2_fm, 0.0));
+    static_assert(math::is_close(1_nm, 1.000001_nm, 2_fm - 0_fm, 0.0));
+    static_assert(not math::is_close(1_nm, 1.000001_nm, 0_fm, 1E-8));
+    static_assert(math::is_close(1_nm, 1.000001_nm, 0_fm, 2E-6));
+    static_assert(not math::is_close(0_eV, 1_eV));
+    static_assert(math::is_close(0_eV, 1_eV, 2_eV, 0.0));
+    static_assert(math::is_close(Factor{ 0.5 }, Factor{ 0.5 }));
+    static_assert(Vector{ 1_nm, 0_nm }.is_close(Vector{ 1.000001_nm, 1_fm }, 2_fm - 0_fm, 0.0));
+    static_assert(not Vector{ 1_nm, 0_nm }.is_close(Vector{ 1.000001_nm, 1_fm }, 0_fm, 2E-6));
+    static_assert(Matrix<2, 2, Length>{ { 1_nm, 0_nm }, { 0_nm, 2_nm } }.is_close(
+        Matrix<2, 2, Length>{ { 1.000001_nm, 1_fm }, { 0_nm, 2_nm } }, 2_fm - 0_fm, 0.0));
+
     constexpr Vector dimensional_vector{ 3_m, 4_m, 0_m };
     static_assert(Like<decltype(dimensional_vector.norm()), Length>);
     static_assert(dimensional_vector.norm().value() == 5.0);
@@ -231,12 +253,12 @@ namespace
         //        << "nonzero length vector should not report zero";
 
         //    const auto near{
-        //        values.approx_equal(
+        //        values.is_close(
         //            Vector{ 1.001_m, 2.001_m, 2.999_m },
         //            0.002_m)
         //    };
         //    const auto far{
-        //        values.approx_equal(
+        //        values.is_close(
         //            Vector{ 1.01_m, 2_m, 3_m },
         //            0.001_m)
         //    };

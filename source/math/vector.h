@@ -221,18 +221,17 @@ namespace math
             return cartesian_product;
         }
 
-        constexpr auto approx_equal(Vector const& other, T epsilon) const
+        template <typename U, typename Absolute = T,
+            Arithmetic Relative = decltype(detail::default_relative_tolerance<T, U>())>
+        requires requires(T a, U b, Absolute absolute, Relative relative) {
+            math::is_close(a, b, absolute, relative);
+        }
+        constexpr bool is_close(Vector<N, U> const& other, Absolute absolute_tolerance = {},
+            Relative relative_tolerance = detail::default_relative_tolerance<T, U>()) const
         {
-            if (epsilon < T{})
-                throw std::invalid_argument{ "Approximation tolerance must not be negative." };
-
             for (std::size_t i{}; i < N; ++i)
-            {
-                const auto difference{ data_[i] < other[i] ? other[i] - data_[i]
-                                                           : data_[i] - other[i] };
-                if (not(difference <= epsilon))
+                if (not math::is_close(data_[i], other[i], absolute_tolerance, relative_tolerance))
                     return false;
-            }
             return true;
         }
 

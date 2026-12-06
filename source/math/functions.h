@@ -1,5 +1,6 @@
 #pragma once
 #include <magic_enum/magic_enum_bitwise.hpp>
+#include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -37,16 +38,80 @@ namespace math
         positive = 1,
     };
 
-    enum class Tolerance
-    {
-        absolute,
-        relative,
-    };
-
     inline namespace concepts
     {
         template <typename T>
         concept Arithmetic = std::is_arithmetic_v<std::remove_cvref_t<T>>;
+    }
+
+    namespace detail
+    {
+        // A scalar adapter keeps the comparison algorithm independent of physics.
+        // Other scalar types can opt in by providing an equivalent specialization.
+        template <typename T>
+        struct scalar_traits { };
+
+        template <Arithmetic T>
+        struct scalar_traits<T>
+        {
+            using value_type = T;
+            using dimension_type = void;
+            static constexpr int reference = 0;
+            static constexpr T value(T x) noexcept { return x; }
+        };
+
+        template <typename T>
+        using ScalarTraits = scalar_traits<std::remove_cvref_t<T>>;
+
+        template <typename T>
+        concept Scalar = requires { typename ScalarTraits<T>::value_type; };
+
+        template <typename T>
+        concept RealScalar = Scalar<T> and std::floating_point<typename ScalarTraits<T>::value_type>;
+
+        template <typename A, typename B>
+        concept SameScalarDimension = Scalar<A> and Scalar<B> and
+            std::same_as<typename ScalarTraits<A>::dimension_type, typename ScalarTraits<B>::dimension_type>;
+
+        template <typename A, typename B>
+        concept ComparableScalars = RealScalar<A> and RealScalar<B> and SameScalarDimension<A, B> and
+            (ScalarTraits<A>::reference == ScalarTraits<B>::reference);
+
+        template <RealScalar A, RealScalar B = A>
+        constexpr auto default_relative_tolerance()
+        {
+            using X = typename ScalarTraits<A>::value_type;
+            using Y = typename ScalarTraits<B>::value_type;
+            using Value = std::common_type_t<X, Y>;
+            return Value{ 8 } * std::max(
+                static_cast<Value>(std::numeric_limits<X>::epsilon()),
+                static_cast<Value>(std::numeric_limits<Y>::epsilon()));
+        }
+
+        template <std::floating_point Value>
+        constexpr bool close_values(Value lhs, Value rhs, Value absolute, Value relative)
+        {
+            if (not std::isfinite(absolute) or absolute < 0 or
+                not std::isfinite(relative) or relative < 0)
+                throw std::invalid_argument{ "Comparison tolerances must be finite and nonnegative." };
+
+            if (lhs == rhs)
+                return true;
+            if (not std::isfinite(lhs) or not std::isfinite(rhs))
+                return false;
+
+            const auto high{ std::max(std::abs(lhs), std::abs(rhs)) };
+            const auto low{ std::min(std::abs(lhs), std::abs(rhs)) };
+
+            // Opposite signs can overflow lhs - rhs; compare the magnitudes
+            // without forming their sum. Unequal finite inputs imply high > 0.
+            if ((lhs < 0) != (rhs < 0))
+                return (absolute >= high and low <= absolute - high) or
+                    (relative >= 1 and low / high <= relative - 1);
+
+            const auto difference{ high - low };
+            return difference <= absolute or difference / high <= relative;
+        }
     }
 
     inline namespace functions
@@ -117,23 +182,23 @@ namespace math
                 return square(power<exp / 2>(base));
         }
 
-        template <Tolerance tolerance, std::floating_point Type>
-        constexpr bool is_close(Type lhs, Type rhs, Type epsilon_factor = Type{ 8 })
+        // Absolute tolerance has the operands' dimension; relative tolerance is a scalar.
+        // Unlike operands, an absolute tolerance need not have the same reference.
+        template <typename A, typename B, typename Absolute = A,
+            Arithmetic Relative = decltype(detail::default_relative_tolerance<A, B>())>
+        requires detail::ComparableScalars<A, B> and detail::SameScalarDimension<A, Absolute>
+        constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
+            Relative relative_tolerance = detail::default_relative_tolerance<A, B>())
         {
-            if (lhs == rhs)
-                return true;
-
-            if (not std::isfinite(lhs) or not std::isfinite(rhs))
-                return false;
-
-            const auto difference{ std::abs(lhs - rhs) };
-            const auto epsilon{ epsilon_factor * std::numeric_limits<Type>::epsilon() };
-
-            if constexpr (tolerance == Tolerance::absolute)
-                return difference <= epsilon;
-
-            else if constexpr (tolerance == Tolerance::relative)
-                return difference <= epsilon * std::max(std::abs(lhs), std::abs(rhs));
+            using Value = std::common_type_t<
+                typename detail::ScalarTraits<A>::value_type,
+                typename detail::ScalarTraits<B>::value_type,
+                typename detail::ScalarTraits<Absolute>::value_type, Relative>;
+            return detail::close_values(
+                static_cast<Value>(detail::ScalarTraits<A>::value(lhs)),
+                static_cast<Value>(detail::ScalarTraits<B>::value(rhs)),
+                static_cast<Value>(detail::ScalarTraits<Absolute>::value(absolute_tolerance)),
+                static_cast<Value>(relative_tolerance));
         }
 
         template <std::integral To>
