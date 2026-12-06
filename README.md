@@ -257,7 +257,7 @@ auto const successful = batch.run([] {
         .name = "quick-test",
         .seed = "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008",
         .replicate_count = 1,
-        .setups = { dealloying::setups::internal_cavity(10, 0.85_V, 300_K, 5_nm) },
+        .setups = { dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm) },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);

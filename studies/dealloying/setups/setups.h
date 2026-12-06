@@ -5,14 +5,14 @@
 namespace studies::dealloying::setups
 {
     Setup internal_cavity(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         Length side = 30_nm,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
 
     Setup thin_film(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         Length side = 60_nm,
@@ -21,7 +21,7 @@ namespace studies::dealloying::setups
         lattice::Indices surface_orientation = lattice::Indices::unit_z());
 
     Setup nanoparticle(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         physics::quantity::Radius radius = 18_nm,

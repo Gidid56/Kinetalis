@@ -110,17 +110,17 @@ namespace
             check_neighbor_graph(lattice);
         };
 
-        "exact filling preserves discrete inventories and rejects fractional counts"_test = [] {
+        "exact filling preserves discrete inventories and rejects excess counts"_test = [] {
             auto crystal{ make_lattice<Bravais::cF>() };
             using enum chemistry::Element;
             simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
             const auto sites{ crystal.sites().size() };
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 crystal.fill_exact(rng,
-                    chemistry::Composition{{Au,1.5},{Ag,static_cast<double>(sites)-1.5}},
+                    {{Au,sites},{Ag,1}},
                     crystal.shape());
             }));
-            crystal.fill_exact(rng, chemistry::Composition{{Au,64},{Ag,96},{none,sites-160}},
+            crystal.fill_exact(rng, {{Au,64},{Ag,96}},
                 crystal.shape());
             const auto count = [&](chemistry::Element element) {
                 return std::ranges::count_if(crystal.sites(),

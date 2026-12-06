@@ -57,7 +57,7 @@ public:
     // Generates a normalized 3D vector pointing into a random direction.
     math::Vector<3> direction();
 
-    // Selects a random element from the given composition, according to its fractional content.
+    // Samples site occupation fractions; unassigned probability selects Element::none.
     chemistry::Element element(chemistry::Composition const&);
 
     // Selects a random position inside the given shape.

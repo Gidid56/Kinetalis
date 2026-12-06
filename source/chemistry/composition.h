@@ -1,98 +1,79 @@
 #pragma once
 #include "element.h"
-#include "utility/ranges.h"
+#include "physics/quantities.h"
 
+#include <algorithm>
 #include <cmath>
-#include <type_traits>
-#include <stdexcept>
 #include <format>
 #include <initializer_list>
+#include <limits>
 #include <map>
-#include <ranges>
+#include <stdexcept>
 
 namespace chemistry
 {
-    // Represents an elemental composition through finite non-negative real weights.
-    // The weights may describe a stoichiometric formula or relative sampling
-    // proportions, for example during random lattice filling. Element::none is
-    // permitted and represents vacant or otherwise unoccupied lattice sites.
-    // Equivalent ratios are not reduced automatically.
+    // Immutable site-occupation fractions. Unassigned sites are vacant.
+    // Iteration visits only positive elemental fractions, never vacancies.
     class Composition
     {
     public:
-        using Quantity = double;
-
         struct Component
         {
             Element element{};
-            Quantity quantity{ 1 };
-
-            Component() = default;
-            template <class T> requires std::is_arithmetic_v<T>
-            constexpr Component(Element element, T weight)
-                : element{ element }, quantity{ static_cast<Quantity>(weight) } {}
-
-            constexpr auto operator<=>(Component const&) const = default;
+            physics::Fraction fraction{ 0.0 };
         };
 
         Composition() = default;
 
-        explicit Composition(std::initializer_list<Element> elements)
+        explicit Composition(Element element)
         {
-            for (auto element : elements)
-                add({ element, 1 });
+            if (element != Element::none)
+                components_.emplace(element, 1.0);
         }
 
         explicit Composition(std::initializer_list<Component> components)
         {
-            for (auto const& [element, quantity] : components)
-                add({ element, quantity });
+            for (auto const& [element, fraction] : components)
+                add(element, fraction.value());
+            validate_total();
         }
 
-        Composition& operator+=(Composition const& other)
+        [[nodiscard]] physics::Fraction fraction(Element element) const
         {
-            for (auto const& [element, quantity] : other.components_)
-                add({ element, quantity });
-
-            return *this;
+            if (element == Element::none)
+                return vacancy_fraction();
+            const auto it{ components_.find(element) };
+            return it == components_.end() ? physics::Fraction{ 0.0 } : it->second;
         }
 
-        Composition& operator+=(Component const& component)
+        [[nodiscard]] physics::Fraction solid_fraction() const
         {
-            add(component);
-            return *this;
+            return physics::Fraction{ sum() };
         }
 
-        Composition& operator-=(Element element)
+        [[nodiscard]] physics::Fraction vacancy_fraction() const
         {
-            auto it{ components_.find(element) };
-            if (it == components_.end() or it->second < 1)
-                throw std::out_of_range{ "Composition contains less than one unit of element." };
-
-            it->second -= 1;
-            if (it->second == 0)
-                components_.erase(it);
-            return *this;
+            return physics::Fraction{ 1.0 - sum() };
         }
 
-        [[nodiscard]] Quantity quantity(Element element) const
+        [[nodiscard]] static Composition interpolate(
+            Composition const& bottom, Composition const& top, physics::Fraction position)
         {
-            const auto iterator{ components_.find(element) };
+            position.validate();
+            const double t{ position.value() };
+            if (t == 0.0)
+                return bottom;
+            if (t == 1.0)
+                return top;
 
-            return iterator == components_.end() ? Quantity{} : iterator->second;
-        }
-
-        [[nodiscard]] Quantity total_quantity() const
-        {
-            return utility::sum(components_ | std::views::values);
-        }
-
-        [[nodiscard]] auto fraction(Element element) const
-        {
-            const auto total{ total_quantity() };
-            if (total == 0)
-                throw std::domain_error{ "Empty composition has no fractions." };
-            return quantity(element) / total;
+            Composition result;
+            for (auto const& [element, fraction] : bottom)
+                result.add(element, std::lerp(fraction.value(), top.fraction(element).value(), t));
+            for (auto const& [element, fraction] : top)
+                if (bottom.components_.find(element) == bottom.components_.end())
+                    result.add(element, t * fraction.value());
+            result.validate_total();
+            return result;
         }
 
         auto begin() const noexcept { return components_.begin(); }
@@ -101,18 +82,48 @@ namespace chemistry
         auto size() const noexcept { return components_.size(); }
 
     private:
-        void add(Component const& component)
+        double sum() const
         {
-            if (not std::isfinite(component.quantity) or component.quantity < 0 or
-                not std::isfinite(total_quantity() + component.quantity))
-                throw std::invalid_argument{ "Composition weights and total must be finite and non-negative." };
-            if (component.quantity == 0)
-                return;
-
-            components_[component.element] += component.quantity;
+            double total{};
+            for (auto const& [element, fraction] : components_)
+                total += fraction.value();
+            return total;
         }
 
-        std::map<Element, Quantity> components_;
+        void add(Element element, double fraction)
+        {
+            if (element == Element::none)
+                throw std::invalid_argument{ "Vacancies are implicit in a composition." };
+            if (not std::isfinite(fraction) or fraction < 0.0 or fraction > 1.0)
+                throw std::invalid_argument{ "Element fractions must be finite and in [0, 1]." };
+            if (fraction == 0.0)
+                return;
+
+            // Fraction{} is unity in the quantity system, not zero.
+            auto it{ components_.try_emplace(element, 0.0).first };
+            it->second = it->second.value() + fraction;
+        }
+
+        void validate_total()
+        {
+            constexpr double tolerance{ 16 * std::numeric_limits<double>::epsilon() };
+            const double total{ sum() };
+            if (not std::isfinite(total) or total > 1.0 + tolerance)
+                throw std::invalid_argument{ "Composition fractions exceed unity." };
+            if (total <= 1.0)
+                return;
+
+            // Only correct a rounding overshoot; never normalize partial occupancy.
+            for (auto& component : components_)
+                component.second = component.second.value() / total;
+            auto largest{ std::ranges::max_element(components_, {}, [](auto const& component) {
+                return component.second.value();
+            }) };
+            while (sum() > 1.0)
+                largest->second = std::nextafter(largest->second.value(), 0.0);
+        }
+
+        std::map<Element, physics::Fraction> components_;
     };
 }
 
@@ -122,7 +133,6 @@ struct std::formatter<chemistry::Composition>
     constexpr auto parse(std::format_parse_context& context)
     {
         auto iterator{ context.begin() };
-
         if (iterator != context.end() and *iterator != '}')
             throw std::format_error{ "Composition does not support format specifiers." };
         return iterator;
@@ -132,15 +142,15 @@ struct std::formatter<chemistry::Composition>
     auto format(chemistry::Composition const& composition, FormatContext& context) const
     {
         auto out{ context.out() };
+        if (composition.empty())
+            return std::format_to(out, "{}", symbol(chemistry::Element::none));
 
-        for (auto const& [element, quantity] : composition)
+        for (auto const& [element, fraction] : composition)
         {
             out = std::format_to(out, "{}", symbol(element));
-
-            if (quantity != 1)
-                out = std::format_to(out, "{}", quantity);
+            if (fraction.value() != 1.0)
+                out = std::format_to(out, "{}", fraction.value());
         }
-
         return out;
     }
 };

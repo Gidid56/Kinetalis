@@ -10,7 +10,7 @@ namespace studies::dealloying::projects::mechanism
     // conventions into a reusable setup with an absolute model potential.
     Setup internal_cavity(
         BoxSizePreset box_size_preset,
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential overpotential,
         kmc::Temperature temperature,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation)

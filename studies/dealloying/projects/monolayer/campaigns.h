@@ -46,9 +46,9 @@ namespace studies::dealloying::projects::monolayer
     using Setup = kmc::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 
-    Setup alloy(chemistry::Composition::Quantity x0, ElectricPotential potential, Length side = 30_nm,
+    Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side = 30_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });
-    Setup gas(chemistry::Composition::Quantity coverage, Length side = 30_nm,
+    Setup gas(physics::Fraction coverage, Length side = 30_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });
     Campaign dealloying();
     Campaign coarsening();

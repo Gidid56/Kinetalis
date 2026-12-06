@@ -71,29 +71,21 @@ math::Vector<3> RandomEngine::direction()
 
 chemistry::Element RandomEngine::element(chemistry::Composition const& composition)
 {
-    const auto total_quantity{ composition.total_quantity() };
-    if (total_quantity == 0)
-        throw std::logic_error{ "Cannot select an element from an empty composition" };
-
-    // A pure component needs no random draw.
-    if (composition.size() == 1)
+    using enum chemistry::Element;
+    if (composition.empty())
+        return none;
+    if (composition.size() == 1 and composition.solid_fraction().value() == 1.0)
         return composition.begin()->first;
 
-    const auto random_quantity{ probability().value() * total_quantity };
+    const double draw{ probability().value() };
     double sum{};
-    auto last{ composition.begin()->first };
-    for (auto const& [element, quantity] : composition)
+    for (auto const& [element, fraction] : composition)
     {
-        if (quantity <= 0)
-            continue;
-        last = element;
-        sum += quantity;
-        if (random_quantity < sum)
+        sum += fraction.value();
+        if (draw < sum)
             return element;
     }
-
-    // Saturate a rounded upper endpoint to the last positive component.
-    return last;
+    return none;
 }
 
 lattice::Position RandomEngine::position(lattice::Shape const& shape)

@@ -28,13 +28,13 @@ namespace studies::dealloying::projects::mechanism
         }
     }
 
-    constexpr Length box_size(chemistry::Composition::Quantity x0, BoxSizePreset box_size_preset)
+    constexpr Length box_size(physics::Fraction x0, BoxSizePreset box_size_preset)
     {
-        if (not std::isfinite(x0) or x0 <= 0 or x0 > 100)
-            throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 100]." };
+        if (not std::isfinite(x0.value()) or x0 <= 0 or x0 > 1)
+            throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 1]." };
 
-        constexpr auto default_x0 = 10.0;
+        constexpr auto default_x0 = 0.10;
 
-        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1.0);
+        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0.value() : 1.0);
     }
 }

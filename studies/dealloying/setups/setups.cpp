@@ -20,7 +20,7 @@ namespace studies::dealloying::setups
     }
 
     Setup internal_cavity(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature,
         Length side,
@@ -39,7 +39,7 @@ namespace studies::dealloying::setups
 
         if (modulation)
             apply_modulation(kinetics, *modulation);
-        setup.name = std::format("T = {:K};x_Au = {};E = {:V}", temperature, x0, potential);
+        setup.name = std::format("T = {:K};x_Au = {:.15g};E = {:V}", temperature, x0.value() * 100.0, potential);
         if (modulation)
             setup.name += std::format("{}_{}_{} = {}", enum_name(modulation->descriptor.event),
             modulation->descriptor.element, static_cast<unsigned>(modulation->descriptor.coordination),
@@ -49,7 +49,7 @@ namespace studies::dealloying::setups
     }
 
     Setup thin_film(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature,
         Length side,
@@ -67,29 +67,29 @@ namespace studies::dealloying::setups
             .set_temperature(temperature)
             .set_constants(kinetics::rate_laws::tst);
         setup.name = std::format(
-            "thin film; x_Au = {}; side = {:nm}; box height = {:nm}; "
+            "thin film; x_Au = {:.15g}; side = {:nm}; box height = {:nm}; "
             "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",
-            x0, side, box_height, substrate_thickness,
+            x0.value() * 100.0, side, box_height, substrate_thickness,
             surface_orientation.x(), surface_orientation.y(), surface_orientation.z(),
             temperature, potential);
         return setup;
     }
 
     Setup nanoparticle(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature,
         physics::quantity::Radius radius,
         Length padding)
     {
-        if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
-            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 100." };
+        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
+            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 1." };
 
         Setup setup;
         setup.make_lattice = [=] {
             using enum chemistry::Element;
             return configurations::nanoparticle(
-                chemistry::Composition{ { Ag, 100 - x0 }, { Au, x0 } }, radius, padding);
+                chemistry::Composition{ { Ag, 1.0 - x0.value() }, { Au, x0 } }, radius, padding);
         };
 
         setup.model.kinetics()
@@ -98,8 +98,8 @@ namespace studies::dealloying::setups
             .set_constants(kinetics::rate_laws::erlebacher);
 
         setup.name = std::format(
-            "nanoparticle; r = {:nm}; x_Au = {}; T = {:K}; E = {:V}",
-            radius, x0, temperature, potential);
+            "nanoparticle; r = {:nm}; x_Au = {:.15g}; T = {:K}; E = {:V}",
+            radius, x0.value() * 100.0, temperature, potential);
         return setup;
     }
 }

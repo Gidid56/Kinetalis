@@ -12,7 +12,7 @@ int run_viewer()
     Viewer viewer;
 
     auto setup = setups::internal_cavity(
-        10,         // at.% Au master alloy
+        0.10,       // Au site fraction of master alloy
         0.85_V,     // Model potential
         300_K       // Temperature
     );

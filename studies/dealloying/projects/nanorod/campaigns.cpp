@@ -26,21 +26,21 @@ namespace studies::dealloying::projects::nanorod
                     return plan;
                 },
             };
-            for (auto x0 : {15,25,35})
+            for (physics::Fraction x0 : {0.15,0.25,0.35})
                 for (auto r : {8,11,18,30})
                 {
                     Setup setup;
                     const physics::quantity::Radius radius{r * diameter};
                     setup.make_lattice = [=] {
                         using enum chemistry::Element;
-                        chemistry::Composition alloy{{Ag,static_cast<chemistry::Composition::Quantity>(100-x0)},
-                            {Au,static_cast<chemistry::Composition::Quantity>(x0)}};
+                        chemistry::Composition alloy{{Ag,1.0-x0.value()},
+                            {Au,x0}};
                         return junction ? configurations::nanorod_junction(alloy,radius) :
                             configurations::nanorod(alloy,radius);
                     };
                     setup.model.kinetics().set_constants(kinetics::rate_laws::erlebacher)
                         .set_potential(0.98_V).set_temperature(300_K);
-                    setup.name = std::format("r = {:nm}; x_Au = {}; T = 300 K; E = 0.98 V",radius,x0);
+                    setup.name = std::format("r = {:nm}; x_Au = {:.15g}; T = 300 K; E = 0.98 V",radius,x0.value() * 100.0);
                     campaign.setups.push_back(std::move(setup));
                 }
             return campaign;

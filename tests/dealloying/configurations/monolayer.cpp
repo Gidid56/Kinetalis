@@ -83,7 +83,7 @@ namespace
 
         "invalid monolayer parameters are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::monolayer(chemistry::Composition{});
+                (void)configurations::monolayer(chemistry::Composition{}, 0_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::monolayer(chemistry::Composition{chemistry::Element::Au},

@@ -5,11 +5,12 @@
 #include <array>
 #include <cmath>
 #include <stdexcept>
+#include <limits>
 
 namespace studies::dealloying::projects::mechanism
 {
     constexpr ElectricPotential reference_critical_potential(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         physics::quantity::AbsoluteTemperature temperature = 300_K,
         ElectricPotential resolution = 0.1_mV)
     {
@@ -26,29 +27,34 @@ namespace studies::dealloying::projects::mechanism
         if (not std::isfinite(resolution.value()) or resolution <= 0_V)
             throw std::invalid_argument{ "Reference potential resolution must be finite and positive." };
 
-        std::array<ElectricPotential, temperatures.size()> potentials;
+        struct Calibration
+        {
+            physics::Fraction composition;
+            std::array<ElectricPotential, temperatures.size()> potentials;
+        };
+        static constexpr std::array calibration{
+            Calibration{ 0.02, { 0.7500_V, 0.7300_V, 0.7000_V } },
+            Calibration{ 0.04, { 0.7950_V, 0.7794_V, 0.7500_V } },
+            Calibration{ 0.07, { 0.8450_V, 0.8219_V, 0.8050_V } },
+            Calibration{ 0.10, { 0.8667_V, 0.8492_V, 0.8336_V } },
+            Calibration{ 0.15, { 0.8950_V, 0.8807_V, 0.8700_V } },
+            Calibration{ 0.20, { 0.9150_V, 0.9027_V, 0.8950_V } },
+            Calibration{ 0.25, { 0.9350_V, 0.9217_V, 0.9150_V } },
+            Calibration{ 0.30, { 0.9500_V, 0.9354_V, 0.9350_V } },
+            Calibration{ 0.35, { 0.9750_V, 0.9554_V, 0.9600_V } },
+            Calibration{ 0.40, { 0.9950_V, 0.9745_V, 0.9850_V } },
+        };
 
-        if (not std::isfinite(x0) or x0 < 0 or x0 > 100 or std::trunc(x0) != x0)
+        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
             throw std::invalid_argument{ "No reference potential for this composition." };
 
-        switch (static_cast<int>(x0))
-        {
-            case 2: potentials = { 0.7500_V, 0.7300_V, 0.7000_V }; break;
-
-            case 4: potentials = { 0.7950_V, 0.7794_V, 0.7500_V }; break;
-            case 7: potentials = { 0.8450_V, 0.8219_V, 0.8050_V }; break;
-
-            case 10: potentials = { 0.8667_V, 0.8492_V, 0.8336_V }; break;
-
-            case 15: potentials = { 0.8950_V, 0.8807_V, 0.8700_V }; break;
-            case 20: potentials = { 0.9150_V, 0.9027_V, 0.8950_V }; break;
-            case 25: potentials = { 0.9350_V, 0.9217_V, 0.9150_V }; break;
-            case 30: potentials = { 0.9500_V, 0.9354_V, 0.9350_V }; break;
-            case 35: potentials = { 0.9750_V, 0.9554_V, 0.9600_V }; break;
-            case 40: potentials = { 0.9950_V, 0.9745_V, 0.9850_V }; break;
-
-            default: throw std::invalid_argument{ "No reference potential for this composition." };
-        }
+        constexpr double tolerance{ 16 * std::numeric_limits<double>::epsilon() };
+        auto const match{ std::ranges::find_if(calibration, [x0, tolerance](auto const& entry) {
+            return std::abs(entry.composition.value() - x0.value()) <= tolerance;
+        }) };
+        if (match == calibration.end())
+            throw std::invalid_argument{ "No reference potential for this composition." };
+        auto const& potentials{ match->potentials };
 
         for (std::size_t i{ 1 }; i < temperatures.size(); ++i)
         {

@@ -160,19 +160,19 @@ namespace
             const kinetics::LinearBondBreaking::Descriptor selected{ event::Type::dissolution, Ag, 9 };
             const kinetics::LinearBondBreaking::Descriptor other{ event::Type::dissolution, Ag, 8 };
             const kinetics::LinearBondBreaking::Modulation modulation{ selected, 2.0 };
-            const auto baseline{ setups::internal_cavity(10, 0.85_V) };
+            const auto baseline{ setups::internal_cavity(0.10, 0.85_V) };
 
             [&]<class Kinetics>(Kinetics const& unmodulated) {
                 if constexpr (requires (Kinetics& model) { model.set_modulation(modulation); })
                 {
-                    const auto setup{ setups::internal_cavity(10, 0.85_V, 300_K, 30_nm, modulation) };
+                    const auto setup{ setups::internal_cavity(0.10, 0.85_V, 300_K, 30_nm, modulation) };
                     Kinetics const& modulated{ setup.model.kinetics() };
                     expect_rate(modulated.rate(selected), 2 * unmodulated.rate(selected));
                     expect_rate(modulated.rate(other), unmodulated.rate(other));
                 }
                 else
                     ut::expect(ut::throws<std::invalid_argument>([&] {
-                        (void)setups::internal_cavity(10, 0.85_V, 300_K, 30_nm, modulation);
+                        (void)setups::internal_cavity(0.10, 0.85_V, 300_K, 30_nm, modulation);
                     }));
             }(baseline.model.kinetics());
         };

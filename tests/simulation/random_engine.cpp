@@ -96,32 +96,42 @@ namespace
             ut::expect(ut::eq(static_cast<double>(full_word >> 11) * 0x1.0p-53, expected));
         };
 
-        "element sampling handles empty and single-species compositions"_test = [] {
+        "element sampling handles vacuum and pure species"_test = [] {
+            using enum chemistry::Element;
             RandomEngine rng{ seed_text };
-            chemistry::Composition const empty;
-            ut::expect(ut::throws<std::logic_error>([&] { (void)rng.element(empty); }));
-
-            chemistry::Composition const silver{ { chemistry::Element::Ag, 3 } };
+            const chemistry::Composition empty;
+            const chemistry::Composition silver{ Ag };
             for (std::size_t i{}; i < 100; ++i)
-                ut::expect(rng.element(silver) == chemistry::Element::Ag);
+            {
+                ut::expect(rng.element(empty) == none);
+                ut::expect(rng.element(silver) == Ag);
+            }
         };
 
-        "fractional and scaled compositions sample equivalent probabilities"_test = [] {
+        "fractional site occupations include implicit vacancies"_test = [] {
             using enum chemistry::Element;
-            RandomEngine a{ seed_text }, b{ seed_text };
-            const chemistry::Composition first{{Ag,0.25},{Au,0.75}};
-            const chemistry::Composition second{{Ag,1.0},{Au,3.0}};
-            std::size_t gold{};
+            RandomEngine rng{ seed_text };
+            const chemistry::Composition partial{{Au,0.25}};
+            const chemistry::Composition alloy{{Ag,0.25},{Au,0.5}};
+            std::size_t gold{}, vacancies{}, silver{}, alloy_gold{}, alloy_vacancies{};
             for (std::size_t i{}; i < 10000; ++i)
             {
-                const auto element{ a.element(first) };
-                ut::expect(element == b.element(second));
-                gold += element == Au;
+                const auto first{ rng.element(partial) };
+                gold += first == Au;
+                vacancies += first == none;
+                const auto second{ rng.element(alloy) };
+                silver += second == Ag;
+                alloy_gold += second == Au;
+                alloy_vacancies += second == none;
             }
-            ut::expect(gold > 7200u and gold < 7800u);
+            ut::expect(gold > 2200u and gold < 2800u);
+            ut::expect(gold + vacancies == 10000u);
+            ut::expect(silver > 2200u and silver < 2800u);
+            ut::expect(alloy_gold > 4700u and alloy_gold < 5300u);
+            ut::expect(alloy_vacancies > 2200u and alloy_vacancies < 2800u);
         };
 
-        "random directions are normalized and positions stay inside the shape"_test = [] {
+                "random directions are normalized and positions stay inside the shape"_test = [] {
             RandomEngine rng{ seed_text };
             auto const cube{ lattice::shape::cube(1_nm) };
             for (std::size_t i{}; i < 100; ++i)

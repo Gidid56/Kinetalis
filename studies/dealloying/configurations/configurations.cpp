@@ -1,4 +1,5 @@
 #include "pch.h"
+#include <limits>
 #include "configurations.h"
 #include "simulation/random_engine.h"
 #include <algorithm>
@@ -14,8 +15,8 @@ namespace studies::dealloying::configurations
     {
         void validate_solid_composition(chemistry::Composition const& composition)
         {
-            if (composition.total_quantity() == 0)
-                throw std::invalid_argument{ "Solid composition must not be empty." };
+            if (std::abs(composition.solid_fraction().value() - 1.0) > 16 * std::numeric_limits<double>::epsilon())
+                throw std::invalid_argument{ "Solid composition must be fully occupied." };
             for (auto const& [element, quantity] : composition)
                 if (quantity > 0 and std::ranges::find(active_elements, element) == active_elements.end())
                     throw std::invalid_argument{ "Solid composition contains an inactive element." };
@@ -38,17 +39,17 @@ namespace studies::dealloying::configurations
     }
 
     Lattice
-    internal_cavity(chemistry::Composition::Quantity x0, Length side)
+    internal_cavity(physics::Fraction x0, Length side)
     {
-        if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
-            throw std::invalid_argument{ "Internal-cavity Au content must be between 0 and 100." };
+        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
+            throw std::invalid_argument{ "Internal-cavity Au content must be between 0 and 1." };
         if (side <= 0_nm)
             throw std::invalid_argument{ "Internal-cavity box side must be positive." };
 
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;
-            chemistry::Composition composition{ { Ag, 100 - x0 }, { Au, x0 } };
+            chemistry::Composition composition{ { Ag, 1.0 - x0.value() }, { Au, x0 } };
             lattice.set_label("bulk with vacancy");
             lattice.fill(rng, composition);
             lattice.center_site().set_element(lattice, none);
@@ -63,15 +64,15 @@ namespace studies::dealloying::configurations
     // to whole supercell periods by Lattice::scale_shape(), so the layer
     // positions are calculated from the actual resulting box height.
     Lattice thin_film(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         Length side,
         Length box_height,
         Length substrate_thickness,
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
-        if (not std::isfinite(x0) or x0 < 0 or x0 > 100)
-            throw std::invalid_argument{ "Thin-film Au content must be between 0 and 100." };
+        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
+            throw std::invalid_argument{ "Thin-film Au content must be between 0 and 1." };
         if (side <= 0_nm or box_height <= 0_nm or substrate_thickness <= 0_nm or
             2 * substrate_thickness >= box_height)
             throw std::invalid_argument{
@@ -91,7 +92,7 @@ namespace studies::dealloying::configurations
 
         lattice.set_fill_function([x0, substrate_thickness, composition_profile](
             Lattice& lattice, simulation::RandomEngine& rng) {
-            chemistry::Composition alloy{ { Ag, 100 - x0 }, { Au, x0 } };
+            chemistry::Composition alloy{ { Ag, 1.0 - x0.value() }, { Au, x0 } };
             lattice.set_label("Ag-Au thin film on Au substrate");
             lattice.fill(rng, alloy);
             if (composition_profile)
@@ -232,7 +233,7 @@ namespace studies::dealloying::configurations
     Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
-        if (composition.total_quantity() == 0 or side <= 0_nm)
+        if (side <= 0_nm)
             throw std::invalid_argument{ "Invalid monolayer composition or dimensions." };
         for (auto const& [element, quantity] : composition)
             if (quantity > 0 and element != Ag and element != Au and element != none)

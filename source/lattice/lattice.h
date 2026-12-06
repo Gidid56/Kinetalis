@@ -2,6 +2,8 @@
 #include "shape.h"
 #include "site.h"
 #include "unit_cell.h"
+#include <map>
+#include <cstddef>
 // Owns the lattice sites, neighbor indices and periodic simulation-cell geometry.
 // Construct sites and neighbors before applying a fill function or starting KMC.
 class lattice::Lattice
@@ -24,7 +26,9 @@ public:
     void fill(simulation::RandomEngine&, chemistry::Composition const&);
     void fill(chemistry::Element, Shape const&, bool place_inside = true);
     void fill(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
-    void fill_exact(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    // Exact integer inventories; unassigned selected sites are vacant.
+    void fill_exact(simulation::RandomEngine&, std::map<chemistry::Element, std::size_t> const&,
+        Shape const&, bool place_inside = true);
 
     void set_fill_function(FillFunction&& function) { fill_function_ = std::move(function); }
     void apply_fill_function(simulation::RandomEngine& rng)

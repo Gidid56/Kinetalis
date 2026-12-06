@@ -37,9 +37,10 @@ namespace studies::dealloying::schematics
         const auto layer_sites{ lattice.sites().size() / total_layers };
         const auto noble_sites{ layer_sites / noble_factor };
 
-        chemistry::Composition alloy{ { Au, noble_sites }, { Ag, layer_sites - noble_sites } };
-        chemistry::Composition dealloyed{ { Au, dissolved_layers * noble_sites },
-            { none, layer_sites - dissolved_layers * noble_sites } };
+        const std::map<chemistry::Element, std::size_t> alloy{
+            { Au, noble_sites }, { Ag, layer_sites - noble_sites } };
+        const std::map<chemistry::Element, std::size_t> dealloyed{
+            { Au, dissolved_layers * noble_sites } };
 
         for (int i = 0; i < total_layers; ++i)
         {

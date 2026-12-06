@@ -20,7 +20,7 @@ namespace
     // composition on demand instead of accessing a destroyed global map.
     chemistry::Composition make_alloy()
     {
-        return chemistry::Composition{ { Ag, 75 }, { Au, 25 } };
+        return chemistry::Composition{ { Ag, 0.75 }, { Au, 0.25 } };
     }
 
     constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
@@ -59,7 +59,7 @@ namespace
         };
 
         "nanoparticle setup accepts an explicit model potential"_test = [] {
-            auto setup{ setups::nanoparticle(25, 0.98_V, 2_nm, 300_K) };
+            auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             auto particle{ setup.make_lattice() };
@@ -98,7 +98,7 @@ namespace
                 (void)configurations::nanoparticle(chemistry::Composition{}, 2_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::nanoparticle(101, 0.98_V, 2_nm);
+                (void)setups::nanoparticle(1.01, 0.98_V, 300_K, 2_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::nanoparticle(make_alloy(), 2_nm, 0_nm);

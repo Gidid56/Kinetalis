@@ -12,10 +12,13 @@ namespace
         "invalid internal-cavity concentration and dimensions are rejected"_test = [] {
             using studies::dealloying::configurations::internal_cavity;
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)internal_cavity(101, 4_nm);
+                (void)internal_cavity(1.01, 4_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)internal_cavity(25, 0_nm);
+                (void)internal_cavity(10, 4_nm);
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)internal_cavity(0.25, 0_nm);
             }));
         };
     };
