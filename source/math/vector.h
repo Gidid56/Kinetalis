@@ -372,9 +372,15 @@ namespace math
 
         inline friend constexpr auto abs(Vector const& vector)
         {
+            using std::abs;
             Vector absolute;
             for (std::size_t i{}; i < N; ++i)
-                absolute[i] = abs(vector[i]);
+            {
+                if constexpr (std::unsigned_integral<T>)
+                    absolute[i] = vector[i];
+                else
+                    absolute[i] = abs(vector[i]);
+            }
             return absolute;
         }
 

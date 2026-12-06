@@ -51,13 +51,6 @@ namespace math
 
     inline namespace functions
     {
-        constexpr bool is_nan(std::floating_point auto value) { return std::isnan(value); }
-        constexpr bool is_finite(std::floating_point auto value)
-        {
-            return std::isfinite(value);
-        }
-        constexpr bool is_zero(Arithmetic auto n) { return n == 0; }
-        constexpr bool is_nonzero(Arithmetic auto n) { return n != 0; }
         constexpr bool is_odd(std::integral auto n) { return (n & 1) != 0; }
         constexpr bool is_even(std::integral auto n) { return (n & 1) == 0; }
 
@@ -71,13 +64,6 @@ namespace math
         {
             return x > T{} ? 1 : (x < T{} ? -1 : 0);
         }
-        template <class T>
-        constexpr auto abs(T x)
-        {
-            return x < T{} ? -x : x;
-        }
-
-        constexpr auto identity(auto x) { return x; }
         constexpr auto square(auto x) { return x * x; }
         constexpr auto cube(auto x) { return x * x * x; }
 
@@ -180,13 +166,16 @@ namespace math
 
     constexpr std::string_view ordinal_suffix(std::integral auto number)
     {
-        switch (abs(number) % 100)
+        // Taking the remainder first also handles the minimum signed value.
+        const auto remainder{ number % 100 };
+        const auto digits{ remainder < 0 ? -remainder : remainder };
+        switch (digits)
         {
             case 11:
             case 12:
             case 13: return "th";
         }
-        switch (abs(number) % 10)
+        switch (digits % 10)
         {
             case 1: return "st";
             case 2: return "nd";

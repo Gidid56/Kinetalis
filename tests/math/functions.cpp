@@ -46,11 +46,11 @@ namespace
     static_assert(std::abs(std::log(2.0) - std::numbers::ln2) < 1E-12);
     static_assert(std::abs(std::pow(2.0, 1.5) - 2.0 * std::numbers::sqrt2) < 1E-12);
     static_assert(std::abs(std::sin(1.0) - 0.8414709848078965) < 1E-12);
-    static_assert(is_nan(std::numeric_limits<double>::quiet_NaN()));
-    static_assert(not is_nan(1.0));
-    static_assert(is_finite(1.0));
-    static_assert(not is_finite(std::numeric_limits<double>::infinity()));
-    static_assert(not is_finite(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(std::isnan(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(not std::isnan(1.0));
+    static_assert(std::isfinite(1.0));
+    static_assert(not std::isfinite(std::numeric_limits<double>::infinity()));
+    static_assert(not std::isfinite(std::numeric_limits<double>::quiet_NaN()));
     static_assert(round<int>(-1.5) == -2);
     static_assert(std::abs(round_to<2>(1.234) - 1.23) < 1E-12);
 
@@ -68,13 +68,7 @@ namespace
                 "text should not satisfy the Arithmetic concept");
         };
 
-        "zero parity and sign helpers behave naturally"_test = [] {
-            static_assert(is_zero(0));
-            static_assert(is_zero(0.0));
-            static_assert(not is_zero(1));
-            static_assert(is_nonzero(-1));
-            static_assert(not is_nonzero(0));
-
+        "parity and sign helpers behave naturally"_test = [] {
             static_assert(is_odd(-3));
             static_assert(is_odd(3));
             static_assert(not is_odd(2));
@@ -91,13 +85,12 @@ namespace
             static_assert(sign(0) == 0);
             static_assert(sign(3) == 1);
 
-            static_assert(math::abs(-3) == 3);
-            static_assert(math::abs(0) == 0);
-            static_assert(math::abs(3) == 3);
+            static_assert(std::abs(-3) == 3);
+            static_assert(std::abs(0) == 0);
+            static_assert(std::abs(3) == 3);
         };
 
-        "identity square and cube preserve useful result types"_test = [] {
-            static_assert(identity(42) == 42);
+        "square and cube preserve useful result types"_test = [] {
             static_assert(square(-3) == 9);
             static_assert(cube(-3) == -27);
 
@@ -223,6 +216,8 @@ namespace
             static_assert(ordinal_suffix(23) == "rd");
             static_assert(ordinal_suffix(111) == "th");
             static_assert(ordinal_suffix(-22) == "nd");
+            static_assert(ordinal_suffix(22u) == "nd");
+            static_assert(ordinal_suffix(std::numeric_limits<int>::min()) == "th");
 
             const auto first{ ordinal(1) };
             const auto twelfth{ ordinal(12) };

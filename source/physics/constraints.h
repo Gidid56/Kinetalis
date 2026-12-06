@@ -23,13 +23,9 @@ namespace physics::inline constraints
         unit_interval // [0, 1]
     };
 
-    constexpr bool negatable(Domain domain) { return domain == Domain::unrestricted; }
-
     constexpr bool satisfies(Domain domain, Domain required) { return domain >= required; }
 
     constexpr Domain restricted(Domain left, Domain right) { return std::max(left, right); }
-
-    constexpr bool summable(Reference reference) { return true; }
 
     constexpr Reference add(Reference left, Reference right)
     {

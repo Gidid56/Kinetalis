@@ -58,6 +58,7 @@ namespace
     static_assert(floor(Vector{ 1.2, -1.2 }) == Vector{ 1.0, -2.0 });
     static_assert(ceil(Vector{ 1.2, -1.2 }) == Vector{ 2.0, -1.0 });
     static_assert(round(Vector{ 1.5, -1.5 }) == Vector{ 2.0, -2.0 });
+    static_assert(abs(Vector{ 1u, 2u }) == Vector{ 1u, 2u });
 
     ut::suite<"math.vector"> vector_tests = [] {
         "vectors construct naturally and deduce a common element type"_test = [] {

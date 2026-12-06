@@ -48,7 +48,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     const Length nearest_neighbor_distance{ final.norm() };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        Length{ math::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) } >
+        Length{ physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) } >
             length_tolerance)
         return {};
 
@@ -69,9 +69,9 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         [&](Position const& position, bool initial_neighbor, bool final_neighbor) {
             Length residual{};
             if (initial_neighbor)
-                residual += math::abs(position.norm() - nearest_neighbor_distance);
+                residual += physics::abs(position.norm() - nearest_neighbor_distance);
             if (final_neighbor)
-                residual += math::abs((position - final).norm() - nearest_neighbor_distance);
+                residual += physics::abs((position - final).norm() - nearest_neighbor_distance);
             return residual;
         };
 
@@ -121,7 +121,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     };
 
     auto is_contact = [&](Position const& point, Position const& support) {
-        return Length{ math::abs((point - support).norm() - nearest_neighbor_distance) } <= length_tolerance;
+        return Length{ physics::abs((point - support).norm() - nearest_neighbor_distance) } <= length_tolerance;
     };
 
     auto overlaps_occupied_neighbor = [&](Position const& point) {
@@ -172,7 +172,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         const Position radial_end{ end - center };
         const Length radius{ radial_begin.norm() };
 
-        if (radius <= length_tolerance or Length{ math::abs(radial_end.norm() - radius) } > length_tolerance)
+        if (radius <= length_tolerance or Length{ physics::abs(radial_end.norm() - radius) } > length_tolerance)
             return arcs;
 
         const Position tangent_begin{ support_vector.cross(radial_begin) / support_distance };

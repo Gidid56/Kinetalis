@@ -66,10 +66,9 @@ namespace
 
             constexpr auto length{ 2_m };
 
-            static_assert(identity(length) == 2_m);
             static_assert(sign(-length) == -1);
             static_assert(sign(Length{}) == 0);
-            static_assert(math::abs(-length) == 2_m);
+            static_assert(physics::abs(-length) == 2_m);
 
             static_assert(
                 Like<decltype(square(length)), Area>,

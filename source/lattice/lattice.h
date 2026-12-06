@@ -2,6 +2,7 @@
 #include "shape.h"
 #include "site.h"
 #include "unit_cell.h"
+#include <functional>
 #include <map>
 #include <cstddef>
 // Owns the lattice sites, neighbor indices and periodic simulation-cell geometry.
@@ -44,7 +45,7 @@ public:
         Displacement,
         chemistry::Composition const& top,
         Displacement,
-        std::function<double(double)> function = math::identity<double>,
+        std::function<double(double)> function = std::identity{},
         math::Axis axis = math::Axis::z);
 
     math::Vector<3, Displacement> displacement(Site const& from, Site const& to) const;

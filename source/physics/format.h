@@ -297,7 +297,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
                     write(prefix::symbol(term.prefix));
                     write(unit::symbol(term.unit));
 
-                    const auto exponent{ use_fraction_slash ? math::abs(term.exponent)
+                    const auto exponent{ use_fraction_slash ? std::abs(term.exponent)
                                                             : term.exponent };
                     if (exponent != 1)
                         write(exponent::to_superscript(exponent));

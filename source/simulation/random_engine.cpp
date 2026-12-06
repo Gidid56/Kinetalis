@@ -112,9 +112,9 @@ lattice::Indices RandomEngine::miller_indices(int max_index)
             return static_cast<int>(static_cast<std::int64_t>(integer(span)) - max_index);
         });
     }
-    while (std::ranges::all_of(indices, math::is_zero<int>));
+    while (std::ranges::all_of(indices, [](int index) { return index == 0; }));
 
-    std::ranges::sort(indices, std::ranges::greater{}, math::abs<int>);
+    std::ranges::sort(indices, std::ranges::greater{}, [](int index) { return std::abs(index); });
 
     if (indices.front() < 0)
         for (auto& index : indices)
