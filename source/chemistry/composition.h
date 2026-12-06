@@ -99,7 +99,6 @@ namespace chemistry
             if (fraction == 0.0)
                 return;
 
-            // Fraction{} is unity in the quantity system, not zero.
             auto it{ components_.try_emplace(element, 0.0).first };
             it->second = it->second.value() + fraction;
         }

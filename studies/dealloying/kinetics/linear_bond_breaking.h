@@ -16,7 +16,7 @@ namespace studies::dealloying::kinetics
             auto operator<=>(Descriptor const&) const = default;
         };
 
-        struct Modulation { Descriptor descriptor; Ratio ratio; };
+        struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
         struct Constants { Energy bond_energy{ 0.15_eV }; };
 
         static void ensure_range(Energy);

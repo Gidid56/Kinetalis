@@ -20,6 +20,14 @@ namespace
     template <typename T, Domain expected>
     constexpr bool HasDomain = std::remove_cvref_t<T>::domain_value == expected;
 
+    static_assert(Length{}.value() == 0.0);
+    static_assert(Factor{}.value() == 0.0);
+    static_assert(Ratio{}.value() == 0.0);
+    static_assert(Fraction{}.value() == 0.0);
+    static_assert(Probability{}.value() == 0.0);
+    static_assert(Difference{}.value() == 0.0);
+    static_assert(Factor{ 1.0 }.value() == 1.0);
+
     ut::suite<"physics.domain"> domain_tests = [] {
         "scalar arithmetic drops restrictions in both operand orders"_test = [] {
             const Distance distance{ 2_m };

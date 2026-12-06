@@ -20,7 +20,7 @@ namespace physics
         std::floating_point Value = double>
     class Quantity
     {
-        Value value_;
+        Value value_{};
 
         static constexpr void validate_value(Value value)
         {
@@ -48,7 +48,8 @@ namespace physics
         static constexpr Reference reference_value{ reference };
         static constexpr Domain domain_value{ domain };
 
-        constexpr Quantity() noexcept : value_{ reference == Reference::ratio ? 1.0 : 0.0 } { }
+        // Default construction is the additive zero, independent of reference semantics.
+        constexpr Quantity() noexcept = default;
 
         // Domains describe the intended range but are not validated implicitly.
         explicit(not IsDimensionless<Dimension>) constexpr Quantity(Value value) noexcept

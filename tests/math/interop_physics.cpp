@@ -55,6 +55,33 @@ namespace
     static_assert(round(Vector{ Length{ 1.5 }, Length{ -1.5 } }) ==
         Vector{ Length{ 2.0 }, Length{ -2.0 } });
 
+    // Ratio quantities must behave like other numeric types in additive algebra.
+    static_assert(sign(Factor{ 0.25 }) == 1);
+    static_assert(sign(Factor{}) == 0);
+    static_assert(sign(Factor{ -0.25 }) == -1);
+    static_assert(binary_sign(Factor{ 0.25 }) == 1);
+    static_assert(Vector<2, Factor>{}.is_zero());
+    static_assert(Vector{ Factor{ 0.0 }, Factor{ 0.0 } }.norm().value() == 0.0);
+    constexpr Vector ratio_vector{ Factor{ 0.0 }, Factor{ 1.0 } };
+    static_assert(ratio_vector.norm_squared().value() == 1.0);
+    static_assert(ratio_vector.dot(ratio_vector).value() == 1.0);
+    static_assert(ratio_vector.normalized() == ratio_vector);
+    constexpr Vector subunit_vector{ Factor{ 0.3 }, Factor{ 0.4 } };
+    static_assert(std::abs(subunit_vector.norm().value() - 0.5) < 1E-12);
+    static_assert(std::abs(subunit_vector.normalized().norm().value() - 1.0) < 1E-12);
+
+    constexpr auto ratio_identity = Matrix<2, 2, Factor>::identity();
+    static_assert(ratio_identity[0][0].value() == 1.0);
+    static_assert(ratio_identity[0][1].value() == 0.0);
+    static_assert(ratio_identity[1][0].value() == 0.0);
+    static_assert(ratio_identity.is_diagonal());
+    static_assert(ratio_identity.is_invertible());
+    static_assert(ratio_identity.dot(ratio_identity) == ratio_identity);
+    static_assert(ratio_identity.transpose_dot(ratio_vector) == ratio_vector);
+    static_assert(ratio_identity.inverse() == ratio_identity);
+    static_assert(not Matrix<2, 2, Factor>{}.is_invertible());
+    static_assert(Matrix<4, 4, Factor>::identity().determinant().value() == 1.0);
+
     ut::suite<"math.interop.physics"> physics_tests = [] {
         "generic algebra preserves physical dimensions"_test = [] {
             static_assert(

@@ -48,7 +48,7 @@ Ratio ElectrochemicalInterface::transmission_coefficient(event::Type type, Eleme
         case event::Type::dissolution: return 1;
         case event::Type::deposition:
             return physics::ensure_unit_interval(fcc_molar_volume(element) * concentration_);
-        default: return {};
+        default: return Ratio{ 1.0 };
     }
 }
 

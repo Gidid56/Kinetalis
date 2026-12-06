@@ -17,13 +17,15 @@ Vector/matrix multiplicative operations propagate quantity types:
 
 - `Vector<Length>::norm_squared()` -> `Area`
 - `Vector<Length>::norm()` -> `Length`
-- `Vector<Length>::normalized()` -> `Vector<double>`
+- `Vector<Length>::normalized()` -> vector of dimensionless ratio quantities
 - dot/cross products propagate dimensions
 - matrix determinants and inverses propagate dimensions
 - vector/matrix formatters forward quantity-specific format specs
 
 `normalize()` in-place intentionally requires a floating-point element type, so
 a dimensional vector uses `normalized()` instead.
+
+Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic sums and products rely on numerical zero initialization.
 
 ### Standard library numeric types
 
