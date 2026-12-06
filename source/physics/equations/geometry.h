@@ -22,10 +22,10 @@ namespace physics::equations
         constexpr auto area(Like<Radius> auto radius) { return 4 * pi * square(radius); }
 
         // Radius from volume.
-        auto radius(Like<Volume> auto volume) { return physics::cbrt(3 * volume / (4 * pi)); }
+        constexpr auto radius(Like<Volume> auto volume) { return physics::cbrt(3 * volume / (4 * pi)); }
 
         // Radius from surface area.
-        auto radius(Like<Area> auto area) { return physics::sqrt(area / (4 * pi)); }
+        constexpr auto radius(Like<Area> auto area) { return physics::sqrt(area / (4 * pi)); }
     }
 
     namespace circle
@@ -37,7 +37,7 @@ namespace physics::equations
         constexpr auto circumference(Like<Radius> auto radius) { return 2 * pi * radius; }
 
         // Radius from area.
-        auto radius(Like<Area> auto area) { return physics::sqrt(area / pi); }
+        constexpr auto radius(Like<Area> auto area) { return physics::sqrt(area / pi); }
     }
 
     namespace cylinder

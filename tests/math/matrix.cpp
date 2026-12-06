@@ -76,6 +76,20 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    constexpr Matrix<2> constexpr_matrix{ { 3.0, 4.0 }, { 0.0, 5.0 } };
+    static_assert(constexpr_matrix.norms() == Vector{ 5.0, 5.0 });
+    static_assert(std::abs(constexpr_matrix.normalized_rows()[0].norm() - 1.0) < 1E-12);
+    constexpr auto basis = Matrix<3>::look_at(Vector{ 1.0, 2.0, 3.0 });
+    static_assert(std::abs(basis.x().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.y().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.z().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.x().dot(basis.y())) < 1E-12);
+    static_assert(Matrix<3>::look_at(Vector{ 0.0, 0.0, 1.0 }) == Matrix<3>::identity());
+    constexpr Matrix<2> fractional_matrix{ { 1.2, -1.2 }, { 1.5, -1.5 } };
+    static_assert(floor(fractional_matrix) == Matrix<2>{ { 1.0, -2.0 }, { 1.0, -2.0 } });
+    static_assert(ceil(fractional_matrix) == Matrix<2>{ { 2.0, -1.0 }, { 2.0, -1.0 } });
+    static_assert(round(fractional_matrix) == Matrix<2>{ { 1.0, -1.0 }, { 2.0, -2.0 } });
+
     ut::suite<"math.matrix"> matrix_tests = [] {
         "matrices construct from rows and deduce their element type"_test = [] {
             constexpr Matrix<2, 3, int> explicit_matrix{

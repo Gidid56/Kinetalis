@@ -168,9 +168,6 @@ namespace math
 
         constexpr auto norm() const
         {
-            //if constexpr (std::is_constant_evaluated() and std::is_arithmetic_v<T>)
-            //	return gcem::sqrt(this->normSquared());
-
             using std::sqrt;
             return sqrt(this->norm_squared());
         }
@@ -381,7 +378,7 @@ namespace math
             return absolute;
         }
 
-        inline friend auto floor(Vector const& vector)
+        inline friend constexpr auto floor(Vector const& vector)
         {
             using std::floor;
             Vector rounded;
@@ -390,7 +387,7 @@ namespace math
             return rounded;
         }
 
-        inline friend auto ceil(Vector const& vector)
+        inline friend constexpr auto ceil(Vector const& vector)
         {
             using std::ceil;
             Vector rounded;
@@ -399,7 +396,7 @@ namespace math
             return rounded;
         }
 
-        inline friend auto round(Vector const& vector)
+        inline friend constexpr auto round(Vector const& vector)
         {
             using std::round;
             Vector rounded;

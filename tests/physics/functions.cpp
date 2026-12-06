@@ -1,4 +1,6 @@
 #include "physics/physics.h"
+#include "physics/equations/geometry.h"
+#include "physics/equations/kinetics.h"
 
 #include <boost/ut.hpp>
 
@@ -28,6 +30,45 @@ namespace
 
     template <class T>
     concept CanSin = requires(T value) { physics::sin(value); };
+
+    // Nontrivial constant evaluations exercise the same API used at runtime.
+    static_assert(std::abs(physics::sqrt(Area{ 2.0 }).value() - std::numbers::sqrt2) < 1E-12);
+    static_assert(std::abs(physics::cbrt(Volume{ 8.0 }).value() - 2.0) < 1E-12);
+    static_assert(std::abs(physics::exp(Factor{ 1.0 }).value() - std::numbers::e) < 1E-12);
+    static_assert(std::abs(physics::log(Factor{ 2.0 }).value() - std::numbers::ln2) < 1E-12);
+
+    static_assert(physics::abs(-2_m).value() == 2.0);
+    static_assert(physics::isfinite(1_m));
+    static_assert(not physics::isfinite(Length{ std::numeric_limits<double>::infinity() }));
+    static_assert(not physics::isfinite(Length{ std::numeric_limits<double>::quiet_NaN() }));
+    static_assert(physics::round(Length{ -1.5 }).value() == -2.0);
+    static_assert(physics::floor(Length{ -1.2 }).value() == -2.0);
+    static_assert(physics::ceil(Length{ 1.2 }).value() == 2.0);
+
+    static_assert(std::abs(physics::sin(30_deg).value() - 0.5) < 1E-12);
+    static_assert(std::abs(physics::cos(60_deg).value() - 0.5) < 1E-12);
+    static_assert(std::abs(physics::tan(45_deg).value() - 1.0) < 1E-12);
+    static_assert(std::abs(physics::asin(Factor{ 0.5 }).value() - std::numbers::pi / 6) < 1E-12);
+    static_assert(std::abs(physics::acos(Factor{ 0.5 }).value() - std::numbers::pi / 3) < 1E-12);
+    static_assert(std::abs(physics::atan(Difference{ 1.0 }).value() - std::numbers::pi / 4) < 1E-12);
+    static_assert(std::abs(physics::atan2(1_m - 0_m, -1_m - 0_m).value()
+        - 3 * std::numbers::pi / 4) < 1E-12);
+
+    namespace geometry = physics::equations;
+    static_assert(std::abs(geometry::sphere::radius(geometry::sphere::volume(2_m)).value()
+        - 2.0) < 1E-12);
+    static_assert(std::abs(geometry::sphere::radius(geometry::sphere::area(2_m)).value()
+        - 2.0) < 1E-12);
+    static_assert(std::abs(geometry::circle::radius(geometry::circle::area(2_m)).value()
+        - 2.0) < 1E-12);
+
+    namespace kinetics = physics::equations::kinetics;
+    constexpr auto thermal = kinetics::thermal_energy(300_K);
+    constexpr auto boltzmann = kinetics::boltzmann_factor(thermal, 300_K);
+    constexpr auto rate = kinetics::tst_rate(0.5_eV, 300_K);
+    static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
+    static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
+    static_assert(Like<decltype(rate), Frequency>);
 
     ut::suite<"physics.functions"> function_tests = [] {
         "roots preserve dimensional meaning"_test = [] {

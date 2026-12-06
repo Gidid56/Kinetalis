@@ -27,7 +27,7 @@ namespace physics
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto sqrt(Quantity<Dimension, reference, domain, Value> value)
+    constexpr auto sqrt(Quantity<Dimension, reference, domain, Value> value)
         requires IsRootable<2, Dimension> //and (domain == Domain::non_negative)
     {
         using std::sqrt;
@@ -40,7 +40,7 @@ namespace physics
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto cbrt(Quantity<Dimension, reference, domain, Value> value) requires IsRootable<3, Dimension>
+    constexpr auto cbrt(Quantity<Dimension, reference, domain, Value> value) requires IsRootable<3, Dimension>
     {
         using std::cbrt;
 
@@ -52,7 +52,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto exp(Quantity<Dimensionless, reference, domain, Value> value)
+    constexpr auto exp(Quantity<Dimensionless, reference, domain, Value> value)
         //requires(reference == Reference::difference)
     {
         using ResultValue = decltype(std::exp(value.value()));
@@ -63,7 +63,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto log(Quantity<Dimensionless, reference, domain, Value> value)
+    constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
         //requires(reference == Reference::ratio)
     {
         using ResultValue = decltype(std::log(value.value()));
@@ -73,7 +73,7 @@ namespace physics
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto abs(Quantity<Dimension, reference, domain, Value> value)
+    constexpr auto abs(Quantity<Dimension, reference, domain, Value> value)
     {
         using std::abs;
 
@@ -82,35 +82,35 @@ namespace physics
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    bool isfinite(Quantity<Dimension, reference, domain, Value> value)
+    constexpr bool isfinite(Quantity<Dimension, reference, domain, Value> value)
     {
         using std::isfinite;
         return isfinite(value.value());
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto round(Quantity<Dimension, reference, domain, Value> value)
+    constexpr auto round(Quantity<Dimension, reference, domain, Value> value)
     {
         using std::round;
         return Quantity<Dimension, reference, domain, Value>{ round(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto floor(Quantity<Dimension, reference, domain, Value> value)
+    constexpr auto floor(Quantity<Dimension, reference, domain, Value> value)
     {
         using std::floor;
         return Quantity<Dimension, reference, domain, Value>{ floor(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
-    auto ceil(Quantity<Dimension, reference, domain, Value> value)
+    constexpr auto ceil(Quantity<Dimension, reference, domain, Value> value)
     {
         using std::ceil;
         return Quantity<Dimension, reference, domain, Value>{ ceil(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto sin(Quantity<dimension::Angle, reference, domain, Value> angle)
+    constexpr auto sin(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
         using std::sin;
 
@@ -120,7 +120,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto cos(Quantity<dimension::Angle, reference, domain, Value> angle)
+    constexpr auto cos(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
         using std::cos;
 
@@ -130,7 +130,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto tan(Quantity<dimension::Angle, reference, domain, Value> angle)
+    constexpr auto tan(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
         using std::tan;
 
@@ -140,7 +140,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto asin(Quantity<Dimensionless, reference, domain, Value> value)
+    constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
     {
         using std::asin;
 
@@ -150,7 +150,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto acos(Quantity<Dimensionless, reference, domain, Value> value)
+    constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
     {
         using std::acos;
 
@@ -160,7 +160,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    auto atan(Quantity<Dimensionless, reference, domain, Value> value)
+    constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
         requires(reference == Reference::difference)
     {
         using std::atan;
@@ -176,7 +176,7 @@ namespace physics
         Domain x_domain,
         std::floating_point Y_Value,
         std::floating_point X_Value>
-    auto atan2(
+    constexpr auto atan2(
         Quantity<Dimension, Reference::difference, y_domain, Y_Value> y,
         Quantity<Dimension, Reference::difference, x_domain, X_Value> x)
     {

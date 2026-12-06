@@ -51,11 +51,10 @@ namespace math
 
     inline namespace functions
     {
-        constexpr bool is_nan(std::floating_point auto value) { return value != value; }
+        constexpr bool is_nan(std::floating_point auto value) { return std::isnan(value); }
         constexpr bool is_finite(std::floating_point auto value)
         {
-            return value >= std::numeric_limits<decltype(value)>::lowest() and
-                   value <= std::numeric_limits<decltype(value)>::max();
+            return std::isfinite(value);
         }
         constexpr bool is_zero(Arithmetic auto n) { return n == 0; }
         constexpr bool is_nonzero(Arithmetic auto n) { return n != 0; }

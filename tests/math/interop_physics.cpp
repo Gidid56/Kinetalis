@@ -40,6 +40,21 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    constexpr Vector dimensional_vector{ 3_m, 4_m, 0_m };
+    static_assert(Like<decltype(dimensional_vector.norm()), Length>);
+    static_assert(dimensional_vector.norm().value() == 5.0);
+    constexpr auto normalized_vector = dimensional_vector.normalized();
+    static_assert(Like<typename decltype(normalized_vector)::Type, Factor>);
+    static_assert(std::abs(normalized_vector.x().value() - 0.6) < 1E-12);
+    static_assert(std::abs(normalized_vector.y().value() - 0.8) < 1E-12);
+    static_assert(normalized_vector.z().value() == 0.0);
+    static_assert(floor(Vector{ Length{ 1.2 }, Length{ -1.2 } }) ==
+        Vector{ Length{ 1.0 }, Length{ -2.0 } });
+    static_assert(ceil(Vector{ Length{ 1.2 }, Length{ -1.2 } }) ==
+        Vector{ Length{ 2.0 }, Length{ -1.0 } });
+    static_assert(round(Vector{ Length{ 1.5 }, Length{ -1.5 } }) ==
+        Vector{ Length{ 2.0 }, Length{ -2.0 } });
+
     ut::suite<"math.interop.physics"> physics_tests = [] {
         "generic algebra preserves physical dimensions"_test = [] {
             static_assert(

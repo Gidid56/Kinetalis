@@ -47,6 +47,18 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    constexpr Vector constexpr_vector{ 3.0, 4.0, 0.0 };
+    static_assert(constexpr_vector.norm() == 5.0);
+    static_assert(std::abs(constexpr_vector.normalized().norm() - 1.0) < 1E-12);
+    static_assert([] {
+        auto vector{ constexpr_vector };
+        vector.normalize();
+        return std::abs(vector.norm() - 1.0) < 1E-12;
+    }());
+    static_assert(floor(Vector{ 1.2, -1.2 }) == Vector{ 1.0, -2.0 });
+    static_assert(ceil(Vector{ 1.2, -1.2 }) == Vector{ 2.0, -1.0 });
+    static_assert(round(Vector{ 1.5, -1.5 }) == Vector{ 2.0, -2.0 });
+
     ut::suite<"math.vector"> vector_tests = [] {
         "vectors construct naturally and deduce a common element type"_test = [] {
             constexpr Vector<3, int> explicit_vector{ 1, 2, 3 };

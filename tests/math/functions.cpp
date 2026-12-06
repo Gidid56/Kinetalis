@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -36,6 +37,22 @@ namespace
             << ", absolute error " << error
             << ", tolerance " << tolerance;
     }
+
+    // Verify compiler support directly; GCC may not advertise every extension
+    // through the C++26 constexpr-cmath feature-test macro.
+    static_assert(std::abs(std::sqrt(2.0) - std::numbers::sqrt2) < 1E-12);
+    static_assert(std::abs(std::cbrt(8.0) - 2.0) < 1E-12);
+    static_assert(std::abs(std::exp(1.0) - std::numbers::e) < 1E-12);
+    static_assert(std::abs(std::log(2.0) - std::numbers::ln2) < 1E-12);
+    static_assert(std::abs(std::pow(2.0, 1.5) - 2.0 * std::numbers::sqrt2) < 1E-12);
+    static_assert(std::abs(std::sin(1.0) - 0.8414709848078965) < 1E-12);
+    static_assert(is_nan(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(not is_nan(1.0));
+    static_assert(is_finite(1.0));
+    static_assert(not is_finite(std::numeric_limits<double>::infinity()));
+    static_assert(not is_finite(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(round<int>(-1.5) == -2);
+    static_assert(std::abs(round_to<2>(1.234) - 1.23) < 1E-12);
 
     ut::suite<"math.functions"> function_tests = [] {
         "Arithmetic identifies built-in arithmetic values"_test = [] {
