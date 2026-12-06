@@ -34,7 +34,7 @@ namespace
     // Nontrivial constant evaluations exercise the same API used at runtime.
     static_assert(std::abs(physics::sqrt(Area{ 2.0 }).value() - std::numbers::sqrt2) < 1E-12);
     static_assert(std::abs(physics::cbrt(Volume{ 8.0 }).value() - 2.0) < 1E-12);
-    static_assert(std::abs(physics::exp(Factor{ 1.0 }).value() - std::numbers::e) < 1E-12);
+    static_assert(std::abs(physics::exp(Difference{ 1.0 }).value() - std::numbers::e) < 1E-12);
     static_assert(std::abs(physics::log(Factor{ 2.0 }).value() - std::numbers::ln2) < 1E-12);
 
     static_assert(physics::abs(-2_m).value() == 2.0);
@@ -91,8 +91,8 @@ namespace
             ut::expect(ut::that % std::abs(from_volume.value() - 3.0) < 1E-12);
         };
 
-        "exp works on an ordinary dimensionless quantity"_test = [] {
-            const auto result{ exp(Factor{ 1.0 }) };
+        "exp works on a dimensionless difference"_test = [] {
+            const auto result{ exp(Difference{ 1.0 }) };
 
             static_assert(
                 Like<decltype(result), Factor>);

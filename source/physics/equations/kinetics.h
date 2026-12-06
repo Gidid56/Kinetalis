@@ -26,21 +26,21 @@ namespace physics::equations::kinetics
     // Transition-state-theory attempt frequency k_B T / h.
     constexpr auto tst_attempt_frequency(Like<AbsoluteTemperature> auto temperature)
     {
-        return thermal_energy(temperature) / h;
+        return (thermal_energy(temperature) / h).template with_domain<Domain::non_negative>();
     }
 
     // Boltzmann factor for an energy per particle.
     constexpr auto
     boltzmann_factor(Like<Energy> auto energy, Like<AbsoluteTemperature> auto temperature)
     {
-        return physics::exp(-energy / thermal_energy(temperature));
+        return physics::exp((-energy / thermal_energy(temperature)).template with_reference<Reference::difference>());
     }
 
     // Boltzmann factor for an energy per amount of substance.
     constexpr auto
     boltzmann_factor(Like<MolarEnergy> auto energy, Like<AbsoluteTemperature> auto temperature)
     {
-        return physics::exp(-energy / (N_A * thermal_energy(temperature)));
+        return physics::exp((-energy / (N_A * thermal_energy(temperature))).template with_reference<Reference::difference>());
     }
 
     // Transition-state-theory rate from activation Gibbs energy.

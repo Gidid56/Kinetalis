@@ -28,6 +28,20 @@ namespace
     static_assert(Difference{}.value() == 0.0);
     static_assert(Factor{ 1.0 }.value() == 1.0);
 
+    static_assert(std::is_convertible_v<Fraction, Ratio>);
+    static_assert(std::is_convertible_v<Ratio, Factor>);
+    static_assert(not std::is_constructible_v<Fraction, Ratio>);
+    static_assert(not std::is_assignable_v<Fraction&, Ratio>);
+    static_assert(not std::is_constructible_v<Length, Displacement>);
+    static_assert(not std::is_assignable_v<Length&, Displacement>);
+    static_assert(not std::is_constructible_v<Factor, Difference>);
+    static_assert(not std::is_constructible_v<Frequency, AngularFrequency>);
+    static_assert(std::is_convertible_v<decltype(AngularFrequency{}.si_decay()), Frequency>);
+    static_assert(std::is_convertible_v<decltype(Length{}.with_reference<Reference::difference>()), Distance>);
+    template <typename L, typename R>
+    concept CanSubtractAssign = requires(L lhs, R rhs) { lhs -= rhs; };
+    static_assert(not CanSubtractAssign<AbsoluteTemperature, AbsoluteTemperature>);
+    static_assert(CanSubtractAssign<AbsoluteTemperature, TemperatureDifference>);
     static_assert(satisfies(Domain::unit_interval, Domain::signed_unit_interval));
     static_assert(satisfies(Domain::positive, Domain::non_negative));
     static_assert(not satisfies(Domain::non_negative, Domain::positive));
@@ -68,7 +82,7 @@ namespace
             Factor{}.validate<NumericalRange::normal>();
         };
         "scalar arithmetic drops restrictions in both operand orders"_test = [] {
-            const Distance distance{ 2_m };
+            const Distance distance{ (2_m).with_reference<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             const auto negative_left{ -3 * distance };
@@ -89,7 +103,7 @@ namespace
         };
 
         "quantity arithmetic resets restrictions on addition subtraction multiplication and division"_test = [] {
-            const Distance distance{ 2_m };
+            const Distance distance{ (2_m).with_reference<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             static_assert(HasDomain<decltype(distance + distance), Domain::unrestricted>);
@@ -105,7 +119,7 @@ namespace
         };
 
         "negation and dimensionless scalar arithmetic return unrestricted results"_test = [] {
-            const Distance distance{ 2_m };
+            const Distance distance{ (2_m).with_reference<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             static_assert(HasDomain<decltype(-distance), Domain::unrestricted>);
@@ -121,7 +135,7 @@ namespace
             const auto magnitude{ physics::abs(-2_m) };
             const auto root{ physics::sqrt(Area{ 9 }) };
             const auto cube_root{ physics::cbrt(Volume{ 27 }) };
-            const auto exponential{ physics::exp(Factor{ -1 }) };
+            const auto exponential{ physics::exp(Difference{ -1 }) };
 
             static_assert(HasDomain<decltype(magnitude), Domain::non_negative>);
             static_assert(HasDomain<decltype(root), Domain::non_negative>);
@@ -157,7 +171,7 @@ namespace
             static_assert(not noexcept(std::declval<Distance const&>().validate()));
             static_assert(Distance{ -1.0 }.value() == -1.0);
 
-            Distance distance{ 2_m };
+            Distance distance{ (2_m).with_reference<Reference::difference>() };
             distance *= -1;
             ut::expect(ut::eq(distance.value(), -2.0));
 

@@ -2,7 +2,7 @@ name: Kinetalis CI
 
 on:
   push:
-    branches: [main, refactor/0.7.0]
+    branches: [main, refactor/0.7.0, refactor/0.7.0-physical-semantics]
   workflow_dispatch:
 
 permissions:

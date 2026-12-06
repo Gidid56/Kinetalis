@@ -51,6 +51,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
+                 (reference == other_reference) and (satisfies(other_domain, domain)) and
                  std::convertible_to<Other, Value>
         constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
             : Quantity{ static_cast<Value>(other.value()) }
@@ -62,6 +63,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
+                 (reference == other_reference) and (satisfies(other_domain, domain)) and
                  std::convertible_to<Other, Value>
         constexpr Quantity& operator=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
@@ -69,6 +71,20 @@ namespace physics
             assign_value(other.value());
             return *this;
         }
+
+        // Deleted overloads also prevent dimensionless quantities from escaping
+        // the policy through their implicit conversion to the stored scalar.
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Convertible<OtherDimension, Dimension> or
+            reference != other_reference or not satisfies(other_domain, domain))
+        constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
+
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Convertible<OtherDimension, Dimension> or
+            reference != other_reference or not satisfies(other_domain, domain))
+        constexpr Quantity& operator=(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
 
         // Explicitly enforce the declared domain at validation boundaries.
         template <NumericalRange range = NumericalRange::finite>
@@ -122,6 +138,16 @@ namespace physics
             return value_ <=> other.value();
         }
 
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Equivalent<Dimension, OtherDimension> or reference != other_reference)
+        constexpr bool operator==(Quantity<OtherDimension, other_reference, other_domain, Other>) const = delete;
+
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Equivalent<Dimension, OtherDimension> or reference != other_reference)
+        constexpr auto operator<=>(Quantity<OtherDimension, other_reference, other_domain, Other>) const = delete;
+
         template <std::floating_point To>
         constexpr auto to() const noexcept
         {
@@ -154,7 +180,8 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Convertible<OtherDimension, Dimension>
+        requires dimension::Convertible<OtherDimension, Dimension> and
+                 (subtract(reference, other_reference) == reference)
         constexpr Quantity& operator-=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
         {

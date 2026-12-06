@@ -74,6 +74,7 @@ namespace physics
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto exp(Quantity<Dimensionless, reference, domain, Value> value)
+        requires(reference == Reference::difference)
     {
         using ResultValue = decltype(std::exp(value.value()));
 
@@ -84,6 +85,7 @@ namespace physics
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
+        requires(reference == Reference::ratio)
     {
         using ResultValue = decltype(std::log(value.value()));
         return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, ResultValue>{
