@@ -76,7 +76,16 @@ namespace math
                 return Base{ 1 };
             else if constexpr (std::signed_integral<Exponent>)
                 if (exp < 0)
-                    return Base{ 1 } / power(base, -exp);
+                {
+                    if constexpr (std::integral<Base>)
+                        throw std::domain_error{ "Negative exponent requires a floating-point base." };
+                    else
+                    {
+                        using Unsigned = std::make_unsigned_t<Exponent>;
+                        const auto magnitude{ static_cast<Unsigned>(Unsigned{ 0 } - static_cast<Unsigned>(exp)) };
+                        return power(Base{ 1 } / base, magnitude);
+                    }
+                }
             return (is_odd(exp) ? base : Base{ 1 }) * square(power(base, exp / 2));
         }
 
@@ -86,9 +95,22 @@ namespace math
             if constexpr (exp == 1)
                 return base;
             else if constexpr (exp == 0)
-                return 1;
+            {
+                if constexpr (Arithmetic<decltype(base)>)
+                    return decltype(base){ 1 };
+                else
+                    return 1;
+            }
             else if constexpr (exp < 0)
-                return 1.0 / power<-exp>(base);
+            {
+                using Unsigned = std::make_unsigned_t<decltype(exp)>;
+                constexpr auto magnitude{ static_cast<Unsigned>(Unsigned{ 0 } - static_cast<Unsigned>(exp)) };
+                // Invert first to avoid overflow of an otherwise representable reciprocal.
+                if constexpr (std::floating_point<decltype(base)>)
+                    return power<magnitude>(decltype(base){ 1 } / base);
+                else
+                    return power<magnitude>(1.0 / base);
+            }
             else if constexpr (is_odd(exp))
                 return base * square(power<exp / 2>(base));
             else
@@ -115,15 +137,18 @@ namespace math
         }
 
         template <std::integral To>
-        constexpr auto round(std::floating_point auto value)
+        constexpr To round(std::floating_point auto value)
         {
             if (not std::isfinite(value))
                 throw std::domain_error{ "Cannot convert a non-finite value to an integer." };
 
             const auto rounded{ std::round(value) };
 
-            if (rounded < static_cast<long double>(std::numeric_limits<To>::lowest()) or
-                rounded > static_cast<long double>(std::numeric_limits<To>::max()))
+            // The exclusive upper bound is an exactly representable power of two,
+            // unlike the maximum integer converted to double on MSVC.
+            constexpr auto upper{ power(2.0L, std::numeric_limits<To>::digits) };
+            constexpr auto lower{ std::is_signed_v<To> ? -upper : 0.0L };
+            if (rounded < lower or rounded >= upper)
                 throw std::out_of_range{ "Rounded value is outside the target integer range." };
 
             return static_cast<To>(rounded);
@@ -140,7 +165,7 @@ namespace math
         template <int digits>
         constexpr auto round_to(std::floating_point auto value)
         {
-            constexpr double precision{ math::power<-digits>(10.0) };
+            constexpr double precision{ std::pow(10.0, -static_cast<double>(digits)) };
 
             return round_to(value, precision);
         }

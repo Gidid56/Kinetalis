@@ -111,6 +111,11 @@ namespace
             static_assert(power(-2, 4) == 16);
             static_assert(power(2.0, -2) == 0.25);
             static_assert(power(4.0F, -1) == 0.25F);
+            static_assert(power(1.0, std::numeric_limits<int>::min()) == 1.0);
+            static_assert(power(-1.0, std::numeric_limits<int>::min()) == 1.0);
+            static_assert(power(1.0, std::numeric_limits<signed char>::min()) == 1.0);
+            static_assert(power(10.0, -310) > 0.0);
+            ut::expect(ut::throws<std::domain_error>([] { (void)power(2, -3); }));
         };
 
         "compile-time power changes the result type only when necessary"_test = [] {
@@ -118,19 +123,31 @@ namespace
             static_assert(power<1>(2.0) == 2.0);
             static_assert(power<3>(2.0) == 8.0);
             static_assert(power<-2>(2.0) == 0.25);
+            static_assert(power<-3>(2) == 0.125);
+            static_assert(power<std::numeric_limits<int>::min()>(-1.0) == 1.0);
+            static_assert(power<-310>(10.0) > 0.0);
 
             static_assert(
-                std::same_as<decltype(power<0>(2.0F)), int>,
-                "x^0 is the integer multiplicative identity");
+                std::same_as<decltype(power<0>(2.0F)), float>,
+                "zero powers preserve arithmetic base types");
             static_assert(
                 std::same_as<decltype(power<2>(2.0F)), float>,
                 "positive powers should preserve the base type");
             static_assert(
-                std::same_as<decltype(power<-1>(2.0F)), double>,
-                "negative compile-time powers use a floating reciprocal");
+                std::same_as<decltype(power<-1>(2.0F)), float>,
+                "negative compile-time powers preserve floating-point base types");
         };
 
         "round converts finite floating values to integers"_test = [] {
+            static_assert(round<std::int32_t>(-0x1p31) == std::numeric_limits<std::int32_t>::min());
+            static_assert(round<std::int32_t>(0x1p31 - 1) == std::numeric_limits<std::int32_t>::max());
+            static_assert(round<std::int64_t>(-0x1p63) == std::numeric_limits<std::int64_t>::min());
+            static_assert(round<std::int64_t>(0x1p63 - 1024) == 9223372036854774784LL);
+            static_assert(round<std::uint64_t>(0x1p64 - 2048) == 18446744073709549568ULL);
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::int32_t>(0x1p31); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::int64_t>(0x1p63); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::uint64_t>(0x1p64); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::uint64_t>(-1.0); }));
             const auto one{ round<int>(1.4) };
             const auto two{ round<int>(1.5) };
             const auto minus_two{ round<int>(-1.5) };
