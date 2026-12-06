@@ -352,20 +352,3 @@ namespace physics
     }
 }
 
-namespace math::detail
-{
-    template <physics::IsDimension Dimension, physics::Reference Reference,
-        physics::Domain Domain, std::floating_point Value>
-    struct scalar_traits<physics::Quantity<Dimension, Reference, Domain, Value>>
-    {
-        using value_type = Value;
-        using dimension_type = Dimension;
-        static constexpr auto reference = Reference;
-
-        static constexpr Value value(
-            physics::Quantity<Dimension, Reference, Domain, Value> quantity) noexcept
-        {
-            return quantity.value();
-        }
-    };
-}

@@ -107,6 +107,21 @@ namespace physics
         return isfinite(value.value());
     }
 
+    template <quantity::IsQuantity A, quantity::IsQuantity B,
+        quantity::IsQuantity Absolute = A,
+        math::Arithmetic Relative = decltype(math::detail::default_relative_tolerance<
+            typename A::value_type, typename B::value_type>())>
+    requires dimension::Equivalent<typename A::dimension_type, typename B::dimension_type> and
+        (A::reference_value == B::reference_value) and
+        dimension::Equivalent<typename A::dimension_type, typename Absolute::dimension_type>
+    constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
+        Relative relative_tolerance = math::detail::default_relative_tolerance<
+            typename A::value_type, typename B::value_type>())
+    {
+        return math::is_close(lhs.value(), rhs.value(),
+            absolute_tolerance.value(), relative_tolerance);
+    }
+
     template <quantity::IsQuantity Q>
     constexpr bool isnan(Q value) { return std::isnan(value.value()); }
 

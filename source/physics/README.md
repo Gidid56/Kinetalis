@@ -15,7 +15,9 @@ The result types carry area and energy dimensions respectively. Dividing by a co
 
 All quantities default to numerical zero, irrespective of their reference. Multiplicative identity values (e.g. `Factor{1.0}`) must be requested explicitly. This keeps quantities compatible with generic additive accumulators and zero-initialized vectors and matrices.
 
-Domain annotations are not runtime guards. Construction, assignment and arithmetic do not implicitly validate the numeric value. Use validate() or explicit range checks at input boundaries. A nonnegative domain alone does not guarantee finiteness. Explicit quantity conversions also permit some reference/domain changes; they should express a deliberate physical interpretation rather than conceal an incompatible operation.
+Domain annotations are not automatic runtime guards. Construction, assignment and arithmetic are unchecked. The five domains are unrestricted, nonnegative, positive, unit interval, and signed unit interval. Explicit `validate()` checks finiteness as well as the declared domain; `validate<NumericalRange::normal>()` additionally requires zero or a normal floating-point representation. `ensure<D>(value)` validates and refines the domain, and works for arithmetic values as well as quantities. The unchecked template helpers `with_reference<R>()`, `with_domain<D>()`, and `with<R,D>()` express deliberate type reinterpretations. `si_decay()` explicitly removes the angle exponent. These operations do not rescale numeric values.
+
+Use `physics::is_close` for approximate comparisons of compatible physical quantities. It honors the same dimensional and reference policy as exact comparison; numerical comparison is delegated to math.
 
 SI prefix factors are explicit decimal constants, independent of the general exponentiation algorithm. The coherent base-unit catalogue is a fixed constexpr array. Runtime formatting retains its mutable unit candidates.
 

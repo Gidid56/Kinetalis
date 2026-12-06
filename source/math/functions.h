@@ -46,61 +46,23 @@ namespace math
 
     namespace detail
     {
-        // A scalar adapter keeps the comparison algorithm independent of physics.
-        // Other scalar types can opt in by providing an equivalent specialization.
-        template <typename T>
-        struct scalar_traits { };
-
-        template <Arithmetic T>
-        struct scalar_traits<T>
-        {
-            using value_type = T;
-            using dimension_type = void;
-            static constexpr int reference = 0;
-            static constexpr T value(T x) noexcept { return x; }
-        };
-
-        template <typename T>
-        using ScalarTraits = scalar_traits<std::remove_cvref_t<T>>;
-
-        template <typename T>
-        concept Scalar = requires { typename ScalarTraits<T>::value_type; };
-
-        template <typename T>
-        concept RealScalar = Scalar<T> and std::floating_point<typename ScalarTraits<T>::value_type>;
-
-        template <typename A, typename B>
-        concept SameScalarDimension = Scalar<A> and Scalar<B> and
-            std::same_as<typename ScalarTraits<A>::dimension_type, typename ScalarTraits<B>::dimension_type>;
-
-        template <typename A, typename B>
-        concept ComparableScalars = RealScalar<A> and RealScalar<B> and SameScalarDimension<A, B> and
-            (ScalarTraits<A>::reference == ScalarTraits<B>::reference);
-
-        template <RealScalar A, RealScalar B = A>
+        template <std::floating_point A, std::floating_point B = A>
         constexpr auto default_relative_tolerance()
         {
-            using X = typename ScalarTraits<A>::value_type;
-            using Y = typename ScalarTraits<B>::value_type;
-            using Value = std::common_type_t<X, Y>;
+            using Value = std::common_type_t<A, B>;
             return Value{ 8 } * std::max(
-                static_cast<Value>(std::numeric_limits<X>::epsilon()),
-                static_cast<Value>(std::numeric_limits<Y>::epsilon()));
+                static_cast<Value>(std::numeric_limits<A>::epsilon()),
+                static_cast<Value>(std::numeric_limits<B>::epsilon()));
         }
 
         template <typename T>
         constexpr bool finite_if_supported(T const& value)
         {
-            if constexpr (Scalar<T>)
-                return std::isfinite(ScalarTraits<T>::value(value));
+            using std::isfinite;
+            if constexpr (requires { { isfinite(value) } -> std::convertible_to<bool>; })
+                return isfinite(value);
             else
-            {
-                using std::isfinite;
-                if constexpr (requires { { isfinite(value) } -> std::convertible_to<bool>; })
-                    return isfinite(value);
-                else
-                    return true; // Preserve algebra for types without a finiteness predicate.
-            }
+                return true;
         }
 
         template <std::floating_point Value>
@@ -197,23 +159,16 @@ namespace math
                 return square(power<exp / 2>(base));
         }
 
-        // Absolute tolerance has the operands' dimension; relative tolerance is a scalar.
-        // Unlike operands, an absolute tolerance need not have the same reference.
-        template <typename A, typename B, typename Absolute = A,
+        template <std::floating_point A, std::floating_point B,
+            Arithmetic Absolute = A,
             Arithmetic Relative = decltype(detail::default_relative_tolerance<A, B>())>
-        requires detail::ComparableScalars<A, B> and detail::SameScalarDimension<A, Absolute>
         constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
             Relative relative_tolerance = detail::default_relative_tolerance<A, B>())
         {
-            using Value = std::common_type_t<
-                typename detail::ScalarTraits<A>::value_type,
-                typename detail::ScalarTraits<B>::value_type,
-                typename detail::ScalarTraits<Absolute>::value_type, Relative>;
+            using Value = std::common_type_t<A, B, Absolute, Relative>;
             return detail::close_values(
-                static_cast<Value>(detail::ScalarTraits<A>::value(lhs)),
-                static_cast<Value>(detail::ScalarTraits<B>::value(rhs)),
-                static_cast<Value>(detail::ScalarTraits<Absolute>::value(absolute_tolerance)),
-                static_cast<Value>(relative_tolerance));
+                static_cast<Value>(lhs), static_cast<Value>(rhs),
+                static_cast<Value>(absolute_tolerance), static_cast<Value>(relative_tolerance));
         }
 
         template <std::integral To>
@@ -248,6 +203,18 @@ namespace math
             constexpr double precision{ std::pow(10.0, -static_cast<double>(digits)) };
 
             return round_to(value, precision);
+        }
+    }
+
+    namespace detail
+    {
+        // Unqualified lookup includes scalar math and ADL customizations.
+        // Keep it outside Vector/Matrix so their member names cannot hide it.
+        template <typename A, typename B, typename... Tolerances>
+        constexpr auto compare_close(A const& a, B const& b, Tolerances const&... tolerances)
+            -> decltype(is_close(a, b, tolerances...))
+        {
+            return is_close(a, b, tolerances...);
         }
     }
 

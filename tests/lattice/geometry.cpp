@@ -23,8 +23,8 @@ namespace
 
     static_assert([] {
         auto box = shape::cuboid(2_m, 3_m, 4_m);
-        if (not math::is_close(box.volume(), Volume{ 24.0 }) or
-            not math::is_close(box.surface_area(), Area{ 52.0 }))
+        if (not physics::is_close(box.volume(), Volume{ 24.0 }) or
+            not physics::is_close(box.surface_area(), Area{ 52.0 }))
             return false;
         const Coordinate local{ 0.25, 0.5, 0.75 };
         if (not box.coordinate(box.position(local)).is_close(local, SignedNumber{ 1E-12 }, 0.0))
@@ -35,16 +35,16 @@ namespace
         box.rotate(math::Axis::z, 90_deg);
         if (not box.coordinate(box.position(local)).is_close(local, SignedNumber{ 1E-12 }, 0.0))
             return false;
-        return math::is_close(box.volume(), Volume{ 24.0 });
+        return physics::is_close(box.volume(), Volume{ 24.0 });
     }());
     static_assert([] {
         const auto sphere = shape::sphere(2_m);
         const auto cylinder = shape::cylinder(2_m, 3_m);
         const auto cone = shape::cone(2_m, 3_m);
-        return math::is_close(sphere.volume(), Volume{ 32.0 * std::numbers::pi / 3 }) and
-            math::is_close(sphere.surface_area(), Area{ 16.0 * std::numbers::pi }, Area{}, 1E-12) and
-            math::is_close(cylinder.volume(), Volume{ 12.0 * std::numbers::pi }) and
-            math::is_close(cone.volume(), Volume{ 4.0 * std::numbers::pi });
+        return physics::is_close(sphere.volume(), Volume{ 32.0 * std::numbers::pi / 3 }) and
+            physics::is_close(sphere.surface_area(), Area{ 16.0 * std::numbers::pi }, Area{}, 1E-12) and
+            physics::is_close(cylinder.volume(), Volume{ 12.0 * std::numbers::pi }) and
+            physics::is_close(cone.volume(), Volume{ 4.0 * std::numbers::pi });
     }());
 
     template <Bravais bravais>

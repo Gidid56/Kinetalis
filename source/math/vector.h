@@ -221,16 +221,14 @@ namespace math
             return cartesian_product;
         }
 
-        template <typename U, typename Absolute = T,
-            Arithmetic Relative = decltype(detail::default_relative_tolerance<T, U>())>
-        requires requires(T a, U b, Absolute absolute, Relative relative) {
-            math::is_close(a, b, absolute, relative);
+        template <typename U, typename... Tolerances>
+        requires requires(T a, U b, Tolerances... tolerances) {
+            detail::compare_close(a, b, tolerances...);
         }
-        constexpr bool is_close(Vector<N, U> const& other, Absolute absolute_tolerance = {},
-            Relative relative_tolerance = detail::default_relative_tolerance<T, U>()) const
+        constexpr bool is_close(Vector<N, U> const& other, Tolerances const&... tolerances) const
         {
             for (std::size_t i{}; i < N; ++i)
-                if (not math::is_close(data_[i], other[i], absolute_tolerance, relative_tolerance))
+                if (not detail::compare_close(data_[i], other[i], tolerances...))
                     return false;
             return true;
         }

@@ -335,16 +335,14 @@ namespace math
             return dot_product;
         }
 
-        template <typename U, typename Absolute = T,
-            Arithmetic Relative = decltype(detail::default_relative_tolerance<T, U>())>
-        requires requires(T a, U b, Absolute absolute, Relative relative) {
-            math::is_close(a, b, absolute, relative);
+        template <typename U, typename... Tolerances>
+        requires requires(Row a, Vector<M, U> b, Tolerances... tolerances) {
+            a.is_close(b, tolerances...);
         }
-        constexpr bool is_close(Matrix<N, M, U> const& other, Absolute absolute_tolerance = {},
-            Relative relative_tolerance = detail::default_relative_tolerance<T, U>()) const
+        constexpr bool is_close(Matrix<N, M, U> const& other, Tolerances const&... tolerances) const
         {
             for (std::size_t i{}; i < N; ++i)
-                if (not data_[i].is_close(other[i], absolute_tolerance, relative_tolerance))
+                if (not data_[i].is_close(other[i], tolerances...))
                     return false;
             return true;
         }

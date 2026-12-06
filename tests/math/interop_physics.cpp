@@ -43,7 +43,7 @@ namespace
 
     template <typename A, typename B, typename Absolute>
     concept CanCompare = requires(A a, B b, Absolute tolerance) {
-        math::is_close(a, b, tolerance, 0.0);
+        physics::is_close(a, b, tolerance, 0.0);
     };
 
     static_assert(CanCompare<Length, Length, Displacement>);
@@ -51,13 +51,13 @@ namespace
     static_assert(not CanCompare<Length, Displacement, Length>);
     static_assert(not CanCompare<Length, Length, double>);
     static_assert(not CanCompare<Length, Length, Time>);
-    static_assert(math::is_close(1_nm, 1.000001_nm, 2_fm, 0.0));
-    static_assert(math::is_close(1_nm, 1.000001_nm, 2_fm - 0_fm, 0.0));
-    static_assert(not math::is_close(1_nm, 1.000001_nm, 0_fm, 1E-8));
-    static_assert(math::is_close(1_nm, 1.000001_nm, 0_fm, 2E-6));
-    static_assert(not math::is_close(0_eV, 1_eV));
-    static_assert(math::is_close(0_eV, 1_eV, 2_eV, 0.0));
-    static_assert(math::is_close(Factor{ 0.5 }, Factor{ 0.5 }));
+    static_assert(physics::is_close(1_nm, 1.000001_nm, 2_fm, 0.0));
+    static_assert(physics::is_close(1_nm, 1.000001_nm, 2_fm - 0_fm, 0.0));
+    static_assert(not physics::is_close(1_nm, 1.000001_nm, 0_fm, 1E-8));
+    static_assert(physics::is_close(1_nm, 1.000001_nm, 0_fm, 2E-6));
+    static_assert(not physics::is_close(0_eV, 1_eV));
+    static_assert(physics::is_close(0_eV, 1_eV, 2_eV, 0.0));
+    static_assert(physics::is_close(Factor{ 0.5 }, Factor{ 0.5 }));
     static_assert(Vector{ 1_nm, 0_nm }.is_close(Vector{ 1.000001_nm, 1_fm }, 2_fm - 0_fm, 0.0));
     static_assert(not Vector{ 1_nm, 0_nm }.is_close(Vector{ 1.000001_nm, 1_fm }, 0_fm, 2E-6));
     static_assert(Matrix<2, 2, Length>{ { 1_nm, 0_nm }, { 0_nm, 2_nm } }.is_close(
