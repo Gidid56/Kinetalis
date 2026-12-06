@@ -50,7 +50,7 @@ namespace
     static_assert(std::abs(physics::tan(45_deg).value() - 1.0) < 1E-12);
     static_assert(std::abs(physics::asin(Factor{ 0.5 }).value() - std::numbers::pi / 6) < 1E-12);
     static_assert(std::abs(physics::acos(Factor{ 0.5 }).value() - std::numbers::pi / 3) < 1E-12);
-    static_assert(std::abs(physics::atan(Difference{ 1.0 }).value() - std::numbers::pi / 4) < 1E-12);
+    static_assert(std::abs(physics::atan(Factor{ 1.0 }).value() - std::numbers::pi / 4) < 1E-12);
     static_assert(std::abs(physics::atan2(1_m - 0_m, -1_m - 0_m).value()
         - 3 * std::numbers::pi / 4) < 1E-12);
 
@@ -64,8 +64,8 @@ namespace
 
     namespace kinetics = physics::equations::kinetics;
     constexpr auto thermal = kinetics::thermal_energy(300_K);
-    constexpr auto boltzmann = kinetics::boltzmann_factor(thermal, 300_K);
-    constexpr auto rate = kinetics::tst_rate(0.5_eV, 300_K);
+    constexpr auto boltzmann = kinetics::boltzmann_factor(thermal.to<EnergyDifference>(), 300_K);
+    constexpr auto rate = kinetics::tst_rate((0.5_eV).to<ActivationEnergy>(), 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(Like<decltype(rate), Frequency>);
@@ -114,7 +114,7 @@ namespace
             const auto tangent{ tan(45_deg) };
 
             static_assert(
-                Like<decltype(sine), SignedNumber>,
+                Like<decltype(sine), Factor>,
                 "sin(angle) should remain in the Quantity framework");
 
             ut::expect(ut::that % std::abs(sine.value() - 1.0) < 1E-12)

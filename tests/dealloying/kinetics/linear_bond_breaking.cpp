@@ -37,10 +37,10 @@ namespace
     ut::suite<"kinetics.linear_bond_breaking"> linear_bond_breaking_tests = [] {
         "default bond energy and setter retain the configured value"_test = [] {
             kinetics::LinearBondBreaking model;
-            ut::expect(model.constants().bond_energy == 0.15_eV);
+            ut::expect(model.constants().bond_energy == (0.15_eV).to<EnergyDifference>());
 
-            model.set_bond_energy(0.20_eV);
-            ut::expect(model.constants().bond_energy == 0.20_eV);
+            model.set_bond_energy((0.20_eV).to<EnergyDifference>());
+            ut::expect(model.constants().bond_energy == (0.20_eV).to<EnergyDifference>());
             ut::expect(model.output_text().find("Linear bond breaking") != std::string::npos);
             ut::expect(output::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==
                 std::string_view{ "key:event,key:element,key:coordination,key:details" });
@@ -81,12 +81,12 @@ namespace
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
                     {
-                        const Energy barrier{ n * 0.15_eV };
+                        const EnergyDifference barrier{ n * (0.15_eV).to<EnergyDifference>() };
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             tst_rate(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
-                            tst_rate(std::max<Energy>(
-                                0_eV, barrier - e * (potential - 0.535737863990985_V)),
+                            tst_rate(std::max<EnergyDifference>(
+                                (0_eV).to<EnergyDifference>(), barrier - e * (potential - 0.535737863990985_V)),
                                 temperature));
                     }
                 }
@@ -107,11 +107,11 @@ namespace
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
                     {
-                        const Energy barrier{ n * 0.15_eV };
+                        const EnergyDifference barrier{ n * (0.15_eV).to<EnergyDifference>() };
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             1e13_Hz * boltzmann_factor(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
-                            1e4_Hz * boltzmann_factor(Energy{ barrier - e * potential }, temperature));
+                            1e4_Hz * boltzmann_factor(EnergyDifference{ barrier - e * (potential - 0_V) }, temperature));
                     }
                 }
             ut::expect(model.rate({ event::Type::dissolution, Ag, 0 }) > 1e4_Hz);
@@ -124,9 +124,9 @@ namespace
             };
             Probe model;
             model.set_temperature(300_K);
-            const auto barrier{ -0.1_eV };
+            const auto barrier{ (-0.1_eV).to<EnergyDifference>() };
             expect_rate(model.rate(event::Type::diffusion, Au, barrier),
-                tst_rate(0_eV, 300_K));
+                tst_rate((0_eV).to<EnergyDifference>(), 300_K));
 
             model.set_constants(kinetics::rate_laws::erlebacher);
             expect_rate(model.rate(event::Type::diffusion, Au, barrier),
@@ -240,11 +240,11 @@ namespace
         "nonfinite bond energies are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
                 kinetics::LinearBondBreaking::ensure_range(
-                    Energy{ std::numeric_limits<double>::infinity() });
+                    EnergyDifference{ std::numeric_limits<double>::infinity() });
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 kinetics::LinearBondBreaking::ensure_range(
-                    Energy{ std::numeric_limits<double>::quiet_NaN() });
+                    EnergyDifference{ std::numeric_limits<double>::quiet_NaN() });
             }));
         };
     };

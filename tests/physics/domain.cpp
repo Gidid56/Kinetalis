@@ -28,6 +28,46 @@ namespace
     static_assert(Difference{}.value() == 0.0);
     static_assert(Factor{ 1.0 }.value() == 1.0);
 
+    template <typename L, typename R>
+    concept CanAdd = requires(L lhs, R rhs) { lhs + rhs; };
+    template <typename L, typename R>
+    concept CanSubtract = requires(L lhs, R rhs) { lhs - rhs; };
+    template <typename L, typename R>
+    concept CanAddAssign = requires(L lhs, R rhs) { lhs += rhs; };
+
+    static_assert(CanAdd<SignedNumber, SignedNumber>);
+    static_assert(CanAdd<SignedNumber, Difference>);
+    static_assert(CanAdd<Difference, SignedNumber>);
+    static_assert(CanAdd<Difference, Difference>);
+    static_assert(CanAdd<Factor, Factor>);
+    static_assert(not CanAdd<Factor, SignedNumber>);
+    static_assert(not CanAdd<SignedNumber, Factor>);
+    static_assert(not CanAdd<Difference, Factor>);
+    static_assert(not CanAdd<Factor, Difference>);
+    static_assert(not CanAddAssign<Factor, SignedNumber>);
+    static_assert(CanSubtract<SignedNumber, SignedNumber>);
+    static_assert(CanSubtract<SignedNumber, Difference>);
+    static_assert(CanSubtract<Difference, Difference>);
+    static_assert(CanSubtract<Factor, Factor>);
+    static_assert(not CanSubtract<Difference, SignedNumber>);
+    static_assert(not CanSubtract<Factor, SignedNumber>);
+    static_assert(not CanSubtract<SignedNumber, Factor>);
+    static_assert(not CanSubtract<Difference, Factor>);
+    static_assert(not CanSubtract<Factor, Difference>);
+    static_assert(std::same_as<decltype(SignedNumber{} - SignedNumber{}), Difference>);
+    static_assert(std::same_as<decltype(Difference{} + SignedNumber{}), SignedNumber>);
+    static_assert(std::same_as<decltype(SignedNumber{} - Difference{}), SignedNumber>);
+    static_assert(std::same_as<decltype(Factor{} - Factor{}), Factor>);
+    static_assert(std::same_as<decltype(1.0 - Factor{}), Factor>);
+    static_assert(std::same_as<decltype(SignedNumber{} - 1.0), Difference>);
+    static_assert(std::same_as<decltype(1.0 - SignedNumber{}), Difference>);
+    static_assert(std::same_as<decltype(physics::quantity::Position{} - physics::quantity::Position{}), Displacement>);
+    static_assert(std::same_as<decltype(physics::quantity::Position{} + Displacement{}), physics::quantity::Position>);
+    static_assert(std::same_as<decltype(physics::constant::e * Voltage{}), EnergyDifference>);
+    static_assert(not std::is_convertible_v<Energy, ActivationEnergy>);
+    static_assert(std::same_as<decltype(physics::tan(1_rad)), Factor>);
+    static_assert(decltype(physics::sin(1_rad))::reference_value == Reference::ratio);
+    static_assert(decltype(physics::cos(1_rad))::reference_value == Reference::ratio);
     static_assert(std::is_convertible_v<Fraction, Ratio>);
     static_assert(std::is_convertible_v<Ratio, Factor>);
     static_assert(not std::is_constructible_v<Fraction, Ratio>);
@@ -127,7 +167,7 @@ namespace
             static_assert(HasDomain<decltype(fraction * fraction), Domain::unit_interval>);
             static_assert(HasDomain<decltype(fraction / fraction), Domain::non_negative>);
 
-            ut::expect(ut::eq((distance - 3_m).value(), -1.0));
+            ut::expect(ut::eq((distance - (3_m).to<Distance>()).value(), -1.0));
             ut::expect(ut::eq((fraction + fraction).value(), 0.5));
             ut::expect(ut::eq((fraction * fraction).value(), 0.0625));
         };

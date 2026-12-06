@@ -66,7 +66,7 @@ namespace studies::dealloying::projects::film_detachment
 
         setup.model.kinetics()
             .set_constants(kinetics::rate_laws::erlebacher)
-            .set_bond_energy(0.15_eV)
+            .set_bond_energy((0.15_eV).to<BondEnergy>())
             .set_temperature(300_K)
             .set_potential(1.1_V);
         setup.model.processes().get<process::Dissolution>().max_coordination = 9;

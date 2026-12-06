@@ -21,6 +21,11 @@ namespace
     using namespace lattice;
     using chemistry::Element;
 
+    static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
+    static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
+    static_assert(std::same_as<decltype(Coordinate{} - Coordinate{}), CoordinateDifference>);
+    static_assert(std::same_as<CoordinateBasis::Row::Type, physics::Factor>);
+
     static_assert([] {
         auto box = shape::cuboid(2_m, 3_m, 4_m);
         if (not physics::is_close(box.volume(), Volume{ 24.0 }) or
@@ -31,7 +36,7 @@ namespace
             return false;
         if (not box.contains(local) or box.contains(Coordinate{ 1.0, 0.5, 0.5 }))
             return false;
-        box.move_by(Position{ 1_m, 2_m, 3_m });
+        box.move_by(Position{ 1_m, 2_m, 3_m }.to<Displacement>());
         box.rotate(math::Axis::z, 90_deg);
         if (not box.coordinate(box.position(local)).is_close(local, physics::SignedNumber{ 1E-12 }, 0.0))
             return false;
@@ -49,9 +54,9 @@ namespace
 
     template <Bravais bravais>
     Lattice make_lattice(math::Axis periodic = math::Axis::none,
-        Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
+        Parameters dimensions = Parameters::all((1600_pm).to<Distance>()), Indices orientation = Indices::unit_z())
     {
-        auto unit_cell{ UnitCell::conventional<bravais>(400_pm).fill(chemistry::Atom{ Element::Au }) };
+        auto unit_cell{ UnitCell::conventional<bravais>((400_pm).to<Distance>()).fill(chemistry::Atom{ Element::Au }) };
         Lattice result{ unit_cell, orientation };
         result.scale_shape(dimensions);
         result.set_periodic_boundaries(periodic);
@@ -175,15 +180,15 @@ namespace
         "axis-permuted fcc supercells preserve geometric nearest neighbors"_test = [] {
             using enum math::Axis;
             check_neighbor_graph(make_lattice<Bravais::cF>(none,
-                Parameters::all(1600_pm), Indices{ 1, 0, 0 }));
+                Parameters::all((1600_pm).to<Distance>()), Indices{ 1, 0, 0 }));
             check_neighbor_graph(make_lattice<Bravais::cF>(x | y | z,
-                Parameters::all(1600_pm), Indices{ 1, 0, 0 }), 12);
+                Parameters::all((1600_pm).to<Distance>()), Indices{ 1, 0, 0 }), 12);
         };
 
         "fcc [111] supercells have correct open and periodic neighbor graphs"_test = [] {
             using enum math::Axis;
             auto const orientation{ Indices{ 1, 1, 1 } };
-            auto const dimensions{ Parameters::all(1600_pm) };
+            auto const dimensions{ Parameters::all((1600_pm).to<Distance>()) };
 
             auto open{ make_lattice<Bravais::cF>(none, dimensions, orientation) };
             ut::expect(ut::eq(open.sites().size(), std::size_t{ 432 }))
@@ -200,7 +205,7 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_sites(); }));
             ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_neighbor_list(); }));
 
-            auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
+            auto unit_cell{ UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>()).fill(
                 chemistry::Atom{ Element::Au }) };
             Lattice too_small{ unit_cell };
             too_small.set_periodic_boundaries(math::Axis::x);

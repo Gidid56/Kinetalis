@@ -165,7 +165,7 @@ namespace test::simulation_fixture
         {
             const auto base{ kinetic_class.event == event::Type::dissolution ? 0.24_eV : 0.30_eV };
             const auto barrier{ base + 0.005_eV * static_cast<double>(kinetic_class.coordination) };
-            return physics::equations::kinetics::tst_rate(Ratio{ 1 }, barrier, temperature());
+            return physics::equations::kinetics::tst_rate(Ratio{ 1 }, barrier.to<ActivationEnergy>(), temperature());
         }
 
         void refresh_rates() {}
