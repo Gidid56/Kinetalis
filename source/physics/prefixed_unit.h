@@ -2,8 +2,8 @@
 #include "prefix.h"
 #include "units.h"
 
+#include <array>
 #include <string_view>
-#include <vector>
 
 namespace physics
 {
@@ -12,24 +12,22 @@ namespace physics
         Unit unit{ Unit::none };
         Prefix prefix{ Prefix::none };
 
-        auto operator<=>(PrefixedUnit const&) const = default;
+        constexpr auto operator<=>(PrefixedUnit const&) const = default;
     };
 
     namespace prefixed_unit
     {
-        constexpr std::vector<PrefixedUnit> base()
-        {
-            std::vector<PrefixedUnit> base_units;
-            base_units.reserve(unit::index::last_base - unit::index::first + 1);
-
+        inline constexpr auto base_units = [] {
+            std::array<PrefixedUnit, unit::index::last_base - unit::index::first + 1> result{};
             for (auto i{ unit::index::first }; i <= unit::index::last_base; ++i)
             {
                 const auto unit{ static_cast<Unit>(i) };
-
-                base_units.emplace_back(unit, unit == Unit::gram ? Prefix::kilo : Prefix::none);
+                result[i - unit::index::first] = {
+                    unit, unit == Unit::gram ? Prefix::kilo : Prefix::none
+                };
             }
-            return base_units;
-        }
+            return result;
+        }();
 
         constexpr PrefixedUnit parse(std::string_view text)
         {

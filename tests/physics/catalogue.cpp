@@ -38,6 +38,20 @@ namespace
             << reason << "; token='" << text << "'; prefix";
     }
 
+    static_assert((1_ms).value() == 1E-3);
+    static_assert((1_nm).value() == 1E-9);
+    static_assert(prefix::factor(Prefix::quetta) == 1E30L);
+    static_assert(prefix::factor(Prefix::quecto) == 1E-30L);
+    static_assert(prefix::factor(Prefix::none) == 1.0L);
+    static_assert(prefixed_unit::parse("kg") == PrefixedUnit{ Unit::gram, Prefix::kilo });
+    static_assert(prefixed_unit::base_units.size() == unit::index::last_base - unit::index::first + 1);
+    static_assert([] {
+        for (const auto& entry : prefixed_unit::base_units)
+            if (entry.unit == Unit::gram)
+                return entry.prefix == Prefix::kilo;
+        return false;
+    }());
+
     ut::suite<"physics.catalogue"> catalogue_tests = [] {
         "representative literals convert to canonical storage"_test = [] {
             ut::expect(ut::eq(1E-3, (1_ms).value()));
@@ -79,11 +93,11 @@ namespace
                 const auto expected{
                     std::pow(10.0L, std::to_underlying(current))
                 };
-                const auto error{ std::abs(actual - expected) };
+                const auto error{ std::abs(actual - expected) / expected };
 
                 ut::expect(ut::that % error < 1E-15L)
                     << "prefix exponent " << std::to_underlying(current)
-                    << ": expected factor " << expected
+                    << ": relative error " << error << ", expected factor " << expected
                     << ", actual " << actual;
 
                 ut::expect(ut::that % prefix::symbol(current).empty() == false)

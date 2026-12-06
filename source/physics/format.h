@@ -99,7 +99,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
     {
         using namespace physics;
 
-        Candidates candidates = prefixed_unit::base();
+        Candidates candidates(prefixed_unit::base_units.begin(), prefixed_unit::base_units.end());
 
         auto it{ unit_specification.begin() };
         bool has_dimensionless_unit{};
@@ -149,7 +149,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
 
         FormatPlan plan;
 
-        constexpr auto default_size{ unit::index::last_base - unit::index::first + 1 };
+        constexpr auto default_size{ prefixed_unit::base_units.size() };
 
         std::ranges::sort(candidates.begin() + default_size, candidates.end());
 
