@@ -156,26 +156,33 @@ namespace physics::inline constraints
         return domain == Domain::positive ? Domain::non_negative : domain;
     }
 
+    constexpr bool can_add(Reference left, Reference right)
+    {
+        return (left == Reference::ratio) == (right == Reference::ratio);
+    }
+
+    constexpr bool can_subtract(Reference left, Reference right)
+    {
+        return can_add(left, right) and
+            not (left == Reference::difference and right == Reference::zero);
+    }
+
     constexpr Reference add(Reference left, Reference right)
     {
+        if (not can_add(left, right))
+            throw std::invalid_argument{ "Incompatible additive references." };
         if (left == right)
             return left;
-
-        if (left == Reference::difference)
-            return right;
-
-        if (right == Reference::difference)
-            return left;
-
-        return Reference::difference;
+        return Reference::zero;
     }
 
     constexpr Reference subtract(Reference left, Reference right)
     {
+        if (not can_subtract(left, right))
+            throw std::invalid_argument{ "Incompatible subtractive references." };
         if (left == Reference::zero and right == Reference::zero)
             return Reference::difference;
-
-        return add(left, right);
+        return left;
     }
 
     constexpr Reference multiply(Reference left, Reference right)

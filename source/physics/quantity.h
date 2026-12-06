@@ -182,6 +182,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
+                 (can_add(reference, other_reference)) and
                  (add(reference, other_reference) == reference)
         constexpr Quantity& operator+=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
@@ -196,6 +197,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
+                 (can_subtract(reference, other_reference)) and
                  (subtract(reference, other_reference) == reference)
         constexpr Quantity& operator-=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
@@ -209,7 +211,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension>
+        requires dimension::Equivalent<Dimension, OtherDimension> and (can_add(reference, other_reference))
         constexpr auto operator+(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -230,7 +232,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension>
+        requires dimension::Equivalent<Dimension, OtherDimension> and (can_subtract(reference, other_reference))
         constexpr auto operator-(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -245,6 +247,16 @@ namespace physics
                 subtract_map(domain, other_domain),
                 decltype(value_ - other.value())>{ value_ - other.value() };
         }
+
+        // Block fallback to built-in arithmetic through dimensionless scalar
+        // conversion when a quantity/quantity operation is inadmissible.
+        template <IsDimension OtherDimension, Reference R, Domain D, std::floating_point Other>
+        requires (not dimension::Equivalent<Dimension, OtherDimension> or not can_add(reference, R))
+        constexpr auto operator+(Quantity<OtherDimension, R, D, Other>) const = delete;
+
+        template <IsDimension OtherDimension, Reference R, Domain D, std::floating_point Other>
+        requires (not dimension::Equivalent<Dimension, OtherDimension> or not can_subtract(reference, R))
+        constexpr auto operator-(Quantity<OtherDimension, R, D, Other>) const = delete;
 
         constexpr Quantity& operator*=(math::Arithmetic auto other) noexcept
         {
@@ -294,7 +306,7 @@ namespace physics
         }
 
         constexpr Quantity& operator-=(math::Arithmetic auto other) noexcept
-            requires IsDimensionless<Dimension>
+            requires IsDimensionless<Dimension> and (reference != Reference::zero)
         {
             assign_value(value_ - other);
             return *this;
@@ -311,7 +323,7 @@ namespace physics
         constexpr auto operator-(math::Arithmetic auto other) const noexcept
             requires IsDimensionless<Dimension>
         {
-            return Quantity<Dimension, reference, subtract_map(domain, scalar_domain<decltype(other)>), decltype(value_ - other)>{
+            return Quantity<Dimension, subtract(reference, reference), subtract_map(domain, scalar_domain<decltype(other)>), decltype(value_ - other)>{
                 value_ - other
             };
         }
@@ -366,7 +378,7 @@ namespace physics
     {
         return Quantity<
             Dimensionless,
-            Reference::difference,
+            subtract(reference, reference),
             subtract_map(scalar_domain<Scalar>, domain),
             decltype(left - right.value())>{ left - right.value() };
     }

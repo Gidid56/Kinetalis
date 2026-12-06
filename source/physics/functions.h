@@ -160,7 +160,7 @@ namespace physics
         using std::sin;
 
         using ResultValue = decltype(sin(angle.value()));
-        return Quantity<Dimensionless, Reference::zero, Domain::signed_unit_interval, ResultValue>{ sin(
+        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, ResultValue>{ sin(
             angle.value()) };
     }
 
@@ -170,7 +170,7 @@ namespace physics
         using std::cos;
 
         using ResultValue = decltype(cos(angle.value()));
-        return Quantity<Dimensionless, Reference::zero, Domain::signed_unit_interval, ResultValue>{ cos(
+        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, ResultValue>{ cos(
             angle.value()) };
     }
 
@@ -180,12 +180,13 @@ namespace physics
         using std::tan;
 
         using ResultValue = decltype(tan(angle.value()));
-        return Quantity<Dimensionless, Reference::zero, Domain::unrestricted, ResultValue>{ tan(
+        return Quantity<Dimensionless, Reference::ratio, Domain::unrestricted, ResultValue>{ tan(
             angle.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
+        requires(reference == Reference::ratio)
     {
         using std::asin;
 
@@ -196,17 +197,18 @@ namespace physics
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
+        requires(reference == Reference::ratio)
     {
         using std::acos;
 
         using ResultValue = decltype(acos(value.value()));
-        return Quantity<dimension::Angle, Reference::zero, Domain::unrestricted, ResultValue>{ acos(
+        return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, ResultValue>{ acos(
             value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::difference)
+        requires(reference == Reference::ratio)
     {
         using std::atan;
 

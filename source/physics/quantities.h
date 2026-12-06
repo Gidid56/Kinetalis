@@ -242,6 +242,7 @@ namespace physics::quantity
 
     // Mechanical or thermodynamic energy.
     using Energy = Quantity<dimension::Energy>;
+    using EnergyDifference = Quantity<dimension::Energy, Reference::difference>;
     // Energy transferred by a force through a displacement.
     using Work = Quantity<dimension::Energy, Reference::difference>;
     // Energy transferred because of a temperature difference.
@@ -257,7 +258,8 @@ namespace physics::quantity
     // Helmholtz free energy of a system.
     using HelmholtzFreeEnergy = Quantity<dimension::Energy>;
     // Energy barrier associated with a process or reaction.
-    using ActivationEnergy = Quantity<dimension::Energy, Reference::difference>;
+    using ActivationEnergy = EnergyDifference;
+    using BondEnergy = EnergyDifference;
 
     // Energy per unit mass.
     using SpecificEnergy = Quantity<dimension::SpecificEnergy>;
@@ -286,6 +288,7 @@ namespace physics::quantity
 
     // Energy per unit amount of substance.
     using MolarEnergy = Quantity<dimension::MolarEnergy>;
+    using MolarEnergyDifference = Quantity<dimension::MolarEnergy, Reference::difference>;
     // Partial molar Gibbs free energy of a species.
     using ChemicalPotential = Quantity<dimension::MolarEnergy>;
     // Enthalpy per unit amount of substance.
@@ -342,6 +345,7 @@ namespace physics::quantity
     using VolumetricThermalExpansionCoefficient = Quantity<dimension::ThermalExpansionCoefficient>;
     // Entropy of a system.
     using Entropy = Quantity<dimension::Entropy>;
+    using EntropyDifference = Quantity<dimension::Entropy, Reference::difference>;
     // Heat required per unit temperature change.
     using HeatCapacity = Quantity<dimension::Entropy>;
     // Heat capacity per unit mass.
@@ -350,6 +354,7 @@ namespace physics::quantity
     using SpecificEntropy = Quantity<dimension::SpecificHeatCapacity>;
     // Entropy per unit amount of substance.
     using MolarEntropy = Quantity<dimension::MolarEntropy>;
+    using MolarEntropyDifference = Quantity<dimension::MolarEntropy, Reference::difference>;
     // Heat capacity per unit amount of substance.
     using MolarHeatCapacity = Quantity<dimension::MolarEntropy>;
     // Heat capacity per unit volume.

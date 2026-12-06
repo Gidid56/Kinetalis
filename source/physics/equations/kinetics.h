@@ -31,21 +31,21 @@ namespace physics::equations::kinetics
 
     // Boltzmann factor for an energy per particle.
     constexpr auto
-    boltzmann_factor(Like<Energy> auto energy, Like<AbsoluteTemperature> auto temperature)
+    boltzmann_factor(Like<EnergyDifference> auto energy, Like<AbsoluteTemperature> auto temperature)
     {
-        return physics::exp((-energy / thermal_energy(temperature)).template to<Reference::difference>());
+        return physics::exp(-energy / thermal_energy(temperature));
     }
 
     // Boltzmann factor for an energy per amount of substance.
     constexpr auto
-    boltzmann_factor(Like<MolarEnergy> auto energy, Like<AbsoluteTemperature> auto temperature)
+    boltzmann_factor(Like<MolarEnergyDifference> auto energy, Like<AbsoluteTemperature> auto temperature)
     {
-        return physics::exp((-energy / (N_A * thermal_energy(temperature))).template to<Reference::difference>());
+        return physics::exp(-energy / (N_A * thermal_energy(temperature)));
     }
 
     // Transition-state-theory rate from activation Gibbs energy.
     constexpr auto tst_rate(
-        Like<Energy, MolarEnergy> auto activation_gibbs_energy,
+        Like<EnergyDifference, MolarEnergyDifference> auto activation_gibbs_energy,
         Like<AbsoluteTemperature> auto temperature)
     {
         return tst_attempt_frequency(temperature) *
@@ -54,8 +54,8 @@ namespace physics::equations::kinetics
 
     // Transition-state-theory rate from activation enthalpy and entropy.
     constexpr auto tst_rate(
-        Like<Energy, MolarEnergy> auto activation_enthalpy,
-        Like<Entropy, MolarEntropy> auto activation_entropy,
+        Like<EnergyDifference, MolarEnergyDifference> auto activation_enthalpy,
+        Like<EntropyDifference, MolarEntropyDifference> auto activation_entropy,
         Like<AbsoluteTemperature> auto temperature)
     {
         return tst_rate(activation_enthalpy - temperature * activation_entropy, temperature);
@@ -64,7 +64,7 @@ namespace physics::equations::kinetics
     // Transition-state-theory rate including a transmission coefficient.
     constexpr auto tst_rate(
         Like<Fraction> auto transmission_coefficient,
-        Like<Energy, MolarEnergy> auto activation_gibbs_energy,
+        Like<EnergyDifference, MolarEnergyDifference> auto activation_gibbs_energy,
         Like<AbsoluteTemperature> auto temperature)
     {
         return transmission_coefficient * tst_rate(activation_gibbs_energy, temperature);
