@@ -23,3 +23,7 @@ Random filling samples physical site fractions independently, with implicit vaca
 Exact filling validates whole-number counts and uses an integer remaining inventory. Gradient filling interpolates normalized floating-point compositions directly, without integer quantization.
 
 See [chemistry](../chemistry/README.md) for composition semantics and [dealloying](../../studies/dealloying/README.md) for geometry factories.
+
+## Constant evaluation
+
+Bravais basis construction, shape transformations and geometric properties, and unit-cell geometric queries support constant evaluation. A temporary unit cell can allocate and release its site vector within a constant expression; a persistent unit cell retains runtime storage so arbitrary basis sizes remain supported. Lattice construction and actual neighbor lists remain runtime operations.

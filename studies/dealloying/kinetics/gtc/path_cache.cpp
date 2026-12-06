@@ -52,21 +52,25 @@ namespace studies::dealloying::kinetics::gtc
 
         constexpr std::array<Point,18> make_spectators()
         {
-            std::vector<Point> positions;
+            std::array<Point,18> positions{};
+            std::size_t count{};
             for (auto d: directions)
                 for (auto position : {d, final+d})
                 {
                     if (position == initial or position == final)
                         continue;
-                    if (std::ranges::find(positions, position)==positions.end())
-                        positions.push_back(position);
+                    const auto end = positions.begin() + count;
+                    if (std::find(positions.begin(), end, position) == end)
+                    {
+                        if (count == positions.size())
+                            throw std::logic_error{"Too many FCC spectator positions."};
+                        positions[count++] = position;
+                    }
                 }
-            if (positions.size()!=18)
+            if (count != positions.size())
                 throw std::logic_error{"Expected 18 FCC spectator positions."};
             std::ranges::sort(positions);
-            std::array<Point,18> out{};
-            std::ranges::copy(positions,out.begin());
-            return out;
+            return positions;
         }
 
         constexpr auto spectator_positions{make_spectators()};

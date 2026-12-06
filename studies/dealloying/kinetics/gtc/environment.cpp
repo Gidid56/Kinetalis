@@ -52,13 +52,18 @@ namespace
     // The union of source and target NN positions, excluding both endpoints.
     constexpr std::array<Offset, 18> spectators(Offset target)
     {
-        std::vector<Offset> sites;
-        sites.reserve(18);
+        std::array<Offset, 18> sites{};
+        std::size_t count{};
         auto insert = [&](Offset offset) {
             if (offset == Offset{} or offset == target)
                 return;
-            if (std::ranges::find(sites, offset) == sites.end())
-                sites.push_back(offset);
+            const auto end = sites.begin() + count;
+            if (std::find(sites.begin(), end, offset) == end)
+            {
+                if (count == sites.size())
+                    throw std::logic_error{"Too many FCC spectator positions."};
+                sites[count++] = offset;
+            }
         };
 
         for (auto d : fcc_directions)
@@ -67,13 +72,11 @@ namespace
             insert(target + d);
         }
 
-        if (sites.size() != 18)
+        if (count != sites.size())
             throw std::logic_error{"FCC hop does not have eighteen distinct spectators."};
 
         std::ranges::sort(sites);
-        std::array<Offset, 18> result{};
-        std::ranges::copy(sites, result.begin());
-        return result;
+        return sites;
     }
 
     // Proper cubic rotations (24 signed axis permutations). The first
@@ -265,7 +268,6 @@ FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
             ++slot;
         }
     }
-
 }
 
 std::uint8_t FccEnvironment::direction_of(lattice::Position const& displacement) const

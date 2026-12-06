@@ -181,7 +181,7 @@ namespace lattice::shape
 
             default: throw std::logic_error{ "invalid axis of rotation" };
         }
-    };
+    }
 
     constexpr Shape& Shape::rotate(math::Axis axis, Angle angle)
     {

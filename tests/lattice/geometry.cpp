@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <numbers>
 #include <ranges>
 #include <vector>
 
@@ -22,7 +23,8 @@ namespace
 
     static_assert([] {
         auto box = shape::cuboid(2_m, 3_m, 4_m);
-        if (box.volume().value() != 24.0 or box.surface_area().value() != 52.0)
+        if (not math::is_close(box.volume(), Volume{ 24.0 }) or
+            not math::is_close(box.surface_area(), Area{ 52.0 }))
             return false;
         const Coordinate local{ 0.25, 0.5, 0.75 };
         if (not box.coordinate(box.position(local)).is_close(local, SignedNumber{ 1E-12 }, 0.0))

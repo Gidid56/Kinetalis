@@ -4,6 +4,9 @@
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
+#include <array>
+#include <optional>
+#include <utility>
 
 using namespace kmc;
 using chemistry::Element;
