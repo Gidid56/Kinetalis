@@ -1,6 +1,8 @@
 #pragma once
 #include "math/functions.h"
 
+#include <cmath>
+#include <limits>
 #include <compare>
 #include <concepts>
 #include <cstddef>
@@ -16,16 +18,94 @@ namespace physics::inline constraints
         ratio,      // multiplicative reference at 1
     };
 
+    // Domains describe finite physical values. Validation is explicit.
     enum class Domain : std::uint8_t
     {
-        unrestricted, // [-∞, ∞]
-        non_negative, // [0, ∞]
-        unit_interval // [0, 1]
+        unrestricted,
+        non_negative,
+        unit_interval,
+        positive,
+        signed_unit_interval,
     };
 
-    constexpr bool satisfies(Domain domain, Domain required) { return domain >= required; }
+    enum class NumericalRange : std::uint8_t
+    {
+        finite,
+        normal, // normal floating-point representation or exact zero
+    };
 
-    constexpr Domain restricted(Domain left, Domain right) { return std::max(left, right); }
+    namespace domain_detail
+    {
+        struct Interval
+        {
+            double lower, upper;
+            bool lower_closed, upper_closed;
+        };
+
+        constexpr Interval interval(Domain domain)
+        {
+            constexpr auto infinity = std::numeric_limits<double>::infinity();
+            switch (domain)
+            {
+                case Domain::unrestricted: return { -infinity, infinity, false, false };
+                case Domain::non_negative: return { 0, infinity, true, false };
+                case Domain::positive: return { 0, infinity, false, false };
+                case Domain::unit_interval: return { 0, 1, true, true };
+                case Domain::signed_unit_interval: return { -1, 1, true, true };
+            }
+            throw std::invalid_argument{ "Unknown physical domain." };
+        }
+    }
+
+    constexpr bool satisfies(Domain domain, Domain required)
+    {
+        const auto actual = domain_detail::interval(domain);
+        const auto target = domain_detail::interval(required);
+        const bool lower = actual.lower > target.lower or
+            (actual.lower == target.lower and (not actual.lower_closed or target.lower_closed));
+        const bool upper = actual.upper < target.upper or
+            (actual.upper == target.upper and (not actual.upper_closed or target.upper_closed));
+        return lower and upper;
+    }
+
+    template <Domain domain, NumericalRange range = NumericalRange::finite>
+    constexpr bool satisfies(math::Arithmetic auto value)
+    {
+        if (not std::isfinite(value))
+            return false;
+        if constexpr (range == NumericalRange::normal and std::floating_point<decltype(value)>)
+            if (value != 0 and not std::isnormal(value))
+                return false;
+
+        if constexpr (domain == Domain::unrestricted) return true;
+        else if constexpr (domain == Domain::positive) return value > 0;
+        else if constexpr (domain == Domain::non_negative) return value >= 0;
+        else if constexpr (domain == Domain::unit_interval) return value >= 0 and value <= 1;
+        else if constexpr (domain == Domain::signed_unit_interval)
+        {
+            if constexpr (std::unsigned_integral<decltype(value)>) return value <= 1;
+            else return value >= -1 and value <= 1;
+        }
+    }
+
+    template <Domain domain, NumericalRange range = NumericalRange::finite>
+    constexpr void validate_value(math::Arithmetic auto value)
+    {
+        if (not satisfies<domain, range>(value))
+            throw std::domain_error{ "Value violates its physical domain or numerical range." };
+    }
+
+    constexpr Domain abs_map(Domain domain)
+    {
+        if (satisfies(domain, Domain::signed_unit_interval)) return Domain::unit_interval;
+        if (domain == Domain::positive) return Domain::positive;
+        return Domain::non_negative;
+    }
+
+    constexpr Domain rounding_map(Domain domain)
+    {
+        return domain == Domain::positive ? Domain::non_negative : domain;
+    }
 
     constexpr Reference add(Reference left, Reference right)
     {
@@ -78,7 +158,7 @@ namespace physics::inline constraints
         static_assert(root > 0);
 
         if constexpr (root % 2 == 0)
-            return restricted(domain, Domain::non_negative);
+            return abs_map(domain);
         else
             return domain;
     }

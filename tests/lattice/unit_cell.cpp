@@ -30,11 +30,11 @@ namespace
         const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
         return cell.size() == 4 and
             math::is_close(cell.volume(), Volume{ 64E-30 }) and
-            math::is_close(cell.next_neighbor_distance(), 400_pm / std::numbers::sqrt2);
+            math::is_close(cell.next_neighbor_distance(), (400_pm / std::numbers::sqrt2).with_reference<physics::Reference::difference>());
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cI>(400_pm);
-        return math::is_close(cell.next_neighbor_distance(), 200_pm * std::numbers::sqrt3);
+        return math::is_close(cell.next_neighbor_distance(), (200_pm * std::numbers::sqrt3).with_reference<physics::Reference::difference>());
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cF>(Atom{ Au });

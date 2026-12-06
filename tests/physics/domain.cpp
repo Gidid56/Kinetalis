@@ -28,7 +28,45 @@ namespace
     static_assert(Difference{}.value() == 0.0);
     static_assert(Factor{ 1.0 }.value() == 1.0);
 
+    static_assert(satisfies(Domain::unit_interval, Domain::signed_unit_interval));
+    static_assert(satisfies(Domain::positive, Domain::non_negative));
+    static_assert(not satisfies(Domain::non_negative, Domain::positive));
+    static_assert(not satisfies(Domain::signed_unit_interval, Domain::non_negative));
+    static_assert(satisfies<Domain::positive>(1.0));
+    static_assert(not satisfies<Domain::positive>(0.0));
+    static_assert(satisfies<Domain::signed_unit_interval>(-1.0));
+    static_assert(not satisfies<Domain::signed_unit_interval>(-1.1));
+    static_assert(not satisfies<Domain::unrestricted>(std::numeric_limits<double>::infinity()));
+    static_assert(satisfies<Domain::unrestricted>(std::numeric_limits<double>::denorm_min()));
+    static_assert(not satisfies<Domain::unrestricted, NumericalRange::normal>(std::numeric_limits<double>::denorm_min()));
+    static_assert(satisfies<Domain::unrestricted, NumericalRange::normal>(0.0));
+    static_assert(HasDomain<decltype(physics::sin(1_rad)), Domain::signed_unit_interval>);
+    static_assert(HasDomain<decltype(physics::cos(1_rad)), Domain::signed_unit_interval>);
+    static_assert(HasDomain<decltype(physics::abs(physics::sin(1_rad))), Domain::unit_interval>);
+    static_assert(HasDomain<decltype(physics::floor(ensure_positive(1_number))), Domain::non_negative>);
+    static_assert((2_m).with_reference<Reference::difference>().value() == 2.0);
+    static_assert(HasDomain<decltype(Factor{ 0.5 }.with_domain<Domain::unit_interval>()), Domain::unit_interval>);
+    static_assert(ensure<Domain::positive>(2.0) == 2.0);
+    static_assert(si_decay(1_rad).value() == 1.0);
+
     ut::suite<"physics.domain"> domain_tests = [] {
+        "validation rejects nonfinite physical values and optionally subnormals"_test = [] {
+            ut::expect(ut::throws<std::domain_error>([] {
+                Factor{ std::numeric_limits<double>::infinity() }.validate();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Ratio{ std::numeric_limits<double>::infinity() }.validate();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Factor{ std::numeric_limits<double>::quiet_NaN() }.validate();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Factor{ std::numeric_limits<double>::denorm_min() }.validate<NumericalRange::normal>();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)ensure_positive(0.0); }));
+            Factor{ std::numeric_limits<double>::denorm_min() }.validate();
+            Factor{}.validate<NumericalRange::normal>();
+        };
         "scalar arithmetic drops restrictions in both operand orders"_test = [] {
             const Distance distance{ 2_m };
             const Fraction fraction{ 0.25 };

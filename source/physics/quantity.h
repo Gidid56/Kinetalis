@@ -22,17 +22,6 @@ namespace physics
     {
         Value value_{};
 
-        static constexpr void validate_value(Value value)
-        {
-            if constexpr (satisfies(domain, Domain::non_negative))
-                if (not(value >= 0))
-                    throw std::domain_error{ std::format("{} must be nonnegative.", value) };
-
-            if constexpr (domain == Domain::unit_interval)
-                if (not(value >= 0 and value <= 1))
-                    throw std::domain_error{ std::format("{} must be within [0, 1].", value) };
-        }
-
         template <typename Other>
         constexpr void assign_value(Other value) noexcept
         {
@@ -82,7 +71,25 @@ namespace physics
         }
 
         // Explicitly enforce the declared domain at validation boundaries.
-        constexpr void validate() const { validate_value(value_); }
+        template <NumericalRange range = NumericalRange::finite>
+        constexpr void validate() const { physics::validate_value<domain, range>(value_); }
+
+        template <Reference R = reference, Domain D = domain>
+        constexpr auto with() const noexcept
+        {
+            return Quantity<Dimension, R, D, Value>{ value_ };
+        }
+
+        template <Reference R>
+        constexpr auto with_reference() const noexcept { return with<R, domain>(); }
+
+        template <Domain D>
+        constexpr auto with_domain() const noexcept { return with<reference, D>(); }
+
+        constexpr auto si_decay() const noexcept
+        {
+            return Quantity<dimension::SI_type<Dimension>, reference, domain, Value>{ value_ };
+        }
 
         constexpr Value value() const noexcept { return value_; }
 
