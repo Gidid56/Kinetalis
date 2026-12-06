@@ -81,7 +81,46 @@ namespace
     template <typename L, typename R>
     concept CanSubtractAssign = requires(L lhs, R rhs) { lhs -= rhs; };
     static_assert(not CanSubtractAssign<AbsoluteTemperature, AbsoluteTemperature>);
-    static_assert(CanSubtractAssign<AbsoluteTemperature, TemperatureDifference>);
+    static_assert(not CanSubtractAssign<AbsoluteTemperature, TemperatureDifference>);
+    static_assert(CanSubtractAssign<Quantity<dimension::Temperature>, TemperatureDifference>);
+
+    template <typename L, typename R>
+    concept CanMultiplyAssign = requires(L lhs, R rhs) { lhs *= rhs; };
+    template <typename L, typename R>
+    concept CanDivideAssign = requires(L lhs, R rhs) { lhs /= rhs; };
+
+    static_assert(CanAddAssign<Length, Length>);
+    static_assert(not CanAddAssign<Length, Displacement>);
+    static_assert(not CanAddAssign<Fraction, Fraction>);
+    static_assert(not CanAddAssign<Fraction, double>);
+    static_assert(CanAddAssign<Ratio, Fraction>);
+    static_assert(not CanSubtractAssign<Distance, Distance>);
+    static_assert(not CanSubtractAssign<Length, Length>);
+    static_assert(CanSubtractAssign<Displacement, Distance>);
+    static_assert(CanSubtractAssign<Factor, Fraction>);
+    static_assert(not CanSubtractAssign<Fraction, Fraction>);
+    static_assert(CanMultiplyAssign<Fraction, Fraction>);
+    static_assert(CanMultiplyAssign<Length, Ratio>);
+    static_assert(CanMultiplyAssign<Length, unsigned>);
+    static_assert(not CanMultiplyAssign<Length, double>);
+    static_assert(not CanMultiplyAssign<Length, Length>);
+    static_assert(not CanMultiplyAssign<PositiveRatio, PositiveRatio>);
+    static_assert(CanDivideAssign<Ratio, Ratio>);
+    static_assert(CanDivideAssign<Length, Ratio>);
+    static_assert(not CanDivideAssign<Length, Length>);
+    static_assert(not CanDivideAssign<Fraction, Ratio>);
+    static_assert(not CanDivideAssign<Fraction, int>);
+    static_assert([] {
+        Length length{ 2_m };
+        length += 1_m;
+        length *= 2_ratio;
+        length /= 3_ratio;
+        Fraction fraction{ 0.5 };
+        fraction *= Fraction{ 0.5 };
+        Ratio ratio{ 2.0 };
+        ratio /= Ratio{ 4.0 };
+        return length.value() == 2.0 and fraction.value() == 0.25 and ratio.value() == 0.5;
+    }());
     static_assert(satisfies(Domain::unit_interval, Domain::signed_unit_interval));
     static_assert(satisfies(Domain::positive, Domain::non_negative));
     static_assert(not satisfies(Domain::non_negative, Domain::positive));
@@ -218,19 +257,19 @@ namespace
             static_assert(noexcept(Distance{ -1.0 }));
             static_assert(noexcept(Fraction{ 1.5 }));
             static_assert(noexcept(std::declval<Distance&>() += std::declval<Distance>()));
-            static_assert(noexcept(std::declval<Distance&>() *= -1));
-            static_assert(noexcept(std::declval<Fraction&>() /= 2));
+            static_assert(noexcept(std::declval<Distance&>() *= 2_ratio));
+            static_assert(noexcept(std::declval<Fraction&>() *= Fraction{0.5}));
             static_assert(noexcept(std::declval<Distance const&>() + std::declval<Distance>()));
             static_assert(noexcept(std::declval<Distance const&>().template to<float>()));
             static_assert(not noexcept(std::declval<Distance const&>().validate()));
             static_assert(Distance{ -1.0 }.value() == -1.0);
 
             Distance distance{ (2_m).to<Reference::difference>() };
-            distance *= -1;
+            distance = (-distance).to<Distance>();
             ut::expect(ut::eq(distance.value(), -2.0));
 
             Fraction fraction{ 0.75 };
-            fraction += Fraction{ 0.5 };
+            fraction = (fraction + Fraction{ 0.5 }).to<Fraction>();
             ut::expect(ut::eq(fraction.value(), 1.25));
 
             fraction = Fraction{ -0.5 };

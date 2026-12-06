@@ -21,6 +21,8 @@ Domain annotations are not automatic runtime guards. Construction, assignment an
 
 Arithmetic propagates conservative domains for admissible operands and defined finite results. Ordinary signed scalar operands have unrestricted domains, while unsigned scalar operands are nonnegative. Typed ratio and fraction constants retain stronger information: `2_ratio * 5_nm` is a nonnegative length, `0.5_fraction * 0.5_fraction` remains a fraction. Products and quotients of positive values may underflow to zero and therefore are not declared positive. Use the positive dimensionless mathematical constants in `physics::constant` (pi, sqrt2, sqrt3, inv_sqrt3, inv_pi, ln2, ln10, euler) in physical equations. `e` continues to denote elementary charge.
 
+Compound assignments use the same expression and implicit conversion rules as binary arithmetic followed by assignment. For example, `Length *= Ratio` is allowed but `Length *= double` is not; `Fraction += Fraction` is rejected, whereas `Fraction *= Fraction` preserves the interval. When an algorithm establishes a stronger domain independently, explicitly convert the result with `to<T>()` or validate it with `ensure<D>()`. Arithmetic remains unchecked.
+
 Use `physics::is_close` for approximate comparisons of compatible physical quantities. It honors the same dimensional and reference policy as exact comparison; numerical comparison is delegated to math.
 
 SI prefix factors are explicit decimal constants, independent of the general exponentiation algorithm. The coherent base-unit catalogue is a fixed constexpr array. Runtime formatting retains its mutable unit candidates.

@@ -99,7 +99,25 @@ namespace
     template <typename A, typename B>
     concept CanSubtractAssign = requires(A a, B b) { a -= b; };
     static_assert(not CanSubtractAssign<Vector<3, Length>, Vector<3, Length>>);
-    static_assert(CanSubtractAssign<Vector<3, Length>, Vector<3, Displacement>>);
+    static_assert(not CanSubtractAssign<Vector<3, Length>, Vector<3, Displacement>>);
+    static_assert(CanSubtractAssign<Vector<3, Quantity<dimension::Length>>, Vector<3, Displacement>>);
+    template <typename A, typename B>
+    concept CanMultiplyAssign = requires(A a, B b) { a *= b; };
+    template <typename A, typename B>
+    concept CanAddAssign = requires(A a, B b) { a += b; };
+    static_assert(CanMultiplyAssign<Vector<3, Length>, Ratio>);
+    static_assert(not CanMultiplyAssign<Vector<3, Length>, double>);
+    static_assert(CanMultiplyAssign<Matrix<2, 2, Fraction>, Fraction>);
+    static_assert(not CanAddAssign<Matrix<2, 2, Fraction>, Matrix<2, 2, Fraction>>);
+    static_assert(CanAddAssign<Vector<3, Length>, Vector<3, Length>>);
+    static_assert([] {
+        Vector v{ 1_m, 2_m, 3_m };
+        v *= 2_ratio;
+        v += Vector{ 1_m, 1_m, 1_m };
+        Matrix<2, 2, Fraction> m{ { 0.5_fraction, 0.25_fraction }, { 0.0_fraction, 1.0_fraction } };
+        m *= 0.5_fraction;
+        return v == Vector{ 3_m, 5_m, 7_m } and m[0][0].value() == 0.25;
+    }());
     static_assert(not CanSubtractAssign<Matrix<2, 2, Length>, Matrix<2, 2, Length>>);
 
     constexpr Vector dimensional_vector{ 3_m, 4_m, 0_m };

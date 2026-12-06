@@ -229,7 +229,9 @@ namespace lattice::shape
     constexpr Parallelepiped& Parallelepiped::scale(math::Vector<3> const& scale)
     {
         vectors_ *= scale;
-        parameters_ *= scale;
+        // The legacy scaling API accepts raw factors. Preserve its unchecked
+        // contract explicitly; callers must supply nonnegative scale factors.
+        parameters_ = (parameters_ * scale).to<Parameter>();
         reciprocal_basis_ /= scale;
         return *this;
     }

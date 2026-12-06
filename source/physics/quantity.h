@@ -181,36 +181,6 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Convertible<OtherDimension, Dimension> and
-                 (can_add(reference, other_reference)) and
-                 (add(reference, other_reference) == reference)
-        constexpr Quantity& operator+=(
-            Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ + other.value());
-            return *this;
-        }
-
-        template <
-            IsDimension OtherDimension,
-            Reference other_reference,
-            Domain other_domain,
-            std::floating_point Other>
-        requires dimension::Convertible<OtherDimension, Dimension> and
-                 (can_subtract(reference, other_reference)) and
-                 (subtract(reference, other_reference) == reference)
-        constexpr Quantity& operator-=(
-            Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ - other.value());
-            return *this;
-        }
-
-        template <
-            IsDimension OtherDimension,
-            Reference other_reference,
-            Domain other_domain,
-            std::floating_point Other>
         requires dimension::Equivalent<Dimension, OtherDimension> and (can_add(reference, other_reference))
         constexpr auto operator+(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
@@ -258,32 +228,6 @@ namespace physics
         requires (not dimension::Equivalent<Dimension, OtherDimension> or not can_subtract(reference, R))
         constexpr auto operator-(Quantity<OtherDimension, R, D, Other>) const = delete;
 
-        constexpr Quantity& operator*=(math::Arithmetic auto other) noexcept
-        {
-            assign_value(value_ * other);
-            return *this;
-        }
-
-        constexpr Quantity& operator/=(math::Arithmetic auto other) noexcept
-        {
-            assign_value(value_ / other);
-            return *this;
-        }
-
-        template <Domain other_domain, std::floating_point Other>
-        constexpr Quantity& operator*=(Quantity<Dimensionless, Reference::ratio, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ * other.value());
-            return *this;
-        }
-
-        template <Domain other_domain, std::floating_point Other>
-        constexpr Quantity& operator/=(Quantity<Dimensionless, Reference::ratio, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ / other.value());
-            return *this;
-        }
-
         constexpr auto operator*(math::Arithmetic auto other) const noexcept
         {
             return Quantity<Dimension, reference, multiply_map(domain, scalar_domain<decltype(other)>), decltype(value_ * other)>{
@@ -296,20 +240,6 @@ namespace physics
             return Quantity<Dimension, reference, divide_map(domain, scalar_domain<decltype(other)>), decltype(value_ / other)>{
                 value_ / other
             };
-        }
-
-        constexpr Quantity& operator+=(math::Arithmetic auto other) noexcept
-            requires IsDimensionless<Dimension>
-        {
-            assign_value(value_ + other);
-            return *this;
-        }
-
-        constexpr Quantity& operator-=(math::Arithmetic auto other) noexcept
-            requires IsDimensionless<Dimension> and (reference != Reference::zero)
-        {
-            assign_value(value_ - other);
-            return *this;
         }
 
         constexpr auto operator+(math::Arithmetic auto other) const noexcept
@@ -356,6 +286,47 @@ namespace physics
                 divide(reference, other_reference, dimension::Same<Dimension, OtherDimension>),
                 divide_map(domain, other_domain),
                 decltype(value_ / other.value())>{ value_ / other.value() };
+        }
+
+        // In-place arithmetic must preserve the destination's reference and domain.
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs + rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator+=(Other const& other) noexcept
+        {
+            return *this = *this + other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs - rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator-=(Other const& other) noexcept
+        {
+            return *this = *this - other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs * rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator*=(Other const& other) noexcept
+        {
+            return *this = *this * other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs / rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator/=(Other const& other) noexcept
+        {
+            return *this = *this / other;
         }
     };
 
