@@ -16,25 +16,25 @@ namespace physics::equations
     namespace sphere
     {
         // Volume from radius.
-        constexpr auto volume(Like<Radius> auto radius) { return ((4.0 / 3.0) * pi * cube(radius)).template with_domain<Domain::non_negative>(); }
+        constexpr auto volume(Like<Radius> auto radius) { return Ratio{ 4.0 / 3.0 } * pi * cube(radius); }
 
         // Surface area from radius.
-        constexpr auto area(Like<Radius> auto radius) { return (4 * pi * square(radius)).template with_domain<Domain::non_negative>(); }
+        constexpr auto area(Like<Radius> auto radius) { return 4_ratio * pi * square(radius); }
 
         // Radius from volume.
-        constexpr auto radius(Like<Volume> auto volume) { return physics::cbrt(3 * volume / (4 * pi)).template with_domain<Domain::non_negative>(); }
+        constexpr auto radius(Like<Volume> auto volume) { return physics::cbrt(3_ratio * volume / (4_ratio * pi)); }
 
         // Radius from surface area.
-        constexpr auto radius(Like<Area> auto area) { return physics::sqrt(area / (4 * pi)); }
+        constexpr auto radius(Like<Area> auto area) { return physics::sqrt(area / (4_ratio * pi)); }
     }
 
     namespace circle
     {
         // Area from radius.
-        constexpr auto area(Like<Radius> auto radius) { return (pi * square(radius)).template with_domain<Domain::non_negative>(); }
+        constexpr auto area(Like<Radius> auto radius) { return pi * square(radius); }
 
         // Circumference from radius.
-        constexpr auto circumference(Like<Radius> auto radius) { return (2 * pi * radius).template with_domain<Domain::non_negative>(); }
+        constexpr auto circumference(Like<Radius> auto radius) { return 2_ratio * pi * radius; }
 
         // Radius from area.
         constexpr auto radius(Like<Area> auto area) { return physics::sqrt(area / pi); }
@@ -45,13 +45,13 @@ namespace physics::equations
         // Volume from radius and height.
         constexpr auto volume(Like<Radius> auto radius, Like<Length> auto height)
         {
-            return (pi * square(radius) * height).template with_domain<Domain::non_negative>();
+            return pi * square(radius) * height;
         }
 
         // Total surface area from radius and height.
         constexpr auto area(Like<Radius> auto radius, Like<Length> auto height)
         {
-            return (2 * pi * radius * (radius + height)).template with_domain<Domain::non_negative>();
+            return 2_ratio * pi * radius * (radius + height);
         }
     }
 }

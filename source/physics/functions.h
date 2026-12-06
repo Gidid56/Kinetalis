@@ -133,9 +133,6 @@ namespace physics
     template <quantity::IsQuantity Q>
     constexpr bool isnormal(Q value) { return std::isnormal(value.value()); }
 
-    template <quantity::IsQuantity Q>
-    constexpr auto si_decay(Q value) noexcept { return value.si_decay(); }
-
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto round(Quantity<Dimension, reference, domain, Value> value)
     {

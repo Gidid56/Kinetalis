@@ -90,21 +90,29 @@ namespace physics
         template <NumericalRange range = NumericalRange::finite>
         constexpr void validate() const { physics::validate_value<domain, range>(value_); }
 
-        template <Reference R = reference, Domain D = domain>
-        constexpr auto with() const noexcept
+        template <Reference R, Domain D = domain>
+        constexpr auto to() const noexcept
         {
             return Quantity<Dimension, R, D, Value>{ value_ };
         }
 
-        template <Reference R>
-        constexpr auto with_reference() const noexcept { return with<R, domain>(); }
-
         template <Domain D>
-        constexpr auto with_domain() const noexcept { return with<reference, D>(); }
-
-        constexpr auto si_decay() const noexcept
+        constexpr auto to() const noexcept
         {
-            return Quantity<dimension::SI_type<Dimension>, reference, domain, Value>{ value_ };
+            return to<reference, D>();
+        }
+
+        // A named target quantity may explicitly change reference, domain,
+        // representation, or remove the angle dimension. It never adds angle
+        // dimensions or changes any of the seven SI exponents.
+        template <typename To>
+        requires requires { typename To::quantity_type; typename To::dimension_type; typename To::value_type; } and
+            (dimension::Same<Dimension, typename To::dimension_type> or
+             (dimension::SameSI<Dimension, typename To::dimension_type> and
+              To::dimension_type::angle_exponent == 0))
+        constexpr To to() const noexcept
+        {
+            return To{ static_cast<typename To::value_type>(value_) };
         }
 
         constexpr Value value() const noexcept { return value_; }
@@ -156,7 +164,7 @@ namespace physics
 
         constexpr auto operator-() const noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(-value_)>{
+            return Quantity<Dimension, reference, negate_map(domain), decltype(-value_)>{
                 -value_
             };
         }
@@ -206,7 +214,7 @@ namespace physics
             return Quantity<
                 ResultDimension,
                 add(reference, other_reference),
-                Domain::unrestricted,
+                add_map(domain, other_domain),
                 decltype(value_ + other.value())>{ value_ + other.value() };
         }
 
@@ -227,7 +235,7 @@ namespace physics
             return Quantity<
                 ResultDimension,
                 subtract(reference, other_reference),
-                Domain::unrestricted,
+                subtract_map(domain, other_domain),
                 decltype(value_ - other.value())>{ value_ - other.value() };
         }
 
@@ -245,14 +253,14 @@ namespace physics
 
         constexpr auto operator*(math::Arithmetic auto other) const noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ * other)>{
+            return Quantity<Dimension, reference, multiply_map(domain, scalar_domain<decltype(other)>), decltype(value_ * other)>{
                 value_ * other
             };
         }
 
         constexpr auto operator/(math::Arithmetic auto other) const noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ / other)>{
+            return Quantity<Dimension, reference, divide_map(domain, scalar_domain<decltype(other)>), decltype(value_ / other)>{
                 value_ / other
             };
         }
@@ -260,7 +268,7 @@ namespace physics
         constexpr auto operator+(math::Arithmetic auto other) const noexcept
             requires IsDimensionless<Dimension>
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ + other)>{
+            return Quantity<Dimension, reference, add_map(domain, scalar_domain<decltype(other)>), decltype(value_ + other)>{
                 value_ + other
             };
         }
@@ -268,7 +276,7 @@ namespace physics
         constexpr auto operator-(math::Arithmetic auto other) const noexcept
             requires IsDimensionless<Dimension>
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ - other)>{
+            return Quantity<Dimension, reference, subtract_map(domain, scalar_domain<decltype(other)>), decltype(value_ - other)>{
                 value_ - other
             };
         }
@@ -284,7 +292,7 @@ namespace physics
             return Quantity<
                 decltype(Dimension{} + OtherDimension{}),
                 multiply(reference, other_reference),
-                Domain::unrestricted,
+                multiply_map(domain, other_domain),
                 decltype(value_ * other.value())>{ value_ * other.value() };
         }
 
@@ -299,7 +307,7 @@ namespace physics
             return Quantity<
                 decltype(Dimension{} - OtherDimension{}),
                 divide(reference, other_reference, dimension::Same<Dimension, OtherDimension>),
-                Domain::unrestricted,
+                divide_map(domain, other_domain),
                 decltype(value_ / other.value())>{ value_ / other.value() };
         }
     };
@@ -324,7 +332,7 @@ namespace physics
         return Quantity<
             Dimensionless,
             Reference::difference,
-            Domain::unrestricted,
+            subtract_map(scalar_domain<Scalar>, domain),
             decltype(left - right.value())>{ left - right.value() };
     }
 
@@ -336,7 +344,7 @@ namespace physics
         std::floating_point Value>
     constexpr auto operator*(Scalar left, Quantity<Dimension, reference, domain, Value> right) noexcept
     {
-        return Quantity<Dimension, reference, Domain::unrestricted, decltype(left * right.value())>{
+        return Quantity<Dimension, reference, multiply_map(scalar_domain<Scalar>, domain), decltype(left * right.value())>{
             left * right.value()
         };
     }
@@ -352,7 +360,7 @@ namespace physics
         return Quantity<
             decltype(-Dimension{}),
             divide(Reference::ratio, reference, false),
-            Domain::unrestricted,
+            divide_map(scalar_domain<Scalar>, domain),
             decltype(left / right.value())>{ left / right.value() };
     }
 

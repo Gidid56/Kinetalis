@@ -18,6 +18,7 @@ namespace physics
     using Factor = Quantity<Dimensionless, Reference::ratio, Domain::unrestricted>;
     // Ratio of two nonnegative quantities of the same kind.
     using Ratio = Quantity<Dimensionless, Reference::ratio, Domain::non_negative>;
+    using PositiveRatio = Quantity<Dimensionless, Reference::ratio, Domain::positive>;
     // Dimensionless fraction of a whole.
     using Fraction = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
 

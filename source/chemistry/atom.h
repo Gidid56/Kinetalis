@@ -498,7 +498,7 @@ namespace chemistry::atom
 
         constexpr Volume display_volume() const
         {
-            return 4. / 3. * std::numbers::pi * math::cube(display_radius());
+            return physics::Ratio{ 4. / 3. } * physics::constant::pi * math::cube(display_radius());
         }
 
         constexpr auto operator<=>(Atom const&) const = default;

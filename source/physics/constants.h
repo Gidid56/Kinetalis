@@ -59,7 +59,14 @@ namespace physics::constant
         using math::functions::square;
 
         // Mathematical ratio of a circle's circumference to its diameter
-        inline constexpr auto pi = std::numbers::pi;
+        inline constexpr PositiveRatio pi{ std::numbers::pi };
+        inline constexpr PositiveRatio sqrt2{ std::numbers::sqrt2 };
+        inline constexpr PositiveRatio sqrt3{ std::numbers::sqrt3 };
+        inline constexpr PositiveRatio inv_pi{ std::numbers::inv_pi };
+        inline constexpr PositiveRatio ln2{ std::numbers::ln2 };
+        inline constexpr PositiveRatio ln10{ std::numbers::ln10 };
+        // 'e' denotes elementary charge in this namespace.
+        inline constexpr PositiveRatio euler{ std::numbers::e };
 
         // Hyperfine transition frequency of Cesium-133
         inline constexpr auto nu_Cs = hyperfine_transition_Cs;

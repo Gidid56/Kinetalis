@@ -27,13 +27,13 @@ namespace
             not physics::is_close(box.surface_area(), Area{ 52.0 }))
             return false;
         const Coordinate local{ 0.25, 0.5, 0.75 };
-        if (not box.coordinate(box.position(local)).is_close(local, SignedNumber{ 1E-12 }, 0.0))
+        if (not box.coordinate(box.position(local)).is_close(local, physics::SignedNumber{ 1E-12 }, 0.0))
             return false;
         if (not box.contains(local) or box.contains(Coordinate{ 1.0, 0.5, 0.5 }))
             return false;
         box.move_by(Position{ 1_m, 2_m, 3_m });
         box.rotate(math::Axis::z, 90_deg);
-        if (not box.coordinate(box.position(local)).is_close(local, SignedNumber{ 1E-12 }, 0.0))
+        if (not box.coordinate(box.position(local)).is_close(local, physics::SignedNumber{ 1E-12 }, 0.0))
             return false;
         return physics::is_close(box.volume(), Volume{ 24.0 });
     }());

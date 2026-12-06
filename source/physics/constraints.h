@@ -97,6 +97,53 @@ namespace physics::inline constraints
             throw Exception{ message };
     }
 
+    // Infer ranges for admissible operands whenever the operation has a finite
+    // result. As with all domains, arithmetic does not validate the operands.
+    constexpr Domain add_map(Domain left, Domain right)
+    {
+        if (satisfies(left, Domain::non_negative) and satisfies(right, Domain::non_negative))
+            return left == Domain::positive or right == Domain::positive
+                ? Domain::positive : Domain::non_negative;
+        return Domain::unrestricted;
+    }
+
+    constexpr Domain subtract_map(Domain left, Domain right)
+    {
+        if (left == Domain::unit_interval and right == Domain::unit_interval)
+            return Domain::signed_unit_interval;
+        return Domain::unrestricted;
+    }
+
+    constexpr Domain negate_map(Domain domain)
+    {
+        return satisfies(domain, Domain::signed_unit_interval)
+            ? Domain::signed_unit_interval : Domain::unrestricted;
+    }
+
+    constexpr Domain multiply_map(Domain left, Domain right)
+    {
+        if (left == Domain::unit_interval and right == Domain::unit_interval)
+            return Domain::unit_interval;
+        if (satisfies(left, Domain::non_negative) and satisfies(right, Domain::non_negative))
+            return Domain::non_negative; // A positive product can underflow to zero.
+        if (satisfies(left, Domain::signed_unit_interval) and satisfies(right, Domain::signed_unit_interval))
+            return Domain::signed_unit_interval;
+        return Domain::unrestricted;
+    }
+
+    constexpr Domain divide_map(Domain left, Domain right)
+    {
+        // Zero divisors are invalid; a finite result from two nonnegative
+        // operands is nonnegative, even if the denominator's domain includes zero.
+        if (satisfies(left, Domain::non_negative) and satisfies(right, Domain::non_negative))
+            return Domain::non_negative;
+        return Domain::unrestricted;
+    }
+
+    template <math::Arithmetic T>
+    inline constexpr Domain scalar_domain = std::unsigned_integral<T>
+        ? Domain::non_negative : Domain::unrestricted;
+
     constexpr Domain abs_map(Domain domain)
     {
         if (satisfies(domain, Domain::signed_unit_interval)) return Domain::unit_interval;
@@ -150,9 +197,7 @@ namespace physics::inline constraints
         return multiply(left, right);
     }
 
-    // Arithmetic expressions default to Domain::unrestricted. Domain restrictions
-    // describe valid stored values and are only retained by functions whose
-    // mathematical range is independently known (e.g. abs, sqrt, exp).
+    // Root ranges assume a mathematically defined real result.
 
     template <std::size_t root>
     constexpr Domain root_map(Domain domain)
