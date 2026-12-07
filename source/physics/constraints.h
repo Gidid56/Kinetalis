@@ -16,6 +16,7 @@ namespace physics::inline constraints
         zero,       // additive reference at 0
         difference, // no retained reference
         ratio,      // multiplicative reference at 1
+        undefined,  // not yet assigned a physical reference
     };
 
     // Domains describe finite physical values. Validation is explicit.
@@ -166,9 +167,20 @@ namespace physics::inline constraints
         return domain == Domain::positive ? Domain::non_negative : domain;
     }
 
+    constexpr bool reference_convertible(Reference from, Reference to)
+    {
+        return from == to or from == Reference::undefined;
+    }
+
+    constexpr bool reference_compatible(Reference left, Reference right)
+    {
+        return reference_convertible(left, right) or reference_convertible(right, left);
+    }
+
     constexpr bool can_add(Reference left, Reference right)
     {
-        return (left == Reference::ratio) == (right == Reference::ratio);
+        return reference_compatible(left, right) or
+            (left != Reference::ratio and right != Reference::ratio);
     }
 
     constexpr bool can_subtract(Reference left, Reference right)
@@ -181,8 +193,9 @@ namespace physics::inline constraints
     {
         if (not can_add(left, right))
             throw std::invalid_argument{ "Incompatible additive references." };
-        if (left == right)
-            return left;
+        if (left == Reference::undefined) return right;
+        if (right == Reference::undefined) return left;
+        if (left == right) return left;
         return Reference::zero;
     }
 
@@ -190,6 +203,8 @@ namespace physics::inline constraints
     {
         if (not can_subtract(left, right))
             throw std::invalid_argument{ "Incompatible subtractive references." };
+        if (left == Reference::undefined) left = right;
+        if (right == Reference::undefined) right = left;
         if (left == Reference::zero and right == Reference::zero)
             return Reference::difference;
         return left;
@@ -203,12 +218,14 @@ namespace physics::inline constraints
         if (left == Reference::zero or right == Reference::zero)
             return Reference::zero;
 
+        if (left == Reference::undefined or right == Reference::undefined)
+            return Reference::undefined;
         return Reference::ratio;
     }
 
     constexpr Reference divide(Reference left, Reference right, bool same_dimension)
     {
-        if (same_dimension and left == right)
+        if (same_dimension and reference_compatible(left, right))
             return Reference::ratio;
 
         return multiply(left, right);

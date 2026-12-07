@@ -94,7 +94,8 @@ namespace physics
         Reference reference = default_reference(unit),
         Domain domain = reference == Reference::difference ? Domain::unrestricted : default_domain(unit),
         std::floating_point Value = Quantity<>::value_type>
-    requires(not unit::is_logarithmic(unit) or reference == Reference::ratio)
+    requires((not unit::is_logarithmic(unit) or reference == Reference::ratio) and
+        (not unit::has_affine_scale(unit) or reference == Reference::zero or reference == Reference::difference))
     constexpr auto quantity_cast(math::Arithmetic auto value)
     {
         using Dimension = decltype(unit::dimensions::get<unit>());
@@ -133,26 +134,33 @@ namespace physics::unit::inline literals::detail
             : value_{ static_cast<long double>(value) }
         { }
 
-        template <std::floating_point To>
-        consteval operator Quantity<Dimension, reference, domain, To>() const
+        template <Reference R, Domain D, std::floating_point To>
+        requires ((unit::is_logarithmic(unit) and R == Reference::ratio and
+                   satisfies(domain, D)) or
+                  (unit::has_affine_scale(unit) and
+                   (R == Reference::zero or R == Reference::difference)))
+        constexpr operator Quantity<Dimension, R, D, To>() const
         {
-            const auto result{ quantity_cast<unit, prefix, reference, domain, To>(value_) };
+            const auto result{ quantity_cast<unit, prefix, R, D, To>(value_) };
+            // Affine conversion has a context-dependent domain. Check the
+            // absolute-temperature invariant even for an unrestricted target.
+            if constexpr (unit::has_affine_scale(unit) and R == Reference::zero)
+                physics::validate_value<Domain::non_negative>(result.value());
             result.validate();
             return result;
         }
 
-        consteval auto operator+() const
+        constexpr auto operator+() const
         {
-            const auto result{ quantity_cast<unit, prefix, reference, domain, Quantity<>::value_type>(value_) };
-            result.validate();
-            return result;
+            return static_cast<Quantity<Dimension, reference, domain>>(*this);
         }
 
-        consteval auto operator-() const
+        constexpr auto operator-() const
         {
-            const auto result{ quantity_cast<unit, prefix, reference, domain, Quantity<>::value_type>(-value_) };
-            result.validate();
-            return result;
+            if constexpr (unit::has_affine_scale(unit))
+                return Wrapper{ -value_ };
+            else
+                return +Wrapper{ -value_ };
         }
     };
 
@@ -167,7 +175,7 @@ namespace physics::unit::inline literals::detail
         }
         else
         {
-            const auto result{ quantity_cast<unit, prefix, Reference::zero, Domain::non_negative>(value) };
+            const auto result{ quantity_cast<unit, prefix, Reference::undefined, Domain::non_negative>(value) };
             result.validate();
             return result;
         }

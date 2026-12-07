@@ -75,8 +75,9 @@ namespace physics
         return Quantity<ResultDimension, reference, root_map<3>(domain), Value>{ std::cbrt(value.value()) };
     }
 
-    template <Domain domain, std::floating_point Value>
-    constexpr auto exp(Quantity<Dimensionless, Reference::difference, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires (reference_convertible(reference, Reference::difference))
+    constexpr auto exp(Quantity<Dimensionless, reference, domain, Value> value)
     {
 
         return Quantity<Dimensionless, Reference::ratio, Domain::non_negative, Value>{
@@ -84,8 +85,9 @@ namespace physics
         };
     }
 
-    template <Domain domain, std::floating_point Value>
-    constexpr auto log(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::ratio)
+    constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, Value>{
             std::log(value.value())
@@ -93,8 +95,9 @@ namespace physics
     }
 
     // log(1 + x), where x is an increment relative to unity.
-    template <Domain domain, std::floating_point Value>
-    constexpr auto log1p(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::ratio)
+    constexpr auto log1p(Quantity<Dimensionless, reference, domain, Value> value)
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
             ? Domain::non_negative : Domain::unrestricted;
@@ -102,8 +105,9 @@ namespace physics
     }
 
     // exp(x) - 1 is a signed multiplicative increment, not a logarithm.
-    template <Domain domain, std::floating_point Value>
-    constexpr auto expm1(Quantity<Dimensionless, Reference::difference, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::difference)
+    constexpr auto expm1(Quantity<Dimensionless, reference, domain, Value> value)
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
             ? Domain::non_negative : Domain::unrestricted;
@@ -111,15 +115,16 @@ namespace physics
     }
 
     // Interpolation within the endpoints; the fraction is not validated implicitly.
-    template <IsDimension Dimension, Reference reference, Domain first_domain, Domain last_domain,
+    template <IsDimension Dimension, Reference first_reference, Reference last_reference, Domain first_domain, Domain last_domain,
         std::floating_point First, std::floating_point Last, std::floating_point Weight>
-    constexpr auto lerp(Quantity<Dimension, reference, first_domain, First> first,
-        Quantity<Dimension, reference, last_domain, Last> last,
+    requires (reference_compatible(first_reference, last_reference))
+    constexpr auto lerp(Quantity<Dimension, first_reference, first_domain, First> first,
+        Quantity<Dimension, last_reference, last_domain, Last> last,
         Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Weight> fraction)
     {
         constexpr auto result_domain = common_domain(first_domain, last_domain);
         using Value = std::common_type_t<First, Last, Weight>;
-        return Quantity<Dimension, reference, result_domain, Value>{
+        return Quantity<Dimension, add(first_reference, last_reference), result_domain, Value>{
             std::lerp(static_cast<Value>(first.value()), static_cast<Value>(last.value()),
                 static_cast<Value>(fraction.value()))
         };
@@ -142,7 +147,7 @@ namespace physics
         math::Arithmetic Relative = decltype(math::detail::default_relative_tolerance<
             typename A::value_type, typename B::value_type>())>
     requires dimension::Equivalent<typename A::dimension_type, typename B::dimension_type> and
-        (A::reference_value == B::reference_value) and
+        (reference_compatible(A::reference_value, B::reference_value)) and
         dimension::Equivalent<typename A::dimension_type, typename Absolute::dimension_type>
     constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
         Relative relative_tolerance = math::detail::default_relative_tolerance<
@@ -197,34 +202,39 @@ namespace physics
         return Quantity<Dimensionless, Reference::ratio, Domain::unrestricted, Value>{ std::tan(angle.value()) };
     }
 
-    template <Domain domain, std::floating_point Value>
-    constexpr auto asin(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::ratio)
+    constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::asin(value.value()) };
     }
 
-    template <Domain domain, std::floating_point Value>
-    constexpr auto acos(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::ratio)
+    constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, Value>{ std::acos(value.value()) };
     }
 
-    template <Domain domain, std::floating_point Value>
-    constexpr auto atan(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    template <Reference reference, Domain domain, std::floating_point Value>
+    requires reference_convertible(reference, Reference::ratio)
+    constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::atan(value.value()) };
     }
 
     template <
         IsDimension Dimension,
-        Reference reference,
+        Reference y_reference,
+        Reference x_reference,
         Domain y_domain,
         Domain x_domain,
         std::floating_point Y_Value,
         std::floating_point X_Value>
+    requires (reference_compatible(y_reference, x_reference))
     constexpr auto atan2(
-        Quantity<Dimension, reference, y_domain, Y_Value> y,
-        Quantity<Dimension, reference, x_domain, X_Value> x)
+        Quantity<Dimension, y_reference, y_domain, Y_Value> y,
+        Quantity<Dimension, x_reference, x_domain, X_Value> x)
     {
         using ResultValue = decltype(std::atan2(y.value(), x.value()));
         return Quantity<dimension::Angle, Reference::zero, Domain::unrestricted, ResultValue>{
