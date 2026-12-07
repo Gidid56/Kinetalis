@@ -110,26 +110,23 @@ namespace physics
         }
 
         template <Reference R, Domain D = domain>
-        constexpr auto to() const noexcept
+        constexpr auto as() const noexcept
         {
             return Quantity<Dimension, R, D, Value>{ value_ };
         }
 
         template <Domain D>
-        constexpr auto to() const noexcept
+        constexpr auto as() const noexcept
         {
-            return to<reference, D>();
+            return as<reference, D>();
         }
 
-        // A named target quantity may explicitly change reference, domain,
-        // representation, or remove the angle dimension. It never adds angle
-        // dimensions or changes any of the seven SI exponents.
+        // A named target may change reference, domain or representation.
+        // Dimensions must match; angle decay follows the configured policy.
         template <typename To>
         requires requires { typename To::quantity_type; typename To::dimension_type; typename To::value_type; } and
-            (dimension::Same<Dimension, typename To::dimension_type> or
-             (dimension::SameSI<Dimension, typename To::dimension_type> and
-              To::dimension_type::angle_exponent == 0))
-        constexpr To to() const noexcept
+            dimension::Convertible<Dimension, typename To::dimension_type>
+        constexpr To as() const noexcept
         {
             return To{ static_cast<typename To::value_type>(value_) };
         }
@@ -182,7 +179,7 @@ namespace physics
         }
 
         template <std::floating_point To>
-        constexpr auto to() const noexcept
+        constexpr auto as() const noexcept
         {
             return Quantity<Dimension, reference, domain, To>{ static_cast<To>(value_) };
         }
@@ -196,7 +193,7 @@ namespace physics
         {
             constexpr auto result_domain = satisfies(domain, Domain::signed_unit_interval)
                 ? Domain::unit_interval : Domain::non_negative;
-            return (*this * *this).template to<result_domain>();
+            return (*this * *this).template as<result_domain>();
         }
 
         constexpr auto operator-() const noexcept
