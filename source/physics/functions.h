@@ -15,7 +15,7 @@ namespace physics
         std::floating_point Value>
     constexpr auto ensure(Quantity<Dimension, reference, domain, Value> value)
     {
-        auto checked{ Quantity<Dimension, reference, constraint, Value>{ value.value() } };
+        auto checked{ value.template to<constraint>() };
         checked.template validate<range>();
         return checked;
     }
@@ -62,44 +62,32 @@ namespace physics
     constexpr auto sqrt(Quantity<Dimension, reference, domain, Value> value)
         requires IsRootable<2, Dimension>
     {
-        using std::sqrt;
-
         using ResultDimension = decltype(Dimension{}.template root<2>());
-        using ResultValue = decltype(sqrt(value.value()));
 
-        return Quantity<ResultDimension, reference, root_map<2>(domain), ResultValue>{ sqrt(
-            value.value()) };
+        return Quantity<ResultDimension, reference, root_map<2>(domain), Value>{ std::sqrt(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto cbrt(Quantity<Dimension, reference, domain, Value> value) requires IsRootable<3, Dimension>
     {
-        using std::cbrt;
-
         using ResultDimension = decltype(Dimension{}.template root<3>());
-        using ResultValue = decltype(cbrt(value.value()));
 
-        return Quantity<ResultDimension, reference, root_map<3>(domain), ResultValue>{ cbrt(
-            value.value()) };
+        return Quantity<ResultDimension, reference, root_map<3>(domain), Value>{ std::cbrt(value.value()) };
     }
 
-    template <Reference reference, Domain domain, std::floating_point Value>
-    constexpr auto exp(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::difference)
+    template <Domain domain, std::floating_point Value>
+    constexpr auto exp(Quantity<Dimensionless, Reference::difference, domain, Value> value)
     {
-        using ResultValue = decltype(std::exp(value.value()));
 
-        return Quantity<Dimensionless, Reference::ratio, Domain::non_negative, ResultValue>{
+        return Quantity<Dimensionless, Reference::ratio, Domain::non_negative, Value>{
             std::exp(value.value())
         };
     }
 
-    template <Reference reference, Domain domain, std::floating_point Value>
-    constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::ratio)
+    template <Domain domain, std::floating_point Value>
+    constexpr auto log(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
     {
-        using ResultValue = decltype(std::log(value.value()));
-        return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, ResultValue>{
+        return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, Value>{
             std::log(value.value())
         };
     }
@@ -129,10 +117,7 @@ namespace physics
         Quantity<Dimension, reference, last_domain, Last> last,
         Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Weight> fraction)
     {
-        constexpr auto result_domain = satisfies(first_domain, last_domain) ? last_domain
-            : satisfies(last_domain, first_domain) ? first_domain
-            : satisfies(first_domain, Domain::non_negative) and satisfies(last_domain, Domain::non_negative)
-                ? Domain::non_negative : Domain::unrestricted;
+        constexpr auto result_domain = common_domain(first_domain, last_domain);
         using Value = std::common_type_t<First, Last, Weight>;
         return Quantity<Dimension, reference, result_domain, Value>{
             std::lerp(static_cast<Value>(first.value()), static_cast<Value>(last.value()),
@@ -143,17 +128,13 @@ namespace physics
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto abs(Quantity<Dimension, reference, domain, Value> value)
     {
-        using std::abs;
-
-        return Quantity<Dimension, reference, abs_map(domain), Value>{ abs(
-            value.value()) };
+        return Quantity<Dimension, reference, abs_map(domain), Value>{ std::abs(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr bool isfinite(Quantity<Dimension, reference, domain, Value> value)
     {
-        using std::isfinite;
-        return isfinite(value.value());
+        return std::isfinite(value.value());
     }
 
     template <quantity::IsQuantity A, quantity::IsQuantity B,
@@ -183,85 +164,55 @@ namespace physics
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto round(Quantity<Dimension, reference, domain, Value> value)
     {
-        using std::round;
-        return Quantity<Dimension, reference, rounding_map(domain), Value>{ round(value.value()) };
+        return Quantity<Dimension, reference, rounding_map(domain), Value>{ std::round(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto floor(Quantity<Dimension, reference, domain, Value> value)
     {
-        using std::floor;
-        return Quantity<Dimension, reference, rounding_map(domain), Value>{ floor(value.value()) };
+        return Quantity<Dimension, reference, rounding_map(domain), Value>{ std::floor(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
     constexpr auto ceil(Quantity<Dimension, reference, domain, Value> value)
     {
-        using std::ceil;
-        return Quantity<Dimension, reference, rounding_map(domain), Value>{ ceil(value.value()) };
+        return Quantity<Dimension, reference, rounding_map(domain), Value>{ std::ceil(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto sin(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
-        using std::sin;
-
-        using ResultValue = decltype(sin(angle.value()));
-        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, ResultValue>{ sin(
-            angle.value()) };
+        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, Value>{ std::sin(angle.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto cos(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
-        using std::cos;
-
-        using ResultValue = decltype(cos(angle.value()));
-        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, ResultValue>{ cos(
-            angle.value()) };
+        return Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval, Value>{ std::cos(angle.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     constexpr auto tan(Quantity<dimension::Angle, reference, domain, Value> angle)
     {
-        using std::tan;
-
-        using ResultValue = decltype(tan(angle.value()));
-        return Quantity<Dimensionless, Reference::ratio, Domain::unrestricted, ResultValue>{ tan(
-            angle.value()) };
+        return Quantity<Dimensionless, Reference::ratio, Domain::unrestricted, Value>{ std::tan(angle.value()) };
     }
 
-    template <Reference reference, Domain domain, std::floating_point Value>
-    constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::ratio)
+    template <Domain domain, std::floating_point Value>
+    constexpr auto asin(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
     {
-        using std::asin;
-
-        using ResultValue = decltype(asin(value.value()));
-        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, ResultValue>{ asin(
-            value.value()) };
+        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::asin(value.value()) };
     }
 
-    template <Reference reference, Domain domain, std::floating_point Value>
-    constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::ratio)
+    template <Domain domain, std::floating_point Value>
+    constexpr auto acos(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
     {
-        using std::acos;
-
-        using ResultValue = decltype(acos(value.value()));
-        return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, ResultValue>{ acos(
-            value.value()) };
+        return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, Value>{ std::acos(value.value()) };
     }
 
-    template <Reference reference, Domain domain, std::floating_point Value>
-    constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
-        requires(reference == Reference::ratio)
+    template <Domain domain, std::floating_point Value>
+    constexpr auto atan(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
     {
-        using std::atan;
-
-        using ResultValue = decltype(atan(value.value()));
-        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, ResultValue>{ atan(
-            value.value()) };
+        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::atan(value.value()) };
     }
 
     template <
@@ -275,11 +226,9 @@ namespace physics
         Quantity<Dimension, reference, y_domain, Y_Value> y,
         Quantity<Dimension, reference, x_domain, X_Value> x)
     {
-        using std::atan2;
-
-        using ResultValue = decltype(atan2(y.value(), x.value()));
+        using ResultValue = decltype(std::atan2(y.value(), x.value()));
         return Quantity<dimension::Angle, Reference::zero, Domain::unrestricted, ResultValue>{
-            atan2(y.value(), x.value())
+            std::atan2(y.value(), x.value())
         };
     }
 }

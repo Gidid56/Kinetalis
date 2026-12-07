@@ -172,7 +172,10 @@ namespace math
         template <typename To = double>
         constexpr auto mean() const
         {
-            return this->sum() / static_cast<To>(this->size());
+            if constexpr (detail::ScalarValued<T>)
+                return this->sum() / this->size();
+            else
+                return this->sum() / static_cast<To>(this->size());
         }
 
         constexpr auto min() const { return std::ranges::min(data_); }

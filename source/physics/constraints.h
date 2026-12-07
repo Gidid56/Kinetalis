@@ -68,6 +68,16 @@ namespace physics::inline constraints
         return lower and upper;
     }
 
+    // Smallest available domain containing both operand domains.
+    constexpr Domain common_domain(Domain a, Domain b)
+    {
+        if (satisfies(a, b)) return b;
+        if (satisfies(b, a)) return a;
+        if (satisfies(a, Domain::non_negative) and satisfies(b, Domain::non_negative))
+            return Domain::non_negative;
+        return Domain::unrestricted;
+    }
+
     template <Domain domain, NumericalRange range = NumericalRange::finite>
     constexpr bool satisfies(math::Arithmetic auto value)
     {

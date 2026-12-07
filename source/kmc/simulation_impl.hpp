@@ -41,7 +41,7 @@ namespace kmc
                 return status_ = simulation::Status::paused;
 
             const auto total_rate{ rate_tree_->rate_sum() };
-            if (not std::isfinite(total_rate.value()) or total_rate < Rate{})
+            if (not physics::isfinite(total_rate) or total_rate < Rate{})
                 throw std::domain_error{ "Total kinetic rate must be finite and non-negative." };
             if (total_rate == Rate{})
             {
@@ -49,8 +49,9 @@ namespace kmc
                 return status_ = simulation::Status::exhausted;
             }
 
-            const auto escape_time{ (1.0 / total_rate).template to<physics::quantity::Duration>() };
-            time_ += -physics::log1p(-rng_.probability()) * escape_time;
+            const auto escape_time{ (1_ratio / total_rate).template to<physics::quantity::Duration>() };
+            const auto increment{ -std::log1p(-rng_.probability().value()) * escape_time.value() };
+            time_ += physics::quantity::Duration{ increment };
 
             auto const selection{ select_event_slot(total_rate) };
             auto record{ model_.processes().make_record(

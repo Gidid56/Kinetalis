@@ -42,7 +42,7 @@ namespace kmc::rate_tree
             if (residual < rate)
                 return i;
             // The interval comparison above guarantees a nonnegative residual.
-            residual = (residual - rate.template to<RateDifference>()).template to<Rate>();
+            residual = (residual - rate).template to<Rate>();
         }
 
         if (last_positive == count)
@@ -127,7 +127,7 @@ namespace kmc::rate_tree
             const auto right_rate{ branch(Direction::right).rate_sum() };
             const bool right{ right_rate > Rate{} and selected_rate >= left_rate };
             if (right)
-                selected_rate = (selected_rate - left_rate.template to<RateDifference>()).template to<Rate>();
+                selected_rate = (selected_rate - left_rate).template to<Rate>();
             const auto child_rate{ right ? right_rate : left_rate };
             bound_residual(selected_rate, child_rate);
             return right * Child::index_bit | branch(right).index(selected_rate);
