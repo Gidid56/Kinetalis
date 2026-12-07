@@ -347,7 +347,7 @@ void Lattice::gradient_fill(
 
     for (auto& site : sites_)
     {
-        auto distance{ direction.dot(site.position()).to<Displacement>() };
+        auto distance{ direction.dot(site.position()).as<Displacement>() };
 
         if (distance < bottom_pos or distance >= top_pos)
             continue;
