@@ -20,7 +20,7 @@ namespace
     // composition on demand instead of accessing a destroyed global map.
     chemistry::Composition make_alloy()
     {
-        return chemistry::Composition{ { Ag, 0.75_fraction }, { Au, 0.25_fraction } };
+        return chemistry::Composition{ { Ag, 0.75 }, { Au, 0.25 } };
     }
 
     constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
@@ -59,7 +59,7 @@ namespace
         };
 
         "nanoparticle setup accepts an explicit model potential"_test = [] {
-            auto setup{ setups::nanoparticle(0.25_fraction, 0.98_V, 300_K, 2_nm) };
+            auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             auto particle{ setup.make_lattice() };
