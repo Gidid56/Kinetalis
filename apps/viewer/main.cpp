@@ -16,7 +16,7 @@ int run_viewer()
     //viewer.load(schematic);
 
     auto setup = setups::internal_cavity(
-        0.10_fraction,  // Au site fraction of master alloy
+        0.10,  // Au site fraction of master alloy
         0.85_V,         // Model potential
         300_K           // Temperature
     );
