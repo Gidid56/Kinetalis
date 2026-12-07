@@ -9,16 +9,6 @@
 // Standard uncertainties are not represented by the Quantity type.
 // See resources/references/codata-2022.pdf for details.
 
-namespace physics::dimension
-{
-    using AvogadroConstant = decltype(-AmountOfSubstance{});
-    using GravitationalConstant = decltype(Acceleration{} + Area{} - Mass{});
-    using FaradayConstant = decltype(ElectricCharge{} - AmountOfSubstance{});
-    using JosephsonConstant = decltype(Frequency{} - ElectricPotential{});
-    using CoulombConstant = decltype(-Permittivity{});
-    using StefanBoltzmannConstant = decltype(Intensity{} - Temperature{}.power<4>());
-}
-
 namespace physics::constant
 {
     using namespace physics::unit::literals;
@@ -32,7 +22,8 @@ namespace physics::constant
     inline constexpr auto luminous_efficacy{ 683_lm / 1_W };
     inline constexpr quantity::AngleMagnitude full_turn{ 1_tr };
 
-    inline constexpr Quantity<dimension::GravitationalConstant, Reference::none, Domain::non_negative> gravitation{ 6.674'30E-11 };
+    inline constexpr Quantity<decltype(dimension::Acceleration{} + dimension::Area{} - dimension::Mass{}),
+        Reference::none, Domain::non_negative> gravitation{ 6.674'30E-11 };
 
     inline constexpr Ratio fine_structure{ 7.297'352'564'3E-3 };
     inline constexpr Factor electron_g_factor{ -2.002'319'304'360'92 };
