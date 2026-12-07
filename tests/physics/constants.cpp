@@ -27,8 +27,7 @@ namespace
     static_assert(std::same_as<RemoveCVRef<decltype(N_A)>, AvogadroConstant>);
     static_assert(std::same_as<RemoveCVRef<decltype(K_cd)>, LuminousEfficacy>);
     static_assert(std::same_as<RemoveCVRef<decltype(m_e)>, Mass>);
-    static_assert(std::same_as<RemoveCVRef<decltype(constant::full_turn)>,
-        Quantity<dimension::Angle, Reference::zero, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(constant::full_turn)>, AngleMagnitude>);
     static_assert(alpha == 7.297'352'564'3E-3_ratio);
     static_assert(g_e == -2.002'319'304'360'92_factor);
     static_assert(decltype(c)::domain_value == Domain::non_negative);
