@@ -13,7 +13,7 @@ elements, `N * M`. These contracts are covered by the matrix tests.
 
 ### Physics quantities
 
-Vector/matrix binary and unary operations infer the result element type from the corresponding scalar expression, rather than copying the original container and modifying it. Compound assignments retain the storage type and require a valid scalar compound operation. Explicit `to<T>()` converts each element to a named target element type, and `to<ReferenceValue>()` or `to<DomainValue>()` delegates enum-template conversions to the scalar type. The math library does not depend on physical reference or domain enums.
+Vector/matrix binary and unary operations infer the result element type from the corresponding scalar expression, rather than copying the original container and modifying it. Compound assignments retain the storage type and require a valid scalar compound operation. Explicit `to<T>()` converts each element to a named target type (using `as<T>()` when supplied by the element type), and `to<ReferenceValue>()` or `to<DomainValue>()` forwards enum-template conversions to the element's `as<...>()`. The math library does not depend on physical reference or domain enums.
 
 - `Vector<N, Length>::norm_squared()` -> `Area`
 - `Vector<N, Length>::norm()` -> `Length`
