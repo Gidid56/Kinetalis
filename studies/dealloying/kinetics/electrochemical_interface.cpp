@@ -69,10 +69,10 @@ Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, El
     switch (type)
     {
         case event::Type::diffusion:
-        case event::Type::dissolution: return 1_fraction;
+        case event::Type::dissolution: return 1;
         case event::Type::deposition:
             return physics::ensure_unit_interval((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
-        default: return 1_fraction;
+        default: return 1;
     }
 }
 
