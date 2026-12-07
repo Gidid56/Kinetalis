@@ -209,7 +209,7 @@ namespace
     static_assert(HasDomain<decltype(physics::sin(1_rad)), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(physics::cos(1_rad)), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(physics::abs(physics::sin(1_rad))), Domain::unit_interval>);
-    static_assert(HasDomain<decltype(physics::floor(ensure_positive(1_number))), Domain::non_negative>);
+    static_assert(HasDomain<decltype(physics::floor(ensure<Domain::positive>(1_number))), Domain::non_negative>);
     static_assert((2_m).to<Reference::difference>().value() == 2.0);
     static_assert(HasDomain<decltype(Factor{ 0.5 }.to<Domain::unit_interval>()), Domain::unit_interval>);
     static_assert(ensure<Domain::positive>(2.0) == 2.0);
@@ -269,11 +269,11 @@ namespace
                 Factor{ std::numeric_limits<double>::quiet_NaN() }.validate();
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                Factor{ std::numeric_limits<double>::denorm_min() }.validate<NumericalRange::normal>();
+                Factor{ std::numeric_limits<double>::denorm_min() }.validate<Domain::unrestricted, NumericalRange::normal>();
             }));
-            ut::expect(ut::throws<std::domain_error>([] { (void)ensure_positive(0.0); }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)ensure<Domain::positive>(0.0); }));
             Factor{ std::numeric_limits<double>::denorm_min() }.validate();
-            Factor{}.validate<NumericalRange::normal>();
+            Factor{}.validate<Domain::unrestricted, NumericalRange::normal>();
         };
         "scalar arithmetic drops restrictions in both operand orders"_test = [] {
             const Distance distance{ (2_m).to<Reference::difference>() };
@@ -388,14 +388,35 @@ namespace
 
             Distance{ 2.0 }.validate();
             Fraction{ 0.25 }.validate();
-
-            ut::expect(ut::eq(ensure_non_negative(-(-2_m)).value(), 2.0));
-            ut::expect(ut::eq(ensure_unit_interval(Factor{ 0.5 }).value(), 0.5));
+            Fraction{ 0.25 }.validate<Domain::positive>();
+            Fraction{ 1.0 }.validate<Domain::positive>();
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)ensure_non_negative(-2_m);
+                Fraction{ 1.5 }.validate<Domain::positive>();
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)ensure_unit_interval(Fraction{ 1.5 });
+                Fraction{ 1.5 }.validate<Domain::unrestricted>();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Fraction{}.validate<Domain::positive>();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Length{ std::numeric_limits<double>::infinity() }.validate<Domain::positive>();
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                Length{ std::numeric_limits<double>::quiet_NaN() }.validate<Domain::positive>();
+            }));
+            static_assert(std::same_as<decltype(ensure<Domain::positive>(Fraction{1.5})), PositiveRatio>);
+            static_assert(ensure<Domain::positive>(Fraction{1.5}).value() == 1.5);
+            static_assert(ensure<Domain::unrestricted>(Fraction{-1.5}).value() == -1.5);
+            static_assert([] { Fraction{0.5}.validate<Domain::positive>(); return true; }());
+
+            ut::expect(ut::eq(ensure<Domain::non_negative>(-(-2_m)).value(), 2.0));
+            ut::expect(ut::eq(ensure<Domain::unit_interval>(Factor{ 0.5 }).value(), 0.5));
+            ut::expect(ut::throws<std::domain_error>([] {
+                (void)ensure<Domain::non_negative>(-2_m);
+            }));
+            ut::expect(ut::throws<std::domain_error>([] {
+                (void)ensure<Domain::unit_interval>(Fraction{ 1.5 });
             }));
         };
     };
