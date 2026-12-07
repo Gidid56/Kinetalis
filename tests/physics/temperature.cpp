@@ -30,13 +30,16 @@ namespace
     }
 
     ut::suite<"physics.temperature"> temperature_tests = [] {
-        "Kelvin literals denote absolute temperature"_test = [] {
+        "Kelvin literals permit contextual temperature references"_test = [] {
             const auto temperature{ 300_K };
 
             static_assert(
-                std::same_as<std::remove_cvref_t<decltype(temperature)>, AbsoluteTemperature>,
-                "a Kelvin literal should create an absolute thermodynamic temperature");
+                std::remove_cvref_t<decltype(temperature)>::reference_value == Reference::undefined,
+                "Kelvin literals do not select a temperature reference");
 
+            constexpr AbsoluteTemperature absolute = 300_K;
+            constexpr TemperatureDifference difference = 300_K;
+            static_assert(absolute.value() == 300.0 and difference.value() == 300.0);
             ut::expect(ut::eq(300.0, temperature.value()));
         };
 
@@ -44,6 +47,10 @@ namespace
             const AbsoluteTemperature freezing{ 0_degC };
             const AbsoluteTemperature room{ 20_degC };
             const AbsoluteTemperature below_zero{ -20_degC };
+            auto deferred = -20_degC;
+            const TemperatureDifference negative_change = deferred;
+            ut::expect(ut::eq(negative_change.value(), -20.0));
+            ut::expect(ut::throws<std::domain_error>([] { const AbsoluteTemperature invalid = -300_degC; (void)invalid; }));
 
             ut::expect(ut::that % std::abs(freezing.value() - 273.15) < 1E-12)
                 << "0 degC: expected 273.15 K, actual " << freezing.value();
@@ -97,8 +104,11 @@ namespace
 
         "absolute and difference states do not silently convert"_test = [] {
             static_assert(
-                not std::convertible_to<decltype(20_degC), TemperatureDifference>,
-                "the Celsius wrapper must not discard the absolute property");
+                std::convertible_to<decltype(20_degC), TemperatureDifference>,
+                "Celsius literals apply the offset only in an absolute context");
+            constexpr TemperatureDifference change = -20_degC;
+            static_assert(change.value() == -20.0);
+            static_assert(not std::convertible_to<AbsoluteTemperature, TemperatureDifference>);
             //static_assert(
             //    not std::convertible_to<AbsoluteTemperature, TemperatureDifference>,
             //    "absolute temperature must not silently become a temperature difference");

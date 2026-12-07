@@ -63,8 +63,10 @@ namespace
     static_assert(Matrix<2, 2, Length>{ { 1_nm, 0_nm }, { 0_nm, 2_nm } }.is_close(
         Matrix<2, 2, Length>{ { 1.000001_nm, 1_fm }, { 0_nm, 2_nm } }, 2_fm - 0_fm, 0.0));
 
-    constexpr Vector absolute_a{ 1_m, 2_m, 3_m };
-    constexpr Vector absolute_b{ 3_m, 1_m, 0_m };
+    static_assert(std::is_convertible_v<Vector<3, decltype(1_m)>, Vector<3, Distance>>);
+    static_assert(not std::is_convertible_v<Vector<3, Length>, Vector<3, decltype(1_m)>>);
+    constexpr Vector<3, Length> absolute_a{ 1_m, 2_m, 3_m };
+    constexpr Vector<3, Length> absolute_b{ 3_m, 1_m, 0_m };
     using FloatLength = decltype(Length{}.to<float>());
     static_assert(std::same_as<typename decltype(absolute_a.to<float>())::Type, FloatLength>);
     static_assert(std::same_as<typename decltype(absolute_a.values())::Type, double>);
@@ -133,7 +135,7 @@ namespace
     }());
     static_assert(not CanSubtractAssign<Matrix<2, 2, Length>, Matrix<2, 2, Length>>);
 
-    constexpr Vector dimensional_vector{ 3_m, 4_m, 0_m };
+    constexpr Vector<3, Length> dimensional_vector{ 3_m, 4_m, 0_m };
     static_assert(Like<decltype(dimensional_vector.norm()), Length>);
     static_assert(dimensional_vector.norm().value() == 5.0);
     constexpr auto normalized_vector = dimensional_vector.normalized();
@@ -176,7 +178,7 @@ namespace
     static_assert(std::same_as<decltype(fractions.sum()), Ratio>);
     static_assert(std::same_as<decltype(fractions.mean()), Ratio>);
     static_assert(fractions.mean().value() == 0.5);
-    static_assert(std::same_as<decltype(Vector{1_m, 3_m}.mean()), Length>);
+    static_assert(std::same_as<decltype(Vector{1_m, 3_m}.mean()), decltype(1_m)>);
     static_assert(Vector{1_m, 3_m}.mean().value() == 2.0);
     static_assert(not Matrix<2, 2, Factor>{}.is_invertible());
     static_assert(Matrix<4, 4, Factor>::identity().determinant().value() == 1.0);
@@ -207,7 +209,7 @@ namespace
                 not RuntimePowerable<Length>,
                 "runtime-exponent power is limited to primitive arithmetic bases");
 
-            constexpr auto length{ 2_m };
+            constexpr Length length{ 2_m };
 
             static_assert(sign(-length) == -1);
             static_assert(sign(Length{}) == 0);
@@ -229,7 +231,7 @@ namespace
         };
 
         "vectors of quantities keep their dimensions through reductions"_test = [] {
-            constexpr Vector lengths{ 1_m, 2_m, 3_m };
+            constexpr Vector<3, Length> lengths{ 1_m, 2_m, 3_m };
 
             static_assert(
                 Like<
@@ -245,7 +247,7 @@ namespace
             static_assert(lengths.sum().value() == 6.0);
             static_assert(lengths.product().value() == 6.0);
 
-            const auto norm{ Vector{ 3_m, 4_m, 0_m }.norm() };
+            const auto norm{ Vector<3, Length>{ 3_m, 4_m, 0_m }.norm() };
             static_assert(
                 Like<
                     std::remove_cvref_t<decltype(norm)>,
@@ -401,7 +403,7 @@ namespace
                 { 1.0, 2.0 },
                 { 3.0, 4.0 },
             };
-            const auto scaled{ numeric * 1_m };
+            const auto scaled{ numeric * Length{1_m} };
             using Scaled = std::remove_cvref_t<decltype(scaled)>;
 
             static_assert(Scaled::elements() == 4);

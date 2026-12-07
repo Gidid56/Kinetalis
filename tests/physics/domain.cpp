@@ -103,7 +103,7 @@ namespace
         (std::numeric_limits<long double>::digits == std::numeric_limits<double>::digits and
          std::numeric_limits<long double>::max_exponent == std::numeric_limits<double>::max_exponent and
          std::numeric_limits<long double>::min_exponent == std::numeric_limits<double>::min_exponent));
-    static_assert(std::same_as<decltype((1_m).to<float>()), FloatLength>);
+    static_assert(std::same_as<decltype(Length{1_m}.to<float>()), FloatLength>);
     static_assert((1_m).to<float>().value() == 1.0f);
     static_assert(not std::is_convertible_v<double, Fraction>);
     static_assert(not std::is_convertible_v<double, Factor>);
@@ -195,8 +195,36 @@ namespace
 
     static_assert(std::same_as<decltype((2_m).to<Distance>()), Distance>);
     static_assert(std::same_as<decltype((2_m).to<Reference::difference, Domain::non_negative>()), Distance>);
-    static_assert(std::same_as<decltype(2_ratio * 1_m), Length>);
-    static_assert(std::same_as<decltype(1_m / 2_ratio), Length>);
+    using LinearLength = decltype(1_m);
+    static_assert(LinearLength::reference_value == Reference::undefined);
+    static_assert(LinearLength::domain_value == Domain::non_negative);
+    static_assert(std::is_convertible_v<LinearLength, Length>);
+    static_assert(std::is_convertible_v<LinearLength, Distance>);
+    static_assert(std::is_convertible_v<decltype(-1_m), Displacement>);
+    static_assert(not std::is_convertible_v<decltype(-1_m), Distance>);
+    static_assert(not std::is_convertible_v<Length, LinearLength>);
+    static_assert(not std::is_assignable_v<LinearLength&, Distance>);
+    static_assert(not std::is_convertible_v<Length, Distance>);
+    static_assert(not std::is_convertible_v<LinearLength, Time>);
+    static_assert(std::same_as<decltype(2_ratio * 1_m), LinearLength>);
+    static_assert(std::same_as<decltype(1_m / 2_ratio), LinearLength>);
+    static_assert(std::same_as<decltype(1_m + 2_m), LinearLength>);
+    static_assert(std::same_as<decltype(Length{1_m} + 2_m), Length>);
+    static_assert(std::same_as<decltype(2_m + Distance{1_m}), Distance>);
+    static_assert(std::same_as<decltype(Length{1_m} - 2_m), Displacement>);
+    static_assert(std::same_as<decltype(Distance{1_m} - 2_m), Displacement>);
+    static_assert(std::same_as<decltype(1_m / 2_m), Ratio>);
+    static_assert(std::same_as<decltype(1_m / Distance{2_m}), Ratio>);
+    static_assert(std::same_as<decltype(1_m - 2_m), Quantity<dimension::Length, Reference::undefined>>);
+    static_assert(not std::is_convertible_v<decltype(1_m - 2_m), Length>);
+    static_assert(Length{1_m} == 1_m);
+    static_assert(Distance{1_m} < 2_m);
+    static_assert([] {
+        Distance cutoff = 400_pm;
+        ActivationEnergy barrier = -0.15_eV;
+        Duration duration = 10_s;
+        return cutoff == 400_pm and barrier == -0.15_eV and duration == 10_s;
+    }());
     static_assert(std::same_as<decltype(0.5_fraction * 0.5_fraction), Fraction>);
     static_assert(HasDomain<decltype(0.5_fraction - 0.5_fraction), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(-0.5_fraction), Domain::signed_unit_interval>);

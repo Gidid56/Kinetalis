@@ -62,8 +62,9 @@ namespace
     static_assert(math::power<-2>(2_m).domain_value == Domain::non_negative);
     static_assert(math::power<-2>(2_m).value() == 0.25);
 
-    static_assert(std::same_as<decltype(physics::lerp(1_m, 3_m, 0.25_fraction)), Length>);
+    static_assert(std::same_as<decltype(physics::lerp(1_m, 3_m, 0.25_fraction)), decltype(1_m)>);
     static_assert(physics::lerp(1_m, 3_m, 0.25_fraction).value() == 1.5);
+    static_assert(std::same_as<decltype(physics::lerp(Distance{1_m}, 3_m, 0.25_fraction)), Distance>);
     static_assert(std::same_as<decltype(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction)), Fraction>);
     static_assert(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction).value() == 0.5);
     static_assert(std::same_as<decltype(physics::lerp(PositiveRatio{2.0}, 0.5_fraction, 0.5_fraction)), Ratio>);
@@ -104,7 +105,7 @@ namespace
     namespace kinetics = physics::equations::kinetics;
     constexpr auto thermal = kinetics::thermal_energy(300_K);
     constexpr auto boltzmann = kinetics::boltzmann_factor(thermal.to<EnergyDifference>(), 300_K);
-    constexpr auto rate = kinetics::tst_rate((0.5_eV).to<ActivationEnergy>(), 300_K);
+    constexpr auto rate = kinetics::tst_rate(0.5_eV, 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(Like<decltype(rate), Frequency>);

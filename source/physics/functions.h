@@ -86,7 +86,7 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::ratio)
+    requires (reference_convertible(reference, Reference::ratio))
     constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, Value>{
@@ -96,7 +96,7 @@ namespace physics
 
     // log(1 + x), where x is an increment relative to unity.
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::ratio)
+    requires (reference_convertible(reference, Reference::ratio))
     constexpr auto log1p(Quantity<Dimensionless, reference, domain, Value> value)
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
@@ -106,7 +106,7 @@ namespace physics
 
     // exp(x) - 1 is a signed multiplicative increment, not a logarithm.
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::difference)
+    requires (reference_convertible(reference, Reference::difference))
     constexpr auto expm1(Quantity<Dimensionless, reference, domain, Value> value)
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
@@ -203,21 +203,21 @@ namespace physics
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::ratio)
+    requires (reference_convertible(reference, Reference::ratio))
     constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::asin(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::ratio)
+    requires (reference_convertible(reference, Reference::ratio))
     constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, Value>{ std::acos(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires reference_convertible(reference, Reference::ratio)
+    requires (reference_convertible(reference, Reference::ratio))
     constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
     {
         return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::atan(value.value()) };
