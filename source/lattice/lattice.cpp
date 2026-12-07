@@ -185,7 +185,7 @@ void Lattice::make_periodic()
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
             // for floating-point roundoff in the rotated supercell coordinates.
-            if (abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
+            if (std::abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
             {
                 translated.emplace_back(
                     site,

@@ -68,7 +68,7 @@ namespace
             };
 
             for (auto bits : expected)
-                ut::expect(ut::eq(std::bit_cast<std::uint64_t>(rng.probability()), bits));
+                ut::expect(ut::eq(std::bit_cast<std::uint64_t>(rng.probability().value()), bits));
         };
 
         "identical seeds generate reproducible independent streams"_test = [] {
@@ -111,8 +111,8 @@ namespace
         "fractional site occupations include implicit vacancies"_test = [] {
             using enum chemistry::Element;
             RandomEngine rng{ seed_text };
-            const chemistry::Composition partial{{Au,0.25}};
-            const chemistry::Composition alloy{{Ag,0.25},{Au,0.5}};
+            const chemistry::Composition partial{{Au,physics::Fraction{ 0.25 }}};
+            const chemistry::Composition alloy{{Ag,physics::Fraction{ 0.25 }},{Au,physics::Fraction{ 0.5 }}};
             std::size_t gold{}, vacancies{}, silver{}, alloy_gold{}, alloy_vacancies{};
             for (std::size_t i{}; i < 10000; ++i)
             {

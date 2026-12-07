@@ -84,7 +84,7 @@ void Regime::observe_processed(kmc::event::Record const& record)
 
 auto Regime::lookback_start_step(Condition condition) const
 {
-    auto const fraction{ lookback_periods_.at(condition).value() };
+    auto const fraction{ lookback_periods_.at(condition).value().value() };
 
     return (1.0 - fraction) * phases_.last_data().step;
 }
@@ -113,7 +113,7 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
         sphere::radius(pore_volume) / phases_.correlation_length(pore) * 4. / 3. - 1.0
     };
     if (surface_excess > max_surface_excess_)
-        max_surface_excess_ = surface_excess;
+        max_surface_excess_ = surface_excess.value();
 
     for (auto const condition : enum_values<Condition>())
         if ((marker_conditions_ & condition) != Condition::none)
@@ -130,7 +130,7 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
 
     history_.emplace_back(phases_.last_data());
 
-    while (history_.front().step < (1 - *max_lookback) * history_.back().step)
+    while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
 }
 
@@ -189,9 +189,9 @@ bool Regime::is_coarsening() const
 
 bool Regime::is_passivated() const
 {
-    auto const x0{ master_alloy_fraction_ };
-    auto const pore_sites{ static_cast<Number>(phases_.count(pore)) };
-    auto const surface_sites{ static_cast<Number>(surface_.sites()) };
+    auto const x0{ master_alloy_fraction_.value() };
+    auto const pore_sites{ static_cast<double>(phases_.count(pore)) };
+    auto const surface_sites{ static_cast<double>(surface_.sites()) };
 
     auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
 

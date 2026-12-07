@@ -10,7 +10,7 @@ double studies::dealloying::kinetics::gtc::distance_weight(Distance separation, 
 {
     if (not (width > 0.0) or not std::isfinite(width) or not (d_nn > Distance{}))
         throw std::invalid_argument{"GTC weight requires positive width and d_nn."};
-    const double scaled{(separation - d_nn) / (width * d_nn)};
+    const double scaled{ ((separation - d_nn) / (width * d_nn)).value() };
     return std::exp(-scaled * scaled);
 }
 
@@ -137,7 +137,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     };
 
     auto projected_coordinate = [&](DisplacementVector const& point) {
-        return point.dot(final) / nearest_neighbor_distance_squared;
+        return (point.dot(final) / nearest_neighbor_distance_squared).value();
     };
 
     auto ends_closer_to_final = [&](DisplacementVector const& begin, DisplacementVector const& end) {
@@ -176,9 +176,9 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             return arcs;
 
         const DisplacementVector tangent_begin{ support_vector.cross(radial_begin) / support_distance };
-        double cosine{ radial_begin.dot(radial_end) / math::square(radius) };
-        double sine{ support_vector.dot(radial_begin.cross(radial_end)) /
-                     (support_distance * math::square(radius)) };
+        double cosine{ (radial_begin.dot(radial_end) / math::square(radius)).value() };
+        double sine{ (support_vector.dot(radial_begin.cross(radial_end)) /
+                     (support_distance * math::square(radius))).value() };
         cosine = std::clamp(cosine, -1., 1.);
         sine = std::clamp(sine, -1., 1.);
 

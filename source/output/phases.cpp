@@ -55,7 +55,7 @@ void Phases::capture_snapshot(kmc::Simulation const& kmc)
 
     for (auto phase : active_phases)
     {
-        last_data_.fractions[phase] = static_cast<double>(counts_[phase]) / site_count_;
+        last_data_.fractions[phase] = Fraction{ static_cast<double>(counts_[phase]) / site_count_ };
         last_data_.correlation_lengths[phase] = calculate_correlation_length(phase);
     }
 }

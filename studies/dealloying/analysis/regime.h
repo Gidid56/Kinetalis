@@ -55,7 +55,7 @@ public:
         return *this;
     }
 
-    auto& set_threshold(Condition condition, Factor threshold)
+    auto& set_threshold(Condition condition, double threshold)
     {
         thresholds_.at(condition) = threshold;
         return *this;
@@ -125,7 +125,7 @@ private:
     enums::array<Condition, std::optional<output::Phases::Data>> snapshots_{};
 
     std::deque<output::Phases::Data> history_;
-    enums::array<Condition, std::optional<Factor>> thresholds_{};
+    enums::array<Condition, std::optional<double>> thresholds_{};
     enums::array<Condition, std::optional<Fraction>> lookback_periods_{};
 
     bool save_lattice_{};
