@@ -53,10 +53,10 @@ namespace
 
         "nonpositive rod dimensions are rejected"_test = [] {
             const chemistry::Composition gold{ chemistry::Element::Au };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
+            ut::expect(ut::throws<std::domain_error>([&] {
                 (void)configurations::nanorod(gold, 0_nm);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([&] {
+            ut::expect(ut::throws<std::domain_error>([&] {
                 (void)configurations::nanorod_junction(gold, 1_nm, 0_nm);
             }));
         };
