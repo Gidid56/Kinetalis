@@ -313,16 +313,16 @@ namespace lattice::shape
     {
         return Parallelepiped{ Parameters{ x.as<Parameter>(), y.as<Parameter>(), z.as<Parameter>() } };
     }
-    constexpr Parallelepiped sheet(Length height)
+    constexpr Parallelepiped sheet(physics::quantity::Thickness thickness)
     {
-        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm).as<Parameter>(), height.as<Parameter>() } };
+        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm).as<Parameter>(), thickness.as<Parameter>() } };
     }
-    constexpr Ellipsoid sphere(Length radius) { return Ellipsoid{ Parameters::all((radius * 2u).as<Parameter>()) }; }
-    constexpr Cylindroid cylinder(Length radius, Length height = 1_Qm)
+    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::all((radius * 2u).as<Parameter>()) }; }
+    constexpr Cylindroid cylinder(physics::quantity::Radius radius, Length height = 1_Qm)
     {
         return Cylindroid{ Parameters{ (radius * 2u).as<Parameter>(), (radius * 2u).as<Parameter>(), height.as<Parameter>() } };
     }
-    constexpr EllipticCone cone(Length radius, Length height)
+    constexpr EllipticCone cone(physics::quantity::Radius radius, Length height)
     {
         return EllipticCone{ Parameters{ (radius * 2u).as<Parameter>(), (radius * 2u).as<Parameter>(), height.as<Parameter>() } };
     }
