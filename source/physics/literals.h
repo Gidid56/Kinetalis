@@ -14,7 +14,7 @@ namespace physics::inline literals
         consteval Q dimensionless_literal(math::Arithmetic auto value)
         {
             // Check the source as well as its stored representation.
-            physics::validate_value<Q::domain_value>(value);
+            physics::validate<Q::domain_value>(value);
             const Q result{ static_cast<typename Q::value_type>(value) };
             result.validate();
             return result;
@@ -145,7 +145,7 @@ namespace physics::unit::inline literals::detail
             // Affine conversion has a context-dependent domain. Check the
             // absolute-temperature invariant even for an unrestricted target.
             if constexpr (unit::has_affine_scale(unit) and R == Reference::zero)
-                physics::validate_value<Domain::non_negative>(result.value());
+                physics::validate<Domain::non_negative>(result.value());
             result.validate();
             return result;
         }
@@ -170,7 +170,7 @@ namespace physics::unit::inline literals::detail
         if constexpr (unit::is_logarithmic(unit) or unit::has_affine_scale(unit))
         {
             // The sign is applied before materializing an affine or logarithmic literal.
-            physics::validate_value<Domain::unrestricted>(value);
+            physics::validate<Domain::unrestricted>(value);
             return Wrapper<unit, prefix>{ value };
         }
         else
