@@ -94,9 +94,20 @@ namespace physics
             not detail::representation_widens<Other, Value>)
         constexpr Quantity& operator=(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
 
-        // Explicitly enforce the declared domain at validation boundaries.
-        template <NumericalRange range = NumericalRange::finite>
-        constexpr void validate() const { physics::validate_value<domain, range>(value_); }
+        // Additional validation never relaxes the declared domain.
+        template <Domain required = domain, NumericalRange range = NumericalRange::finite>
+        constexpr void validate() const
+        {
+            if constexpr (satisfies(required, domain))
+                physics::validate<required, range>(value_);
+            else if constexpr (satisfies(domain, required))
+                physics::validate<domain, range>(value_);
+            else
+            {
+                physics::validate<domain, range>(value_);
+                physics::validate<required, range>(value_);
+            }
+        }
 
         template <Reference R, Domain D = domain>
         constexpr auto to() const noexcept
