@@ -230,6 +230,10 @@ namespace
     static_assert(not std::is_convertible_v<LinearLength, Time>);
     static_assert(std::same_as<decltype(2_ratio * 1_m), LinearLength>);
     static_assert(std::same_as<decltype(1_m / 2_ratio), LinearLength>);
+    static_assert(std::same_as<decltype(2u * 1_m), decltype(2_ratio * 1_m)>);
+    static_assert(std::same_as<decltype(1_m / 2u), decltype(1_m / 2_ratio)>);
+    static_assert(std::same_as<decltype(1u / Ratio{2}), decltype(1_ratio / Ratio{2})>);
+    static_assert((1u / Ratio{2}).value() == (1_ratio / Ratio{2}).value());
     static_assert(std::same_as<decltype(1_m + 2_m), LinearLength>);
     static_assert(std::same_as<decltype(Length{1_m} + 2_m), Length>);
     static_assert(std::same_as<decltype(2_m + Distance{1_m}), Distance>);
