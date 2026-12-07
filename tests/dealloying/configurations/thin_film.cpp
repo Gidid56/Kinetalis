@@ -80,13 +80,13 @@ namespace
         };
 
         "film dimensions and composition are validated"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)configurations::thin_film(Fraction{1.01}, 4_nm, 6_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::thin_film(0.25, 4_nm, 6_nm, 3_nm);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)configurations::thin_film(0.25, 0_nm, 6_nm, 1_nm);
             }));
         };
