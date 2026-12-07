@@ -2,6 +2,7 @@
 
 #include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
+#include "dealloying/schematics/schematics.h"
 #include "viewer/core.h"
 #include "viewer/viewer.h"
 
@@ -11,11 +12,15 @@ int run_viewer()
 {
     Viewer viewer;
 
+    //auto schematic = schematics::passivation(0);
+    //viewer.load(schematic);
+
     auto setup = setups::internal_cavity(
-        0.10,       // Au site fraction of master alloy
-        0.85_V,     // Model potential
-        300_K       // Temperature
+        0.10_fraction,  // Au site fraction of master alloy
+        0.85_V,         // Model potential
+        300_K           // Temperature
     );
+    //setup.seed = simulation::RandomEngine::parse_seed();
 
     viewer.createSimulation(setup, analysis::plans::basic);
 
