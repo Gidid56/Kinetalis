@@ -21,7 +21,7 @@ namespace studies::dealloying::kinetics
         {
             ElectricPotential reference_potential{ 0.535737863990985_V };
             EnergyDifference solvation_energy{ 0.75_eV };
-            Fraction charge_transfer_coefficient{ 1_fraction };
+            Fraction charge_transfer_coefficient{ 1 };
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
@@ -60,7 +60,7 @@ namespace studies::dealloying::kinetics
         auto& constants() const { return constants_; }
 
     protected:
-        kmc::Rate rate(kmc::event::Type, chemistry::Element, ActivationEnergy, Ratio = 1_ratio) const;
+        kmc::Rate rate(kmc::event::Type, chemistry::Element, ActivationEnergy, Ratio = 1) const;
 
     private:
         Fraction transmission_coefficient(kmc::event::Type, chemistry::Element) const;
