@@ -16,36 +16,14 @@ namespace physics
     constexpr auto ensure(Quantity<Dimension, reference, domain, Value> value)
     {
         auto checked{ value.template to<constraint>() };
-        checked.template validate<range>();
+        checked.template validate<constraint, range>();
         return checked;
     }
     template <Domain constraint, NumericalRange range = NumericalRange::finite>
     constexpr auto ensure(math::Arithmetic auto value)
     {
-        physics::validate_value<constraint, range>(value);
+        physics::validate<constraint, range>(value);
         return value;
-    }
-
-    constexpr auto ensure_finite(auto value)
-    {
-        if constexpr (quantity::IsQuantity<decltype(value)>)
-        {
-            physics::validate_value<Domain::unrestricted>(value.value());
-            return value;
-        }
-        else
-            return ensure<Domain::unrestricted>(value);
-    }
-
-    constexpr auto ensure_positive(auto value) { return ensure<Domain::positive>(value); }
-
-    constexpr auto ensure_non_negative(auto value)
-    {
-        return ensure<Domain::non_negative>(value);
-    }
-    constexpr auto ensure_unit_interval(auto value)
-    {
-        return ensure<Domain::unit_interval>(value);
     }
 
     // The complement of a fraction remains in the unit interval.
