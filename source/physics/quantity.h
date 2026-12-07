@@ -45,8 +45,10 @@ namespace physics
         // Default construction is the additive zero, independent of reference semantics.
         constexpr Quantity() noexcept = default;
 
+        // Bare numbers have no physical units; a dimensionless destination
+        // supplies their reference and domain. Dimensional construction remains explicit.
         // Domains describe the intended range but are not validated implicitly.
-        explicit constexpr Quantity(Value value) noexcept
+        explicit(not IsDimensionless<Dimension>) constexpr Quantity(Value value) noexcept
             : value_{ value }
         { }
 
