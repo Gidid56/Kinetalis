@@ -67,7 +67,7 @@ namespace
     static_assert(not std::is_convertible_v<Vector<3, Length>, Vector<3, decltype(1_m)>>);
     constexpr Vector<3, Length> absolute_a{ 1_m, 2_m, 3_m };
     constexpr Vector<3, Length> absolute_b{ 3_m, 1_m, 0_m };
-    using FloatLength = decltype(Length{}.to<float>());
+    using FloatLength = decltype(Length{}.as<float>());
     static_assert(std::same_as<typename decltype(absolute_a.to<float>())::Type, FloatLength>);
     static_assert(std::same_as<typename decltype(absolute_a.values())::Type, double>);
     static_assert(absolute_a.values() == Vector{1.0, 2.0, 3.0});
