@@ -48,14 +48,14 @@ namespace
         };
 
         "invalid fractions and old percentage values are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] { (void)Composition{{Ag,physics::Fraction{ 75 }},{Au,physics::Fraction{ 25 }}}; }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)Composition{{Ag,physics::Fraction{ 75 }},{Au,physics::Fraction{ 25 }}}; }));
             ut::expect(ut::throws<std::invalid_argument>([] { (void)Composition{{Ag,physics::Fraction{ 0.8 }},{Au,physics::Fraction{ 0.3 }}}; }));
-            ut::expect(ut::throws<std::invalid_argument>([] { (void)Composition{{Ag,physics::Fraction{ -0.1 }}}; }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)Composition{{Ag,physics::Fraction{ -0.1 }}}; }));
             ut::expect(ut::throws<std::invalid_argument>([] { (void)Composition{{none,physics::Fraction{ 0.25 }}}; }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)Composition{{Ag, physics::Fraction{ std::numeric_limits<double>::infinity() }}};
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)Composition{{Ag, physics::Fraction{ std::numeric_limits<double>::quiet_NaN() }}};
             }));
         };
