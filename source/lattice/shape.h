@@ -315,9 +315,9 @@ namespace lattice::shape
     }
     constexpr Parallelepiped sheet(physics::quantity::Thickness thickness)
     {
-        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm), thickness } };
+        return Parallelepiped{ Parameters{ 1_Qm, 1_Qm, thickness } };
     }
-    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::allradius * 2u }; }
+    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::all(radius * 2u) }; }
     constexpr Cylindroid cylinder(physics::quantity::Radius radius, Length height = 1_Qm)
     {
         return Cylindroid{ Parameters{ radius * 2u, radius * 2u, height } };
