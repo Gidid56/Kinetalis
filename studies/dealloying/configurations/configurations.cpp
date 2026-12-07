@@ -65,7 +65,7 @@ namespace studies::dealloying::configurations
         physics::Fraction x0,
         Length side,
         Length box_height,
-        Length substrate_thickness,
+        physics::quantity::Thickness substrate_thickness,
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
