@@ -88,7 +88,7 @@ namespace
         "nonpositive radii are rejected for particles and pores"_test = [] {
             for (bool inverted : { false, true })
                 for (auto radius : std::initializer_list<physics::quantity::Radius>{ 0_nm, (-1_nm).to<physics::quantity::Radius>() })
-                    ut::expect(ut::throws<std::invalid_argument>([=] {
+                    ut::expect(ut::throws<std::domain_error>([=] {
                         (void)configurations::nanoparticle(make_alloy(), radius, 1_nm, inverted);
                     }));
         };
@@ -97,10 +97,10 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::nanoparticle(chemistry::Composition{}, 2_nm);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)setups::nanoparticle(Fraction{1.01}, 0.98_V, 300_K, 2_nm);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)configurations::nanoparticle(make_alloy(), 2_nm, 0_nm);
             }));
         };
