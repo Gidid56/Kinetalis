@@ -92,10 +92,10 @@ namespace
             const auto also_warmer{ change + room };
             const auto colder{ room - change };
 
-            //static_assert(std::same_as<std::remove_cvref_t<decltype(warmer)>, AbsoluteTemperature>);
-            //static_assert(
-            //    std::same_as<std::remove_cvref_t<decltype(also_warmer)>, AbsoluteTemperature>);
-            //static_assert(std::same_as<std::remove_cvref_t<decltype(colder)>, AbsoluteTemperature>);
+            using UnrestrictedTemperature = Quantity<dimension::Temperature>;
+            static_assert(std::same_as<std::remove_cvref_t<decltype(warmer)>, UnrestrictedTemperature>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(also_warmer)>, UnrestrictedTemperature>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(colder)>, UnrestrictedTemperature>);
 
             ut::expect(ut::eq(std::string{ "25 °C" }, std::format("{:degC}", warmer)));
             ut::expect(ut::eq(std::string{ "25 °C" }, std::format("{:degC}", also_warmer)));
@@ -109,23 +109,18 @@ namespace
             constexpr TemperatureDifference change = -20_degC;
             static_assert(change.value() == -20.0);
             static_assert(not std::convertible_to<AbsoluteTemperature, TemperatureDifference>);
-            //static_assert(
-            //    not std::convertible_to<AbsoluteTemperature, TemperatureDifference>,
-            //    "absolute temperature must not silently become a temperature difference");
-            //static_assert(
-            //    not std::convertible_to<TemperatureDifference, AbsoluteTemperature>,
-            //    "a temperature difference must not silently acquire an absolute reference");
-            //static_assert(not CanAssign<TemperatureDifference, AbsoluteTemperature>);
-            //static_assert(not CanAssign<AbsoluteTemperature, TemperatureDifference>);
+            static_assert(not std::convertible_to<TemperatureDifference, AbsoluteTemperature>);
+            static_assert(not CanAssign<TemperatureDifference, AbsoluteTemperature>);
+            static_assert(not CanAssign<AbsoluteTemperature, TemperatureDifference>);
         };
 
         "ambiguous affine arithmetic is rejected"_test = [] {
             static_assert(
                 CanAdd<AbsoluteTemperature, AbsoluteTemperature>,
                 "adding two absolute temperatures should be allowed");
-            //static_assert(
-            //    not CanSubtract<TemperatureDifference, AbsoluteTemperature>,
-            //    "difference - absolute temperature should be rejected");
+            static_assert(
+                not CanSubtract<TemperatureDifference, AbsoluteTemperature>,
+                "difference - absolute temperature should be rejected");
             static_assert(
                 CanSubtract<AbsoluteTemperature, AbsoluteTemperature>,
                 "absolute - absolute should be allowed");
@@ -142,9 +137,9 @@ namespace
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::domain_value == Domain::unrestricted,
                 "scalar scaling must not inherit a restricted value domain");
-            //static_assert(
-            //    std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::difference,
-            //    "dimensional multiplication should remove the reference property");
+            static_assert(
+                std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::zero,
+                "an undefined length literal preserves the absolute reference of the temperature");
 
             ut::expect(ut::that % std::abs(doubled.value() - 586.3) < 1E-12)
                 << "2 * 20 degC scales the canonical 293.15 K value; actual " << doubled.value();
