@@ -14,12 +14,8 @@ int batch::run(Options const& options)
     std::println("Working directory = {}", std::filesystem::current_path().string());
     std::println("Results directory = {}", options.results_directory.string());
 
-    auto const run_campaign = [&]<class ModelT>(batch::Campaign<ModelT> (*factory)()) {
-        batch::Runner<ModelT> runner{options.results_directory,options.concurrency_count};
-        return runner.run(factory);
-    };
-
-    auto const successful = run_campaign(dealloying::projects::mechanism::pore_growth);
+    Runner<dealloying::Model> runner{ options.results_directory, options.concurrency_count };
+    const auto successful{ runner.run(dealloying::projects::mechanism::pore_growth) };
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }
