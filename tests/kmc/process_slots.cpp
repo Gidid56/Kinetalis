@@ -432,7 +432,6 @@ namespace
                         expected[slot])) << "site " << site.index() << ", slot " << slot;
             }
 
-            auto const& classes{ simulation.kinetics().kinetic_classes() };
             enable_class_counts(simulation);
             ut::expect(ut::eq(simulation.class_counts().at(0), std::size_t{}));
             ut::expect(ut::eq(simulation.class_counts().at(1), 2 * site_count));
