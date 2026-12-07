@@ -15,7 +15,7 @@ namespace physics
         std::floating_point Value>
     constexpr auto ensure(Quantity<Dimension, reference, domain, Value> value)
     {
-        auto checked{ value.template to<constraint>() };
+        auto checked{ value.template as<constraint>() };
         checked.template validate<constraint, range>();
         return checked;
     }
