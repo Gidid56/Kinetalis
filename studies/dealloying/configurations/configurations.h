@@ -40,7 +40,7 @@ namespace studies::dealloying::configurations
     inline bool is_monolayer_site(lattice::Site const& site, double spacing)
     {
         const auto z{ site.position().z().value() };
-        constexpr auto tolerance{ lattice::epsilon::length.value() };
+        constexpr auto tolerance{ lattice::epsilon::distance.value() };
         return z > -spacing/2 + tolerance and z <= spacing/2 + tolerance;
     }
 

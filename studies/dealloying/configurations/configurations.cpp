@@ -260,7 +260,7 @@ namespace studies::dealloying::configurations
             {
                 if (is_monolayer_site(site, spacing))
                     site.set_element(lattice, rng.element(composition));
-                else if (site.position().z().value() > spacing/2 + epsilon::length.value())
+                else if (site.position().z().value() > spacing/2 + epsilon::distance.value())
                     site.set_element(lattice, none);
             }
         });

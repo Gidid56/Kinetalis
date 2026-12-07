@@ -228,9 +228,12 @@ namespace lattice::shape
 
     constexpr Parallelepiped& Parallelepiped::scale(math::Vector<3> const& scale)
     {
+        if (not std::ranges::all_of(scale, [](double factor) {
+                return std::isfinite(factor) and factor > 0.0;
+            }))
+            throw std::invalid_argument{ "Shape scale factors must be finite and positive." };
+
         vectors_ *= scale;
-        // The legacy scaling API accepts raw factors. Preserve its unchecked
-        // contract explicitly; callers must supply nonnegative scale factors.
         parameters_ = (parameters_ * scale).to<Parameter>();
         reciprocal_basis_ /= scale;
         return *this;

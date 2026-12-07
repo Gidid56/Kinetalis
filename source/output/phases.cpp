@@ -29,7 +29,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
     last_data_ = {};
 
     lattice_ = &kmc.lattice();
-    next_neighbor_distance_ = kmc.lattice().max_path_length();
+    next_neighbor_distance_ = kmc.lattice().neighbor_cutoff();
     outer_surface_area_ = kmc.lattice().shape().surface_area();
     site_count_ = kmc.lattice().sites().size();
 

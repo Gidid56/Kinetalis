@@ -65,9 +65,9 @@ public:
         periodic_boundaries_ = axis;
         return *this;
     }
-    auto& set_max_path_length(Length length)
+    auto& set_neighbor_cutoff(Distance distance)
     {
-        max_path_length_ = length.to<Distance>();
+        neighbor_cutoff_ = distance;
         return *this;
     }
 
@@ -98,7 +98,7 @@ public:
     auto& shape() const { return shape_; }
 
     auto periodic_boundaries() const { return periodic_boundaries_; }
-    auto max_path_length() const { return max_path_length_; }
+    auto neighbor_cutoff() const { return neighbor_cutoff_; }
 
     auto& sites() { return sites_; }
     auto& sites() const { return sites_; }
@@ -112,7 +112,7 @@ private:
     Indices miller_indices_;
     shape::Parallelepiped shape_;
 
-    Distance max_path_length_{};
+    Distance neighbor_cutoff_{};
     math::Axis periodic_boundaries_{};
 
     Sites sites_;

@@ -22,7 +22,7 @@ namespace
             std::size_t sites{}, ag{}, au{}, vacancies{};
             for (auto const& site : simulation.lattice().sites())
                 if (std::abs(site.position()[axis].value() - layer.position.value()) <=
-                    lattice::epsilon::length.value())
+                    lattice::epsilon::distance.value())
                 {
                     ++sites;
                     if (site.element() == Element::Ag) ++ag;
@@ -64,7 +64,7 @@ namespace
                 for (auto& site : lattice.sites())
                 {
                     auto position{ site.position() };
-                    if (position.z().value() > lattice::epsilon::length.value())
+                    if (position.z().value() > lattice::epsilon::distance.value())
                     {
                         position.z() = lattice::Displacement{ position.z().value() + 30e-12 };
                         site.set_position(position);

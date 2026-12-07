@@ -44,7 +44,7 @@ void CompositionProfile::capture_init(kmc::Simulation const& simulation)
     origin_ = inverse_spacing_ = 0;
     direct_ = false;
 
-    constexpr auto tolerance{ lattice::epsilon::length.value() };
+    constexpr auto tolerance{ lattice::epsilon::distance.value() };
     std::set<double> positions;
     for (auto const& site : simulation.lattice().sites())
     {

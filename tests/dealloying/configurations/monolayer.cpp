@@ -37,7 +37,7 @@ namespace
                 const auto spacing{configurations::monolayer_spacing(orientation)};
                 const auto height{(2*supporting_planes[i]+1)*spacing};
                 ut::expect(std::abs(full.shape().parameters().z().value()-height) <=
-                    lattice::epsilon::length.value());
+                    lattice::epsilon::distance.value());
                 ut::expect(full.sites().size() == empty.sites().size());
                 if (full.sites().size() != empty.sites().size() or full.sites().empty())
                     continue;
@@ -53,7 +53,7 @@ namespace
                     {
                         ++mobile;
                         if (mobile_z)
-                            ut::expect(std::abs(z-*mobile_z) <= lattice::epsilon::length.value());
+                            ut::expect(std::abs(z-*mobile_z) <= lattice::epsilon::distance.value());
                         else
                             mobile_z = z;
                         ut::expect(site.element() == Au);

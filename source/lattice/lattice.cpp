@@ -15,7 +15,7 @@ Lattice::Lattice(UnitCell const& unit_cell, Indices miller_indices)
     : unit_cell_{ unit_cell },
       miller_indices_{ miller_indices },
       shape_{ unit_cell.oriented_periodic_supercell(miller_indices) },
-      max_path_length_{ unit_cell.next_neighbor_distance() }
+      neighbor_cutoff_{ unit_cell.next_neighbor_distance() }
 { }
 
 // Enumerate unit-cell sites covering the box, retain those inside its shape,
@@ -165,7 +165,7 @@ void Lattice::make_periodic()
     for (auto axis :
         enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
     {
-        if (shape_.parameters()[axis] <= 2 * max_path_length_)
+        if (shape_.parameters()[axis] <= 2 * neighbor_cutoff_)
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
         // For each site in the lattice, the function computes the periodicityFraction,
@@ -180,7 +180,7 @@ void Lattice::make_periodic()
 
         for (auto& site : sites_)
         {
-            auto periodicity_fraction{ (max_path_length_ / shape_.parameters()[axis]).value() };
+            auto periodicity_fraction{ (neighbor_cutoff_ / shape_.parameters()[axis]).value() };
             const auto coordinate{ (shape_.coordinate(site.position()) - site::center)[axis] };
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
@@ -216,7 +216,7 @@ void Lattice::construct_neighbor_list()
         // Cell bins must cover the same tolerance-expanded cutoff as the
         // distance filter. Otherwise neighbors on rotated cell boundaries
         // can fall two bins apart through floating-point roundoff.
-        const auto cutoff{ max_path_length_ + epsilon::length };
+        const auto cutoff{ neighbor_cutoff_ + epsilon::distance };
         Cells const cells{ sites_, cutoff };
 
         auto const distance_squared{ math::square(cutoff) };
@@ -499,7 +499,7 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         lattice.number_atoms(),
         lattice.miller_indices(),
         enum_flags_name(lattice.periodic_boundaries()),
-        lattice.max_path_length());
+        lattice.neighbor_cutoff());
 
     out = std::format_to(out, "\nSite composition\n");
 
@@ -520,10 +520,10 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         out,
         "\nLattice Settings\n"
         "element_specific_neighbors = {}\n"
-        "epsilon::length = {:fm}\n"
+        "epsilon::distance = {:fm}\n"
         "epsilon::coordinate = {}\n",
         lattice::element_specific_neighbors,
-        lattice::epsilon::length,
+        lattice::epsilon::distance,
         lattice::epsilon::coordinate);
 
     return out;
