@@ -27,7 +27,7 @@ namespace kmc
 
         auto& set_temperature(this auto& self, Temperature temperature)
         {
-            physics::ensure_positive(temperature);
+            temperature.validate<physics::Domain::positive>();
             self.temperature_ = temperature;
             return self;
         }
