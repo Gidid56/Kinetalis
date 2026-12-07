@@ -12,9 +12,9 @@ namespace studies::dealloying::projects::nanoparticle
     Campaign size_scan()
     {
         // McCue et al., PRL 108, 225503 (2012): nominal radii in atom diameters.
-        const auto atom_diameter{ 2 * chemistry::Atom{ chemistry::Element::Au }.display_radius() };
-        constexpr std::array radii{ 8, 11, 18, 30 };
-        constexpr std::array<physics::Fraction, 3> compositions{ 0.15, 0.25, 0.35 };
+        const auto atom_diameter{ 2u * chemistry::Atom{ chemistry::Element::Au }.display_radius() };
+        constexpr std::array radii{ 8u, 11u, 18u, 30u };
+        constexpr std::array<physics::Fraction, 3> compositions{ 0.15_fraction, 0.25_fraction, 0.35_fraction };
 
         Campaign campaign{
             .name = "nanoparticle size scan",

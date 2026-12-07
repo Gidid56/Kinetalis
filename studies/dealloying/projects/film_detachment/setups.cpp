@@ -32,7 +32,8 @@ namespace studies::dealloying::projects::film_detachment
                 lattice::Indices{ 1, 1, 1 }
             };
             lattice.scale_shape(lattice::Parameters{
-                side, side, substrate_thickness + height + vacuum_thickness });
+                side.to<lattice::Distance>(), side.to<lattice::Distance>(),
+                (substrate_thickness + height + vacuum_thickness).to<lattice::Distance>() });
             lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
             lattice.construct_sites();
             lattice.construct_neighbor_list();
@@ -66,7 +67,7 @@ namespace studies::dealloying::projects::film_detachment
 
         setup.model.kinetics()
             .set_constants(kinetics::rate_laws::erlebacher)
-            .set_bond_energy((0.15_eV).to<BondEnergy>())
+            .set_bond_energy(0.15_eV)
             .set_temperature(300_K)
             .set_potential(1.1_V);
         setup.model.processes().get<process::Dissolution>().max_coordination = 9;

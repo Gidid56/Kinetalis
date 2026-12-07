@@ -22,11 +22,11 @@ namespace studies::dealloying::projects::monolayer
                 using enum chemistry::Element;
                 const auto composition = gas
                     ? chemistry::Composition{ { Au, x0 } }
-                    : chemistry::Composition{ { Au, x0 }, { Ag, 1.0 - x0.value() } };
+                    : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
                 return configurations::monolayer(composition, side, surface_orientation);
             };
             setup.model.kinetics().set_constants(kinetics::rate_laws::tst)
-                .set_temperature(300_K).set_potential(potential).set_bond_energy((0.15_eV).to<BondEnergy>());
+                .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ configurations::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };
             dissolution.max_coordination = 9;
@@ -74,14 +74,14 @@ namespace studies::dealloying::projects::monolayer
     {
         auto campaign{ make_campaign("monolayer dealloying competition") };
         for (auto potential : {0.75_V,0.85_V,0.95_V,1.05_V})
-            campaign.setups.push_back(alloy(0.25,potential));
+            campaign.setups.push_back(alloy(0.25_fraction,potential));
         return campaign;
     }
 
     Campaign coarsening()
     {
         auto campaign{ make_campaign("Au monolayer lattice-gas phase separation") };
-        campaign.setups.push_back(gas(0.25));
+        campaign.setups.push_back(gas(0.25_fraction));
         return campaign;
     }
 }

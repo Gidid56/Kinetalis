@@ -20,7 +20,7 @@ namespace studies::dealloying::projects::film_detachment
             if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
                 throw std::invalid_argument{ "Gradient Au content must be between 0 and 1." };
             using enum chemistry::Element;
-            return chemistry::Composition{ { Ag, 1.0 - x0.value() }, { Au, x0 } };
+            return chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
         }
     }
 
@@ -29,7 +29,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=, target = alloy(x0)](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.gradient_fill(rng, alloy(0.50), bottom, target, top);
+            lattice.gradient_fill(rng, alloy(0.50_fraction), bottom, target, top);
         };
     }
 
@@ -38,7 +38,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=, target = alloy(x0)](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.gradient_fill(rng, alloy(0.50), bottom, target, top,
+            lattice.gradient_fill(rng, alloy(0.50_fraction), bottom, target, top,
                 [](double x) { return 1 - std::exp(-4 * x); });
         };
     }
@@ -47,9 +47,9 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=](Lattice& lattice, simulation::RandomEngine& rng) {
-            constexpr std::array<physics::Fraction, 5> compositions{ 0.30, 0.35, 0.40, 0.45, 0.50 };
+            constexpr std::array<physics::Fraction, 5> compositions{ 0.30_fraction, 0.35_fraction, 0.40_fraction, 0.45_fraction, 0.50_fraction };
             const auto thickness{ (top - bottom) / compositions.size() };
-            auto sheet{ lattice::shape::sheet(Length{ thickness.value() }) };
+            auto sheet{ lattice::shape::sheet(thickness.to<Length>()) };
             sheet.move_by(math::Axis::z, top - thickness / 2);
 
             for (auto x0 : compositions)

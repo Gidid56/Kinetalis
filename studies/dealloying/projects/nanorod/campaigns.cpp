@@ -12,7 +12,7 @@ namespace studies::dealloying::projects::nanorod
     {
         Campaign scan(bool junction)
         {
-            const auto diameter{ 2 * chemistry::Atom{chemistry::Element::Au}.display_radius() };
+            const auto diameter{ 2u * chemistry::Atom{chemistry::Element::Au}.display_radius() };
             Campaign campaign{
                 .name = junction ? "nanorod junction size scan" : "nanorod size scan",
                 .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
@@ -26,14 +26,14 @@ namespace studies::dealloying::projects::nanorod
                     return plan;
                 },
             };
-            for (physics::Fraction x0 : {0.15,0.25,0.35})
-                for (auto r : {8,11,18,30})
+            for (physics::Fraction x0 : {0.15_fraction,0.25_fraction,0.35_fraction})
+                for (auto r : {8u,11u,18u,30u})
                 {
                     Setup setup;
                     const physics::quantity::Radius radius{r * diameter};
                     setup.make_lattice = [=] {
                         using enum chemistry::Element;
-                        chemistry::Composition alloy{{Ag,1.0-x0.value()},
+                        chemistry::Composition alloy{{Ag,physics::complement(x0)},
                             {Au,x0}};
                         return junction ? configurations::nanorod_junction(alloy,radius) :
                             configurations::nanorod(alloy,radius);
