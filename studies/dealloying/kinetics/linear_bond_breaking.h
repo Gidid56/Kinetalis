@@ -17,7 +17,7 @@ namespace studies::dealloying::kinetics
         };
 
         struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
-        struct Constants { BondEnergy bond_energy{ (0.15_eV).to<EnergyDifference>() }; };
+        struct Constants { BondEnergy bond_energy{ (0.15_eV).as<EnergyDifference>() }; };
 
         auto& set_bond_energy(this auto& self, EnergyDifference bond_energy)
         {
