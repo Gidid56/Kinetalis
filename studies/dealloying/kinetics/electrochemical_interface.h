@@ -28,7 +28,7 @@ namespace studies::dealloying::kinetics
             enums::array<event::Type, std::optional<Rate>> prefactors{};
         };
 
-        static void ensure_range(Constants const&);
+        static void validate(Constants const&);
 
         auto& set_potential(this auto& self, ElectricPotential potential)
         {
@@ -46,7 +46,7 @@ namespace studies::dealloying::kinetics
 
         auto& set_constants(this auto& self, Constants constants)
         {
-            ensure_range(constants);
+            validate(constants);
             self.ElectrochemicalInterface::constants_ = constants;
             return self;
         }
