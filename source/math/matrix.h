@@ -93,11 +93,11 @@ namespace math
 
         template <auto... Options>
         requires (sizeof...(Options) > 0) and requires(T const& value) {
-            value.template to<Options...>();
+            value.template as<Options...>();
         }
         constexpr auto to() const
         {
-            using Result = decltype(T{}.template to<Options...>());
+            using Result = decltype(T{}.template as<Options...>());
             Matrix<N, M, Result> result;
             for (std::size_t i{}; i < N; ++i)
                 result[i] = data_[i].template to<Options...>();
