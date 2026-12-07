@@ -18,8 +18,9 @@ namespace studies::dealloying::projects::film_detachment
     {
         for (double dimension : { radius.value(), height.value(), side.value(),
                 substrate_thickness.value(), vacuum_thickness.value() })
-            if (not std::isfinite(dimension) or dimension <= 0)
-                throw std::invalid_argument{ "Pillar dimensions must be finite and positive." };
+            physics::validate_value<physics::Domain::positive,
+                physics::NumericalRange::finite, std::invalid_argument>(
+                dimension, "Pillar dimensions must be finite and positive.");
 
         if (height < radius or side <= 2 * radius)
             throw std::invalid_argument{ "Pillar requires height >= radius and lateral vacuum." };
