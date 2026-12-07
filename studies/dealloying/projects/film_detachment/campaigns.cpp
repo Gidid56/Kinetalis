@@ -20,7 +20,7 @@ namespace studies::dealloying::projects::film_detachment
             Setup setup;
             setup.make_lattice = [=] {
                 // Bounds use the rounded cell dimensions, not nominal dimensions.
-                return configurations::thin_film(0.25_fraction, side, height, base, {1,1,1},
+                return configurations::thin_film(0.25, side, height, base, {1,1,1},
                     [=](Lattice& lattice, simulation::RandomEngine& rng) {
                         const auto half_height{ lattice.shape().parameters().z() / 2u };
                         const auto substrate{ base.to<lattice::Distance>() };
@@ -31,12 +31,12 @@ namespace studies::dealloying::projects::film_detachment
                         {
                             case Profile::uniform: break;
                             case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
-                            case Profile::linear: linear(0.25_fraction, bottom, midpoint)(lattice, rng); break;
+                            case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
                             case Profile::exponential:
                                 lattice.gradient_fill(rng,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.50_fraction},{chemistry::Element::Au,0.50_fraction}},
+                                    chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
                                     bottom,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.75_fraction},{chemistry::Element::Au,0.25_fraction}},
+                                    chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
                                     top, [=](double x) {
                                         return 1-std::exp(-x*(top-bottom).value()/decay.value());
                                     });
