@@ -49,8 +49,9 @@ void CompositionProfile::capture_init(kmc::Simulation const& simulation)
     for (auto const& site : simulation.lattice().sites())
     {
         const double z{ site.position()[axis_].value() };
-        if (not std::isfinite(z))
-            throw std::invalid_argument{ "Nonfinite composition-profile coordinate." };
+        physics::validate_value<physics::Domain::unrestricted,
+            physics::NumericalRange::finite, std::invalid_argument>(
+            z, "Nonfinite composition-profile coordinate.");
         const auto upper{ positions.lower_bound(z) };
         if (upper != positions.end() and std::abs(*upper - z) <= tolerance)
             continue;
