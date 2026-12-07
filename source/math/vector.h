@@ -277,11 +277,11 @@ namespace math
 
         template <auto... Options>
         requires (sizeof...(Options) > 0) and requires(T const& value) {
-            value.template to<Options...>();
+            value.template as<Options...>();
         }
         constexpr auto to() const
         {
-            return transform([](T const& value) { return value.template to<Options...>(); });
+            return transform([](T const& value) { return value.template as<Options...>(); });
         }
 
         template <typename Operation>
