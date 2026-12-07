@@ -33,24 +33,24 @@ namespace physics::constant
 {
     using namespace physics::unit::literals;
 
-    inline constexpr auto hyperfine_transition_Cs{ (9'192'631'770_Hz).to<Reference::zero>() };
-    inline constexpr auto light_speed{ (299'792'458_m / 1_s).to<Reference::zero>() };
-    inline constexpr auto planck{ (6.626'070'15E-34_J * 1_s).to<Reference::zero>() };
-    inline constexpr auto elementary_charge{ (1.602'176'634E-19_C).to<Reference::zero>() };
-    inline constexpr auto boltzmann{ (1.380'649E-23_J / 1_K).to<Reference::zero>() };
-    inline constexpr auto avogadro{ (6.022'140'76E+23_number / 1_mol).to<Reference::zero>() };
-    inline constexpr auto luminous_efficacy{ (683_lm / 1_W).to<Reference::zero>() };
-    inline constexpr auto full_turn{ (1_tr).to<Reference::zero>() };
+    inline constexpr auto hyperfine_transition_Cs{ (9'192'631'770_Hz).as<Reference::zero>() };
+    inline constexpr auto light_speed{ (299'792'458_m / 1_s).as<Reference::zero>() };
+    inline constexpr auto planck{ (6.626'070'15E-34_J * 1_s).as<Reference::zero>() };
+    inline constexpr auto elementary_charge{ (1.602'176'634E-19_C).as<Reference::zero>() };
+    inline constexpr auto boltzmann{ (1.380'649E-23_J / 1_K).as<Reference::zero>() };
+    inline constexpr auto avogadro{ (6.022'140'76E+23_number / 1_mol).as<Reference::zero>() };
+    inline constexpr auto luminous_efficacy{ (683_lm / 1_W).as<Reference::zero>() };
+    inline constexpr auto full_turn{ (1_tr).as<Reference::zero>() };
 
     inline constexpr quantity::GravitationalConstant gravitation{ 6.674'30E-11 };
 
     inline constexpr auto fine_structure{ 7.297'352'564'3E-3_ratio };
     inline constexpr auto electron_g_factor{ -2.002'319'304'360'92_factor };
 
-    inline constexpr auto electron_mass{ (9.109'383'713'9E-31_kg).to<Reference::zero>() };
-    inline constexpr auto proton_mass{ (1.672'621'925'95E-27_kg).to<Reference::zero>() };
-    inline constexpr auto neutron_mass{ (1.674'927'500'56E-27_kg).to<Reference::zero>() };
-    inline constexpr auto atomic_mass{ (1.660'539'068'92E-27_kg).to<Reference::zero>() };
+    inline constexpr auto electron_mass{ (9.109'383'713'9E-31_kg).as<Reference::zero>() };
+    inline constexpr auto proton_mass{ (1.672'621'925'95E-27_kg).as<Reference::zero>() };
+    inline constexpr auto neutron_mass{ (1.674'927'500'56E-27_kg).as<Reference::zero>() };
+    inline constexpr auto atomic_mass{ (1.660'539'068'92E-27_kg).as<Reference::zero>() };
 
     inline namespace symbols
     {
