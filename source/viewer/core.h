@@ -79,11 +79,13 @@ namespace viewer
         return { scaled.x(), scaled.y(), scaled.z() };
     }
 
-    constexpr Magnum::Vector3 toMagnum(lattice::Position const& position)
+    template <physics::Reference reference, physics::Domain domain, std::floating_point Value>
+    constexpr Magnum::Vector3 toMagnum(
+        math::Vector<3, physics::Quantity<physics::dimension::Length, reference, domain, Value>> const& length)
     {
         using namespace physics::unit::literals;
 
-        auto vector{ (position / 1_nm).values().to<float>() };
+        auto vector{ (length / 1_nm).values().template to<float>() };
 
         return { vector.x(), vector.y(), vector.z() };
     }
