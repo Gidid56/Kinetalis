@@ -69,6 +69,8 @@ namespace physics::quantity
 
     // Ratio of circular arc length to radius.
     using PlaneAngle = Quantity<dimension::Angle>;
+    // Nonnegative magnitude of a plane angle.
+    using AngleMagnitude = Quantity<dimension::Angle, Reference::zero, Domain::non_negative>;
     // Ratio of spherical surface area to radius squared.
     using SolidAngle = Quantity<dimension::SolidAngle, Reference::zero, Domain::non_negative>;
 
