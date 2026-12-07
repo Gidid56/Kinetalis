@@ -189,9 +189,12 @@ namespace
             const auto nan = std::numeric_limits<double>::quiet_NaN();
             for (double value : { infinity, nan })
             {
-                const Vector vector{ Length{ value }, 1_m };
+                const Vector<2, Length> vector{ Length{ value }, 1_m };
                 ut::expect(ut::throws<std::domain_error>([&] { (void)vector.normalized(); }));
-                const Matrix<2, 2, Length> matrix{ { Length{ value }, 0_m }, { 0_m, 1_m } };
+                const Matrix<2, 2, Length> matrix{
+                    Vector<2, Length>{ Length{ value }, 0_m },
+                    Vector<2, Length>{ 0_m, 1_m }
+                };
                 ut::expect(ut::that % (not matrix.is_invertible()));
                 ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.inverse(); }));
             }
@@ -461,7 +464,7 @@ namespace
             const Vector<2, Time> times{ 2_s, 3_s };
             const auto product{ lengths.dot(times) };
 
-            using LengthTime = decltype(1_m * 1_s);
+            using LengthTime = decltype(Length{} * Time{});
             using Product = std::remove_cvref_t<decltype(product)>;
 
             static_assert(Product::size() == 2);
