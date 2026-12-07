@@ -74,14 +74,14 @@ namespace studies::dealloying::projects::monolayer
     {
         auto campaign{ make_campaign("monolayer dealloying competition") };
         for (auto potential : {0.75_V,0.85_V,0.95_V,1.05_V})
-            campaign.setups.push_back(alloy(0.25_fraction,potential));
+            campaign.setups.push_back(alloy(0.25,potential));
         return campaign;
     }
 
     Campaign coarsening()
     {
         auto campaign{ make_campaign("Au monolayer lattice-gas phase separation") };
-        campaign.setups.push_back(gas(0.25_fraction));
+        campaign.setups.push_back(gas(0.25));
         return campaign;
     }
 }
