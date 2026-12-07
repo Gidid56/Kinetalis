@@ -16,11 +16,11 @@ namespace
     ut::suite<"dealloying.composition_gradient"> gradient_tests = [] {
         "all archived profiles grade the alloy without modifying the substrate or vacuum"_test = [] {
             using enum chemistry::Element;
-            for (auto profile : { gradient::linear(0, -3_nm, 2_nm),
-                    gradient::exponential(0, -3_nm, 2_nm),
+            for (auto profile : { gradient::linear(0_fraction, -3_nm, 2_nm),
+                    gradient::exponential(0_fraction, -3_nm, 2_nm),
                     gradient::stepped(-3_nm, 2_nm) })
             {
-                auto film{ configurations::thin_film(0, 12_nm, 10_nm, 1_nm,
+                auto film{ configurations::thin_film(0_fraction, 12_nm, 10_nm, 1_nm,
                     lattice::Indices::unit_z(), profile) };
                 simulation::RandomEngine rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
                 film.apply_fill_function(rng);
@@ -55,7 +55,7 @@ namespace
 
         "invalid gradient parameters are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)gradient::linear(1.01, -1_nm, 1_nm);
+                (void)gradient::linear(Fraction{1.01}, -1_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)gradient::stepped(1_nm, 1_nm);

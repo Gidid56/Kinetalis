@@ -20,7 +20,7 @@ namespace
     // composition on demand instead of accessing a destroyed global map.
     chemistry::Composition make_alloy()
     {
-        return chemistry::Composition{ { Ag, 0.75 }, { Au, 0.25 } };
+        return chemistry::Composition{ { Ag, 0.75_fraction }, { Au, 0.25_fraction } };
     }
 
     constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
@@ -59,7 +59,7 @@ namespace
         };
 
         "nanoparticle setup accepts an explicit model potential"_test = [] {
-            auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
+            auto setup{ setups::nanoparticle(0.25_fraction, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             auto particle{ setup.make_lattice() };
@@ -87,7 +87,7 @@ namespace
 
         "nonpositive radii are rejected for particles and pores"_test = [] {
             for (bool inverted : { false, true })
-                for (auto radius : std::initializer_list<physics::quantity::Radius>{ 0_nm, -1_nm })
+                for (auto radius : std::initializer_list<physics::quantity::Radius>{ 0_nm, (-1_nm).to<physics::quantity::Radius>() })
                     ut::expect(ut::throws<std::invalid_argument>([=] {
                         (void)configurations::nanoparticle(make_alloy(), radius, 1_nm, inverted);
                     }));
@@ -98,7 +98,7 @@ namespace
                 (void)configurations::nanoparticle(chemistry::Composition{}, 2_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::nanoparticle(1.01, 0.98_V, 300_K, 2_nm);
+                (void)setups::nanoparticle(Fraction{1.01}, 0.98_V, 300_K, 2_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)configurations::nanoparticle(make_alloy(), 2_nm, 0_nm);

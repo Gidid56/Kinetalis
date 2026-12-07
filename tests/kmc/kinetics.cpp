@@ -48,7 +48,7 @@ namespace
             ut::expect(not kinetics.kinetic_classes()[1].is_initialized());
 
             kinetics.refresh_classes([](RateClassKey key) {
-                return Rate{ static_cast<double>(key) * 4_Hz };
+                return Rate{ Ratio{ static_cast<double>(key) } * 4_Hz };
             });
             ut::expect(kinetics.kinetic_classes()[2].rate == 8_Hz);
             ut::expect(not kinetics.kinetic_classes()[1].is_initialized());
