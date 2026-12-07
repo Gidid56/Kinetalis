@@ -15,7 +15,7 @@ namespace
     ut::suite<"dealloying.nanorod"> rod_tests = [] {
         "rod and junction retain one alloy realization on the union of cylinders"_test = [] {
             using enum chemistry::Element;
-            const chemistry::Composition alloy{ { Ag, 0.75_fraction }, { Au, 0.25_fraction } };
+            const chemistry::Composition alloy{ { Ag, 0.75 }, { Au, 0.25 } };
             constexpr auto radius{ 1_nm };
             auto rod{ configurations::nanorod(alloy, radius) };
             auto junction{ configurations::nanorod_junction(alloy, radius) };
