@@ -285,88 +285,88 @@ namespace
                 "normalized quantity vector z");
         };
 
-        //"quantity vector products propagate physical dimensions"_test = [] {
-        //    constexpr Vector a{ 1_m, 2_m, 3_m };
-        //    constexpr Vector b{ 4_m, 5_m, 6_m };
+        "quantity vector products propagate physical dimensions"_test = [] {
+            constexpr Vector<3, Length> a{ 1_m, 2_m, 3_m };
+            constexpr Vector<3, Length> b{ 4_m, 5_m, 6_m };
 
-        //    static_assert(
-        //        Like<decltype(a.dot(b)), Area>,
-        //        "length dot length should be area");
+            static_assert(
+                Like<decltype(a.dot(b)), Area>,
+                "length dot length should be area");
 
-        //    using Cross = std::remove_cvref_t<decltype(a.cross(b))>;
-        //    static_assert(Cross::size() == 3);
-        //    static_assert(
-        //        Like<typename Cross::Type, Area>,
-        //        "length cross length should have area components");
+            using Cross = std::remove_cvref_t<decltype(a.cross(b))>;
+            static_assert(Cross::size() == 3);
+            static_assert(
+                std::same_as<typename Cross::Type, Quantity<dimension::Area, Reference::difference>>,
+                "length cross length should have area components");
 
-        //    static_assert(a.dot(b).value() == 32.0);
-        //    static_assert(
-        //        a.cross(b) ==
-        //        Cross{
-        //            Area{ -3.0 },
-        //            Area{ 6.0 },
-        //            Area{ -3.0 },
-        //        });
+            static_assert(a.dot(b).value() == 32.0);
+            static_assert(
+                a.cross(b) ==
+                Cross{
+                    Cross::Type{ -3.0 },
+                    Cross::Type{ 6.0 },
+                    Cross::Type{ -3.0 },
+                });
 
-        //    const auto scaled{ Vector{ 1.0, 2.0, 3.0 } * 2_m };
-        //    using Scaled = std::remove_cvref_t<decltype(scaled)>;
-        //    static_assert(Scaled::size() == 3);
-        //    static_assert(Like<typename Scaled::Type, Length>);
+            const auto scaled{ Vector{ 1.0, 2.0, 3.0 } * Length{ 2_m } };
+            using Scaled = std::remove_cvref_t<decltype(scaled)>;
+            static_assert(Scaled::size() == 3);
+            static_assert(Like<typename Scaled::Type, Length>);
 
-        //    for (std::size_t i{}; i < 3; ++i)
-        //    {
-        //        const double expected[]{ 2.0, 4.0, 6.0 };
-        //        expect_close(
-        //            scaled[i].value(),
-        //            expected[i],
-        //            1E-12,
-        //            "dimensionless vector scaled by 2 m");
-        //    }
+            for (std::size_t i{}; i < 3; ++i)
+            {
+                const double expected[]{ 2.0, 4.0, 6.0 };
+                expect_close(
+                    scaled[i].value(),
+                    expected[i],
+                    1E-12,
+                    "dimensionless vector scaled by 2 m");
+            }
 
-        //    const auto ratio{ Vector{ 2_m, 4_m, 8_m } / 2_m };
-        //    using Ratio = std::remove_cvref_t<decltype(ratio)>;
+            const auto ratio{ Vector{ 2_m, 4_m, 8_m } / 2_m };
+            using Quotient = std::remove_cvref_t<decltype(ratio)>;
 
-        //    static_assert(Ratio::size() == 3);
-        //    static_assert(
-        //        Like<typename Ratio::Type, Factor>,
-        //        "length / length should remain a dimensionless Quantity");
+            static_assert(Quotient::size() == 3);
+            static_assert(
+                std::same_as<typename Quotient::Type, Ratio>,
+                "length / length should remain a dimensionless Quantity");
 
-        //    const double expected_ratio[]{ 1.0, 2.0, 4.0 };
-        //    for (std::size_t i{}; i < 3; ++i)
-        //    {
-        //        expect_close(
-        //            ratio[i].value(),
-        //            expected_ratio[i],
-        //            1E-12,
-        //            "quantity vector divided by 2 m");
-        //    }
-        //};
+            const double expected_ratio[]{ 1.0, 2.0, 4.0 };
+            for (std::size_t i{}; i < 3; ++i)
+            {
+                expect_close(
+                    ratio[i].value(),
+                    expected_ratio[i],
+                    1E-12,
+                    "quantity vector divided by 2 m");
+            }
+        };
 
-        //"quantity vector comparisons accept dimensional tolerances"_test = [] {
-        //    const Vector values{ 1_m, 2_m, 3_m };
+        "quantity vector comparisons accept dimensional tolerances"_test = [] {
+            const Vector values{ 1_m, 2_m, 3_m };
 
-        //    expect_close(values.min().value(), 1.0, 1E-12, "minimum length");
-        //    expect_close(values.max().value(), 3.0, 1E-12, "maximum length");
+            expect_close(values.min().value(), 1.0, 1E-12, "minimum length");
+            expect_close(values.max().value(), 3.0, 1E-12, "maximum length");
 
-        //    ut::expect(ut::that % values.is_zero() == false)
-        //        << "nonzero length vector should not report zero";
+            ut::expect(ut::that % values.is_zero() == false)
+                << "nonzero length vector should not report zero";
 
-        //    const auto near{
-        //        values.is_close(
-        //            Vector{ 1.001_m, 2.001_m, 2.999_m },
-        //            0.002_m)
-        //    };
-        //    const auto far{
-        //        values.is_close(
-        //            Vector{ 1.01_m, 2_m, 3_m },
-        //            0.001_m)
-        //    };
+            const auto near{
+                values.is_close(
+                    Vector{ 1.001_m, 2.001_m, 2.999_m },
+                    0.002_m)
+            };
+            const auto far{
+                values.is_close(
+                    Vector{ 1.01_m, 2_m, 3_m },
+                    0.001_m)
+            };
 
-        //    ut::expect(ut::that % near == true)
-        //        << "quantity vector should accept differences within 0.002 m";
-        //    ut::expect(ut::that % far == false)
-        //        << "quantity vector should reject a 0.01 m difference with 0.001 m tolerance";
-        //};
+            ut::expect(ut::that % near == true)
+                << "quantity vector should accept differences within 0.002 m";
+            ut::expect(ut::that % far == false)
+                << "quantity vector should reject a 0.01 m difference with 0.001 m tolerance";
+        };
 
         "matrices of quantities keep dimensions through linear algebra"_test = [] {
             constexpr Matrix<2, 2, Length> lengths{
@@ -374,9 +374,9 @@ namespace
                 { 3_m, 4_m },
             };
 
-            //static_assert(
-            //    Like<decltype(lengths.determinant()), Area>,
-            //    "determinant of a 2x2 length matrix should have area dimension");
+            static_assert(
+                std::same_as<decltype(lengths.determinant()), Quantity<dimension::Area, Reference::difference>>,
+                "a length matrix determinant is a signed area difference");
             static_assert(lengths.determinant().value() == -2.0);
 
             const auto norms{ lengths.norms() };
