@@ -54,7 +54,7 @@ namespace studies::dealloying::setups
         kmc::Temperature temperature,
         Length side,
         Length box_height,
-        Length substrate_thickness,
+        physics::quantity::Thickness substrate_thickness,
         Indices surface_orientation)
     {
         Setup setup;
