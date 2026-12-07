@@ -49,7 +49,7 @@ namespace chemistry
 
         [[nodiscard]] physics::Fraction solid_fraction() const
         {
-            return sum().to<physics::Fraction>();
+            return sum().as<physics::Fraction>();
         }
 
         [[nodiscard]] physics::Fraction vacancy_fraction() const
@@ -100,7 +100,7 @@ namespace chemistry
 
             auto it{ components_.try_emplace(element).first };
             // The private intermediate may exceed unity until validate_total().
-            it->second = (it->second + fraction).to<physics::Fraction>();
+            it->second = (it->second + fraction).as<physics::Fraction>();
         }
 
         void validate_total()
@@ -114,7 +114,7 @@ namespace chemistry
 
             // Only correct a rounding overshoot; never normalize partial occupancy.
             for (auto& component : components_)
-                component.second = (component.second / total).to<physics::Fraction>();
+                component.second = (component.second / total).as<physics::Fraction>();
             auto largest{ std::ranges::max_element(components_, {}, [](auto const& component) {
                 return component.second.value();
             }) };
