@@ -7,6 +7,6 @@ namespace studies::dealloying::projects::film_detachment
         physics::quantity::Radius radius = 2_nm,
         Length height = 40_nm,
         Length side = 16_nm,
-        Length substrate_thickness = 5_nm,
-        Length vacuum_thickness = 6_nm);
+        physics::quantity::Thickness substrate_thickness = 5_nm,
+        physics::quantity::Thickness vacuum_thickness = 6_nm);
 }
