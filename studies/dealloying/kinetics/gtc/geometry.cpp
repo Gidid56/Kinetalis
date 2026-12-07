@@ -19,7 +19,7 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
 {
     double result{};
     for (auto const& support : supports)
-        result += distance_weight(Distance{(position - support).norm()}, d_nn, width);
+        result += distance_weight((position - support).norm(), d_nn, width);
     return result;
 }
 
@@ -40,15 +40,14 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     constexpr double coordinate_tolerance{ 8 * epsilon::coordinate };
     const Distance length_tolerance{ 8u * epsilon::distance };
     const auto area_tolerance{ math::square(length_tolerance) };
-    using SignedArea = physics::Quantity<physics::dimension::Area,
-        physics::Reference::none, physics::Domain::unrestricted>;
+    using SignedArea = physics::Quantity<physics::dimension::Area>;
 
     const DisplacementVector initial{};
     const auto final{ lattice.displacement(*cluster[0], *cluster[1]) };
     const Distance nearest_neighbor_distance{ final.norm() };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        Distance{ physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) } >
+        physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) >
             length_tolerance)
         return {};
 
@@ -121,7 +120,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     };
 
     auto is_contact = [&](DisplacementVector const& point, DisplacementVector const& support) {
-        return Distance{ physics::abs((point - support).norm() - nearest_neighbor_distance) } <= length_tolerance;
+        return physics::abs((point - support).norm() - nearest_neighbor_distance) <= length_tolerance;
     };
 
     auto overlaps_occupied_neighbor = [&](DisplacementVector const& point) {
@@ -141,7 +140,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     };
 
     auto ends_closer_to_final = [&](DisplacementVector const& begin, DisplacementVector const& end) {
-        return Distance{ (end - final).norm() } + length_tolerance < Distance{ (begin - final).norm() };
+        return (end - final).norm() + length_tolerance < (begin - final).norm();
     };
 
     struct Arc
@@ -170,9 +169,9 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         const DisplacementVector center{ (support_a + support_b) / 2 };
         const DisplacementVector radial_begin{ begin - center };
         const DisplacementVector radial_end{ end - center };
-        const physics::quantity::Length radius{ radial_begin.norm() };
+        const lattice::Radius radius{ radial_begin.norm() };
 
-        if (radius <= length_tolerance or Distance{ physics::abs(radial_end.norm() - radius) } > length_tolerance)
+        if (radius <= length_tolerance or physics::abs(radial_end.norm() - radius) > length_tolerance)
             return arcs;
 
         const DisplacementVector tangent_begin{ support_vector.cross(radial_begin) / support_distance };
@@ -276,7 +275,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
 
     auto append_unique = [&](DisplacementVector const& point) {
         if (std::ranges::none_of(transition_states, [&](DisplacementVector const& existing) {
-                return Distance{ (existing - point).norm() } <= length_tolerance;
+                return (existing - point).norm() <= length_tolerance;
             }))
             transition_states.emplace_back(point);
     };
@@ -326,8 +325,8 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
                          first_support->position,
                          second_support->position))
                 {
-                    if (Distance{ (junction - initial).norm() } <= length_tolerance or
-                        Distance{ (junction - final).norm() } <= length_tolerance)
+                    if ((junction - initial).norm() <= length_tolerance or
+                        (junction - final).norm() <= length_tolerance)
                         continue;
 
                     auto first_arcs{ admissible_arcs(

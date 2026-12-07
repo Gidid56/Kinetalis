@@ -33,7 +33,7 @@ void EventFlux::observe_selected(kmc::event::Record const&)
         auto const& kinetic_class{ classes[key] };
         if (counts[key] != 0 and kinetic_class.is_initialized())
             data_[kinetic_class.type].integral +=
-                (counts[key] * kinetic_class.rate * time_delta).value();
+                counts[key] * kinetic_class.rate * time_delta;
     }
 }
 
@@ -51,7 +51,7 @@ void EventFlux::capture_snapshot(kmc::Simulation const&)
             continue;
 
         auto& flux{ data_[event] };
-        flux.value = kmc::Rate{ flux.integral / residence_time_.value() };
+        flux.value = (flux.integral / residence_time_).as<kmc::Rate>();
         flux.maximum = std::max(flux.maximum, *flux.value);
         flux.integral = {};
     }

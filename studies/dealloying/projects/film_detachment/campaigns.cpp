@@ -23,7 +23,7 @@ namespace studies::dealloying::projects::film_detachment
                 return configurations::thin_film(0.25, side, height, base, {1,1,1},
                     [=](Lattice& lattice, simulation::RandomEngine& rng) {
                         const auto half_height{ lattice.shape().parameters().z() / 2u };
-                        const lattice::Distance substrate{ base };
+                        const auto substrate{ base };
                         const auto bottom{ substrate - half_height };
                         const auto top{ half_height - substrate };
                         const auto midpoint{ bottom + (top - bottom) / 2u };
@@ -38,7 +38,7 @@ namespace studies::dealloying::projects::film_detachment
                                     bottom,
                                     chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
                                     top, [=](double x) {
-                                        return 1-std::exp(-x*(top-bottom).value()/decay.value());
+                                        return 1 - std::exp(-x * (top - bottom).value() / decay.value());
                                     });
                                 break;
                         }

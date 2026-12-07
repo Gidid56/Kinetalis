@@ -30,7 +30,7 @@ namespace studies::dealloying::projects::nanorod
                 for (auto r : {8u,11u,18u,30u})
                 {
                     Setup setup;
-                    const physics::quantity::Length radius{r * diameter};
+                    const lattice::Radius radius{r * diameter};
                     setup.make_lattice = [=] {
                         using enum chemistry::Element;
                         chemistry::Composition alloy{{Ag,physics::complement(x0)},

@@ -131,9 +131,9 @@ Length Phases::calculate_correlation_length(Phase phase)
     if (counts_[phase] == 0)
         return Length{};
 
-    const auto auto_correlation{ static_cast<double>(correlation_[phase]) /
-                                 (max_coordination * counts_[phase]) };
-    return (next_neighbor_distance_ / (1 - auto_correlation)).as<Length>();
+    const Fraction auto_correlation{ static_cast<double>(correlation_[phase]) /
+                                         (max_coordination * counts_[phase]) };
+    return next_neighbor_distance_ / physics::complement(auto_correlation);
 }
 
 void Phases::write_init(kmc::Simulation const&)

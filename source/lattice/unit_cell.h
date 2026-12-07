@@ -283,7 +283,7 @@ namespace lattice
 
         // The lattice parameters are nonnegative magnitudes; the oriented basis
         // contains signed Cartesian displacements.
-        return shape::Parallelepiped{ new_vectors * parameters().to<Displacement>() };
+        return shape::Parallelepiped{ new_vectors * parameters() };
     }
 
     // The shape is first expanded into an outer cuboid using the shape's bounding box.

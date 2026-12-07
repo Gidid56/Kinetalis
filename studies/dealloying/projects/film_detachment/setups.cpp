@@ -10,11 +10,11 @@
 namespace studies::dealloying::projects::film_detachment
 {
     Setup supported_pillar(
-        physics::quantity::Length radius,
+        lattice::Radius radius,
         Length height,
         Length side,
-        physics::quantity::Length substrate_thickness,
-        physics::quantity::Length vacuum_thickness)
+        Length substrate_thickness,
+        Length vacuum_thickness)
     {
         radius.validate<physics::Domain::positive>();
         height.validate<physics::Domain::positive>();
@@ -45,21 +45,21 @@ namespace studies::dealloying::projects::film_detachment
 
                 // Height includes the hemispherical cap. Anchor the substrate
                 // to the actual bottom of the rounded simulation cell.
-                const double base{ -lattice.shape().parameters().z().value() / 2 +
-                    substrate_thickness.value() };
-                const double cap_center{ height.value() - radius.value() };
-                const double r2{ radius.value() * radius.value() };
+                const physics::quantity::Position origin{};
+                const auto base{ origin - lattice.shape().parameters().z() / 2u + substrate_thickness };
+                const auto cap_center{ height - radius };
+                const auto r2{ math::square(radius) };
                 for (auto& site : lattice.sites())
                 {
                     auto const& position{ site.position() };
-                    const double z{ position.z().value() - base };
-                    if (z <= 0)
+                    const auto z{ position.z() - base };
+                    if (z <= lattice::Displacement{})
                         continue;
 
-                    const double x{ position.x().value() };
-                    const double y{ position.y().value() };
-                    const double dz{ std::max(0.0, z - cap_center) };
-                    if (z > height.value() or x*x + y*y + dz*dz > r2)
+                    const auto x{ position.x() - origin };
+                    const auto y{ position.y() - origin };
+                    const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
+                    if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
                         site.set_element(lattice, none);
                 }
             });

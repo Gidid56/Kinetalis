@@ -16,13 +16,14 @@ namespace
         kmc::Simulation const& simulation, math::Axis axis)
     {
         using Element = chemistry::Element;
+        static_assert(std::same_as<decltype(output::CompositionProfile::Layer::position), physics::quantity::Position>);
         std::size_t total{};
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
             for (auto const& site : simulation.lattice().sites())
-                if (std::abs(site.position()[axis].value() - layer.position.value()) <=
-                    lattice::epsilon::distance.value())
+                if (physics::abs(site.position()[axis] - layer.position) <=
+                    lattice::epsilon::distance)
                 {
                     ++sites;
                     if (site.element() == Element::Ag) ++ag;

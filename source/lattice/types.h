@@ -47,7 +47,9 @@ namespace lattice
 
     using Neighbors = std::vector<Index>;
     
-    using Distance = physics::quantity::Length;
+    using physics::quantity::Length;
+    using Distance = Length;
+    using Radius = Length;
     using physics::quantity::Displacement;
     using physics::quantity::Area;
     using physics::quantity::Volume;

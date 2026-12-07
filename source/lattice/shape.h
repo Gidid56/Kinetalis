@@ -149,7 +149,7 @@ namespace lattice::shape
 
     constexpr Shape& Shape::move_by(math::Axis axis, Displacement displacement)
     {
-        center_ += vectors_[axis].normalized().values() * displacement;
+        center_ += vectors_[axis].normalized() * displacement;
         return *this;
     }
 
@@ -232,6 +232,7 @@ namespace lattice::shape
             physics::validate<physics::Domain::positive>(factor);
 
         vectors_ *= scale;
+        // The positive scale factors were checked above; retain the magnitude domain.
         parameters_ = (parameters_ * scale).to<Parameter>();
         reciprocal_basis_ /= scale;
         return *this;
@@ -286,7 +287,7 @@ namespace lattice::shape
     constexpr Area Ellipsoid::surface_area() const
     {
         constexpr auto p{ 1.6 };
-        const auto l{ ((parameters_ / 2) / 1_m).values() };
+        const auto l{ ((parameters_ / 2u) / 1_m).values() };
 
         return 4u * physics::constant::pi * math::square(1_m) *
                Ratio{ std::pow((std::pow(l.x() * l.y(), p) + std::pow(l.y() * l.z(), p) + std::pow(l.z() * l.x(), p)) / 3, 1 / p) };
@@ -313,16 +314,16 @@ namespace lattice::shape
     {
         return Parallelepiped{ Parameters{ x, y, z } };
     }
-    constexpr Parallelepiped sheet(physics::quantity::Length thickness)
+    constexpr Parallelepiped sheet(Length thickness)
     {
         return Parallelepiped{ Parameters{ 1_Qm, 1_Qm, thickness } };
     }
-    constexpr Ellipsoid sphere(physics::quantity::Length radius) { return Ellipsoid{ Parameters::all(radius * 2u) }; }
-    constexpr Cylindroid cylinder(physics::quantity::Length radius, Length height = 1_Qm)
+    constexpr Ellipsoid sphere(Radius radius) { return Ellipsoid{ Parameters::all(radius * 2u) }; }
+    constexpr Cylindroid cylinder(Radius radius, Length height = 1_Qm)
     {
         return Cylindroid{ Parameters{ radius * 2u, radius * 2u, height } };
     }
-    constexpr EllipticCone cone(physics::quantity::Length radius, Length height)
+    constexpr EllipticCone cone(Radius radius, Length height)
     {
         return EllipticCone{ Parameters{ radius * 2u, radius * 2u, height } };
     }

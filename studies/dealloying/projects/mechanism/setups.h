@@ -12,5 +12,5 @@ namespace studies::dealloying::projects::mechanism
         kmc::Temperature temperature = 300_K,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
 
-    Setup spherical_geometry(physics::quantity::Length radius, bool inverted);
+    Setup spherical_geometry(lattice::Radius radius, bool inverted);
 }

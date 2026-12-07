@@ -49,8 +49,8 @@ namespace kmc
             }
 
             const auto escape_time{ 1u / total_rate };
-            const auto increment{ -std::log1p(-rng_.probability().value()) * escape_time.value() };
-            time_ += physics::quantity::Duration{ increment };
+            const auto increment{ -physics::log1p(-rng_.probability()) * escape_time };
+            time_ += increment;
 
             auto const selection{ select_event_slot(total_rate) };
             auto record{ model_.processes().make_record(

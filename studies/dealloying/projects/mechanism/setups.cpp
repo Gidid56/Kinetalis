@@ -20,7 +20,7 @@ namespace studies::dealloying::projects::mechanism
             temperature, box_size(x0, box_size_preset), modulation);
     }
 
-    Setup spherical_geometry(physics::quantity::Length radius, bool inverted)
+    Setup spherical_geometry(lattice::Radius radius, bool inverted)
     {
         Setup setup;
 

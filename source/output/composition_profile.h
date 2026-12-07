@@ -9,11 +9,12 @@ class output::CompositionProfile : public output::Writer
 {
 public:
     using Element = chemistry::Element;
+    using Position = physics::quantity::Position;
     static constexpr auto active_elements{ lattice::active_elements };
 
     struct Layer
     {
-        lattice::Displacement position{};
+        Position position{};
         std::size_t site_count{};
         // Last entry counts vacancies.
         std::array<std::size_t, active_elements.size() + 1> populations{};
@@ -47,7 +48,7 @@ private:
     void write_snapshot(kmc::Simulation const&) override;
 
     static std::size_t element_index(Element);
-    std::size_t layer_index(double coordinate) const;
+    std::size_t layer_index(Position coordinate) const;
 
     struct Pending
     {
@@ -57,7 +58,8 @@ private:
 
     math::Axis axis_;
     std::vector<Layer> layers_;
-    double origin_{}, inverse_spacing_{};
+    Position origin_{};
+    physics::Quantity<physics::dimension::Wavenumber> inverse_spacing_{};
     bool direct_{};
     std::array<Pending, kmc::event::Location::capacity> pending_{};
     std::size_t pending_count_{};

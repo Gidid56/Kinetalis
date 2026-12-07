@@ -35,25 +35,26 @@ namespace
                 ut::expect(full.periodic_boundaries() == (math::Axis::x | math::Axis::y));
                 ut::expect(full.miller_indices() == orientation);
                 const auto spacing{configurations::monolayer_spacing(orientation)};
+                static_assert(std::same_as<std::remove_cvref_t<decltype(spacing)>, Length>);
                 const auto height{(2*supporting_planes[i]+1)*spacing};
-                ut::expect(std::abs(full.shape().parameters().z().value()-height) <=
-                    lattice::epsilon::distance.value());
+                ut::expect(physics::abs(full.shape().parameters().z() - height) <=
+                    lattice::epsilon::distance);
                 ut::expect(full.sites().size() == empty.sites().size());
                 if (full.sites().size() != empty.sites().size() or full.sites().empty())
                     continue;
 
                 std::size_t mobile{}, support{}, vacuum{};
-                std::optional<double> mobile_z;
+                std::optional<physics::quantity::Position> mobile_z;
                 for (std::size_t j{}; j < full.sites().size(); ++j)
                 {
                     auto const& site{full.sites()[j]};
                     const bool mobile_site{configurations::is_monolayer_site(site, spacing)};
-                    const auto z{site.position().z().value()};
+                    const auto z{ site.position().z() };
                     if (mobile_site)
                     {
                         ++mobile;
                         if (mobile_z)
-                            ut::expect(std::abs(z-*mobile_z) <= lattice::epsilon::distance.value());
+                            ut::expect(physics::abs(z - *mobile_z) <= lattice::epsilon::distance);
                         else
                             mobile_z = z;
                         ut::expect(site.element() == Au);
@@ -62,7 +63,7 @@ namespace
                         ut::expect(site.is_surface());
                         ut::expect(static_cast<int>(site.coordination()) == expected_coordination[i]);
                     }
-                    else if (z < 0)
+                    else if (z < physics::quantity::Position{})
                     {
                         ++support;
                         ut::expect(site.element() == Au);

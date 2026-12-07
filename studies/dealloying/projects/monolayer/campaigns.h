@@ -6,7 +6,7 @@ namespace studies::dealloying::projects::monolayer
 {
     struct Dissolution : process::Dissolution
     {
-        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
@@ -16,13 +16,13 @@ namespace studies::dealloying::projects::monolayer
 
         std::string settings() const
         {
-            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
+            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
     struct Diffusion : process::Diffusion
     {
-        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
@@ -38,7 +38,7 @@ namespace studies::dealloying::projects::monolayer
 
         std::string settings() const
         {
-            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
+            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 

@@ -54,7 +54,7 @@ namespace studies::dealloying::setups
         kmc::Temperature temperature,
         Length side,
         Length box_height,
-        physics::quantity::Length substrate_thickness,
+        Length substrate_thickness,
         Indices surface_orientation)
     {
         Setup setup;
@@ -79,7 +79,7 @@ namespace studies::dealloying::setups
         physics::Fraction x0,
         ElectricPotential potential,
         kmc::Temperature temperature,
-        physics::quantity::Length radius,
+        lattice::Radius radius,
         Length padding)
     {
         x0.validate();

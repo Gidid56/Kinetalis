@@ -65,7 +65,7 @@ namespace studies::dealloying::configurations
         physics::Fraction x0,
         Length side,
         Length box_height,
-        physics::quantity::Length substrate_thickness,
+        Length substrate_thickness,
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
@@ -106,7 +106,7 @@ namespace studies::dealloying::configurations
 
     Lattice nanoparticle(
         chemistry::Composition composition,
-        physics::quantity::Length radius,
+        lattice::Radius radius,
         Length padding,
         bool inverted,
         bool randomize_center)
@@ -140,7 +140,7 @@ namespace studies::dealloying::configurations
     namespace
     {
         Lattice cylindrical_geometry(chemistry::Composition composition,
-            physics::quantity::Length radius, Length padding, bool junction)
+            lattice::Radius radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
             radius.validate<physics::Domain::positive>();
@@ -174,13 +174,13 @@ namespace studies::dealloying::configurations
     }
 
     Lattice nanorod(chemistry::Composition composition,
-        physics::quantity::Length radius, Length padding)
+        lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, false);
     }
 
     Lattice nanorod_junction(chemistry::Composition composition,
-        physics::quantity::Length radius, Length padding)
+        lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, true);
     }
@@ -189,8 +189,8 @@ namespace studies::dealloying::configurations
     {
         struct MonolayerDimensions
         {
-            double spacing;
-            double height;
+            Length spacing;
+            Length height;
         };
 
         MonolayerDimensions monolayer_dimensions(Indices orientation)
@@ -207,22 +207,22 @@ namespace studies::dealloying::configurations
             const auto [h,k,l]{ components };
             const double norm{ std::sqrt(h*h + k*k + l*l) };
             const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
-            const double a{ cell.parameters().x().value() };
+            const auto a{ cell.parameters().x() };
 
             // FCC basis: all-odd reduced Miller indices have full interplanar
             // spacing; otherwise the atomic planes are half-spaced.
             const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
-            const double spacing{ a / (all_odd ? norm : 2*norm) };
+            const Length spacing{ a / Ratio{ all_odd ? norm : 2*norm } };
 
             // The largest normal projection of an FCC nearest-neighbor bond
             // is a(h_max + h_mid)/(2 |hkl|). Retain exactly that many planes
             // on either side of the mobile plane.
             const double supporting_planes{ (k+l) / (all_odd ? 2.0 : 1.0) };
-            return { spacing, (2*supporting_planes + 1)*spacing };
+            return { spacing, Ratio{ 2*supporting_planes + 1 } * spacing };
         }
     }
 
-    double monolayer_spacing(Indices surface_orientation)
+    Length monolayer_spacing(Indices surface_orientation)
     {
         return monolayer_dimensions(surface_orientation).spacing;
     }
@@ -241,9 +241,9 @@ namespace studies::dealloying::configurations
         const auto dimensions{ lattice.shape().parameters() };
         // Only lateral dimensions must remain integer supercell multiples.
         lattice.scale_shape(math::Vector<3>{
-            std::ceil(side.value()/dimensions.x().value()),
-            std::ceil(side.value()/dimensions.y().value()),
-            height/dimensions.z().value()
+            physics::ceil(side / dimensions.x()).value(),
+            physics::ceil(side / dimensions.y()).value(),
+            (height / dimensions.z()).value()
         });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
@@ -256,7 +256,7 @@ namespace studies::dealloying::configurations
             {
                 if (is_monolayer_site(site, spacing))
                     site.set_element(lattice, rng.element(composition));
-                else if (site.position().z().value() > spacing/2 + epsilon::distance.value())
+                else if (site.position().z() - physics::quantity::Position{} > spacing / 2u + epsilon::distance)
                     site.set_element(lattice, none);
             }
         });
