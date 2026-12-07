@@ -18,7 +18,7 @@ namespace
                 (void)internal_cavity(Fraction{10.0}, 4_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)internal_cavity(0.25_fraction, 0_nm);
+                (void)internal_cavity(0.25, 0_nm);
             }));
         };
     };
