@@ -8,7 +8,7 @@
 
 namespace physics::inline literals
 {
-    namespace detail
+    namespace literal_detail
     {
         template <typename Q>
         consteval Q dimensionless_literal(math::Arithmetic auto value)
@@ -23,42 +23,42 @@ namespace physics::inline literals
 
     consteval auto operator""_number(long double value)
     {
-        return detail::dimensionless_literal<Number>(value);
+        return literal_detail::dimensionless_literal<Number>(value);
     }
 
     consteval auto operator""_number(unsigned long long value)
     {
-        return detail::dimensionless_literal<Number>(value);
+        return literal_detail::dimensionless_literal<Number>(value);
     }
 
     consteval auto operator""_factor(long double value)
     {
-        return detail::dimensionless_literal<Factor>(value);
+        return literal_detail::dimensionless_literal<Factor>(value);
     }
 
     consteval auto operator""_factor(unsigned long long value)
     {
-        return detail::dimensionless_literal<Factor>(value);
+        return literal_detail::dimensionless_literal<Factor>(value);
     }
 
     consteval auto operator""_ratio(long double value)
     {
-        return detail::dimensionless_literal<Ratio>(value);
+        return literal_detail::dimensionless_literal<Ratio>(value);
     }
 
     consteval auto operator""_ratio(unsigned long long value)
     {
-        return detail::dimensionless_literal<Ratio>(value);
+        return literal_detail::dimensionless_literal<Ratio>(value);
     }
 
     consteval auto operator""_fraction(long double value)
     {
-        return detail::dimensionless_literal<Fraction>(value);
+        return literal_detail::dimensionless_literal<Fraction>(value);
     }
 
     consteval auto operator""_fraction(unsigned long long value)
     {
-        return detail::dimensionless_literal<Fraction>(value);
+        return literal_detail::dimensionless_literal<Fraction>(value);
     }
 }
 
