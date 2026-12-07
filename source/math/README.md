@@ -15,18 +15,18 @@ elements, `N * M`. These contracts are covered by the matrix tests.
 
 Vector/matrix binary and unary operations infer the result element type from the corresponding scalar expression, rather than copying the original container and modifying it. Compound assignments retain the storage type and require a valid scalar compound operation. Explicit `to<T>()` converts each element to a named target element type, and `to<ReferenceValue>()` or `to<DomainValue>()` delegates enum-template conversions to the scalar type. The math library does not depend on physical reference or domain enums.
 
-- `Vector<Length>::norm_squared()` -> `Area`
-- `Vector<Length>::norm()` -> `Length`
-- `Vector<Length>::normalized()` -> vector of dimensionless ratio quantities
+- `Vector<N, Length>::norm_squared()` -> `Area`
+- `Vector<N, Length>::norm()` -> `Length`
+- `Vector<N, Length>::normalized()` -> vector of dimensionless ratio quantities
 - vector subtraction of two zero-reference quantities yields a vector of differences
 - dot/cross products propagate dimensions and references, with a cross product deduced from the difference of products
-- matrix determinants and inverses propagate dimensions
+- matrix determinants and inverses propagate dimensions; a 2x2 matrix of `Length` has a signed area difference as its determinant
 - vector/matrix formatters forward quantity-specific format specs
 
 `normalize()` in-place intentionally requires a floating-point element type, so
 a dimensional vector uses `normalized()` instead. Norms retain the direct square-root-of-squares algorithm. Normalization rejects zero and nonfinite norms, and matrix inversion rejects zero and nonfinite determinants, for scalar types supporting finiteness checks. No arbitrary absolute singularity threshold is used.
 
-Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic sums and products rely on numerical zero initialization.
+Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic additive reductions rely on numerical zero initialization; multiplicative identities are chosen separately.
 
 ### Approximate comparisons
 
