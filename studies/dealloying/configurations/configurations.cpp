@@ -158,8 +158,8 @@ namespace studies::dealloying::configurations
                     lattice.fill(rng, composition);
 
                 // Use the actual box size rather than the archived metre-long cylinders.
-                const auto axial_extent{ 2 * lattice.shape().parameters().z() };
-                const auto rod{ shape::cylinder(radius, Length{ axial_extent.value() }) };
+                const auto axial_extent{ 2u * lattice.shape().parameters().z() };
+                const auto rod{ shape::cylinder(radius, axial_extent.to<Length>()) };
                 if (not junction)
                 {
                     lattice.fill(chemistry::Element::none, rod, false);
