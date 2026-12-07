@@ -31,4 +31,8 @@ SI prefix factors are explicit decimal constants, independent of the general exp
 
 [format.h](format.h) handles unit-aware formatting, including explicit output units. For reproducible output, select the intended unit rather than relying on display defaults. The generated literal definitions are maintained through the [generator](../../tools/README.md).
 
-The equations headers provide dimension-aware physical relations; model-specific assumptions and calibrated constants belong in the [study kinetics](../../studies/dealloying/kinetics/README.md).
+The equations headers use concrete quantity types wherever possible. Implicit reference-compatible domain widening supplies the necessary flexibility without additional concepts. The generic `quantity::Like` concept classifies dimensions and references, not domains. Physical equations assume admissible arguments and mathematically defined results; they do not validate on each call. Constants known to be strictly positive are validated in their constexpr initializers.
+
+`math::power<0>(quantity)` returns a typed multiplicative identity, and negative integer powers use that identity for reciprocal scaling. `physics::log1p` maps a ratio increment to a dimensionless difference, and `expm1` performs the inverse operation. `lerp(a, b, fraction)` preserves the endpoints' common dimension and reference and a conservative common domain. `atan2` accepts quantities with matching dimensions and references.
+
+Model-specific assumptions and calibrated constants belong in the [study kinetics](../../studies/dealloying/kinetics/README.md).

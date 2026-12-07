@@ -19,6 +19,17 @@ namespace
     template <class T>
     using RemoveCVRef = std::remove_cvref_t<T>;
 
+    static_assert(decltype(c)::domain_value == Domain::positive);
+    static_assert(decltype(h)::domain_value == Domain::positive);
+    static_assert(decltype(e)::domain_value == Domain::positive);
+    static_assert(decltype(k_B)::domain_value == Domain::positive);
+    static_assert(decltype(N_A)::domain_value == Domain::positive);
+    static_assert(decltype(G)::domain_value == Domain::positive);
+    static_assert(decltype(epsilon_0)::domain_value == Domain::positive);
+    static_assert(decltype(mu_0)::domain_value == Domain::positive);
+    static_assert(decltype(sigma)::domain_value == Domain::positive);
+    static_assert(g_e.value() < 0.0);
+
     ut::suite<"physics.constants"> constant_tests = [] {
         "SI defining constants expose useful quantity types"_test = [] {
             static_assert(Like<decltype(c), Velocity >,

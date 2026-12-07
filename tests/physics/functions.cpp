@@ -1,6 +1,7 @@
 #include "physics/physics.h"
 #include "physics/equations/geometry.h"
 #include "physics/equations/kinetics.h"
+#include "physics/equations/mechanics.h"
 
 #include <boost/ut.hpp>
 
@@ -30,6 +31,44 @@ namespace
 
     template <class T>
     concept CanSin = requires(T value) { physics::sin(value); };
+
+    template <typename A, typename B>
+    concept CanAtan2 = requires(A a, B b) { physics::atan2(a, b); };
+
+    template <typename T>
+    concept CanSphereVolume = requires(T value) { physics::equations::sphere::volume(value); };
+
+    template <typename E, typename S>
+    concept CanActivationEntropy = requires(E energy, S entropy) {
+        physics::equations::kinetics::tst_rate(energy, entropy, 300_K);
+    };
+
+    static_assert(CanAtan2<Length, Length>);
+    static_assert(CanAtan2<Displacement, Displacement>);
+    static_assert(CanAtan2<Factor, Fraction>);
+    static_assert(not CanAtan2<Length, Distance>);
+    static_assert(not CanAtan2<Length, Mass>);
+    static_assert(CanSphereVolume<Radius>);
+    static_assert(not CanSphereVolume<physics::quantity::Position>);
+    static_assert(CanActivationEntropy<EnergyDifference, EntropyDifference>);
+    static_assert(CanActivationEntropy<MolarEnergyDifference, MolarEntropyDifference>);
+    static_assert(not CanActivationEntropy<EnergyDifference, MolarEntropyDifference>);
+    static_assert(not CanActivationEntropy<MolarEnergyDifference, EntropyDifference>);
+
+    static_assert(std::same_as<decltype(math::power<0>(2_m)), Fraction>);
+    static_assert(math::power<0>(2_m).value() == 1.0);
+    static_assert(std::same_as<decltype(math::power<-1>(0.25_fraction)), Ratio>);
+    static_assert(math::power<-1>(0.25_fraction).value() == 4.0);
+    static_assert(math::power<-2>(2_m).domain_value == Domain::non_negative);
+    static_assert(math::power<-2>(2_m).value() == 0.25);
+
+    static_assert(std::same_as<decltype(physics::lerp(1_m, 3_m, 0.25_fraction)), Length>);
+    static_assert(physics::lerp(1_m, 3_m, 0.25_fraction).value() == 1.5);
+    static_assert(std::same_as<decltype(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction)), Fraction>);
+    static_assert(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction).value() == 0.5);
+    static_assert(std::same_as<decltype(physics::lerp(PositiveRatio{2.0}, 0.5_fraction, 0.5_fraction)), Ratio>);
+    static_assert(physics::lerp(0.25_fraction, 0.75_fraction, 0.0_fraction).value() == 0.25);
+    static_assert(physics::lerp(0.25_fraction, 0.75_fraction, 1.0_fraction).value() == 0.75);
 
     // Nontrivial constant evaluations exercise the same API used at runtime.
     static_assert(std::abs(physics::sqrt(Area{ 2.0 }).value() - std::numbers::sqrt2) < 1E-12);
@@ -70,7 +109,33 @@ namespace
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(Like<decltype(rate), Frequency>);
 
+    static_assert(Like<decltype(kinetics::thermal_voltage(300_K)), Voltage>);
+    static_assert(decltype(thermal)::domain_value == Domain::non_negative);
+    static_assert(std::same_as<decltype(kinetics::tst_attempt_frequency(300_K)), Frequency>);
+    static_assert(std::abs(kinetics::boltzmann_factor(
+        constant::N_A * thermal.to<EnergyDifference>(), 300_K).value() - boltzmann.value()) < 1E-12);
+
+    namespace mechanics = physics::equations::mechanics;
+    static_assert(mechanics::average_velocity(Displacement{6.0}, Duration{2.0}) == Velocity{3.0});
+    static_assert(mechanics::average_acceleration(Velocity{4.0} - Velocity{1.0}, Duration{2.0}) == Acceleration{1.5});
+    static_assert(mechanics::momentum(2_kg, Velocity{3.0}) == Momentum{6.0});
+    static_assert(mechanics::impulse(Force{2.0}, Duration{3.0}) == Impulse{6.0});
+    static_assert(mechanics::work(Force{2.0}, Displacement{3.0}) == Work{6.0});
+    static_assert(mechanics::power(Work{6.0}, Duration{3.0}) == Power{2.0});
+    static_assert(mechanics::kinetic_energy(2_kg, Velocity{-3.0}).value() == 9.0);
+    static_assert(decltype(mechanics::kinetic_energy(2_kg, Velocity{-3.0}))::domain_value == Domain::non_negative);
+    static_assert(mechanics::centripetal_acceleration(Speed{2.0}, 2_m).value() == 2.0);
+
     ut::suite<"physics.functions"> function_tests = [] {
+        "small logarithmic and exponential increments retain accuracy and reference"_test = [] {
+            const auto increment{ physics::expm1(Difference{ 1E-12 }) };
+            const auto logarithm{ physics::log1p(increment) };
+            static_assert(std::same_as<std::remove_cvref_t<decltype(increment)>, Factor>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(logarithm)>, Difference>);
+            ut::expect(ut::that % std::abs(logarithm.value() - 1E-12) < 1E-26);
+            ut::expect(ut::eq(physics::log1p(-0.25_fraction).value(), std::log1p(-0.25)));
+        };
+
         "roots preserve dimensional meaning"_test = [] {
             const Area area{ 9.0 };
             const Volume volume{ 27.0 };
