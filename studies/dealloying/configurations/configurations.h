@@ -4,10 +4,10 @@
 namespace studies::dealloying::configurations
 {
     lattice::Lattice
-    internal_cavity(physics::Fraction x0 = physics::Fraction{ 0.10 }, Length side = 30_nm);
+    internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
 
     lattice::Lattice thin_film(
-        physics::Fraction x0 = physics::Fraction{ 0.10 },
+        physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
         Length substrate_thickness = 7.5_nm,
