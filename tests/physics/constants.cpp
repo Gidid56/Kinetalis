@@ -19,6 +19,18 @@ namespace
     template <class T>
     using RemoveCVRef = std::remove_cvref_t<T>;
 
+    static_assert(std::same_as<RemoveCVRef<decltype(nu_Cs)>, Frequency>);
+    static_assert(std::same_as<RemoveCVRef<decltype(c)>, Speed>);
+    static_assert(std::same_as<RemoveCVRef<decltype(h)>, PlanckConstant>);
+    static_assert(std::same_as<RemoveCVRef<decltype(e)>, ElementaryCharge>);
+    static_assert(std::same_as<RemoveCVRef<decltype(k_B)>, BoltzmannConstant>);
+    static_assert(std::same_as<RemoveCVRef<decltype(N_A)>, AvogadroConstant>);
+    static_assert(std::same_as<RemoveCVRef<decltype(K_cd)>, LuminousEfficacy>);
+    static_assert(std::same_as<RemoveCVRef<decltype(m_e)>, Mass>);
+    static_assert(std::same_as<RemoveCVRef<decltype(constant::full_turn)>,
+        Quantity<dimension::Angle, Reference::zero, Domain::non_negative>>);
+    static_assert(alpha == 7.297'352'564'3E-3_ratio);
+    static_assert(g_e == -2.002'319'304'360'92_factor);
     static_assert(decltype(c)::domain_value == Domain::non_negative);
     static_assert(decltype(h)::domain_value == Domain::non_negative);
     static_assert(decltype(e)::domain_value == Domain::non_negative);
