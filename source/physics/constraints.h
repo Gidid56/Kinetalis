@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <format>
+#include <string_view>
 
 namespace physics::inline constraints
 {
@@ -99,13 +101,30 @@ namespace physics::inline constraints
         }
     }
 
-    template <Domain domain, NumericalRange range = NumericalRange::finite,
-        typename Exception = std::domain_error>
-    constexpr void validate_value(math::Arithmetic auto value,
-        char const* message = "Value violates its physical domain or numerical range.")
+    namespace domain_detail
+    {
+        constexpr std::string_view requirement(Domain domain)
+        {
+            switch (domain)
+            {
+                case Domain::unrestricted: return "a finite value";
+                case Domain::non_negative: return "a finite value >= 0";
+                case Domain::positive: return "a finite value > 0";
+                case Domain::unit_interval: return "a finite value in [0, 1]";
+                case Domain::signed_unit_interval: return "a finite value in [-1, 1]";
+            }
+            throw std::invalid_argument{ "Unknown physical domain." };
+        }
+    }
+
+    template <Domain domain = Domain::unrestricted, NumericalRange range = NumericalRange::finite>
+    constexpr void validate(math::Arithmetic auto value)
     {
         if (not satisfies<domain, range>(value))
-            throw Exception{ message };
+            throw std::domain_error{ std::format("Expected {}{}, got {}.",
+                domain_detail::requirement(domain),
+                range == NumericalRange::normal ? " (zero or normal)" : "",
+                value) };
     }
 
     // Infer ranges for admissible operands whenever the operation has a finite
