@@ -41,11 +41,8 @@ namespace studies::dealloying::configurations
     Lattice
     internal_cavity(physics::Fraction x0, Length side)
     {
-        physics::validate_value<physics::Domain::unit_interval,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            x0.value(), "Internal-cavity Au content must be between 0 and 1.");
-        if (side <= 0_nm)
-            throw std::invalid_argument{ "Internal-cavity box side must be positive." };
+        x0.validate();
+        side.validate<physics::Domain::positive>();
 
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
@@ -72,14 +69,12 @@ namespace studies::dealloying::configurations
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
-        physics::validate_value<physics::Domain::unit_interval,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            x0.value(), "Thin-film Au content must be between 0 and 1.");
-        if (side <= 0_nm or box_height <= 0_nm or substrate_thickness <= 0_nm or
-            2 * substrate_thickness >= box_height)
-            throw std::invalid_argument{
-                "Thin-film dimensions must be positive, with two surface layers "
-                "fitting inside the box height." };
+        x0.validate();
+        side.validate<physics::Domain::positive>();
+        box_height.validate<physics::Domain::positive>();
+        substrate_thickness.validate<physics::Domain::positive>();
+        if (2 * substrate_thickness >= box_height)
+            throw std::invalid_argument{ "Two surface layers must fit inside the box height." };
 
         using enum chemistry::Element;
 
@@ -118,8 +113,8 @@ namespace studies::dealloying::configurations
     {
         using enum chemistry::Element;
         validate_solid_composition(composition);
-        if (radius <= 0_nm or padding <= 0_nm)
-            throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
+        radius.validate<physics::Domain::positive>();
+        padding.validate<physics::Domain::positive>();
 
         Lattice lattice{ cube<Bravais::cF>(Au, 2_ratio * (radius + padding)) };
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
@@ -148,8 +143,8 @@ namespace studies::dealloying::configurations
             physics::quantity::Radius radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
-            if (radius <= 0_nm or padding <= 0_nm)
-                throw std::invalid_argument{ "Rod radius and padding must be positive." };
+            radius.validate<physics::Domain::positive>();
+            padding.validate<physics::Domain::positive>();
 
             Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2_ratio * (radius + padding)) };
             lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
@@ -235,8 +230,7 @@ namespace studies::dealloying::configurations
     Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
-        if (side <= 0_nm)
-            throw std::invalid_argument{ "Invalid monolayer composition or dimensions." };
+        side.validate<physics::Domain::positive>();
         for (auto const& [element, quantity] : composition)
             if (quantity > 0 and element != Ag and element != Au and element != none)
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
