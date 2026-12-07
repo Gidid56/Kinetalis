@@ -238,7 +238,7 @@ namespace lattice::shape
 
     constexpr Parallelepiped& Parallelepiped::scale(Parameters const& min)
     {
-        return scale(ceil(min / parameters_).to<double>());
+        return scale(ceil(min / parameters_).values());
     }
 
     constexpr bool Parallelepiped::contains(Coordinate const& coordinate) const
@@ -285,7 +285,7 @@ namespace lattice::shape
     constexpr Area Ellipsoid::surface_area() const
     {
         constexpr auto p{ 1.6 };
-        const auto l{ ((parameters_ / 2) / 1_m).to<double>() };
+        const auto l{ ((parameters_ / 2) / 1_m).values() };
 
         return 4_ratio * physics::constant::pi * math::square(1_m) *
                Ratio{ std::pow((std::pow(l.x() * l.y(), p) + std::pow(l.y() * l.z(), p) + std::pow(l.z() * l.x(), p)) / 3, 1 / p) };

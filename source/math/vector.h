@@ -267,6 +267,11 @@ namespace math
             return transform([](T const& value) { return detail::element_cast<To>(value); });
         }
 
+        constexpr auto values() const requires detail::ScalarValued<T>
+        {
+            return transform([](T const& value) { return value.value(); });
+        }
+
         template <auto... Options>
         requires (sizeof...(Options) > 0) and requires(T const& value) {
             value.template to<Options...>();

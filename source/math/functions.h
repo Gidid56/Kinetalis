@@ -46,21 +46,27 @@ namespace math
 
     namespace detail
     {
-        // Explicit element conversion: prefer a type's own conversion when it
-        // returns the requested element type, otherwise use a normal C++ cast.
-        template <typename To, typename From>
-        concept MemberCast = requires(From const& value) {
-            { value.template to<To>() } -> std::same_as<To>;
+        // Prefer the element's own conversion, including representation changes
+        // that preserve its type information. Extract scalar values separately.
+        template <typename T>
+        concept ScalarValued = requires(T const& value) {
+            { value.value() } -> Arithmetic;
         };
 
         template <typename To, typename From>
-        concept ElementCastable = MemberCast<To, From> or requires(From const& value) {
-            static_cast<To>(value);
+        concept MemberCast = requires(From const& value) {
+            value.template to<To>();
         };
+
+        template <typename To, typename From>
+        concept ElementCastable = MemberCast<To, From> or
+            (not (Arithmetic<To> and ScalarValued<From>) and requires(From const& value) {
+                static_cast<To>(value);
+            });
 
         template <typename To, typename From>
         requires ElementCastable<To, From>
-        constexpr To element_cast(From const& value)
+        constexpr auto element_cast(From const& value)
         {
             if constexpr (MemberCast<To, From>)
                 return value.template to<To>();

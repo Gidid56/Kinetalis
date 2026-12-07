@@ -41,7 +41,7 @@ namespace physics
         constexpr Quantity() noexcept = default;
 
         // Domains describe the intended range but are not validated implicitly.
-        explicit(not IsDimensionless<Dimension>) constexpr Quantity(Value value) noexcept
+        explicit constexpr Quantity(Value value) noexcept
             : value_{ value }
         { }
 
@@ -72,8 +72,7 @@ namespace physics
             return *this;
         }
 
-        // Deleted overloads also prevent dimensionless quantities from escaping
-        // the policy through their implicit conversion to the stored scalar.
+        // Incompatible quantity conversions require an explicit reinterpretation.
         template <IsDimension OtherDimension, Reference other_reference,
             Domain other_domain, std::floating_point Other>
         requires (not dimension::Convertible<OtherDimension, Dimension> or
@@ -117,9 +116,25 @@ namespace physics
 
         constexpr Value value() const noexcept { return value_; }
 
-        constexpr operator Value() const noexcept requires IsDimensionless<Dimension>
+        template <math::Arithmetic To>
+        requires IsDimensionless<Dimension> and (not std::same_as<To, bool>)
+        explicit constexpr operator To() const noexcept
         {
-            return value_;
+            return static_cast<To>(value_);
+        }
+
+        // Bare numbers in comparisons are interpreted in the same reference.
+        constexpr bool operator==(math::Arithmetic auto other) const noexcept
+            requires IsDimensionless<Dimension>
+        {
+            return value_ == other;
+        }
+
+        constexpr auto operator<=>(math::Arithmetic auto other) const noexcept
+            requires IsDimensionless<Dimension>
+        {
+            using Common = std::common_type_t<Value, decltype(other)>;
+            return static_cast<Common>(value_) <=> static_cast<Common>(other);
         }
 
         template <
@@ -223,8 +238,7 @@ namespace physics
                 decltype(value_ - other.value())>{ value_ - other.value() };
         }
 
-        // Block fallback to built-in arithmetic through dimensionless scalar
-        // conversion when a quantity/quantity operation is inadmissible.
+        // Reject incompatible additive quantity operations explicitly.
         template <IsDimension OtherDimension, Reference R, Domain D, std::floating_point Other>
         requires (not dimension::Equivalent<Dimension, OtherDimension> or not can_add(reference, R))
         constexpr auto operator+(Quantity<OtherDimension, R, D, Other>) const = delete;

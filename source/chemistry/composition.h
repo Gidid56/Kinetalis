@@ -29,7 +29,7 @@ namespace chemistry
         explicit Composition(Element element)
         {
             if (element != Element::none)
-                components_.emplace(element, 1.0);
+                components_.emplace(element, physics::Fraction{ 1.0 });
         }
 
         explicit Composition(std::initializer_list<Component> components)
@@ -102,7 +102,7 @@ namespace chemistry
                 return;
 
             auto it{ components_.try_emplace(element, 0.0).first };
-            it->second = it->second.value() + fraction;
+            it->second = physics::Fraction{ it->second.value() + fraction };
         }
 
         void validate_total()
@@ -116,12 +116,12 @@ namespace chemistry
 
             // Only correct a rounding overshoot; never normalize partial occupancy.
             for (auto& component : components_)
-                component.second = component.second.value() / total;
+                component.second = physics::Fraction{ component.second.value() / total };
             auto largest{ std::ranges::max_element(components_, {}, [](auto const& component) {
                 return component.second.value();
             }) };
             while (sum() > 1.0)
-                largest->second = std::nextafter(largest->second.value(), 0.0);
+                largest->second = physics::Fraction{ std::nextafter(largest->second.value(), 0.0) };
         }
 
         std::map<Element, physics::Fraction> components_;

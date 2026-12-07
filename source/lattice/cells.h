@@ -78,7 +78,7 @@ private:
 public:
     Indices indices(Site const& site) const
     {
-        return (site.position() / cell_size_).to<int>();
+        return (site.position() / cell_size_).values().to<int>();
     }
 
     std::span<Index const> sites(Indices const& cell) const

@@ -83,7 +83,7 @@ namespace viewer
     {
         using namespace physics::unit::literals;
 
-        auto vector{ (position / 1_nm).to<float>() };
+        auto vector{ (position / 1_nm).values().to<float>() };
 
         return { vector.x(), vector.y(), vector.z() };
     }

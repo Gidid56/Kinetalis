@@ -33,7 +33,7 @@ public:
             std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
 
         // Use the upper 53 bits to construct an exactly representable binary64 fraction.
-        return static_cast<double>(next() >> 11) * 0x1.0p-53;
+        return physics::Probability{ static_cast<double>(next() >> 11) * 0x1.0p-53 };
     }
 
     // Generates a random Boolean value from the most significant output bit.

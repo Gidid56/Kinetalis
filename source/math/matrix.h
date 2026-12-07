@@ -83,10 +83,12 @@ namespace math
         requires detail::ElementCastable<To, T>
         constexpr auto to() const
         {
-            Matrix<N, M, To> result;
-            for (std::size_t i{}; i < N; ++i)
-                result[i] = data_[i].template to<To>();
-            return result;
+            return transform_rows([](Row const& row) { return row.template to<To>(); });
+        }
+
+        constexpr auto values() const requires detail::ScalarValued<T>
+        {
+            return transform_rows([](Row const& row) { return row.values(); });
         }
 
         template <auto... Options>
