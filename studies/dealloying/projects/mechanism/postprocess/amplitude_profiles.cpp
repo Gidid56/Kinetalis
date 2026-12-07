@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "physics/constraints.h"
 #include "amplitude_profiles.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "utility/csv.h"
@@ -189,8 +190,9 @@ namespace studies::dealloying::projects::mechanism::postprocess
     void generate_amplitude_profiles(std::filesystem::path const& campaign_path,
                                             double bin_width)
     {
-        if (bin_width <= 0 or not std::isfinite(bin_width))
-            throw std::invalid_argument("Reduced-radius bin width must be positive");
+        physics::validate_value<physics::Domain::positive,
+            physics::NumericalRange::finite, std::invalid_argument>(
+            bin_width, "Reduced-radius bin width must be positive");
 
         auto const output_path = campaign_path / "amplitude_profiles";
         std::filesystem::create_directories(output_path);
