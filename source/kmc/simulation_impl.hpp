@@ -41,8 +41,9 @@ namespace kmc
                 return status_ = simulation::Status::paused;
 
             const auto total_rate{ rate_tree_->rate_sum() };
-            if (not physics::isfinite(total_rate) or total_rate < Rate{})
-                throw std::domain_error{ "Total kinetic rate must be finite and non-negative." };
+            physics::validate_value<physics::Domain::non_negative,
+                physics::NumericalRange::finite, std::domain_error>(
+                total_rate.value(), "Total kinetic rate must be finite and non-negative.");
             if (total_rate == Rate{})
             {
                 analysis_plan.observe_completed(*this);
