@@ -239,11 +239,11 @@ namespace
 
         "nonfinite bond energies are rejected"_test = [] {
             ut::expect(ut::throws<std::domain_error>([] {
-                kinetics::LinearBondBreaking::ensure_range(
+                kinetics::LinearBondBreaking{}.set_bond_energy(
                     EnergyDifference{ std::numeric_limits<double>::infinity() });
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                kinetics::LinearBondBreaking::ensure_range(
+                kinetics::LinearBondBreaking{}.set_bond_energy(
                     EnergyDifference{ std::numeric_limits<double>::quiet_NaN() });
             }));
         };
