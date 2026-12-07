@@ -30,8 +30,7 @@ namespace studies::dealloying::projects::mechanism
 
     constexpr Length box_size(physics::Fraction x0, BoxSizePreset box_size_preset)
     {
-        if (not std::isfinite(x0.value()) or x0 <= 0 or x0 > 1)
-            throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 1]." };
+        x0.validate<physics::Domain::positive>();
 
         constexpr physics::Fraction default_x0 = 0.10;
 
