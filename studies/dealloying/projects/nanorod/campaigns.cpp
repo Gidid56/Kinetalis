@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::nanorod
                     return plan;
                 },
             };
-            for (physics::Fraction x0 : {0.15_fraction,0.25_fraction,0.35_fraction})
+            for (physics::Fraction x0 : {0.15,0.25,0.35})
                 for (auto r : {8u,11u,18u,30u})
                 {
                     Setup setup;
