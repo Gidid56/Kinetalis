@@ -12,26 +12,13 @@ using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
-void ElectrochemicalInterface::ensure_range(MolarConcentration concentration)
-{
-    physics::validate_value<physics::Domain::non_negative,
-        physics::NumericalRange::finite, std::invalid_argument>(
-        concentration.value(), "Concentration must be non-negative and finite.");
-}
-
 void ElectrochemicalInterface::ensure_range(Constants const& constants)
 {
-    using physics::Domain;
-    using physics::NumericalRange;
-    using physics::validate_value;
-    validate_value<Domain::positive, NumericalRange::finite, std::invalid_argument>(
-        constants.solvation_energy.value(), "Solvation energy must be positive and finite.");
-    validate_value<Domain::unit_interval, NumericalRange::finite, std::invalid_argument>(
-        constants.charge_transfer_coefficient.value(), "Charge transfer coefficient must be finite and between 0 and 1.");
+    constants.solvation_energy.validate<physics::Domain::positive>();
+    constants.charge_transfer_coefficient.validate();
     for (auto const& prefactor : constants.prefactors)
         if (prefactor)
-            validate_value<Domain::non_negative, NumericalRange::finite, std::invalid_argument>(
-                prefactor->value(), "Rate prefactor must be finite and non-negative.");
+            prefactor->validate();
 }
 
 namespace
@@ -71,7 +58,7 @@ Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, El
         case event::Type::diffusion:
         case event::Type::dissolution: return 1;
         case event::Type::deposition:
-            return physics::ensure_unit_interval((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
+            return physics::ensure<physics::Domain::unit_interval>((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
         default: return 1;
     }
 }
