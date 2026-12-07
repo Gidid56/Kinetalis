@@ -129,7 +129,7 @@ namespace
         Vector v{ 1_m, 2_m, 3_m };
         v *= 2_ratio;
         v += Vector{ 1_m, 1_m, 1_m };
-        Matrix<2, 2, Fraction> m{ { 0.5_fraction, 0.25_fraction }, { 0.0_fraction, 1.0_fraction } };
+        Matrix<2, 2, Fraction> m{ { 0.5, 0.25 }, { 0.0, 1.0 } };
         m *= 0.5_fraction;
         return v == Vector{ 3_m, 5_m, 7_m } and m[0][0].value() == 0.25;
     }());
