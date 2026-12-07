@@ -58,7 +58,7 @@ Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, El
         case event::Type::diffusion:
         case event::Type::dissolution: return 1;
         case event::Type::deposition:
-            return physics::ensure<physics::Domain::unit_interval>((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
+            return physics::ensure<physics::Domain::unit_interval>((fcc_molar_volume(element) * concentration_).as<physics::Reference::ratio>());
         default: return 1;
     }
 }
