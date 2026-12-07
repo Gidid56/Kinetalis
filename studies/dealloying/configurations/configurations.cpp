@@ -41,8 +41,9 @@ namespace studies::dealloying::configurations
     Lattice
     internal_cavity(physics::Fraction x0, Length side)
     {
-        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
-            throw std::invalid_argument{ "Internal-cavity Au content must be between 0 and 1." };
+        physics::validate_value<physics::Domain::unit_interval,
+            physics::NumericalRange::finite, std::invalid_argument>(
+            x0.value(), "Internal-cavity Au content must be between 0 and 1.");
         if (side <= 0_nm)
             throw std::invalid_argument{ "Internal-cavity box side must be positive." };
 
@@ -71,8 +72,9 @@ namespace studies::dealloying::configurations
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
-        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
-            throw std::invalid_argument{ "Thin-film Au content must be between 0 and 1." };
+        physics::validate_value<physics::Domain::unit_interval,
+            physics::NumericalRange::finite, std::invalid_argument>(
+            x0.value(), "Thin-film Au content must be between 0 and 1.");
         if (side <= 0_nm or box_height <= 0_nm or substrate_thickness <= 0_nm or
             2 * substrate_thickness >= box_height)
             throw std::invalid_argument{
