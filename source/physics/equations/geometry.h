@@ -14,21 +14,21 @@ namespace physics::equations
     namespace sphere
     {
         constexpr Volume volume(Radius radius) { return Ratio{ 4.0 / 3.0 } * pi * cube(radius); }
-        constexpr Area area(Radius radius) { return 4_ratio * pi * square(radius); }
-        constexpr Radius radius(Volume volume) { return physics::cbrt(3_ratio * volume / (4_ratio * pi)); }
-        constexpr Radius radius(Area area) { return physics::sqrt(area / (4_ratio * pi)); }
+        constexpr Area area(Radius radius) { return 4u * pi * square(radius); }
+        constexpr Radius radius(Volume volume) { return physics::cbrt(3u * volume / (4u * pi)); }
+        constexpr Radius radius(Area area) { return physics::sqrt(area / (4u * pi)); }
     }
 
     namespace circle
     {
         constexpr Area area(Radius radius) { return pi * square(radius); }
-        constexpr Length circumference(Radius radius) { return 2_ratio * pi * radius; }
+        constexpr Length circumference(Radius radius) { return 2u * pi * radius; }
         constexpr Radius radius(Area area) { return physics::sqrt(area / pi); }
     }
 
     namespace cylinder
     {
         constexpr Volume volume(Radius radius, Length height) { return pi * square(radius) * height; }
-        constexpr Area area(Radius radius, Length height) { return 2_ratio * pi * radius * (radius + height); }
+        constexpr Area area(Radius radius, Length height) { return 2u * pi * radius * (radius + height); }
     }
 }
