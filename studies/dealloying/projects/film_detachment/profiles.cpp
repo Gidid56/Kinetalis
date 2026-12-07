@@ -48,7 +48,7 @@ namespace studies::dealloying::projects::film_detachment
         return [=](Lattice& lattice, simulation::RandomEngine& rng) {
             constexpr std::array<physics::Fraction, 5> compositions{ 0.30, 0.35, 0.40, 0.45, 0.50 };
             const auto thickness{ (top - bottom) / compositions.size() };
-            auto sheet{ lattice::shape::sheet(thickness.as<Length>()) };
+            auto sheet{ lattice::shape::sheet(thickness.as<physics::quantity::Thickness>()) };
             sheet.move_by(math::Axis::z, top - thickness / 2);
 
             for (auto x0 : compositions)
