@@ -22,7 +22,7 @@ namespace studies::dealloying::projects::mechanism
         {
             case BoxSizePreset::debugging: return 0.25_ratio * default_box_size;
             case BoxSizePreset::passivation: return 0.75_ratio * default_box_size;
-            case BoxSizePreset::bifurcation: return 1.0_ratio * default_box_size;
+            case BoxSizePreset::bifurcation: return default_box_size;
             case BoxSizePreset::dealloying: return 1.5_ratio * default_box_size;
             default: return default_box_size;
         }
@@ -34,6 +34,6 @@ namespace studies::dealloying::projects::mechanism
 
         constexpr physics::Fraction default_x0 = 0.10;
 
-        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1_ratio);
+        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1u);
     }
 }
