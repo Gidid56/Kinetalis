@@ -54,7 +54,7 @@ namespace
         };
 
         "invalid gradient parameters are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)gradient::linear(Fraction{1.01}, -1_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
