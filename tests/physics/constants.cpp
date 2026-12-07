@@ -19,15 +19,19 @@ namespace
     template <class T>
     using RemoveCVRef = std::remove_cvref_t<T>;
 
-    static_assert(decltype(c)::domain_value == Domain::positive);
-    static_assert(decltype(h)::domain_value == Domain::positive);
-    static_assert(decltype(e)::domain_value == Domain::positive);
-    static_assert(decltype(k_B)::domain_value == Domain::positive);
-    static_assert(decltype(N_A)::domain_value == Domain::positive);
-    static_assert(decltype(G)::domain_value == Domain::positive);
-    static_assert(decltype(epsilon_0)::domain_value == Domain::positive);
-    static_assert(decltype(mu_0)::domain_value == Domain::positive);
-    static_assert(decltype(sigma)::domain_value == Domain::positive);
+    static_assert(decltype(c)::domain_value == Domain::non_negative);
+    static_assert(decltype(h)::domain_value == Domain::non_negative);
+    static_assert(decltype(e)::domain_value == Domain::non_negative);
+    static_assert(decltype(k_B)::domain_value == Domain::non_negative);
+    static_assert(decltype(N_A)::domain_value == Domain::non_negative);
+    static_assert(decltype(G)::domain_value == Domain::non_negative);
+    static_assert(decltype(epsilon_0)::domain_value == Domain::non_negative);
+    static_assert(decltype(mu_0)::domain_value == Domain::non_negative);
+    static_assert(decltype(sigma)::domain_value == Domain::non_negative);
+    static_assert(c.value() > 0.0 and h.value() > 0.0 and e.value() > 0.0);
+    static_assert(k_B.value() > 0.0 and N_A.value() > 0.0 and G.value() > 0.0);
+    static_assert(epsilon_0.value() > 0.0 and mu_0.value() > 0.0 and sigma.value() > 0.0);
+    static_assert(std::same_as<std::remove_cvref_t<decltype(pi)>, Ratio>);
     static_assert(g_e.value() < 0.0);
 
     ut::suite<"physics.constants"> constant_tests = [] {

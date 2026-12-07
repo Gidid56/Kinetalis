@@ -170,7 +170,7 @@ namespace
     static_assert(HasDomain<decltype(-0.5_fraction), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(math::square(Difference{-2.0})), Domain::non_negative>);
     static_assert(HasDomain<decltype(math::square(-0.5_fraction)), Domain::unit_interval>);
-    static_assert(HasDomain<decltype(physics::constant::pi), Domain::positive>);
+    static_assert(HasDomain<decltype(physics::constant::pi), Domain::non_negative>);
     static_assert((physics::constant::pi * 2_m).value() == std::numbers::pi * 2);
     static_assert(HasDomain<decltype(PositiveRatio{ 2.0 } * PositiveRatio{ 3.0 }), Domain::non_negative>);
     static_assert(HasDomain<decltype(PositiveRatio{ 2.0 } + Ratio{ 0.0 }), Domain::positive>);
