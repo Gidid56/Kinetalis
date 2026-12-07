@@ -33,7 +33,7 @@ namespace studies::dealloying::projects::mechanism
         if (not std::isfinite(x0.value()) or x0 <= 0 or x0 > 1)
             throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 1]." };
 
-        constexpr auto default_x0 = 0.10_fraction;
+        constexpr physics::Fraction default_x0 = 0.10;
 
         return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1_ratio);
     }
