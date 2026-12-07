@@ -59,27 +59,27 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)reference_critical_potential(0.1, 351_K);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)reference_critical_potential(0.1, physics::quantity::AbsoluteTemperature{
                     std::numeric_limits<double>::quiet_NaN() });
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)reference_critical_potential(0.1, 300_K, 0_V);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)reference_critical_potential(0.1, 300_K, -1_mV);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)reference_critical_potential(0.1, 300_K, physics::quantity::ElectricPotential{
                     std::numeric_limits<double>::infinity() });
             }));
         };
 
         "box sizing rejects zero Au concentration"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)mechanism::box_size(0, mechanism::BoxSizePreset::dealloying);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)mechanism::box_size(physics::Fraction{1.01}, mechanism::BoxSizePreset::dealloying);
             }));
             ut::expect(mechanism::box_size(0.05, mechanism::BoxSizePreset::bifurcation) ==
