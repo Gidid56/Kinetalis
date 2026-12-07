@@ -16,15 +16,16 @@ namespace
     ut::suite<"dealloying.mechanism.calibration"> calibration_tests = [] {
         "calibrated reference potentials retain their values and interpolation"_test = [] {
             using mechanism::reference_critical_potential;
-            ut::expect(std::abs((reference_critical_potential(0.1, 250_K) - 0.8667_V) / 1_V) < 1e-12);
-            ut::expect(std::abs((reference_critical_potential(0.1, 300_K) - 0.8492_V) / 1_V) < 1e-12);
-            ut::expect(std::abs((reference_critical_potential(0.1, 350_K) - 0.8336_V) / 1_V) < 1e-12);
-            ut::expect(std::abs((reference_critical_potential(0.1, 325_K) - 0.8414_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1_fraction, 250_K) - 0.8667_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1_fraction, 300_K) - 0.8492_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1_fraction, 350_K) - 0.8336_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1_fraction, 325_K) - 0.8414_V) / 1_V) < 1e-12);
         };
 
         "all calibrated compositions preserve the original potential table"_test = [] {
             using mechanism::reference_critical_potential;
-            constexpr std::array compositions{0.02,0.04,0.07,0.10,0.15,0.20,0.25,0.30,0.35,0.40};
+            constexpr std::array compositions{0.02_fraction,0.04_fraction,0.07_fraction,0.10_fraction,0.15_fraction,
+                0.20_fraction,0.25_fraction,0.30_fraction,0.35_fraction,0.40_fraction};
             constexpr std::array temperatures{250_K,300_K,350_K};
             constexpr std::array potentials{
                 std::array{0.7500_V,0.7300_V,0.7000_V},
@@ -40,49 +41,49 @@ namespace
             };
             for (std::size_t i{}; i < compositions.size(); ++i)
                 for (std::size_t j{}; j < temperatures.size(); ++j)
-                    ut::expect(std::abs((reference_critical_potential(compositions[i], temperatures[j])
+                    ut::expect(physics::abs((reference_critical_potential(compositions[i], temperatures[j])
                         - potentials[i][j]) / 1_V) < 1e-12);
         };
 
         "unsupported calibration inputs fail explicitly"_test = [] {
             using mechanism::reference_critical_potential;
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.11);
+                (void)reference_critical_potential(0.11_fraction);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.105);
+                (void)reference_critical_potential(0.105_fraction);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, 249_K);
+                (void)reference_critical_potential(0.1_fraction, 249_K);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, 351_K);
+                (void)reference_critical_potential(0.1_fraction, 351_K);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, physics::quantity::AbsoluteTemperature{
+                (void)reference_critical_potential(0.1_fraction, physics::quantity::AbsoluteTemperature{
                     std::numeric_limits<double>::quiet_NaN() });
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, 300_K, 0_V);
+                (void)reference_critical_potential(0.1_fraction, 300_K, 0_V);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, 300_K, -1_mV);
+                (void)reference_critical_potential(0.1_fraction, 300_K, -1_mV);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)reference_critical_potential(0.1, 300_K, physics::quantity::ElectricPotential{
+                (void)reference_critical_potential(0.1_fraction, 300_K, physics::quantity::ElectricPotential{
                     std::numeric_limits<double>::infinity() });
             }));
         };
 
         "box sizing rejects zero Au concentration"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)mechanism::box_size(0, mechanism::BoxSizePreset::dealloying);
+                (void)mechanism::box_size(0_fraction, mechanism::BoxSizePreset::dealloying);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)mechanism::box_size(1.01, mechanism::BoxSizePreset::dealloying);
+                (void)mechanism::box_size(physics::Fraction{1.01}, mechanism::BoxSizePreset::dealloying);
             }));
-            ut::expect(mechanism::box_size(0.05, mechanism::BoxSizePreset::bifurcation) ==
-                2 * mechanism::box_size(0.10, mechanism::BoxSizePreset::bifurcation));
+            ut::expect(mechanism::box_size(0.05_fraction, mechanism::BoxSizePreset::bifurcation) ==
+                2 * mechanism::box_size(0.10_fraction, mechanism::BoxSizePreset::bifurcation));
         };
     };
 }

@@ -55,7 +55,7 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
     {
         // Do not interpret a pore close to a periodic face using wrapped positions.
         auto const centered{ abs(site.position() - box.center()) };
-        if (std::ranges::mismatch(centered, limit, std::ranges::less{}).in1 != centered.end())
+        if (std::ranges::mismatch(centered, limit, [](auto a, auto b) { return a < b; }).in1 != centered.end())
         {
             boundary_reached_ = true;
             last_data_ = {};

@@ -2,6 +2,7 @@
 #include "chemistry/composition.h"
 #include "physics/physics.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <stdexcept>
@@ -14,7 +15,7 @@ namespace studies::dealloying::projects::mechanism
         physics::quantity::AbsoluteTemperature temperature = 300_K,
         ElectricPotential resolution = 0.1_mV)
     {
-        static constexpr std::array temperatures{
+        static constexpr std::array<physics::quantity::AbsoluteTemperature, 3> temperatures{
             250_K,
             300_K,
             350_K,
@@ -33,16 +34,16 @@ namespace studies::dealloying::projects::mechanism
             std::array<ElectricPotential, temperatures.size()> potentials;
         };
         static constexpr std::array calibration{
-            Calibration{ 0.02, { 0.7500_V, 0.7300_V, 0.7000_V } },
-            Calibration{ 0.04, { 0.7950_V, 0.7794_V, 0.7500_V } },
-            Calibration{ 0.07, { 0.8450_V, 0.8219_V, 0.8050_V } },
-            Calibration{ 0.10, { 0.8667_V, 0.8492_V, 0.8336_V } },
-            Calibration{ 0.15, { 0.8950_V, 0.8807_V, 0.8700_V } },
-            Calibration{ 0.20, { 0.9150_V, 0.9027_V, 0.8950_V } },
-            Calibration{ 0.25, { 0.9350_V, 0.9217_V, 0.9150_V } },
-            Calibration{ 0.30, { 0.9500_V, 0.9354_V, 0.9350_V } },
-            Calibration{ 0.35, { 0.9750_V, 0.9554_V, 0.9600_V } },
-            Calibration{ 0.40, { 0.9950_V, 0.9745_V, 0.9850_V } },
+            Calibration{ 0.02_fraction, { 0.7500_V, 0.7300_V, 0.7000_V } },
+            Calibration{ 0.04_fraction, { 0.7950_V, 0.7794_V, 0.7500_V } },
+            Calibration{ 0.07_fraction, { 0.8450_V, 0.8219_V, 0.8050_V } },
+            Calibration{ 0.10_fraction, { 0.8667_V, 0.8492_V, 0.8336_V } },
+            Calibration{ 0.15_fraction, { 0.8950_V, 0.8807_V, 0.8700_V } },
+            Calibration{ 0.20_fraction, { 0.9150_V, 0.9027_V, 0.8950_V } },
+            Calibration{ 0.25_fraction, { 0.9350_V, 0.9217_V, 0.9150_V } },
+            Calibration{ 0.30_fraction, { 0.9500_V, 0.9354_V, 0.9350_V } },
+            Calibration{ 0.35_fraction, { 0.9750_V, 0.9554_V, 0.9600_V } },
+            Calibration{ 0.40_fraction, { 0.9950_V, 0.9745_V, 0.9850_V } },
         };
 
         if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
@@ -66,7 +67,7 @@ namespace studies::dealloying::projects::mechanism
 
             auto const potential{ potentials[i - 1] + fraction * (potentials[i] - potentials[i - 1]) };
 
-            return std::round(potential / resolution) * resolution;
+            return physics::round(potential / resolution) * resolution;
         }
 
         return potentials.back();

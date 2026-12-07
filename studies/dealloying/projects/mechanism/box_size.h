@@ -16,14 +16,14 @@ namespace studies::dealloying::projects::mechanism
 
     constexpr Length base_box_size(BoxSizePreset box_size_preset)
     {
-        constexpr auto default_box_size = 40.7_nm;
+        constexpr Length default_box_size = 40.7_nm;
 
         switch (box_size_preset)
         {
-            case BoxSizePreset::debugging: return 0.25 * default_box_size;
-            case BoxSizePreset::passivation: return 0.75 * default_box_size;
-            case BoxSizePreset::bifurcation: return 1.0 * default_box_size;
-            case BoxSizePreset::dealloying: return 1.5 * default_box_size;
+            case BoxSizePreset::debugging: return 0.25_ratio * default_box_size;
+            case BoxSizePreset::passivation: return 0.75_ratio * default_box_size;
+            case BoxSizePreset::bifurcation: return 1.0_ratio * default_box_size;
+            case BoxSizePreset::dealloying: return 1.5_ratio * default_box_size;
             default: return default_box_size;
         }
     }
@@ -33,8 +33,8 @@ namespace studies::dealloying::projects::mechanism
         if (not std::isfinite(x0.value()) or x0 <= 0 or x0 > 1)
             throw std::invalid_argument{ "Mechanism box sizing requires Au content in (0, 1]." };
 
-        constexpr auto default_x0 = 0.10;
+        constexpr auto default_x0 = 0.10_fraction;
 
-        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0.value() : 1.0);
+        return base_box_size(box_size_preset) * (x0 < default_x0 ? default_x0 / x0 : 1_ratio);
     }
 }

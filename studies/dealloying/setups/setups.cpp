@@ -89,7 +89,7 @@ namespace studies::dealloying::setups
         setup.make_lattice = [=] {
             using enum chemistry::Element;
             return configurations::nanoparticle(
-                chemistry::Composition{ { Ag, 1.0 - x0.value() }, { Au, x0 } }, radius, padding);
+                chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding);
         };
 
         setup.model.kinetics()
