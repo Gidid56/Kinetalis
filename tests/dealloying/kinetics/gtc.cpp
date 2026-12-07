@@ -360,7 +360,7 @@ namespace
             ut::expect(std::abs(distance_weight(1_nm, 1_nm) - 1.0) < 1e-12);
             ut::expect(std::abs(distance_weight(1_nm + 1_nm / 6u, 1_nm) -
                 std::exp(-1.0)) < 1e-12);
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)distance_weight(1_nm, 1_nm, 0.0);
             }));
         };
@@ -544,7 +544,7 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::gtc::GTC::Descriptor desc{event::Type::diffusion, Au, 6,
                 std::numeric_limits<double>::quiet_NaN()};
-            ut::expect(ut::throws<std::invalid_argument>([&] {(void)model.key(desc);}));
+            ut::expect(ut::throws<std::domain_error>([&] {(void)model.key(desc);}));
         };
     };
 }
