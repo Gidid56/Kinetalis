@@ -75,7 +75,7 @@ Ratio LinearBondBreaking::modulation_ratio(Descriptor const& desc) const
 {
     if (modulation_ and desc == modulation_->descriptor)
         return modulation_->ratio;
-    return 1;
+    return 1_ratio;
 }
 
 Rate LinearBondBreaking::rate(Descriptor const& desc) const

@@ -21,7 +21,7 @@ namespace studies::dealloying::kinetics
         {
             ElectricPotential reference_potential{ 0.535737863990985_V };
             EnergyDifference solvation_energy{ (0.75_eV).to<EnergyDifference>() };
-            double charge_transfer_coefficient{ 1.0 };
+            Fraction charge_transfer_coefficient{ 1_fraction };
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
@@ -33,6 +33,7 @@ namespace studies::dealloying::kinetics
 
         auto& set_potential(this auto& self, ElectricPotential potential)
         {
+            physics::ensure_finite(potential);
             self.potential_ = potential;
             return self;
         }
@@ -59,10 +60,10 @@ namespace studies::dealloying::kinetics
         auto& constants() const { return constants_; }
 
     protected:
-        kmc::Rate rate(kmc::event::Type, chemistry::Element, ActivationEnergy, Ratio = Ratio{ 1 }) const;
+        kmc::Rate rate(kmc::event::Type, chemistry::Element, ActivationEnergy, Ratio = 1_ratio) const;
 
     private:
-        Ratio transmission_coefficient(kmc::event::Type, chemistry::Element) const;
+        Fraction transmission_coefficient(kmc::event::Type, chemistry::Element) const;
         ActivationEnergy activation_gibbs_energy(kmc::event::Type, ActivationEnergy) const;
 
         ElectricPotential potential_{ Constants{}.reference_potential };

@@ -27,7 +27,7 @@ void ElectrochemicalInterface::ensure_range(Constants const& constants)
     validate_value<Domain::positive, NumericalRange::finite, std::invalid_argument>(
         constants.solvation_energy.value(), "Solvation energy must be positive and finite.");
     validate_value<Domain::unit_interval, NumericalRange::finite, std::invalid_argument>(
-        constants.charge_transfer_coefficient, "Charge transfer coefficient must be finite and between 0 and 1.");
+        constants.charge_transfer_coefficient.value(), "Charge transfer coefficient must be finite and between 0 and 1.");
     for (auto const& prefactor : constants.prefactors)
         if (prefactor)
             validate_value<Domain::non_negative, NumericalRange::finite, std::invalid_argument>(
@@ -38,8 +38,8 @@ namespace
 {
     constexpr auto fcc_molar_volume_from_radius(physics::quantity::Length radius)
     {
-        auto lattice_constant{ radius * 2 * std::numbers::sqrt2 };
-        auto atomic_volume{ math::cube(lattice_constant) / 4 };
+        auto lattice_constant{ radius * 2_ratio * physics::constant::sqrt2 };
+        auto atomic_volume{ math::cube(lattice_constant) / 4_ratio };
         return atomic_volume * physics::constant::avogadro;
     }
 
@@ -64,15 +64,15 @@ namespace
     static_assert(fcc_molar_volume(Element::Au).value() > 0);
 }
 
-Ratio ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const
+Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const
 {
     switch (type)
     {
         case event::Type::diffusion:
-        case event::Type::dissolution: return 1_ratio;
+        case event::Type::dissolution: return 1_fraction;
         case event::Type::deposition:
             return physics::ensure_unit_interval((fcc_molar_volume(element) * concentration_).to<physics::Reference::ratio>());
-        default: return Ratio{ 1.0 };
+        default: return 1_fraction;
     }
 }
 
@@ -88,7 +88,7 @@ ActivationEnergy ElectrochemicalInterface::activation_gibbs_energy(event::Type t
         case event::Type::dissolution:
             return lattice_barrier - alpha * e * (E - E_0);
         case event::Type::deposition:
-            return constants_.solvation_energy + (1 - alpha) * e * (E - E_0);
+            return constants_.solvation_energy + physics::complement(alpha) * e * (E - E_0);
         default: throw std::logic_error{ "Activation Gibbs energy is not defined for event." };
     }
 }
@@ -100,7 +100,7 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Activatio
 
     auto activation_energy{ activation_gibbs_energy(type, barrier) };
     if (constants_.clamp_activation_energy)
-        activation_energy = std::max<EnergyDifference>((0_eV).to<EnergyDifference>(), activation_energy);
+        activation_energy = std::max<EnergyDifference>(EnergyDifference{}, activation_energy);
 
     const auto prefactor{ constants_.prefactors.at(type).value_or(
         tst_attempt_frequency(temperature())) };

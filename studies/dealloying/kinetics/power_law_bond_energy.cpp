@@ -83,7 +83,7 @@ ActivationEnergy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& de
 {
     const EnergyDifference initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
     if (desc.event == event::Type::diffusion)
-        return std::max<EnergyDifference>((0_eV).to<EnergyDifference>(),
+        return std::max<EnergyDifference>(EnergyDifference{},
             initial - binding_energy(desc.element, diffusion_transition_state_coordination));
 
     // Dissolution has a lattice-free transition state (n_TS = 0).

@@ -23,7 +23,7 @@ Arithmetic propagates conservative domains for admissible operands and defined f
 
 Compound assignments use the same expression and implicit conversion rules as binary arithmetic followed by assignment. For example, `Length *= Ratio` is allowed but `Length *= double` is not; `Fraction += Fraction` is rejected, whereas `Fraction *= Fraction` preserves the interval. When an algorithm establishes a stronger domain independently, explicitly convert the result with `to<T>()` or validate it with `ensure<D>()`. Arithmetic remains unchecked.
 
-`complement(fraction)` evaluates `1 - fraction` and preserves the unit-interval domain, ratio reference and floating-point representation. It accepts only dimensionless unit-interval ratios and does not validate the input. Ordinary subtraction continues to infer a conservative result domain.
+`complement(fraction)` evaluates `1 - fraction` and preserves the unit-interval domain, ratio reference and floating-point representation. It accepts only dimensionless unit-interval ratios and does not validate the input. Ordinary subtraction continues to infer a conservative result domain. Range and vector sums infer the addition result type; vector means of quantities use a nonnegative count as divisor. Interpolation uses the smallest available common endpoint domain.
 
 Use `physics::is_close` for approximate comparisons of compatible physical quantities. It honors the same dimensional and reference policy as exact comparison; numerical comparison is delegated to math.
 

@@ -172,6 +172,12 @@ namespace
     static_assert(ratio_identity.dot(ratio_identity) == ratio_identity);
     static_assert(ratio_identity.transpose_dot(ratio_vector) == ratio_vector);
     static_assert(ratio_identity.inverse() == ratio_identity);
+    constexpr Vector fractions{ 0.25_fraction, 0.75_fraction };
+    static_assert(std::same_as<decltype(fractions.sum()), Ratio>);
+    static_assert(std::same_as<decltype(fractions.mean()), Ratio>);
+    static_assert(fractions.mean().value() == 0.5);
+    static_assert(std::same_as<decltype(Vector{1_m, 3_m}.mean()), Length>);
+    static_assert(Vector{1_m, 3_m}.mean().value() == 2.0);
     static_assert(not Matrix<2, 2, Factor>{}.is_invertible());
     static_assert(Matrix<4, 4, Factor>::identity().determinant().value() == 1.0);
 

@@ -21,7 +21,7 @@ namespace chemistry
         struct Component
         {
             Element element{};
-            physics::Fraction fraction{ 0.0 };
+            physics::Fraction fraction{};
         };
 
         Composition() = default;
@@ -35,7 +35,7 @@ namespace chemistry
         explicit Composition(std::initializer_list<Component> components)
         {
             for (auto const& [element, fraction] : components)
-                add(element, fraction.value());
+                add(element, fraction);
             validate_total();
         }
 
@@ -44,12 +44,12 @@ namespace chemistry
             if (element == Element::none)
                 return vacancy_fraction();
             const auto it{ components_.find(element) };
-            return it == components_.end() ? physics::Fraction{ 0.0 } : it->second;
+            return it == components_.end() ? physics::Fraction{} : it->second;
         }
 
         [[nodiscard]] physics::Fraction solid_fraction() const
         {
-            return physics::Fraction{ sum() };
+            return sum().to<physics::Fraction>();
         }
 
         [[nodiscard]] physics::Fraction vacancy_fraction() const
@@ -66,57 +66,57 @@ namespace chemistry
             Composition const& bottom, Composition const& top, physics::Fraction position)
         {
             position.validate();
-            const double t{ position.value() };
-            if (t == 0.0)
+            if (position == 0.0)
                 return bottom;
-            if (t == 1.0)
+            if (position == 1.0)
                 return top;
 
             Composition result;
             for (auto const& [element, fraction] : bottom)
-                result.add(element, physics::lerp(fraction, top.fraction(element), position).value());
+                result.add(element, physics::lerp(fraction, top.fraction(element), position));
             for (auto const& [element, fraction] : top)
                 if (bottom.components_.find(element) == bottom.components_.end())
-                    result.add(element, t * fraction.value());
+                    result.add(element, position * fraction);
             result.validate_total();
             return result;
         }
 
     private:
-        double sum() const
+        physics::Ratio sum() const
         {
-            double total{};
+            physics::Ratio total{};
             for (auto const& [element, fraction] : components_)
-                total += fraction.value();
+                total += fraction;
             return total;
         }
 
-        void add(Element element, double fraction)
+        void add(Element element, physics::Fraction fraction)
         {
             if (element == Element::none)
                 throw std::invalid_argument{ "Vacancies are implicit in a composition." };
             physics::validate_value<physics::Domain::unit_interval,
                 physics::NumericalRange::finite, std::invalid_argument>(
-                fraction, "Element fractions must be finite and in [0, 1].");
+                fraction.value(), "Element fractions must be finite and in [0, 1].");
             if (fraction == 0.0)
                 return;
 
-            auto it{ components_.try_emplace(element, 0.0).first };
-            it->second = physics::Fraction{ it->second.value() + fraction };
+            auto it{ components_.try_emplace(element).first };
+            // The private intermediate may exceed unity until validate_total().
+            it->second = (it->second + fraction).to<physics::Fraction>();
         }
 
         void validate_total()
         {
             constexpr double tolerance{ 16 * std::numeric_limits<double>::epsilon() };
-            const double total{ sum() };
-            if (not std::isfinite(total) or total > 1.0 + tolerance)
+            const auto total{ sum() };
+            if (not physics::isfinite(total) or total > 1.0 + tolerance)
                 throw std::invalid_argument{ "Composition fractions exceed unity." };
             if (total <= 1.0)
                 return;
 
             // Only correct a rounding overshoot; never normalize partial occupancy.
             for (auto& component : components_)
-                component.second = physics::Fraction{ component.second.value() / total };
+                component.second = (component.second / total).to<physics::Fraction>();
             auto largest{ std::ranges::max_element(components_, {}, [](auto const& component) {
                 return component.second.value();
             }) };

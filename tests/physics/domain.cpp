@@ -23,6 +23,9 @@ namespace
     template <typename T>
     concept CanComplement = requires(T value) { physics::complement(value); };
 
+    static_assert(common_domain(Domain::unit_interval, Domain::positive) == Domain::non_negative);
+    static_assert(common_domain(Domain::unit_interval, Domain::signed_unit_interval) == Domain::signed_unit_interval);
+    static_assert(common_domain(Domain::positive, Domain::signed_unit_interval) == Domain::unrestricted);
     static_assert(CanComplement<Fraction>);
     static_assert(CanComplement<Probability>);
     static_assert(not CanComplement<Ratio>);
