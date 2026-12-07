@@ -43,7 +43,7 @@ namespace physics::constant
     inline constexpr quantity::BoltzmannConstant boltzmann{ 1.380'649E-23_J / 1_K };
     inline constexpr quantity::AvogadroConstant avogadro{ 6.022'140'76E+23_number / 1_mol };
     inline constexpr quantity::LuminousEfficacy luminous_efficacy{ 683_lm / 1_W };
-    inline constexpr Quantity<dimension::Angle, Reference::zero, Domain::non_negative> full_turn{ 1_tr };
+    inline constexpr quantity::AngleMagnitude full_turn{ 1_tr };
 
     inline constexpr quantity::GravitationalConstant gravitation{ 6.674'30E-11 };
 
