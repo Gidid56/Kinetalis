@@ -27,7 +27,7 @@ namespace studies::dealloying::projects::mechanism
         }
 
         inline constexpr std::array<physics::Ratio, 4> modulation_ratios{
-            0.5, 1_ratio / physics::constant::sqrt2, physics::constant::sqrt2, 2
+            0.5, 1u / physics::constant::sqrt2, physics::constant::sqrt2, 2
         };
 
         std::vector<physics::Fraction> const full_composition_range{ 0.04, 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 };
