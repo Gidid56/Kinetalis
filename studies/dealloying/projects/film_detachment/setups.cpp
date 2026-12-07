@@ -33,8 +33,8 @@ namespace studies::dealloying::projects::film_detachment
                 lattice::Indices{ 1, 1, 1 }
             };
             lattice.scale_shape(lattice::Parameters{
-                side.to<lattice::Distance>(), side.to<lattice::Distance>(),
-                (substrate_thickness + height + vacuum_thickness).to<lattice::Distance>() });
+                side.as<lattice::Distance>(), side.as<lattice::Distance>(),
+                (substrate_thickness + height + vacuum_thickness).as<lattice::Distance>() });
             lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
             lattice.construct_sites();
             lattice.construct_neighbor_list();
