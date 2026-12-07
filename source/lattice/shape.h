@@ -220,18 +220,16 @@ namespace lattice::shape
         auto corners{ vector_shifts.dot(vectors_) };
 
         return {
-            physics::ensure_non_negative(corners.column(0).max() - corners.column(0).min()),
-            physics::ensure_non_negative(corners.column(1).max() - corners.column(1).min()),
-            physics::ensure_non_negative(corners.column(2).max() - corners.column(2).min()),
+            physics::ensure<physics::Domain::non_negative>(corners.column(0).max() - corners.column(0).min()),
+            physics::ensure<physics::Domain::non_negative>(corners.column(1).max() - corners.column(1).min()),
+            physics::ensure<physics::Domain::non_negative>(corners.column(2).max() - corners.column(2).min()),
         };
     }
 
     constexpr Parallelepiped& Parallelepiped::scale(math::Vector<3> const& scale)
     {
-        if (not std::ranges::all_of(scale, [](double factor) {
-                return physics::satisfies<physics::Domain::positive>(factor);
-            }))
-            throw std::invalid_argument{ "Shape scale factors must be finite and positive." };
+        for (double factor : scale)
+            physics::validate<physics::Domain::positive>(factor);
 
         vectors_ *= scale;
         parameters_ = (parameters_ * scale).to<Parameter>();
