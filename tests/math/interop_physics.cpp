@@ -143,12 +143,12 @@ namespace
     static_assert(std::abs(normalized_vector.x().value() - 0.6) < 1E-12);
     static_assert(std::abs(normalized_vector.y().value() - 0.8) < 1E-12);
     static_assert(normalized_vector.z().value() == 0.0);
-    static_assert(floor(Vector{ Length{ 1.2 }, Length{ -1.2 } }) ==
-        Vector{ Length{ 1.0 }, Length{ -2.0 } });
-    static_assert(ceil(Vector{ Length{ 1.2 }, Length{ -1.2 } }) ==
-        Vector{ Length{ 2.0 }, Length{ -1.0 } });
-    static_assert(round(Vector{ Length{ 1.5 }, Length{ -1.5 } }) ==
-        Vector{ Length{ 2.0 }, Length{ -2.0 } });
+    static_assert(floor(Vector{ Displacement{ 1.2 }, Displacement{ -1.2 } }) ==
+        Vector{ Displacement{ 1.0 }, Displacement{ -2.0 } });
+    static_assert(ceil(Vector{ Displacement{ 1.2 }, Displacement{ -1.2 } }) ==
+        Vector{ Displacement{ 2.0 }, Displacement{ -1.0 } });
+    static_assert(round(Vector{ Displacement{ 1.5 }, Displacement{ -1.5 } }) ==
+        Vector{ Displacement{ 2.0 }, Displacement{ -2.0 } });
 
     // Ratio quantities must behave like other numeric types in additive algebra.
     static_assert(sign(Factor{ 0.25 }) == 1);
