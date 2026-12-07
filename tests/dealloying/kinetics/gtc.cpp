@@ -183,7 +183,7 @@ namespace
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })
-                for (lattice::Coordination n : { 3, 6, 9 })
+                for (auto n : { lattice::Coordination{3}, lattice::Coordination{6}, lattice::Coordination{9} })
                 {
                     expect_rate(model.rate({ event::Type::dissolution, element, n, std::nullopt }),
                         baseline.rate({ event::Type::dissolution, element, n }));
