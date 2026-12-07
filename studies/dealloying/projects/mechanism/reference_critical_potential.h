@@ -21,13 +21,11 @@ namespace studies::dealloying::projects::mechanism
             350_K,
         };
 
-        if (not std::isfinite(temperature.value()) or
-            temperature < temperatures.front() or temperature > temperatures.back())
+        temperature.validate();
+        if (temperature < temperatures.front() or temperature > temperatures.back())
             throw std::invalid_argument{ "Temperature outside calibrated range [250, 350] K." };
 
-        physics::validate_value<physics::Domain::positive,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            resolution.value(), "Reference potential resolution must be finite and positive.");
+        resolution.validate<physics::Domain::positive>();
 
         struct Calibration
         {
@@ -47,9 +45,7 @@ namespace studies::dealloying::projects::mechanism
             Calibration{ 0.40, { 0.9950_V, 0.9745_V, 0.9850_V } },
         };
 
-        physics::validate_value<physics::Domain::unit_interval,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            x0.value(), "No reference potential for this composition.");
+        x0.validate();
 
         constexpr double tolerance{ 16 * std::numeric_limits<double>::epsilon() };
         auto const match{ std::ranges::find_if(calibration, [x0, tolerance](auto const& entry) {
