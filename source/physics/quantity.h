@@ -8,11 +8,23 @@
 #include <concepts>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 
 namespace physics
 {
+    namespace detail
+    {
+        // Implicit conversions may not reduce precision or exponent range.
+        template <std::floating_point From, std::floating_point To>
+        inline constexpr bool representation_widens =
+            std::numeric_limits<From>::radix == std::numeric_limits<To>::radix and
+            std::numeric_limits<From>::digits <= std::numeric_limits<To>::digits and
+            std::numeric_limits<From>::max_exponent <= std::numeric_limits<To>::max_exponent and
+            std::numeric_limits<From>::min_exponent >= std::numeric_limits<To>::min_exponent;
+    }
+
     template <
         IsDimension Dimension = Dimensionless,
         Reference reference = Reference::zero,
@@ -52,7 +64,7 @@ namespace physics
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
                  (reference == other_reference) and (satisfies(other_domain, domain)) and
-                 std::convertible_to<Other, Value>
+                 detail::representation_widens<Other, Value>
         constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
             : Quantity{ static_cast<Value>(other.value()) }
         { }
@@ -64,7 +76,7 @@ namespace physics
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
                  (reference == other_reference) and (satisfies(other_domain, domain)) and
-                 std::convertible_to<Other, Value>
+                 detail::representation_widens<Other, Value>
         constexpr Quantity& operator=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
         {
@@ -76,13 +88,15 @@ namespace physics
         template <IsDimension OtherDimension, Reference other_reference,
             Domain other_domain, std::floating_point Other>
         requires (not dimension::Convertible<OtherDimension, Dimension> or
-            reference != other_reference or not satisfies(other_domain, domain))
+            reference != other_reference or not satisfies(other_domain, domain) or
+            not detail::representation_widens<Other, Value>)
         constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
 
         template <IsDimension OtherDimension, Reference other_reference,
             Domain other_domain, std::floating_point Other>
         requires (not dimension::Convertible<OtherDimension, Dimension> or
-            reference != other_reference or not satisfies(other_domain, domain))
+            reference != other_reference or not satisfies(other_domain, domain) or
+            not detail::representation_widens<Other, Value>)
         constexpr Quantity& operator=(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
 
         // Explicitly enforce the declared domain at validation boundaries.

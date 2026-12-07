@@ -87,6 +87,21 @@ namespace
     static_assert(std::same_as<decltype(physics::tan(1_rad)), Factor>);
     static_assert(decltype(physics::sin(1_rad))::reference_value == Reference::ratio);
     static_assert(decltype(physics::cos(1_rad))::reference_value == Reference::ratio);
+    using FloatLength = decltype(Length{}.to<float>());
+    using ExtendedLength = decltype(Length{}.to<long double>());
+    static_assert(std::is_convertible_v<FloatLength, Length>);
+    static_assert(std::is_assignable_v<Length&, FloatLength>);
+    static_assert(not std::is_convertible_v<Length, FloatLength>);
+    static_assert(not std::is_assignable_v<FloatLength&, Length>);
+    static_assert(not std::is_constructible_v<FloatLength, Length>);
+    static_assert(not CanAddAssign<FloatLength, Length>);
+    static_assert(std::is_convertible_v<Length, ExtendedLength>);
+    static_assert(std::is_convertible_v<ExtendedLength, Length> ==
+        (std::numeric_limits<long double>::digits == std::numeric_limits<double>::digits and
+         std::numeric_limits<long double>::max_exponent == std::numeric_limits<double>::max_exponent and
+         std::numeric_limits<long double>::min_exponent == std::numeric_limits<double>::min_exponent));
+    static_assert(std::same_as<decltype((1_m).to<float>()), FloatLength>);
+    static_assert((1_m).to<float>().value() == 1.0f);
     static_assert(not std::is_convertible_v<double, Fraction>);
     static_assert(not std::is_convertible_v<double, Factor>);
     static_assert(not std::is_convertible_v<Fraction, double>);

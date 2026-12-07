@@ -41,6 +41,16 @@ namespace
     static_assert(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0).value() == -10.0);
     static_assert(decltype(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0))::domain_value == Domain::unrestricted);
     static_assert(quantity_cast<Unit::degree_celsius>(0.0).value() == 273.15);
+    template <unsigned long long Value>
+    concept ValidFractionLiteral = requires {
+        typename std::bool_constant<(physics::literals::operator""_fraction(Value).value() >= 0)>;
+    };
+    static_assert(ValidFractionLiteral<0>);
+    static_assert(ValidFractionLiteral<1>);
+    static_assert(not ValidFractionLiteral<2>);
+    static_assert((0.5_fraction).value() == 0.5);
+    static_assert((-0.5_fraction).value() == -0.5);
+    static_assert(std::abs(physics::quantity::AbsoluteTemperature{-20_degC}.value() - 253.15) < 1E-12);
     static_assert((1_ms).value() == 1E-3);
     static_assert((1_nm).value() == 1E-9);
     static_assert(prefix::factor(Prefix::quetta) == 1E30L);

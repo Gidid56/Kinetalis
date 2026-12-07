@@ -16,7 +16,7 @@ std::formatter<UnitCell>::format(UnitCell const& unitcell, std::format_context& 
     out = std::format_to(out, "\n\tbasis sites\n");
 
     for (auto const& [site, atom] : unitcell.sites())
-        out = std::format_to(out, "{:>4} {:;5.3g}\n", std::format("{}", atom), site);
+        out = std::format_to(out, "{:>4} {:5.3g}\n", std::format("{}", atom), site);
 
     out =
         std::format_to(out, "\nNext neighbor distance {:nm}\n", unitcell.next_neighbor_distance());
