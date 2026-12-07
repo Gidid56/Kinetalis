@@ -41,8 +41,7 @@ namespace kmc
                 return status_ = simulation::Status::paused;
 
             const auto total_rate{ rate_tree_->rate_sum() };
-            physics::validate_value<physics::Domain::non_negative>(
-                total_rate.value(), "Total kinetic rate must be finite and non-negative.");
+            total_rate.validate();
             if (total_rate == Rate{})
             {
                 analysis_plan.observe_completed(*this);
