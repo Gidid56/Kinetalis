@@ -34,7 +34,7 @@ namespace
             static_assert(kinetics::PowerLawBondEnergy::diffusion_transition_state_coordination == 2.0);
 
             for (auto element : { Ag, Au, Cu })
-                for (lattice::Coordination n : { 0, 1, 2 })
+                for (auto n : { lattice::Coordination{0}, lattice::Coordination{1}, lattice::Coordination{2} })
                     expect_energy(model.lattice_energy_barrier(
                         { event::Type::diffusion, element, n }), (0_eV).to<EnergyDifference>());
 
