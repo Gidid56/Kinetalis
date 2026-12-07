@@ -143,7 +143,7 @@ namespace
             auto constants{ kinetics::rate_laws::erlebacher };
             constants.clamp_activation_energy = true;
             model.set_constants(constants);
-            model.set_modulation({ descriptor, 2_ratio });
+            model.set_modulation({ descriptor, 2 });
             expect_rate(model.rate(descriptor), 2e4_Hz);
 
             constants.prefactors[event::Type::dissolution] = 0_Hz;
@@ -159,20 +159,20 @@ namespace
             namespace setups = studies::dealloying::setups;
             const kinetics::LinearBondBreaking::Descriptor selected{ event::Type::dissolution, Ag, 9 };
             const kinetics::LinearBondBreaking::Descriptor other{ event::Type::dissolution, Ag, 8 };
-            const kinetics::LinearBondBreaking::Modulation modulation{ selected, 2_ratio };
-            const auto baseline{ setups::internal_cavity(0.10_fraction, 0.85_V) };
+            const kinetics::LinearBondBreaking::Modulation modulation{ selected, 2 };
+            const auto baseline{ setups::internal_cavity(0.10, 0.85_V) };
 
             [&]<class Kinetics>(Kinetics const& unmodulated) {
                 if constexpr (requires (Kinetics& model) { model.set_modulation(modulation); })
                 {
-                    const auto setup{ setups::internal_cavity(0.10_fraction, 0.85_V, 300_K, 30_nm, modulation) };
+                    const auto setup{ setups::internal_cavity(0.10, 0.85_V, 300_K, 30_nm, modulation) };
                     Kinetics const& modulated{ setup.model.kinetics() };
                     expect_rate(modulated.rate(selected), 2u * unmodulated.rate(selected));
                     expect_rate(modulated.rate(other), unmodulated.rate(other));
                 }
                 else
                     ut::expect(ut::throws<std::invalid_argument>([&] {
-                        (void)setups::internal_cavity(0.10_fraction, 0.85_V, 300_K, 30_nm, modulation);
+                        (void)setups::internal_cavity(0.10, 0.85_V, 300_K, 30_nm, modulation);
                     }));
             }(baseline.model.kinetics());
         };
@@ -229,7 +229,7 @@ namespace
             ut::expect(deposition_text.find("Solvation energy = ") != std::string::npos);
             ut::expect(deposition_text.find("diffusion prefactor = ") == std::string::npos);
 
-            model.set_modulation({ { event::Type::deposition, Ag, 0 }, 2_ratio });
+            model.set_modulation({ { event::Type::deposition, Ag, 0 }, 2 });
             auto const filtered{ model.output_text(studies::dealloying::Processes::events) };
             ut::expect(filtered.find("Modulated kinetic class = ") == std::string::npos);
             auto const standalone{ model.output_text() };
