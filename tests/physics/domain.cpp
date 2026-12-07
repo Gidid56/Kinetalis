@@ -105,13 +105,35 @@ namespace
          std::numeric_limits<long double>::min_exponent == std::numeric_limits<double>::min_exponent));
     static_assert(std::same_as<decltype(Length{1_m}.to<float>()), FloatLength>);
     static_assert((1_m).to<float>().value() == 1.0f);
-    static_assert(not std::is_convertible_v<double, Fraction>);
-    static_assert(not std::is_convertible_v<double, Factor>);
+    static_assert(std::is_convertible_v<double, Fraction>);
+    static_assert(std::is_convertible_v<double, Ratio>);
+    static_assert(std::is_convertible_v<double, PositiveRatio>);
+    static_assert(std::is_convertible_v<double, Factor>);
+    static_assert(std::is_convertible_v<double, Number>);
+    static_assert(std::is_convertible_v<double, SignedNumber>);
+    static_assert(std::is_convertible_v<double, Difference>);
+    static_assert(std::is_convertible_v<double, Magnitude>);
+    static_assert(std::is_convertible_v<int, Fraction>);
+    static_assert(not std::is_convertible_v<double, Length>);
+    static_assert(not std::is_convertible_v<double, EnergyDifference>);
+    static_assert(not std::is_convertible_v<double, PlaneAngle>);
+    static_assert(not std::is_convertible_v<double, AbsoluteTemperature>);
+    static_assert(not std::is_assignable_v<Length&, double>);
+
+    static_assert([] {
+        Fraction fraction = 0.25;
+        fraction = 0.5;
+        const Ratio ratio = 2.0;
+        const Difference difference = -0.25;
+        const auto accept_fraction = [](Fraction value) { return value; };
+        return fraction.value() == 0.5 and ratio.value() == 2.0 and
+            difference.value() == -0.25 and accept_fraction(0.75).value() == 0.75;
+    }());
     static_assert(not std::is_convertible_v<Fraction, double>);
     static_assert(not std::is_convertible_v<Factor, int>);
     static_assert(not std::is_convertible_v<Fraction, bool>);
     static_assert(std::is_constructible_v<Fraction, double>);
-    static_assert(not std::is_assignable_v<Fraction&, double>);
+    static_assert(std::is_assignable_v<Fraction&, double>);
     static_assert(not CanAddAssign<double, Fraction>);
     static_assert(static_cast<double>(0.5_fraction) == 0.5);
     static_assert(static_cast<float>(0.5_fraction) == 0.5f);
