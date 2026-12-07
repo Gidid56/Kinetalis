@@ -13,8 +13,8 @@ namespace studies::dealloying::projects::film_detachment
         physics::quantity::Radius radius,
         Length height,
         Length side,
-        Length substrate_thickness,
-        Length vacuum_thickness)
+        physics::quantity::Thickness substrate_thickness,
+        physics::quantity::Thickness vacuum_thickness)
     {
         radius.validate<physics::Domain::positive>();
         height.validate<physics::Domain::positive>();
