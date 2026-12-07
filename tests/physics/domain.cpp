@@ -90,8 +90,8 @@ namespace
     static_assert(std::same_as<decltype(physics::tan(1_rad)), Factor>);
     static_assert(decltype(physics::sin(1_rad))::reference_value == Reference::ratio);
     static_assert(decltype(physics::cos(1_rad))::reference_value == Reference::ratio);
-    using FloatLength = decltype(Length{}.to<float>());
-    using ExtendedLength = decltype(Length{}.to<long double>());
+    using FloatLength = decltype(Length{}.as<float>());
+    using ExtendedLength = decltype(Length{}.as<long double>());
     static_assert(std::is_convertible_v<FloatLength, Length>);
     static_assert(std::is_assignable_v<Length&, FloatLength>);
     static_assert(not std::is_convertible_v<Length, FloatLength>);
@@ -103,8 +103,8 @@ namespace
         (std::numeric_limits<long double>::digits == std::numeric_limits<double>::digits and
          std::numeric_limits<long double>::max_exponent == std::numeric_limits<double>::max_exponent and
          std::numeric_limits<long double>::min_exponent == std::numeric_limits<double>::min_exponent));
-    static_assert(std::same_as<decltype(Length{1_m}.to<float>()), FloatLength>);
-    static_assert((1_m).to<float>().value() == 1.0f);
+    static_assert(std::same_as<decltype(Length{1_m}.as<float>()), FloatLength>);
+    static_assert((1_m).as<float>().value() == 1.0f);
     static_assert(std::is_convertible_v<double, Fraction>);
     static_assert(std::is_convertible_v<double, Ratio>);
     static_assert(std::is_convertible_v<double, PositiveRatio>);
@@ -148,9 +148,17 @@ namespace
     static_assert(not std::is_constructible_v<Length, Displacement>);
     static_assert(not std::is_assignable_v<Length&, Displacement>);
     static_assert(not std::is_constructible_v<Factor, Difference>);
-    static_assert(not std::is_constructible_v<Frequency, AngularFrequency>);
-    static_assert(std::is_convertible_v<decltype(AngularFrequency{}.to<Frequency>()), Frequency>);
-    static_assert(std::is_convertible_v<decltype(Length{}.to<Reference::difference>()), Distance>);
+    template <typename From, typename To>
+    concept CanRebind = requires(From value) { value.template as<To>(); };
+
+    static_assert(CanRebind<Length, Distance>);
+    static_assert(CanRebind<Time, Duration>);
+    static_assert(not CanRebind<Length, Duration>);
+    static_assert(not CanRebind<Energy, Length>);
+    static_assert(not CanRebind<Frequency, AngularFrequency>);
+    static_assert(CanRebind<AngularFrequency, Frequency> == physics::config::allow_angle_decay);
+    static_assert(std::is_constructible_v<Frequency, AngularFrequency> == physics::config::allow_angle_decay);
+    static_assert(std::is_convertible_v<decltype(Length{}.as<Reference::difference>()), Distance>);
     template <typename L, typename R>
     concept CanSubtractAssign = requires(L lhs, R rhs) { lhs -= rhs; };
     static_assert(not CanSubtractAssign<AbsoluteTemperature, AbsoluteTemperature>);
@@ -210,13 +218,14 @@ namespace
     static_assert(HasDomain<decltype(physics::cos(1_rad)), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(physics::abs(physics::sin(1_rad))), Domain::unit_interval>);
     static_assert(HasDomain<decltype(physics::floor(ensure<Domain::positive>(1_number))), Domain::non_negative>);
-    static_assert((2_m).to<Reference::difference>().value() == 2.0);
-    static_assert(HasDomain<decltype(Factor{ 0.5 }.to<Domain::unit_interval>()), Domain::unit_interval>);
+    static_assert((2_m).as<Reference::difference>().value() == 2.0);
+    static_assert(HasDomain<decltype(Factor{ 0.5 }.as<Domain::unit_interval>()), Domain::unit_interval>);
     static_assert(ensure<Domain::positive>(2.0) == 2.0);
-    static_assert((1_rad).to<SignedNumber>().value() == 1.0);
+    static_assert(CanRebind<decltype(1_rad), SignedNumber> == physics::config::allow_angle_decay);
+    static_assert(not CanRebind<SignedNumber, decltype(1_rad)>);
 
-    static_assert(std::same_as<decltype((2_m).to<Distance>()), Distance>);
-    static_assert(std::same_as<decltype((2_m).to<Reference::difference, Domain::non_negative>()), Distance>);
+    static_assert(std::same_as<decltype((2_m).as<Distance>()), Distance>);
+    static_assert(std::same_as<decltype((2_m).as<Reference::difference, Domain::non_negative>()), Distance>);
     using LinearLength = decltype(1_m);
     static_assert(LinearLength::reference_value == Reference::undefined);
     static_assert(LinearLength::domain_value == Domain::non_negative);
@@ -280,7 +289,7 @@ namespace
             Factor{}.validate<Domain::unrestricted, NumericalRange::normal>();
         };
         "scalar arithmetic drops restrictions in both operand orders"_test = [] {
-            const Distance distance{ (2_m).to<Reference::difference>() };
+            const Distance distance{ (2_m).as<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             const auto negative_left{ -3 * distance };
@@ -301,7 +310,7 @@ namespace
         };
 
         "quantity arithmetic propagates only justified domains"_test = [] {
-            const Distance distance{ (2_m).to<Reference::difference>() };
+            const Distance distance{ (2_m).as<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             static_assert(HasDomain<decltype(distance + distance), Domain::non_negative>);
@@ -311,13 +320,13 @@ namespace
             static_assert(HasDomain<decltype(fraction * fraction), Domain::unit_interval>);
             static_assert(HasDomain<decltype(fraction / fraction), Domain::non_negative>);
 
-            ut::expect(ut::eq((distance - (3_m).to<Distance>()).value(), -1.0));
+            ut::expect(ut::eq((distance - (3_m).as<Distance>()).value(), -1.0));
             ut::expect(ut::eq((fraction + fraction).value(), 0.5));
             ut::expect(ut::eq((fraction * fraction).value(), 0.0625));
         };
 
         "negation and dimensionless scalar arithmetic return unrestricted results"_test = [] {
-            const Distance distance{ (2_m).to<Reference::difference>() };
+            const Distance distance{ (2_m).as<Reference::difference>() };
             const Fraction fraction{ 0.25 };
 
             static_assert(HasDomain<decltype(-distance), Domain::unrestricted>);
@@ -365,22 +374,22 @@ namespace
             static_assert(noexcept(std::declval<Distance&>() *= std::declval<Ratio>()));
             static_assert(noexcept(std::declval<Fraction&>() *= Fraction{0.5}));
             static_assert(noexcept(std::declval<Distance const&>() + std::declval<Distance>()));
-            static_assert(noexcept(std::declval<Distance const&>().template to<float>()));
+            static_assert(noexcept(std::declval<Distance const&>().template as<float>()));
             static_assert(not noexcept(std::declval<Distance const&>().validate()));
             static_assert(Distance{ -1.0 }.value() == -1.0);
 
-            Distance distance{ (2_m).to<Reference::difference>() };
-            distance = (-distance).to<Distance>();
+            Distance distance{ (2_m).as<Reference::difference>() };
+            distance = (-distance).as<Distance>();
             ut::expect(ut::eq(distance.value(), -2.0));
 
             Fraction fraction{ 0.75 };
-            fraction = (fraction + Fraction{ 0.5 }).to<Fraction>();
+            fraction = (fraction + Fraction{ 0.5 }).as<Fraction>();
             ut::expect(ut::eq(fraction.value(), 1.25));
 
             fraction = Fraction{ -0.5 };
             ut::expect(ut::eq(fraction.value(), -0.5));
 
-            ut::expect(ut::eq(Distance{ -1.0 }.to<float>().value(), -1.0f));
+            ut::expect(ut::eq(Distance{ -1.0 }.as<float>().value(), -1.0f));
         };
 
         "domain validation is explicit through validate and ensure"_test = [] {
