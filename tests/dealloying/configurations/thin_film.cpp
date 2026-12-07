@@ -27,7 +27,7 @@ namespace
         constexpr auto box_height{ 6_nm };
         constexpr auto substrate{ 1_nm };
 
-        auto film{ configurations::thin_film(0.25_fraction, side, box_height, substrate, orientation) };
+        auto film{ configurations::thin_film(0.25, side, box_height, substrate, orientation) };
         ut::expect(film.periodic_boundaries() == (math::Axis::x | math::Axis::y));
         ut::expect(film.shape().parameters().z().value() >= box_height.value());
 
@@ -84,16 +84,16 @@ namespace
                 (void)configurations::thin_film(Fraction{1.01}, 4_nm, 6_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::thin_film(0.25_fraction, 4_nm, 6_nm, 3_nm);
+                (void)configurations::thin_film(0.25, 4_nm, 6_nm, 3_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::thin_film(0.25_fraction, 0_nm, 6_nm, 1_nm);
+                (void)configurations::thin_film(0.25, 0_nm, 6_nm, 1_nm);
             }));
         };
 
         "thin film setup attaches generator and configures kinetics"_test = [] {
             auto setup{ setups::thin_film(
-                0.10_fraction, 0.9492_V, 300_K, 4_nm, 6_nm, 1_nm) };
+                0.10, 0.9492_V, 300_K, 4_nm, 6_nm, 1_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.9492_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
