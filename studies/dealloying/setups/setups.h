@@ -17,7 +17,7 @@ namespace studies::dealloying::setups
         kmc::Temperature temperature = 300_K,
         Length side = 60_nm,
         Length box_height = 90_nm,
-        Length substrate_thickness = 7.5_nm,
+        physics::quantity::Thickness substrate_thickness = 7.5_nm,
         lattice::Indices surface_orientation = lattice::Indices::unit_z());
 
     Setup nanoparticle(
