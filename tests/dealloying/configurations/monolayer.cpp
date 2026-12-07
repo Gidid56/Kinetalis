@@ -82,7 +82,7 @@ namespace
         };
 
         "invalid monolayer parameters are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)configurations::monolayer(chemistry::Composition{}, 0_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
