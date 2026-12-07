@@ -98,8 +98,8 @@ namespace studies::dealloying::configurations
             // At +/-half_height each sheet extends one substrate thickness
             // into the simulation box, reproducing the archived layout.
             const auto half_height{ lattice.shape().parameters().z() / 2 };
-            lattice.fill(none, shape::sheet(2_ratio * substrate_thickness).move_by(math::Axis::z, half_height));
-            lattice.fill(Au, shape::sheet(2_ratio * substrate_thickness).move_by(math::Axis::z, -half_height));
+            lattice.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
+            lattice.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
         });
         return lattice;
     }
@@ -116,7 +116,7 @@ namespace studies::dealloying::configurations
         radius.validate<physics::Domain::positive>();
         padding.validate<physics::Domain::positive>();
 
-        Lattice lattice{ cube<Bravais::cF>(Au, 2_ratio * (radius + padding)) };
+        Lattice lattice{ cube<Bravais::cF>(Au, 2u * (radius + padding)) };
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
             lattice.set_label(inverted ? "nanopore" : "nanoparticle");
 
@@ -146,7 +146,7 @@ namespace studies::dealloying::configurations
             radius.validate<physics::Domain::positive>();
             padding.validate<physics::Domain::positive>();
 
-            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2_ratio * (radius + padding)) };
+            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2u * (radius + padding)) };
             lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
                 lattice.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
