@@ -16,11 +16,11 @@ namespace studies::dealloying::projects::film_detachment
         Length substrate_thickness,
         Length vacuum_thickness)
     {
-        for (double dimension : { radius.value(), height.value(), side.value(),
-                substrate_thickness.value(), vacuum_thickness.value() })
-            physics::validate_value<physics::Domain::positive,
-                physics::NumericalRange::finite, std::invalid_argument>(
-                dimension, "Pillar dimensions must be finite and positive.");
+        radius.validate<physics::Domain::positive>();
+        height.validate<physics::Domain::positive>();
+        side.validate<physics::Domain::positive>();
+        substrate_thickness.validate<physics::Domain::positive>();
+        vacuum_thickness.validate<physics::Domain::positive>();
 
         if (height < radius or side <= 2 * radius)
             throw std::invalid_argument{ "Pillar requires height >= radius and lateral vacuum." };
