@@ -162,6 +162,11 @@ namespace physics
             return Quantity<Dimension, reference, domain, To>{ static_cast<To>(value_) };
         }
 
+        static constexpr auto multiplicative_identity() noexcept
+        {
+            return Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Value>{ Value{ 1 } };
+        }
+
         constexpr auto square() const noexcept
         {
             constexpr auto result_domain = satisfies(domain, Domain::signed_unit_interval)

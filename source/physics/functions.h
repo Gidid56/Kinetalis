@@ -2,6 +2,7 @@
 #include "quantity.h"
 
 #include <cmath>
+#include <type_traits>
 
 namespace physics
 {
@@ -100,6 +101,42 @@ namespace physics
         using ResultValue = decltype(std::log(value.value()));
         return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, ResultValue>{
             std::log(value.value())
+        };
+    }
+
+    // log(1 + x), where x is an increment relative to unity.
+    template <Domain domain, std::floating_point Value>
+    constexpr auto log1p(Quantity<Dimensionless, Reference::ratio, domain, Value> value)
+    {
+        constexpr auto result_domain = satisfies(domain, Domain::non_negative)
+            ? Domain::non_negative : Domain::unrestricted;
+        return Quantity<Dimensionless, Reference::difference, result_domain, Value>{ std::log1p(value.value()) };
+    }
+
+    // exp(x) - 1 is a signed multiplicative increment, not a logarithm.
+    template <Domain domain, std::floating_point Value>
+    constexpr auto expm1(Quantity<Dimensionless, Reference::difference, domain, Value> value)
+    {
+        constexpr auto result_domain = satisfies(domain, Domain::non_negative)
+            ? Domain::non_negative : Domain::unrestricted;
+        return Quantity<Dimensionless, Reference::ratio, result_domain, Value>{ std::expm1(value.value()) };
+    }
+
+    // Interpolation within the endpoints; the fraction is not validated implicitly.
+    template <IsDimension Dimension, Reference reference, Domain first_domain, Domain last_domain,
+        std::floating_point First, std::floating_point Last, std::floating_point Weight>
+    constexpr auto lerp(Quantity<Dimension, reference, first_domain, First> first,
+        Quantity<Dimension, reference, last_domain, Last> last,
+        Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Weight> fraction)
+    {
+        constexpr auto result_domain = satisfies(first_domain, last_domain) ? last_domain
+            : satisfies(last_domain, first_domain) ? first_domain
+            : satisfies(first_domain, Domain::non_negative) and satisfies(last_domain, Domain::non_negative)
+                ? Domain::non_negative : Domain::unrestricted;
+        using Value = std::common_type_t<First, Last, Weight>;
+        return Quantity<Dimension, reference, result_domain, Value>{
+            std::lerp(static_cast<Value>(first.value()), static_cast<Value>(last.value()),
+                static_cast<Value>(fraction.value()))
         };
     }
 
@@ -229,13 +266,14 @@ namespace physics
 
     template <
         IsDimension Dimension,
+        Reference reference,
         Domain y_domain,
         Domain x_domain,
         std::floating_point Y_Value,
         std::floating_point X_Value>
     constexpr auto atan2(
-        Quantity<Dimension, Reference::difference, y_domain, Y_Value> y,
-        Quantity<Dimension, Reference::difference, x_domain, X_Value> x)
+        Quantity<Dimension, reference, y_domain, Y_Value> y,
+        Quantity<Dimension, reference, x_domain, X_Value> x)
     {
         using std::atan2;
 

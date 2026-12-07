@@ -74,7 +74,7 @@ namespace chemistry
 
             Composition result;
             for (auto const& [element, fraction] : bottom)
-                result.add(element, std::lerp(fraction.value(), top.fraction(element).value(), t));
+                result.add(element, physics::lerp(fraction, top.fraction(element), position).value());
             for (auto const& [element, fraction] : top)
                 if (bottom.components_.find(element) == bottom.components_.end())
                     result.add(element, t * fraction.value());

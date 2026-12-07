@@ -134,6 +134,7 @@ namespace physics::quantity
     using Absement = Quantity<dimension::Absement>;
     // Rate of change of position.
     using Velocity = Quantity<dimension::Velocity>;
+    using VelocityDifference = Quantity<dimension::Velocity, Reference::difference>;
     // Magnitude of velocity.
     using Speed = Quantity<dimension::Velocity, Reference::zero, Domain::non_negative>;
     // Rate of change of velocity.

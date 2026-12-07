@@ -169,7 +169,9 @@ namespace math
                 return base;
             else if constexpr (exp == 0)
             {
-                if constexpr (Arithmetic<decltype(base)>)
+                if constexpr (requires { base.multiplicative_identity(); })
+                    return base.multiplicative_identity();
+                else if constexpr (Arithmetic<decltype(base)>)
                     return decltype(base){ 1 };
                 else
                     return 1;
@@ -179,7 +181,9 @@ namespace math
                 using Unsigned = std::make_unsigned_t<decltype(exp)>;
                 constexpr auto magnitude{ static_cast<Unsigned>(Unsigned{ 0 } - static_cast<Unsigned>(exp)) };
                 // Invert first to avoid overflow of an otherwise representable reciprocal.
-                if constexpr (std::floating_point<decltype(base)>)
+                if constexpr (requires { base.multiplicative_identity(); })
+                    return power<magnitude>(base.multiplicative_identity() / base);
+                else if constexpr (std::floating_point<decltype(base)>)
                     return power<magnitude>(decltype(base){ 1 } / base);
                 else
                     return power<magnitude>(1.0 / base);

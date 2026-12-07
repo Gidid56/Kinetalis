@@ -2,6 +2,7 @@
 #include "math/functions.h"
 #include "quantities.h"
 #include "literals.h"
+#include "functions.h"
 
 #include <numbers>
 
@@ -33,24 +34,24 @@ namespace physics::constant
 {
     using namespace physics::unit::literals;
 
-    inline constexpr auto hyperfine_transition_Cs{ 9'192'631'770_Hz };
-    inline constexpr auto light_speed{ 299'792'458_m / 1_s };
-    inline constexpr auto planck{ 6.626'070'15E-34_J * 1_s };
-    inline constexpr auto elementary_charge{ 1.602'176'634E-19_C };
-    inline constexpr auto boltzmann{ 1.380'649E-23_J / 1_K };
-    inline constexpr auto avogadro{ 6.022'140'76E+23_number / 1_mol };
-    inline constexpr auto luminous_efficacy{ 683_lm / 1_W };
-    inline constexpr auto full_turn{ 1_tr };
+    inline constexpr auto hyperfine_transition_Cs{ ensure_positive(9'192'631'770_Hz) };
+    inline constexpr auto light_speed{ ensure_positive(299'792'458_m / 1_s) };
+    inline constexpr auto planck{ ensure_positive(6.626'070'15E-34_J * 1_s) };
+    inline constexpr auto elementary_charge{ ensure_positive(1.602'176'634E-19_C) };
+    inline constexpr auto boltzmann{ ensure_positive(1.380'649E-23_J / 1_K) };
+    inline constexpr auto avogadro{ ensure_positive(6.022'140'76E+23_number / 1_mol) };
+    inline constexpr auto luminous_efficacy{ ensure_positive(683_lm / 1_W) };
+    inline constexpr auto full_turn{ ensure_positive(1_tr) };
 
-    inline constexpr quantity::GravitationalConstant gravitation{ 6.674'30E-11 };
+    inline constexpr auto gravitation = ensure_positive(quantity::GravitationalConstant{ 6.674'30E-11 });
 
-    inline constexpr auto fine_structure{ 7.297'352'564'3E-3_ratio };
+    inline constexpr auto fine_structure{ ensure_positive(7.297'352'564'3E-3_ratio) };
     inline constexpr auto electron_g_factor{ -2.002'319'304'360'92_factor };
 
-    inline constexpr auto electron_mass{ 9.109'383'713'9E-31_kg };
-    inline constexpr auto proton_mass{ 1.672'621'925'95E-27_kg };
-    inline constexpr auto neutron_mass{ 1.674'927'500'56E-27_kg };
-    inline constexpr auto atomic_mass{ 1.660'539'068'92E-27_kg };
+    inline constexpr auto electron_mass{ ensure_positive(9.109'383'713'9E-31_kg) };
+    inline constexpr auto proton_mass{ ensure_positive(1.672'621'925'95E-27_kg) };
+    inline constexpr auto neutron_mass{ ensure_positive(1.674'927'500'56E-27_kg) };
+    inline constexpr auto atomic_mass{ ensure_positive(1.660'539'068'92E-27_kg) };
 
     inline namespace symbols
     {
@@ -99,43 +100,43 @@ namespace physics::constant
         inline constexpr auto m_u = atomic_mass;
 
         // Faraday constant
-        inline constexpr auto F{ N_A * e };
+        inline constexpr auto F{ ensure_positive(N_A * e) };
         // Molar gas constant
-        inline constexpr auto R{ N_A * k_B };
+        inline constexpr auto R{ ensure_positive(N_A * k_B) };
         // Reduced Planck constant
-        inline constexpr auto hbar{ h / full_turn };
+        inline constexpr auto hbar{ ensure_positive(h / full_turn) };
 
         // Vacuum electric permittivity
-        inline constexpr auto epsilon_0{ square(e) / (2 * alpha * h * c) };
+        inline constexpr auto epsilon_0{ ensure_positive(square(e) / (2 * alpha * h * c)) };
         // Vacuum magnetic permeability
-        inline constexpr auto mu_0{ 1 / (epsilon_0 * square(c)) };
+        inline constexpr auto mu_0{ ensure_positive(1 / (epsilon_0 * square(c))) };
 
         // Rydberg constant
-        inline constexpr auto R_inf{ square(alpha) * m_e * c / (2 * h) };
+        inline constexpr auto R_inf{ ensure_positive(square(alpha) * m_e * c / (2 * h)) };
         // Von Klitzing constant
-        inline constexpr auto R_k{ h / square(e) };
+        inline constexpr auto R_k{ ensure_positive(h / square(e)) };
         // Characteristic impedance of vacuum
-        inline constexpr auto Z_0{ mu_0 * c };
+        inline constexpr auto Z_0{ ensure_positive(mu_0 * c) };
         // Conductance quantum
-        inline constexpr auto G_0{ 2 * square(e) / h };
+        inline constexpr auto G_0{ ensure_positive(2 * square(e) / h) };
         // Josephson constant
-        inline constexpr auto k_J{ 2 * e / h };
+        inline constexpr auto k_J{ ensure_positive(2 * e / h) };
         // Coulomb constant
-        inline constexpr auto k_e{ 1 / (4 * pi * epsilon_0) };
+        inline constexpr auto k_e{ ensure_positive(1 / (4 * pi * epsilon_0)) };
 
         // Magnetic flux quantum
-        inline constexpr auto phi_0{ h / (2 * e) };
+        inline constexpr auto phi_0{ ensure_positive(h / (2 * e)) };
         // Bohr magneton
-        inline constexpr auto mu_B{ e * hbar / (2 * m_e) };
+        inline constexpr auto mu_B{ ensure_positive(e * hbar / (2 * m_e)) };
         // Nuclear magneton
-        inline constexpr auto mu_N{ e * hbar / (2 * m_p) };
+        inline constexpr auto mu_N{ ensure_positive(e * hbar / (2 * m_p)) };
         // Classical electron radius
-        inline constexpr auto r_e{ square(e) * k_e / (m_e * square(c)) };
+        inline constexpr auto r_e{ ensure_positive(square(e) * k_e / (m_e * square(c))) };
         // Hartree energy
-        inline constexpr auto E_h{ 2 * R_inf * h * c };
+        inline constexpr auto E_h{ ensure_positive(2 * R_inf * h * c) };
 
         // Stefan-Boltzmann constant
-        inline constexpr auto sigma{ 2 * power<5>(pi) * power<4>(k_B) / (15 * square(c) * cube(h)) };
+        inline constexpr auto sigma{ ensure_positive(2 * power<5>(pi) * power<4>(k_B) / (15 * square(c) * cube(h))) };
     }
     // Descriptive aliases for derived constants
 
