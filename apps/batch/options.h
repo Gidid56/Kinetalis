@@ -1,5 +1,8 @@
 #pragma once
 
+#include <cstdlib>
+#include <memory>
+
 namespace batch
 {
     struct Options
@@ -41,6 +44,30 @@ namespace batch::options
         return result;
     }
 
+    [[nodiscard]] inline std::filesystem::path home_directory()
+    {
+#ifdef _MSC_VER
+        char* buffer{};
+        const auto error{ _dupenv_s(&buffer, nullptr, "HOME") };
+        const std::unique_ptr<char, decltype(&std::free)> home{ buffer, &std::free };
+
+        if (error != 0)
+            throw std::runtime_error{ "Could not read HOME environment variable." };
+
+        if (not home)
+            throw std::runtime_error{ "HOME environment variable is not set." };
+
+        return std::filesystem::path{ home.get() };
+#else
+        const auto home{ std::getenv("HOME") };
+
+        if (not home)
+            throw std::runtime_error{ "HOME environment variable is not set." };
+
+        return std::filesystem::path{ home };
+#endif
+    }
+
     [[nodiscard]] batch::Options parse(std::span<char* const> const arguments)
     {
         batch::Options options;
@@ -51,15 +78,12 @@ namespace batch::options
 
             if (argument == "--results-dir")
             {
-                const auto home{ std::getenv("HOME") };
-
-                if (not home)
-                    throw std::runtime_error{ "HOME environment variable is not set." };
+                const auto home{ home_directory() };
 
                 auto path{ std::filesystem::path{ next_value(arguments, i, argument) } };
 
                 if (path.is_relative())
-                    path = std::filesystem::path{ home } / path;
+                    path = home / path;
 
                 options.results_directory = path.lexically_normal();
 
