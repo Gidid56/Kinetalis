@@ -61,18 +61,18 @@ namespace
             auto const au6{ make_descriptor(event::Type::diffusion, Au, 0, 6) };
             auto const mixed{ make_descriptor(event::Type::diffusion, Ag, 5, 1) };
 
-            expect_rate(model.rate(ag6), tst_rate((0.72_eV).to<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(au6), tst_rate((0.90_eV).to<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(mixed), tst_rate((0.751_eV).to<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(ag6), tst_rate((0.72_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(au6), tst_rate((0.90_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(mixed), tst_rate((0.751_eV).as<EnergyDifference>(), 300_K));
 
             auto const ag6_dissolution{ make_descriptor(event::Type::dissolution, Ag, 6, 0) };
             auto const au6_dissolution{ make_descriptor(event::Type::dissolution, Au, 0, 6) };
             auto const mixed_dissolution{ make_descriptor(event::Type::dissolution, Ag, 5, 1) };
-            expect_rate(model.rate(ag6_dissolution), tst_rate((2.46_eV).to<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(au6_dissolution), tst_rate((3.21_eV).to<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(mixed_dissolution), tst_rate((2.491_eV).to<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(ag6_dissolution), tst_rate((2.46_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(au6_dissolution), tst_rate((3.21_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(mixed_dissolution), tst_rate((2.491_eV).as<EnergyDifference>(), 300_K));
             expect_rate(model.rate(make_descriptor(event::Type::dissolution, Ag, 0, 0)),
-                tst_rate((1.74_eV).to<EnergyDifference>(), 300_K));
+                tst_rate((1.74_eV).as<EnergyDifference>(), 300_K));
         };
 
         "pure Ag9 dissolution matches v0.6.1 reference at every temperature"_test = [] {
@@ -80,7 +80,7 @@ namespace
             kinetics::CompositionDependent new_model;
             ut::expect(std::abs(
                 ((new_model.constants().reference_potential -
-                    (-0.934262136009015_V).to<ElectricPotential>()) / 1_V).value()
+                    (-0.934262136009015_V).as<ElectricPotential>()) / 1_V).value()
             ) < 1e-12);
 
             auto const ag9{ make_descriptor(event::Type::dissolution, Ag, 9, 0) };
