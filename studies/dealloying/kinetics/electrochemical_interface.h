@@ -28,19 +28,18 @@ namespace studies::dealloying::kinetics
             enums::array<event::Type, std::optional<Rate>> prefactors{};
         };
 
-        static void ensure_range(MolarConcentration);
         static void ensure_range(Constants const&);
 
         auto& set_potential(this auto& self, ElectricPotential potential)
         {
-            physics::ensure_finite(potential);
+            potential.validate();
             self.potential_ = potential;
             return self;
         }
 
         auto& set_concentration(this auto& self, MolarConcentration concentration)
         {
-            ensure_range(concentration);
+            concentration.validate();
             self.concentration_ = concentration;
             return self;
         }
