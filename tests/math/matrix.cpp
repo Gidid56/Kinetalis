@@ -568,26 +568,26 @@ namespace
                 1E-12,
                 "look_at along +z");
 
-            const auto basis{
+            const auto look_at_basis{
                 Matrix<3>::look_at(Vector{ 1.0, 2.0, 3.0 })
             };
 
-            expect_close(basis.x().norm(), 1.0, 1E-12, "look_at x-axis norm");
-            expect_close(basis.y().norm(), 1.0, 1E-12, "look_at y-axis norm");
-            expect_close(basis.z().norm(), 1.0, 1E-12, "look_at z-axis norm");
+            expect_close(look_at_basis.x().norm(), 1.0, 1E-12, "look_at x-axis norm");
+            expect_close(look_at_basis.y().norm(), 1.0, 1E-12, "look_at y-axis norm");
+            expect_close(look_at_basis.z().norm(), 1.0, 1E-12, "look_at z-axis norm");
 
             expect_close(
-                basis.x().dot(basis.y()),
+                look_at_basis.x().dot(look_at_basis.y()),
                 0.0,
                 1E-12,
                 "look_at x dot y");
             expect_close(
-                basis.x().dot(basis.z()),
+                look_at_basis.x().dot(look_at_basis.z()),
                 0.0,
                 1E-12,
                 "look_at x dot z");
             expect_close(
-                basis.y().dot(basis.z()),
+                look_at_basis.y().dot(look_at_basis.z()),
                 0.0,
                 1E-12,
                 "look_at y dot z");
@@ -596,11 +596,11 @@ namespace
                 Vector{ 1.0, 2.0, 3.0 }.normalized()
             };
             const auto matches_up{
-                basis.z().is_close(expected_up, 1E-12, 0.0)
+                look_at_basis.z().is_close(expected_up, 1E-12, 0.0)
             };
 
             ut::expect(ut::that % matches_up == true)
-                << "look_at z axis=" << std::format("{}", basis.z())
+                << "look_at z axis=" << std::format("{}", look_at_basis.z())
                 << ", expected normalized up="
                 << std::format("{}", expected_up);
         };
