@@ -48,7 +48,7 @@ namespace kmc
                 return status_ = simulation::Status::exhausted;
             }
 
-            const auto escape_time{ (1u / total_rate).template as<physics::quantity::Duration>() };
+            const auto escape_time{ 1u / total_rate };
             const auto increment{ -std::log1p(-rng_.probability().value()) * escape_time.value() };
             time_ += physics::quantity::Duration{ increment };
 

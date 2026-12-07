@@ -15,8 +15,8 @@ namespace physics::inline constraints
 {
     enum class Reference : std::uint8_t
     {
-        zero,       // additive reference at 0
-        difference, // no retained reference
+        none,       // reference-independent quantity or increment
+        zero,       // coordinate relative to an additive origin
         ratio,      // multiplicative reference at 1
         undefined,  // not yet assigned a physical reference
     };
@@ -205,7 +205,7 @@ namespace physics::inline constraints
     constexpr bool can_subtract(Reference left, Reference right)
     {
         return can_add(left, right) and
-            not (left == Reference::difference and right == Reference::zero);
+            not (left == Reference::none and right == Reference::zero);
     }
 
     constexpr Reference add(Reference left, Reference right)
@@ -225,29 +225,41 @@ namespace physics::inline constraints
         if (left == Reference::undefined) left = right;
         if (right == Reference::undefined) right = left;
         if (left == Reference::zero and right == Reference::zero)
-            return Reference::difference;
+            return Reference::none;
         return left;
     }
 
-    constexpr Reference multiply(Reference left, Reference right)
+    // A dimensionless operand is a scale factor, not an additional
+    // dimensional reference. Products of two dimensional quantities
+    // have no retained additive origin.
+    constexpr Reference multiply(Reference left, Reference right,
+        bool left_dimensionless, bool right_dimensionless)
     {
-        if (left == Reference::difference or right == Reference::difference)
-            return Reference::difference;
+        if (left_dimensionless != right_dimensionless)
+            return left_dimensionless ? right : left;
+        if (not left_dimensionless)
+            return Reference::none;
 
-        if (left == Reference::zero or right == Reference::zero)
-            return Reference::zero;
-
-        if (left == Reference::undefined or right == Reference::undefined)
-            return Reference::undefined;
-        return Reference::ratio;
+        // For dimensionless quantities, a ratio scales the other operand.
+        if (left == Reference::ratio) return right;
+        if (right == Reference::ratio) return left;
+        if (left == Reference::undefined) return right;
+        if (right == Reference::undefined) return left;
+        if (left == right) return left;
+        return Reference::none;
     }
 
-    constexpr Reference divide(Reference left, Reference right, bool same_dimension)
+    constexpr Reference divide(Reference left, Reference right,
+        bool left_dimensionless, bool right_dimensionless, bool same_dimension)
     {
-        if (same_dimension and reference_compatible(left, right))
+        if (same_dimension and (not left_dimensionless or reference_compatible(left, right)))
             return Reference::ratio;
-
-        return multiply(left, right);
+        if (right_dimensionless)
+        {
+            if (not left_dimensionless) return left;
+            return multiply(left, right, true, true);
+        }
+        return Reference::none;
     }
 
     // Root ranges assume a mathematically defined real result.

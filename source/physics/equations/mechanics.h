@@ -10,12 +10,12 @@ namespace physics::equations::mechanics
 
     constexpr Velocity average_velocity(Displacement displacement, Duration time)
     {
-        return (displacement / time).as<Velocity>();
+        return displacement / time;
     }
 
     constexpr Acceleration average_acceleration(VelocityDifference velocity_change, Duration time)
     {
-        return (velocity_change / time).as<Acceleration>();
+        return velocity_change / time;
     }
 
     constexpr Momentum momentum(Mass mass, Velocity velocity) { return mass * velocity; }
@@ -23,7 +23,7 @@ namespace physics::equations::mechanics
     constexpr Impulse impulse(Force force, Duration time) { return force * time; }
     constexpr auto kinetic_energy(Mass mass, Velocity velocity) { return mass * square(velocity) / 2u; }
     constexpr Work work(Force force, Displacement displacement) { return force * displacement; }
-    constexpr Power power(Work work, Duration time) { return (work / time).as<Power>(); }
+    constexpr Power power(Work work, Duration time) { return work / time; }
     constexpr Power power(Force force, Velocity velocity) { return force * velocity; }
 
     constexpr auto centripetal_acceleration(Speed speed, Radius radius) { return square(speed) / radius; }

@@ -5,14 +5,14 @@
 namespace physics
 {
     // Dimensionless number of objects.
-    using Number = Quantity<Dimensionless, Reference::zero, Domain::non_negative>;
+    using Number = Quantity<Dimensionless, Reference::none, Domain::non_negative>;
     // Signed additive dimensionless number.
-    using SignedNumber = Quantity<Dimensionless, Reference::zero, Domain::unrestricted>;
+    using SignedNumber = Quantity<>;
 
     // Signed dimensionless difference with no retained reference.
-    using Difference = Quantity<Dimensionless, Reference::difference>;
+    using Difference = SignedNumber;
     // Magnitude of a dimensionless difference.
-    using Magnitude = Quantity<Dimensionless, Reference::difference, Domain::non_negative>;
+    using Magnitude = Number;
 
     // Multiplicative dimensionless factor.
     using Factor = Quantity<Dimensionless, Reference::ratio, Domain::unrestricted>;
@@ -70,16 +70,16 @@ namespace physics::quantity
     // Ratio of circular arc length to radius.
     using PlaneAngle = Quantity<dimension::Angle>;
     // Nonnegative magnitude of a plane angle.
-    using AngleMagnitude = Quantity<dimension::Angle, Reference::zero, Domain::non_negative>;
+    using AngleMagnitude = Quantity<dimension::Angle, Reference::none, Domain::non_negative>;
     // Ratio of spherical surface area to radius squared.
-    using SolidAngle = Quantity<dimension::SolidAngle, Reference::zero, Domain::non_negative>;
+    using SolidAngle = Quantity<dimension::SolidAngle, Reference::none, Domain::non_negative>;
 
     // Coordinate on a time axis relative to an epoch.
     using Time = Quantity<dimension::Time, Reference::zero>;
     // Signed difference between two time points.
-    using TimeDifference = Quantity<dimension::Time, Reference::difference>;
+    using TimeDifference = Quantity<dimension::Time>;
     // Nonnegative elapsed time.
-    using Duration = Quantity<dimension::Time, Reference::difference, Domain::non_negative>;
+    using Duration = Quantity<dimension::Time, Reference::none, Domain::non_negative>;
 
     // Duration of one cycle of a periodic process.
     using Period = Duration;
@@ -89,13 +89,13 @@ namespace physics::quantity
     using MeanLifetime = Duration;
 
     // Number of periodic occurrences per unit time.
-    using Frequency = Quantity<dimension::Frequency, Reference::zero, Domain::non_negative>;
+    using Frequency = Quantity<dimension::Frequency, Reference::none, Domain::non_negative>;
     // Rate of change of angular position.
     using AngularVelocity = Quantity<dimension::AngularVelocity>;
     // Number of nuclear decays per unit time.
-    using Radioactivity = Quantity<dimension::Frequency, Reference::zero, Domain::non_negative>;
+    using Radioactivity = Quantity<dimension::Frequency, Reference::none, Domain::non_negative>;
     // First-order exponential decay coefficient.
-    using DecayConstant = Quantity<dimension::Frequency, Reference::zero, Domain::non_negative>;
+    using DecayConstant = Quantity<dimension::Frequency, Reference::none, Domain::non_negative>;
     // Rate of deformation per unit time.
     using StrainRate = Quantity<dimension::Frequency>;
     // Rate of shear deformation per unit time.
@@ -105,40 +105,40 @@ namespace physics::quantity
 
     // Position coordinate measured from a reference.
     using Position = Quantity<dimension::Length, Reference::zero>;
+    using Length = Quantity<dimension::Length, Reference::none, Domain::non_negative>;
     // Radius of a circle or sphere.
-    using Radius = Quantity<dimension::Length, Reference::zero, Domain::non_negative>;
+    using Radius = Length;
     // Diameter of a circle or sphere.
-    using Diameter = Quantity<dimension::Length, Reference::zero, Domain::non_negative>;
+    using Diameter = Length;
     // Thickness of a layer or body.
-    using Thickness = Quantity<dimension::Length, Reference::zero, Domain::non_negative>;
+    using Thickness = Length;
     // Spatial period of a wave.
-    using Wavelength = Quantity<dimension::Length, Reference::zero, Domain::non_negative>;
+    using Wavelength = Length;
     // One-dimensional spatial extent.
-    using Length = Quantity<dimension::Length, Reference::zero, Domain::non_negative>;
 
     // Change in position.
-    using Displacement = Quantity<dimension::Length, Reference::difference>;
+    using Displacement = Quantity<dimension::Length>;
     // Magnitude of the separation between two positions.
-    using Distance = Quantity<dimension::Length, Reference::difference, Domain::non_negative>;
+    using Distance = Length;
     // Number of wave cycles per unit distance.
-    using Wavenumber = Quantity<dimension::Wavenumber, Reference::zero, Domain::non_negative>;
+    using Wavenumber = Quantity<dimension::Wavenumber, Reference::none, Domain::non_negative>;
     // Spatial frequency vector magnitude.
-    using Wavevector = Quantity<dimension::Wavevector, Reference::zero, Domain::non_negative>;
+    using Wavevector = Quantity<dimension::Wavevector, Reference::none, Domain::non_negative>;
     // Reciprocal focal length of an optical system.
     using OpticalPower = Quantity<dimension::Wavenumber>;
     // Extent of a surface.
-    using Area = Quantity<dimension::Area, Reference::zero, Domain::non_negative>;
+    using Area = Quantity<dimension::Area, Reference::none, Domain::non_negative>;
     // Three-dimensional extent of a body or region.
-    using Volume = Quantity<dimension::Volume, Reference::zero, Domain::non_negative>;
+    using Volume = Quantity<dimension::Volume, Reference::none, Domain::non_negative>;
     // Number of dimensionless entities per unit volume.
-    using NumberDensity = Quantity<dimension::NumberDensity, Reference::zero, Domain::non_negative>;
+    using NumberDensity = Quantity<dimension::NumberDensity, Reference::none, Domain::non_negative>;
     // Time integral of displacement.
     using Absement = Quantity<dimension::Absement>;
     // Rate of change of position.
     using Velocity = Quantity<dimension::Velocity>;
-    using VelocityDifference = Quantity<dimension::Velocity, Reference::difference>;
+    using VelocityDifference = Quantity<dimension::Velocity>;
     // Magnitude of velocity.
-    using Speed = Quantity<dimension::Velocity, Reference::zero, Domain::non_negative>;
+    using Speed = Quantity<dimension::Velocity, Reference::none, Domain::non_negative>;
     // Rate of change of velocity.
     using Acceleration = Quantity<dimension::Acceleration>;
     // Rate of change of acceleration.
@@ -161,27 +161,27 @@ namespace physics::quantity
     using VolumetricFlowRate = Quantity<dimension::VolumetricFlowRate>;
 
     // Resistance of a body to acceleration.
-    using Mass = Quantity<dimension::Mass, Reference::zero, Domain::non_negative>;
+    using Mass = Quantity<dimension::Mass, Reference::none, Domain::non_negative>;
     // Mass per unit length.
-    using LinearDensity = Quantity<dimension::LinearDensity, Reference::zero, Domain::non_negative>;
+    using LinearDensity = Quantity<dimension::LinearDensity, Reference::none, Domain::non_negative>;
     // Mass per unit area.
-    using AreaDensity = Quantity<dimension::AreaDensity, Reference::zero, Domain::non_negative>;
+    using AreaDensity = Quantity<dimension::AreaDensity, Reference::none, Domain::non_negative>;
     // Mass per unit volume.
-    using MassDensity = Quantity<dimension::MassDensity, Reference::zero, Domain::non_negative>;
+    using MassDensity = Quantity<dimension::MassDensity, Reference::none, Domain::non_negative>;
     // Mass transported per unit time.
     using MassFlowRate = Quantity<dimension::MassFlowRate>;
     // Mass transported through unit area per unit time.
     using MassFlux = Quantity<dimension::MassFlux>;
     // Mass per unit amount of substance.
-    using MolarMass = Quantity<dimension::MolarMass, Reference::zero, Domain::non_negative>;
+    using MolarMass = Quantity<dimension::MolarMass, Reference::none, Domain::non_negative>;
     // Volume per unit mass.
     using SpecificVolume =
-        Quantity<dimension::SpecificVolume, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::SpecificVolume, Reference::none, Domain::non_negative>;
 
     // Linear momentum of a body.
     using Momentum = Quantity<dimension::Momentum>;
     // Change in momentum accumulated over time.
-    using Impulse = Quantity<dimension::Momentum, Reference::difference>;
+    using Impulse = Quantity<dimension::Momentum>;
     // Explicit name for translational momentum.
     using LinearMomentum = Quantity<dimension::Momentum>;
     // Rate of change of momentum.
@@ -235,7 +235,7 @@ namespace physics::quantity
 
     // Rotational inertia about an axis.
     using MomentOfInertia =
-        Quantity<dimension::MomentOfInertia, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::MomentOfInertia, Reference::none, Domain::non_negative>;
     // Rotational analogue of linear momentum.
     using AngularMomentum = Quantity<dimension::AngularMomentum>;
     // Intrinsic angular momentum.
@@ -245,11 +245,11 @@ namespace physics::quantity
 
     // Mechanical or thermodynamic energy.
     using Energy = Quantity<dimension::Energy>;
-    using EnergyDifference = Quantity<dimension::Energy, Reference::difference>;
+    using EnergyDifference = Quantity<dimension::Energy>;
     // Energy transferred by a force through a displacement.
-    using Work = Quantity<dimension::Energy, Reference::difference>;
+    using Work = Quantity<dimension::Energy>;
     // Energy transferred because of a temperature difference.
-    using Heat = Quantity<dimension::Energy, Reference::difference>;
+    using Heat = Quantity<dimension::Energy>;
     // Moment of force about an axis.
     using Torque = Quantity<dimension::Torque>;
     // Microscopic and macroscopic energy stored within a system.
@@ -275,23 +275,23 @@ namespace physics::quantity
     // Helmholtz free energy per unit mass.
     using SpecificHelmholtzFreeEnergy = Quantity<dimension::SpecificEnergy>;
     // Absorbed ionizing-radiation energy per unit mass.
-    using AbsorbedDose = Quantity<dimension::SpecificEnergy, Reference::zero, Domain::non_negative>;
+    using AbsorbedDose = Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
     // Dose weighted for biological effectiveness.
     using DoseEquivalent =
-        Quantity<dimension::SpecificEnergy, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
     // Generic radioactive dose expressed as energy per mass.
     using RadioactiveDose =
-        Quantity<dimension::SpecificEnergy, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
 
     // Power per unit mass.
     using SpecificPower = Quantity<dimension::SpecificPower>;
     // Rate of absorbed dose.
     using AbsorbedDoseRate =
-        Quantity<dimension::SpecificPower, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::SpecificPower, Reference::none, Domain::non_negative>;
 
     // Energy per unit amount of substance.
     using MolarEnergy = Quantity<dimension::MolarEnergy>;
-    using MolarEnergyDifference = Quantity<dimension::MolarEnergy, Reference::difference>;
+    using MolarEnergyDifference = Quantity<dimension::MolarEnergy>;
     // Partial molar Gibbs free energy of a species.
     using ChemicalPotential = Quantity<dimension::MolarEnergy>;
     // Enthalpy per unit amount of substance.
@@ -305,9 +305,9 @@ namespace physics::quantity
     using Power = Quantity<dimension::Power>;
     // Electromagnetic power emitted into unit solid angle.
     using RadiantIntensity =
-        Quantity<dimension::RadiantIntensity, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::RadiantIntensity, Reference::none, Domain::non_negative>;
     // Total radiant power emitted or received.
-    using RadiantFlux = Quantity<dimension::Power, Reference::zero, Domain::non_negative>;
+    using RadiantFlux = Quantity<dimension::Power, Reference::none, Domain::non_negative>;
     // Rate of heat transfer.
     using HeatFlowRate = Quantity<dimension::Power>;
     // Mechanical work performed per unit time.
@@ -315,16 +315,16 @@ namespace physics::quantity
     // Electrical energy transferred per unit time.
     using ElectricalPower = Quantity<dimension::Power>;
     // Acoustic energy transferred per unit time.
-    using AcousticPower = Quantity<dimension::Power, Reference::zero, Domain::non_negative>;
+    using AcousticPower = Quantity<dimension::Power, Reference::none, Domain::non_negative>;
 
     // Power transported through unit area.
-    using Intensity = Quantity<dimension::Intensity, Reference::zero, Domain::non_negative>;
+    using Intensity = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
     // Incident radiant power per unit area.
-    using Irradiance = Quantity<dimension::Intensity, Reference::zero, Domain::non_negative>;
+    using Irradiance = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
     // Radiant power per projected area and unit solid angle.
-    using Radiance = Quantity<dimension::Radiance, Reference::zero, Domain::non_negative>;
+    using Radiance = Quantity<dimension::Radiance, Reference::none, Domain::non_negative>;
     // Radiant power leaving a surface per unit area.
-    using RadiantExitance = Quantity<dimension::Intensity, Reference::zero, Domain::non_negative>;
+    using RadiantExitance = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
     // Heat flow through unit area.
     using HeatFluxDensity = Quantity<dimension::Intensity>;
     // Energy transported through unit area per unit time.
@@ -339,7 +339,7 @@ namespace physics::quantity
     using AbsoluteTemperature =
         Quantity<dimension::Temperature, Reference::zero, Domain::non_negative>;
     // Difference between two temperatures.
-    using TemperatureDifference = Quantity<dimension::Temperature, Reference::difference>;
+    using TemperatureDifference = Quantity<dimension::Temperature>;
     // Spatial rate of change of temperature.
     using TemperatureGradient = Quantity<dimension::TemperatureGradient>;
     // Relative length change per unit temperature change.
@@ -348,7 +348,7 @@ namespace physics::quantity
     using VolumetricThermalExpansionCoefficient = Quantity<dimension::ThermalExpansionCoefficient>;
     // Entropy of a system.
     using Entropy = Quantity<dimension::Entropy>;
-    using EntropyDifference = Quantity<dimension::Entropy, Reference::difference>;
+    using EntropyDifference = Quantity<dimension::Entropy>;
     // Heat required per unit temperature change.
     using HeatCapacity = Quantity<dimension::Entropy>;
     // Heat capacity per unit mass.
@@ -357,7 +357,7 @@ namespace physics::quantity
     using SpecificEntropy = Quantity<dimension::SpecificHeatCapacity>;
     // Entropy per unit amount of substance.
     using MolarEntropy = Quantity<dimension::MolarEntropy>;
-    using MolarEntropyDifference = Quantity<dimension::MolarEntropy, Reference::difference>;
+    using MolarEntropyDifference = Quantity<dimension::MolarEntropy>;
     // Heat capacity per unit amount of substance.
     using MolarHeatCapacity = Quantity<dimension::MolarEntropy>;
     // Heat capacity per unit volume.
@@ -396,11 +396,11 @@ namespace physics::quantity
     // Force per unit electric charge.
     using ElectricFieldStrength = Quantity<dimension::ElectricFieldStrength>;
     // Energy per unit electric charge.
-    using ElectricPotential = Quantity<dimension::ElectricPotential>;
+    using ElectricPotential = Quantity<dimension::ElectricPotential, Reference::zero>;
     // Electric potential difference between two points.
-    using Voltage = Quantity<dimension::ElectricPotential, Reference::difference>;
+    using Voltage = Quantity<dimension::ElectricPotential>;
     // Source-generated electric potential difference.
-    using ElectromotiveForce = Quantity<dimension::ElectricPotential, Reference::difference>;
+    using ElectromotiveForce = Quantity<dimension::ElectricPotential>;
     // Opposition to direct electric current.
     using ElectricalResistance = Quantity<dimension::ElectricalResistance>;
     // Opposition to alternating electric current.
@@ -439,45 +439,45 @@ namespace physics::quantity
 
     // Amount of substance measured in moles.
     using AmountOfSubstance =
-        Quantity<dimension::AmountOfSubstance, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::AmountOfSubstance, Reference::none, Domain::non_negative>;
     // Amount of substance per unit volume.
     using MolarConcentration =
-        Quantity<dimension::MolarConcentration, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::MolarConcentration, Reference::none, Domain::non_negative>;
     // Volume per unit amount of substance.
-    using MolarVolume = Quantity<dimension::MolarVolume, Reference::zero, Domain::non_negative>;
+    using MolarVolume = Quantity<dimension::MolarVolume, Reference::none, Domain::non_negative>;
     // Reaction extent change per unit volume and time.
     using ReactionRate = Quantity<dimension::ReactionRate>;
     // Catalytic activity per unit volume.
     using CatalyticActivityConcentration =
-        Quantity<dimension::ReactionRate, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::ReactionRate, Reference::none, Domain::non_negative>;
     // Amount of substance transformed per unit time by a catalyst.
     using CatalyticActivity =
-        Quantity<dimension::CatalyticActivity, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::CatalyticActivity, Reference::none, Domain::non_negative>;
 
     // Photometric luminous intensity of a source.
     using LuminousIntensity =
-        Quantity<dimension::LuminousIntensity, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::LuminousIntensity, Reference::none, Domain::non_negative>;
     // Photometric power weighted by human visual response.
-    using LuminousFlux = Quantity<dimension::LuminousFlux, Reference::zero, Domain::non_negative>;
+    using LuminousFlux = Quantity<dimension::LuminousFlux, Reference::none, Domain::non_negative>;
     // Luminous flux incident per unit area.
-    using Illuminance = Quantity<dimension::Illuminance, Reference::zero, Domain::non_negative>;
+    using Illuminance = Quantity<dimension::Illuminance, Reference::none, Domain::non_negative>;
     // Luminous flux produced per unit radiant power.
     using LuminousEfficacy =
-        Quantity<dimension::LuminousEfficacy, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::LuminousEfficacy, Reference::none, Domain::non_negative>;
     // Luminous intensity per projected unit area.
-    using Luminance = Quantity<dimension::Luminance, Reference::zero, Domain::non_negative>;
+    using Luminance = Quantity<dimension::Luminance, Reference::none, Domain::non_negative>;
 
     // Change in angular position.
-    using AngularDisplacement = Quantity<dimension::Angle, Reference::difference>;
+    using AngularDisplacement = Quantity<dimension::Angle>;
     // Phase of a periodic quantity.
     using PhaseAngle = Quantity<dimension::Angle>;
     // Angular rate of a periodic process.
     using AngularFrequency =
-        Quantity<dimension::AngularVelocity, Reference::zero, Domain::non_negative>;
+        Quantity<dimension::AngularVelocity, Reference::none, Domain::non_negative>;
     // Angular spatial frequency.
     using AngularWavenumber = Quantity<dimension::Wavevector>;
     // Time integral of torque.
-    using AngularImpulse = Quantity<dimension::AngularMomentum, Reference::difference>;
+    using AngularImpulse = Quantity<dimension::AngularMomentum>;
     // Rate of change of angular acceleration.
     using AngularJerk = Quantity<dimension::AngularJerk>;
 }

@@ -27,7 +27,7 @@ namespace physics
 
     template <
         IsDimension Dimension = Dimensionless,
-        Reference reference = Reference::zero,
+        Reference reference = Reference::none,
         Domain domain = Domain::unrestricted,
         std::floating_point Value = double>
     class Quantity
@@ -285,7 +285,7 @@ namespace physics
         {
             return Quantity<
                 decltype(Dimension{} + OtherDimension{}),
-                multiply(reference, other_reference),
+                multiply(reference, other_reference, IsDimensionless<Dimension>, IsDimensionless<OtherDimension>),
                 multiply_map(domain, other_domain),
                 decltype(value_ * other.value())>{ value_ * other.value() };
         }
@@ -300,7 +300,8 @@ namespace physics
         {
             return Quantity<
                 decltype(Dimension{} - OtherDimension{}),
-                divide(reference, other_reference, dimension::Same<Dimension, OtherDimension>),
+                divide(reference, other_reference, IsDimensionless<Dimension>,
+                    IsDimensionless<OtherDimension>, dimension::Same<Dimension, OtherDimension>),
                 divide_map(domain, other_domain),
                 decltype(value_ / other.value())>{ value_ / other.value() };
         }
@@ -394,7 +395,7 @@ namespace physics
     {
         return Quantity<
             decltype(-Dimension{}),
-            divide(Reference::ratio, reference, false),
+            IsDimensionless<Dimension> ? reference : Reference::none,
             divide_map(scalar_domain<Scalar>, domain),
             decltype(left / right.value())>{ left / right.value() };
     }

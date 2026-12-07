@@ -42,7 +42,7 @@ namespace physics
     {
         using ResultDimension = decltype(Dimension{}.template root<2>());
 
-        return Quantity<ResultDimension, reference, root_map<2>(domain), Value>{ std::sqrt(value.value()) };
+        return Quantity<ResultDimension, IsDimensionless<Dimension> ? reference : Reference::none, root_map<2>(domain), Value>{ std::sqrt(value.value()) };
     }
 
     template <IsDimension Dimension, Reference reference, Domain domain, std::floating_point Value>
@@ -50,11 +50,11 @@ namespace physics
     {
         using ResultDimension = decltype(Dimension{}.template root<3>());
 
-        return Quantity<ResultDimension, reference, root_map<3>(domain), Value>{ std::cbrt(value.value()) };
+        return Quantity<ResultDimension, IsDimensionless<Dimension> ? reference : Reference::none, root_map<3>(domain), Value>{ std::cbrt(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires (reference_convertible(reference, Reference::difference))
+    requires (reference != Reference::zero)
     constexpr auto exp(Quantity<Dimensionless, reference, domain, Value> value)
     {
 
@@ -67,7 +67,7 @@ namespace physics
     requires (reference_convertible(reference, Reference::ratio))
     constexpr auto log(Quantity<Dimensionless, reference, domain, Value> value)
     {
-        return Quantity<Dimensionless, Reference::difference, Domain::unrestricted, Value>{
+        return Quantity<Dimensionless, Reference::none, Domain::unrestricted, Value>{
             std::log(value.value())
         };
     }
@@ -79,12 +79,12 @@ namespace physics
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
             ? Domain::non_negative : Domain::unrestricted;
-        return Quantity<Dimensionless, Reference::difference, result_domain, Value>{ std::log1p(value.value()) };
+        return Quantity<Dimensionless, Reference::none, result_domain, Value>{ std::log1p(value.value()) };
     }
 
     // exp(x) - 1 is a signed multiplicative increment, not a logarithm.
     template <Reference reference, Domain domain, std::floating_point Value>
-    requires (reference_convertible(reference, Reference::difference))
+    requires (reference != Reference::zero)
     constexpr auto expm1(Quantity<Dimensionless, reference, domain, Value> value)
     {
         constexpr auto result_domain = satisfies(domain, Domain::non_negative)
@@ -184,21 +184,21 @@ namespace physics
     requires (reference_convertible(reference, Reference::ratio))
     constexpr auto asin(Quantity<Dimensionless, reference, domain, Value> value)
     {
-        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::asin(value.value()) };
+        return Quantity<dimension::Angle, Reference::none, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::asin(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     requires (reference_convertible(reference, Reference::ratio))
     constexpr auto acos(Quantity<Dimensionless, reference, domain, Value> value)
     {
-        return Quantity<dimension::Angle, Reference::zero, Domain::non_negative, Value>{ std::acos(value.value()) };
+        return Quantity<dimension::Angle, Reference::none, Domain::non_negative, Value>{ std::acos(value.value()) };
     }
 
     template <Reference reference, Domain domain, std::floating_point Value>
     requires (reference_convertible(reference, Reference::ratio))
     constexpr auto atan(Quantity<Dimensionless, reference, domain, Value> value)
     {
-        return Quantity<dimension::Angle, Reference::zero, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::atan(value.value()) };
+        return Quantity<dimension::Angle, Reference::none, satisfies(domain, Domain::non_negative) ? Domain::non_negative : Domain::unrestricted, Value>{ std::atan(value.value()) };
     }
 
     template <
@@ -215,7 +215,7 @@ namespace physics
         Quantity<Dimension, x_reference, x_domain, X_Value> x)
     {
         using ResultValue = decltype(std::atan2(y.value(), x.value()));
-        return Quantity<dimension::Angle, Reference::zero, Domain::unrestricted, ResultValue>{
+        return Quantity<dimension::Angle, Reference::none, Domain::unrestricted, ResultValue>{
             std::atan2(y.value(), x.value())
         };
     }

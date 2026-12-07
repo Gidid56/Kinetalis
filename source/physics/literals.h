@@ -84,18 +84,21 @@ namespace physics
         {
             case neper:
             case bel: return Reference::ratio;
+            case kelvin:
+            case degree_celsius: return Reference::zero;
 
-            default: return Reference::zero;
+            default: return Reference::none;
         }
     }
     template <
         Unit unit,
         Prefix prefix = Prefix::none,
         Reference reference = default_reference(unit),
-        Domain domain = reference == Reference::difference ? Domain::unrestricted : default_domain(unit),
+        Domain domain = reference == Reference::none and (unit == Unit::kelvin or unit::has_affine_scale(unit))
+            ? Domain::unrestricted : default_domain(unit),
         std::floating_point Value = Quantity<>::value_type>
     requires((not unit::is_logarithmic(unit) or reference == Reference::ratio) and
-        (not unit::has_affine_scale(unit) or reference == Reference::zero or reference == Reference::difference))
+        (not unit::has_affine_scale(unit) or reference == Reference::zero or reference == Reference::none))
     constexpr auto quantity_cast(math::Arithmetic auto value)
     {
         using Dimension = decltype(unit::dimensions::get<unit>());
@@ -138,7 +141,7 @@ namespace physics::unit::inline literals::detail
         requires ((unit::is_logarithmic(unit) and R == Reference::ratio and
                    satisfies(domain, D)) or
                   (unit::has_affine_scale(unit) and
-                   (R == Reference::zero or R == Reference::difference)))
+                   (R == Reference::zero or R == Reference::none)))
         constexpr operator Quantity<Dimension, R, D, To>() const
         {
             const auto result{ quantity_cast<unit, prefix, R, D, To>(value_) };

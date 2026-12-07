@@ -139,7 +139,7 @@ public:
     static constexpr UnitCell conventional(chemistry::Atom atom)
     {
         return conventional<bravais>(
-            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()).template as<Parameter>())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
             .fill(atom);
     }
 
@@ -148,13 +148,13 @@ public:
     static constexpr UnitCell primitive(chemistry::Atom atom)
     {
         return primitive<bravais>(
-            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()).template as<Parameter>())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
             .fill(atom);
     }
 
     static constexpr UnitCell hcp(chemistry::Atom atom)
     {
-        return hcp((2u * atom.display_radius()).as<Parameter>()).fill(atom);
+        return hcp((2u * atom.display_radius())).fill(atom);
     }
 
     static constexpr Sites sites(Centering centering)

@@ -249,14 +249,14 @@ namespace lattice::shape
 
     constexpr SurfaceBasis Parallelepiped::surface_basis() const { return reciprocal_basis_ * volume(); }
 
-    constexpr Area Parallelepiped::surface_area(math::Axis axis) const { return surface_basis()[axis].norm().as<Area>(); }
+    constexpr Area Parallelepiped::surface_area(math::Axis axis) const { return surface_basis()[axis].norm(); }
 
-    constexpr Area Parallelepiped::surface_area() const { return (2u * surface_basis().norms().sum()).as<Area>(); }
+    constexpr Area Parallelepiped::surface_area() const { return 2u * surface_basis().norms().sum(); }
 
     constexpr Volume Parallelepiped::volume() const
     {
         // Equivalent to the scalar triple product
-        return abs(vectors_.determinant()).as<Volume>();
+        return abs(vectors_.determinant());
     }
 
     constexpr Ratio Parallelepiped::relative_volume() const { return (volume() / parameters_.product()).as<Ratio>(); }
@@ -277,7 +277,7 @@ namespace lattice::shape
         return (coordinate - site::center).r_squared<3>() < math::square(0.5);
     }
 
-    constexpr Volume Ellipsoid::volume() const { return (physics::constant::pi / 6u * parameters_.product()).as<Volume>(); }
+    constexpr Volume Ellipsoid::volume() const { return physics::constant::pi / 6u * parameters_.product(); }
 
     // Approximation for nearly spherical ellipsoids
     // with a relative error of at most 1.178%
@@ -298,7 +298,7 @@ namespace lattice::shape
                (coordinate - site::center).r_squared<2>() < math::square(0.5);
     }
 
-    constexpr Volume Cylindroid::volume() const { return (physics::constant::pi / 4u * parameters_.product()).as<Volume>(); }
+    constexpr Volume Cylindroid::volume() const { return physics::constant::pi / 4u * parameters_.product(); }
 
     constexpr bool EllipticCone::contains(Coordinate const& coordinate) const
     {
@@ -306,25 +306,25 @@ namespace lattice::shape
                (coordinate - site::center).r_squared<2>() < math::square(0.5 * (1 - coordinate.z()));
     }
 
-    constexpr Volume EllipticCone::volume() const { return (physics::constant::pi / 12u * parameters_.product()).as<Volume>(); }
+    constexpr Volume EllipticCone::volume() const { return physics::constant::pi / 12u * parameters_.product(); }
 
-    constexpr Parallelepiped cube(Length side) { return Parallelepiped{ Parameters::all(side.as<Parameter>()) }; }
+    constexpr Parallelepiped cube(Length side) { return Parallelepiped{ Parameters::all(side) }; }
     constexpr Parallelepiped cuboid(Length x, Length y, Length z)
     {
-        return Parallelepiped{ Parameters{ x.as<Parameter>(), y.as<Parameter>(), z.as<Parameter>() } };
+        return Parallelepiped{ Parameters{ x, y, z } };
     }
     constexpr Parallelepiped sheet(physics::quantity::Thickness thickness)
     {
-        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm).as<Parameter>(), thickness.as<Parameter>() } };
+        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm), thickness } };
     }
-    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::all((radius * 2u).as<Parameter>()) }; }
+    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::all((radius * 2u)) }; }
     constexpr Cylindroid cylinder(physics::quantity::Radius radius, Length height = 1_Qm)
     {
-        return Cylindroid{ Parameters{ (radius * 2u).as<Parameter>(), (radius * 2u).as<Parameter>(), height.as<Parameter>() } };
+        return Cylindroid{ Parameters{ (radius * 2u), (radius * 2u), height } };
     }
     constexpr EllipticCone cone(physics::quantity::Radius radius, Length height)
     {
-        return EllipticCone{ Parameters{ (radius * 2u).as<Parameter>(), (radius * 2u).as<Parameter>(), height.as<Parameter>() } };
+        return EllipticCone{ Parameters{ (radius * 2u), (radius * 2u), height } };
     }
 }
 

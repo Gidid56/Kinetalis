@@ -21,15 +21,15 @@ namespace physics::dimension
 
 namespace physics::quantity
 {
-    using PlanckConstant = Quantity<dimension::Action, Reference::zero, Domain::non_negative>;
-    using ElementaryCharge = Quantity<dimension::ElectricCharge, Reference::zero, Domain::non_negative>;
-    using BoltzmannConstant = Quantity<dimension::Entropy, Reference::zero, Domain::non_negative>;
-    using AvogadroConstant = Quantity<dimension::AvogadroConstant, Reference::zero, Domain::non_negative>;
-    using GravitationalConstant = Quantity<dimension::GravitationalConstant, Reference::zero, Domain::non_negative>;
-    using FaradayConstant = Quantity<dimension::FaradayConstant, Reference::zero, Domain::non_negative>;
-    using JosephsonConstant = Quantity<dimension::JosephsonConstant, Reference::zero, Domain::non_negative>;
-    using CoulombConstant = Quantity<dimension::CoulombConstant, Reference::zero, Domain::non_negative>;
-    using StefanBoltzmannConstant = Quantity<dimension::StefanBoltzmannConstant, Reference::zero, Domain::non_negative>;
+    using PlanckConstant = Quantity<dimension::Action, Reference::none, Domain::non_negative>;
+    using ElementaryCharge = Quantity<dimension::ElectricCharge, Reference::none, Domain::non_negative>;
+    using BoltzmannConstant = Quantity<dimension::Entropy, Reference::none, Domain::non_negative>;
+    using AvogadroConstant = Quantity<dimension::AvogadroConstant, Reference::none, Domain::non_negative>;
+    using GravitationalConstant = Quantity<dimension::GravitationalConstant, Reference::none, Domain::non_negative>;
+    using FaradayConstant = Quantity<dimension::FaradayConstant, Reference::none, Domain::non_negative>;
+    using JosephsonConstant = Quantity<dimension::JosephsonConstant, Reference::none, Domain::non_negative>;
+    using CoulombConstant = Quantity<dimension::CoulombConstant, Reference::none, Domain::non_negative>;
+    using StefanBoltzmannConstant = Quantity<dimension::StefanBoltzmannConstant, Reference::none, Domain::non_negative>;
 }
 
 namespace physics::constant
