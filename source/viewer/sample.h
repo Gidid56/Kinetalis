@@ -16,7 +16,7 @@ namespace viewer::gui
         kmc::Step step{};
         double rejectionFraction{};
         kmc::Time physicalTime{};
-        kmc::Time runTime{};
+        physics::quantity::Duration runTime{};
         kmc::Temperature temperature{};
         ElectricPotential potential{};
         studies::dealloying::analysis::Regime::Condition reachedConditions{};
