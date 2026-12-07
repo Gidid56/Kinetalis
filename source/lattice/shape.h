@@ -259,7 +259,7 @@ namespace lattice::shape
         return abs(vectors_.determinant());
     }
 
-    constexpr Ratio Parallelepiped::relative_volume() const { return (volume() / parameters_.product()).as<Ratio>(); }
+    constexpr Ratio Parallelepiped::relative_volume() const { return volume() / parameters_.product(); }
 
     constexpr bool Parallelepiped::is_cube() const
     {
@@ -317,14 +317,14 @@ namespace lattice::shape
     {
         return Parallelepiped{ Parameters{ 1_Qm, (1_Qm), thickness } };
     }
-    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::all((radius * 2u)) }; }
+    constexpr Ellipsoid sphere(physics::quantity::Radius radius) { return Ellipsoid{ Parameters::allradius * 2u }; }
     constexpr Cylindroid cylinder(physics::quantity::Radius radius, Length height = 1_Qm)
     {
-        return Cylindroid{ Parameters{ (radius * 2u), (radius * 2u), height } };
+        return Cylindroid{ Parameters{ radius * 2u, radius * 2u, height } };
     }
     constexpr EllipticCone cone(physics::quantity::Radius radius, Length height)
     {
-        return EllipticCone{ Parameters{ (radius * 2u), (radius * 2u), height } };
+        return EllipticCone{ Parameters{ radius * 2u, radius * 2u, height } };
     }
 }
 

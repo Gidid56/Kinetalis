@@ -41,7 +41,7 @@ void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
     for (auto event : enum_values<kmc::event::Type>())
     {
         auto charge_delta{ charge_transfers_[event] - last_data_.charge_transfers[event] };
-        now.currents[event] = (physics::constant::e * charge_delta / time_delta).as<Data::ElectricCurrent>();
+        now.currents[event] = physics::constant::e * charge_delta / time_delta;
     }
 
     last_data_ = std::move(now);

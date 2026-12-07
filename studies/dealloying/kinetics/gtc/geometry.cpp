@@ -41,7 +41,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     const Distance length_tolerance{ 8u * epsilon::distance };
     const auto area_tolerance{ math::square(length_tolerance) };
     using SignedArea = physics::Quantity<physics::dimension::Area,
-        physics::Reference::difference, physics::Domain::unrestricted>;
+        physics::Reference::none, physics::Domain::unrestricted>;
 
     const DisplacementVector initial{};
     const auto final{ lattice.displacement(*cluster[0], *cluster[1]) };

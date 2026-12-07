@@ -105,6 +105,7 @@ namespace physics::quantity
 
     // Position coordinate measured from a reference.
     using Position = Quantity<dimension::Length, Reference::zero>;
+    // One-dimensional spatial extent.
     using Length = Quantity<dimension::Length, Reference::none, Domain::non_negative>;
     // Radius of a circle or sphere.
     using Radius = Length;
@@ -114,7 +115,6 @@ namespace physics::quantity
     using Thickness = Length;
     // Spatial period of a wave.
     using Wavelength = Length;
-    // One-dimensional spatial extent.
 
     // Change in position.
     using Displacement = Quantity<dimension::Length>;
