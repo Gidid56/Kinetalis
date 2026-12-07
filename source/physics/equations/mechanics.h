@@ -21,7 +21,7 @@ namespace physics::equations::mechanics
     constexpr Momentum momentum(Mass mass, Velocity velocity) { return mass * velocity; }
     constexpr Force force(Mass mass, Acceleration acceleration) { return mass * acceleration; }
     constexpr Impulse impulse(Force force, Duration time) { return force * time; }
-    constexpr auto kinetic_energy(Mass mass, Velocity velocity) { return mass * square(velocity) / 2_ratio; }
+    constexpr auto kinetic_energy(Mass mass, Velocity velocity) { return mass * square(velocity) / 2u; }
     constexpr Work work(Force force, Displacement displacement) { return force * displacement; }
     constexpr Power power(Work work, Duration time) { return (work / time).to<Power>(); }
     constexpr Power power(Force force, Velocity velocity) { return force * velocity; }
