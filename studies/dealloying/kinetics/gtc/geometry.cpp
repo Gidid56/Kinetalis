@@ -38,7 +38,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
 
     constexpr std::size_t samples_per_arc{ 64 };
     constexpr double coordinate_tolerance{ 8 * epsilon::coordinate };
-    const Distance length_tolerance{ 8_ratio * epsilon::distance };
+    const Distance length_tolerance{ 8u * epsilon::distance };
     const auto area_tolerance{ math::square(length_tolerance) };
     using SignedArea = physics::Quantity<physics::dimension::Area,
         physics::Reference::difference, physics::Domain::unrestricted>;
