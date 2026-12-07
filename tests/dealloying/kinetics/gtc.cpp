@@ -358,7 +358,7 @@ namespace
         "Gaussian support weight uses the distance descriptor of Eq. 1.44"_test = [] {
             using kinetics::gtc::distance_weight;
             ut::expect(std::abs(distance_weight(1_nm, 1_nm) - 1.0) < 1e-12);
-            ut::expect(std::abs(distance_weight(1_nm + 1_nm / 6, 1_nm) -
+            ut::expect(std::abs(distance_weight(1_nm + 1_nm / 6u, 1_nm) -
                 std::exp(-1.0)) < 1e-12);
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)distance_weight(1_nm, 1_nm, 0.0);

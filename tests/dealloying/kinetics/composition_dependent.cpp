@@ -78,7 +78,7 @@ namespace
         "pure Ag9 dissolution matches v0.6.1 reference at every temperature"_test = [] {
             kinetics::LinearBondBreaking old_model;
             kinetics::CompositionDependent new_model;
-            ut::expect(std::abs(
+            ut::expect(physics::abs(
                 (new_model.constants().reference_potential - (-0.934262136009015_V)) / 1_V
             ) < 1e-12);
 

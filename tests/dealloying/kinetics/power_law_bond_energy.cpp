@@ -20,7 +20,7 @@ namespace
 
     void expect_energy(EnergyDifference actual, EnergyDifference expected)
     {
-        ut::expect(std::abs((actual - expected) / (1_eV).to<EnergyDifference>()) < 1e-12);
+        ut::expect(physics::abs((actual - expected) / 1_eV) < 1e-12);
     }
 
     void expect_rate(Rate actual, Rate expected)
@@ -96,7 +96,7 @@ namespace
             const auto reference_potential{
                 new_model.ElectrochemicalInterface::constants().reference_potential
             };
-            ut::expect(std::abs(
+            ut::expect(physics::abs(
                 (reference_potential - (-0.942302727530226_V)) / 1_V) < 1e-12);
 
             for (auto temperature : { 250_K, 300_K, 350_K })

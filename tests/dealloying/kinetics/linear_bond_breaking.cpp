@@ -76,7 +76,7 @@ namespace
         "default TST rates retain the original formula"_test = [] {
             kinetics::LinearBondBreaking model;
             for (auto temperature : { 250_K, 300_K, 350_K })
-                for (auto potential : { 0.0_V, 0.85_V, 1.2_V })
+                for (ElectricPotential potential : { 0.0_V, 0.85_V, 1.2_V })
                 {
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
@@ -86,7 +86,7 @@ namespace
                             tst_rate(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
                             tst_rate(std::max<EnergyDifference>(
-                                (0_eV).to<EnergyDifference>(), barrier - e * (potential - 0.535737863990985_V)),
+                                EnergyDifference{}, barrier - e * (potential - 0.535737863990985_V)),
                                 temperature));
                     }
                 }
@@ -102,7 +102,7 @@ namespace
             model.set_constants(kinetics::rate_laws::erlebacher);
 
             for (auto temperature : { 250_K, 300_K, 350_K })
-                for (auto potential : { 0.0_V, 0.85_V, 1.2_V })
+                for (ElectricPotential potential : { 0.0_V, 0.85_V, 1.2_V })
                 {
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
@@ -126,7 +126,7 @@ namespace
             model.set_temperature(300_K);
             const auto barrier{ (-0.1_eV).to<EnergyDifference>() };
             expect_rate(model.rate(event::Type::diffusion, Au, barrier),
-                tst_rate((0_eV).to<EnergyDifference>(), 300_K));
+                tst_rate(EnergyDifference{}, 300_K));
 
             model.set_constants(kinetics::rate_laws::erlebacher);
             expect_rate(model.rate(event::Type::diffusion, Au, barrier),
@@ -151,7 +151,7 @@ namespace
             ut::expect(model.rate(descriptor) == Rate{});
 
             model.set_constants(kinetics::rate_laws::tst);
-            expect_rate(model.rate(descriptor), 2 * original);
+            expect_rate(model.rate(descriptor), 2u * original);
             ut::expect(model.potential() == 0.85_V);
         };
 
@@ -167,7 +167,7 @@ namespace
                 {
                     const auto setup{ setups::internal_cavity(0.10_fraction, 0.85_V, 300_K, 30_nm, modulation) };
                     Kinetics const& modulated{ setup.model.kinetics() };
-                    expect_rate(modulated.rate(selected), 2 * unmodulated.rate(selected));
+                    expect_rate(modulated.rate(selected), 2u * unmodulated.rate(selected));
                     expect_rate(modulated.rate(other), unmodulated.rate(other));
                 }
                 else
@@ -184,7 +184,7 @@ namespace
                 event::Type::deposition, Ag, 0 };
             const auto full_rate{ model.rate(descriptor) };
             model.set_concentration(0.5_mol / 1_l);
-            expect_rate(model.rate(descriptor), full_rate / 2);
+            expect_rate(model.rate(descriptor), full_rate / 2u);
             model.set_concentration(0_mol / 1_l);
             ut::expect(model.rate(descriptor) == Rate{});
         };
