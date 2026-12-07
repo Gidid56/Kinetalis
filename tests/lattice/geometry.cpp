@@ -5,6 +5,7 @@
 #include <array>
 #include <boost/ut.hpp>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
@@ -26,31 +27,42 @@ namespace
     static_assert(std::same_as<decltype(Coordinate{} - Coordinate{}), Coordinate>);
     static_assert(std::same_as<CoordinateBasis::Row::Type, double>);
 
-    static_assert([] {
+    constexpr bool check_cuboid_geometry()
+    {
         auto box = shape::cuboid(2_m, 3_m, 4_m);
-        if (not physics::is_close(box.volume(), Volume{ 24.0 }) or
-            not physics::is_close(box.surface_area(), Area{ 52.0 }))
+        constexpr physics::quantity::Volume expected_volume{ 24.0 };
+        constexpr physics::quantity::Area expected_area{ 52.0 };
+        constexpr Coordinate fractional_position{ 0.25, 0.5, 0.75 };
+        constexpr Coordinate boundary_position{ 1.0, 0.5, 0.5 };
+
+        if (!physics::is_close(box.volume(), expected_volume) ||
+            !physics::is_close(box.surface_area(), expected_area))
             return false;
-        const Coordinate local{ 0.25, 0.5, 0.75 };
-        if (not box.coordinate(box.position(local)).is_close(local, 1E-12, 0.0))
+        if (!box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0))
             return false;
-        if (not box.contains(local) or box.contains(Coordinate{ 1.0, 0.5, 0.5 }))
+        if (!box.contains(fractional_position) || box.contains(boundary_position))
             return false;
-        box.move_by(Position{ 1_m, 2_m, 3_m }.to<Displacement>());
+
+        box.move_by(DisplacementVector{ 1_m, 2_m, 3_m });
         box.rotate(math::Axis::z, 90_deg);
-        if (not box.coordinate(box.position(local)).is_close(local, 1E-12, 0.0))
-            return false;
-        return physics::is_close(box.volume(), Volume{ 24.0 });
-    }());
-    static_assert([] {
+        return box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0)
+            && physics::is_close(box.volume(), expected_volume);
+    }
+    static_assert(check_cuboid_geometry());
+
+    constexpr bool check_curved_geometry()
+    {
         const auto sphere = shape::sphere(2_m);
         const auto cylinder = shape::cylinder(2_m, 3_m);
         const auto cone = shape::cone(2_m, 3_m);
-        return physics::is_close(sphere.volume(), Volume{ 32.0 * std::numbers::pi / 3 }) and
-            physics::is_close(sphere.surface_area(), Area{ 16.0 * std::numbers::pi }, Area{}, 1E-12) and
-            physics::is_close(cylinder.volume(), Volume{ 12.0 * std::numbers::pi }) and
+        using physics::quantity::Area;
+        using physics::quantity::Volume;
+        return physics::is_close(sphere.volume(), Volume{ 32.0 * std::numbers::pi / 3 }) &&
+            physics::is_close(sphere.surface_area(), Area{ 16.0 * std::numbers::pi }, Area{}, 1E-12) &&
+            physics::is_close(cylinder.volume(), Volume{ 12.0 * std::numbers::pi }) &&
             physics::is_close(cone.volume(), Volume{ 4.0 * std::numbers::pi });
-    }());
+    }
+    static_assert(check_curved_geometry());
 
     template <Bravais bravais>
     Lattice make_lattice(math::Axis periodic = math::Axis::none,
