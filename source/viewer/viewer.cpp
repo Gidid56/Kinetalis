@@ -16,8 +16,8 @@
 using lattice::Lattice;
 using namespace physics::unit::literals;
 
-int Viewer::argc{ 0 };
-char** Viewer::argv{ nullptr };
+int viewer::Viewer::argc{ 0 };
+char** viewer::Viewer::argv{ nullptr };
 
 using namespace viewer;
 using namespace kmc;

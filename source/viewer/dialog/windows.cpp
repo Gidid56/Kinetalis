@@ -5,7 +5,7 @@
 // Windows headers
 #include <windows.h>
 
-std::optional<std::wstring> ShowSaveFileDialog_Windows(
+std::optional<std::wstring> viewer::dialog::ShowSaveFileDialog_Windows(
     const wchar_t* dialogTitle,
     const wchar_t* defaultFileName,
     const wchar_t* defaultExtension,

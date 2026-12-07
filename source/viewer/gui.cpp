@@ -9,8 +9,10 @@
 #include "viewer/bridge.h"
 #include "viewer/scene/atoms.h"
 #include "viewer/viewer.h"
+#include "dialog/windows.h"
 
 using namespace viewer;
+using namespace physics::unit::literals;
 using namespace lattice;
 using namespace kmc;
 using chemistry::Element;
@@ -473,9 +475,6 @@ void GUI::showKineticStatistics()
     }
 }
 
-#include "dialog/windows.h"
-
-using namespace physics::unit::literals;
 
 void GUI::showLatticeStats(Lattice const& lattice)
 {
@@ -518,7 +517,7 @@ void GUI::showLatticeStats(Lattice const& lattice)
                 { L"All Files (*.*)", L"*.*" },
             };
 
-            if (auto pathString{ ShowSaveFileDialog_Windows(
+            if (auto pathString{ viewer::dialog::ShowSaveFileDialog_Windows(
                     L"Save Lattice",
                     L"lattice",
                     L"xyz",

@@ -121,7 +121,7 @@ RateClassKey CompositionDependent::key(Descriptor const& desc)
     return key;
 }
 
-Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
+physics::quantity::Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
 {
     // All bonds are broken at the transition state. For diffusion the
     // lattice-bound z=0 offset cancels; dissolution leaves the lattice and

@@ -75,13 +75,13 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     set_potential(parameters.reference_potential);
 }
 
-Energy PowerLawBondEnergy::binding_energy(Element element, double coordination)
+physics::quantity::Energy PowerLawBondEnergy::binding_energy(Element element, double coordination)
 {
     return power_law_bond_energy::dimer_bond_energy(element) *
            std::pow(coordination, power_law_bond_energy::coordination_exponent(element));
 }
 
-Energy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
+physics::quantity::Energy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
 {
     const Energy initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
     if (desc.event == event::Type::diffusion)
