@@ -69,7 +69,7 @@ struct std::formatter<utility::Timer> : public std::formatter<physics::quantity:
 
         physics::quantity::Duration const elapsed{
             (1_ns * std::chrono::duration_cast<std::chrono::nanoseconds>(timer.duration()).count())
-                .to<physics::quantity::Duration>()
+                .as<physics::quantity::Duration>()
         };
 
         return std::formatter<physics::quantity::Duration>::format(elapsed, context);
