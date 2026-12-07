@@ -19,9 +19,9 @@ namespace studies::dealloying::kinetics::composition_dependent
     {
         switch (element)
         {
-            case Cu: return (0.150_eV).to<EnergyDifference>();
-            case Ag: return (0.120_eV).to<EnergyDifference>();
-            case Au: return (0.150_eV).to<EnergyDifference>();
+            case Cu: return 0.150_eV;
+            case Ag: return 0.120_eV;
+            case Au: return 0.150_eV;
             default:
                 throw std::logic_error{
                     std::format("linear bond energy not defined for {}", symbol(element))
@@ -35,9 +35,9 @@ namespace studies::dealloying::kinetics::composition_dependent
     {
         switch (element)
         {
-            case Ag: return (-1.74_eV).to<EnergyDifference>();
-            case Cu: return (-1.92_eV).to<EnergyDifference>();
-            case Au: return (-2.31_eV).to<EnergyDifference>();
+            case Ag: return -1.74_eV;
+            case Cu: return -1.92_eV;
+            case Au: return -2.31_eV;
             default:
                 throw std::logic_error{
                     std::format("zero-bond energy not defined for {}", symbol(element))
@@ -49,9 +49,9 @@ namespace studies::dealloying::kinetics::composition_dependent
     {
         switch (bond_pair(first, second))
         {
-            case bond_pair(Ag, Au): return (0.016_eV).to<EnergyDifference>();
-            case bond_pair(Cu, Au): return (0.030_eV).to<EnergyDifference>();
-            case bond_pair(Cu, Ag): return (-0.027_eV).to<EnergyDifference>();
+            case bond_pair(Ag, Au): return 0.016_eV;
+            case bond_pair(Cu, Au): return 0.030_eV;
+            case bond_pair(Cu, Ag): return -0.027_eV;
             default:
                 throw std::logic_error{ std::format(
                     "mixed bond correction not defined for {} and {}",
@@ -79,7 +79,7 @@ CompositionDependent::CompositionDependent()
     using physics::constant::symbols::e;
     constexpr int coordination{ 9 };
     auto constants{ ElectrochemicalInterface::constants() };
-    const auto old_barrier{ coordination * (0.15_eV).to<EnergyDifference>() };
+    const auto old_barrier{ coordination * 0.15_eV };
     const auto new_barrier{ coordination * composition_dependent::bond_energy(Element::Ag) -
         composition_dependent::zero_bond_energy(Element::Ag) };
     constants.reference_potential +=

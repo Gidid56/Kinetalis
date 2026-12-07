@@ -20,7 +20,7 @@ namespace studies::dealloying::kinetics
         struct Constants
         {
             ElectricPotential reference_potential{ 0.535737863990985_V };
-            EnergyDifference solvation_energy{ (0.75_eV).to<EnergyDifference>() };
+            EnergyDifference solvation_energy{ 0.75_eV };
             Fraction charge_transfer_coefficient{ 1_fraction };
             bool clamp_activation_energy{ true };
 

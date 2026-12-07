@@ -317,7 +317,7 @@ namespace lattice::shape
     }
     constexpr Parallelepiped sheet(Length height)
     {
-        return Parallelepiped{ Parameters{ (1_Qm).to<Parameter>(), (1_Qm).to<Parameter>(), height.to<Parameter>() } };
+        return Parallelepiped{ Parameters{ 1_Qm, (1_Qm).to<Parameter>(), height.to<Parameter>() } };
     }
     constexpr Ellipsoid sphere(Length radius) { return Ellipsoid{ Parameters::all((radius * 2_ratio).to<Parameter>()) }; }
     constexpr Cylindroid cylinder(Length radius, Length height = 1_Qm)

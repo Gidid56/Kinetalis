@@ -101,7 +101,7 @@ using lattice::UnitCell;
 namespace lattice::epsilon
 {
     using namespace physics::unit::literals;
-    inline constexpr physics::quantity::Distance distance{ (10_fm).to<physics::quantity::Distance>() };
+    inline constexpr physics::quantity::Distance distance{ 10_fm };
     inline constexpr double coordinate{ 1e-6 };
 }
 

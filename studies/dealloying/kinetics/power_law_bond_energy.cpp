@@ -18,19 +18,19 @@ namespace studies::dealloying::kinetics::power_law_bond_energy
     {
         switch (element)
         {
-            case Al: return (1.609_eV).to<EnergyDifference>();
-            case Ca: return (0.873_eV).to<EnergyDifference>();
-            case Ni: return (2.107_eV).to<EnergyDifference>();
-            case Cu: return (1.656_eV).to<EnergyDifference>();
-            case Sr: return (0.816_eV).to<EnergyDifference>();
-            case Rh: return (2.728_eV).to<EnergyDifference>();
-            case Pd: return (1.846_eV).to<EnergyDifference>();
-            case Ag: return (1.400_eV).to<EnergyDifference>();
-            case Yb: return (0.759_eV).to<EnergyDifference>();
-            case Ir: return (3.293_eV).to<EnergyDifference>();
-            case Pt: return (2.771_eV).to<EnergyDifference>();
-            case Au: return (1.808_eV).to<EnergyDifference>();
-            case Pb: return (0.963_eV).to<EnergyDifference>();
+            case Al: return 1.609_eV;
+            case Ca: return 0.873_eV;
+            case Ni: return 2.107_eV;
+            case Cu: return 1.656_eV;
+            case Sr: return 0.816_eV;
+            case Rh: return 2.728_eV;
+            case Pd: return 1.846_eV;
+            case Ag: return 1.400_eV;
+            case Yb: return 0.759_eV;
+            case Ir: return 3.293_eV;
+            case Pt: return 2.771_eV;
+            case Au: return 1.808_eV;
+            case Pb: return 0.963_eV;
             default:
                 throw std::logic_error{
                     std::format("dimer bond energy not defined for {}", symbol(element))
@@ -63,7 +63,7 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     constexpr lattice::Coordination reference_coordination{ 9 };
 
     auto parameters{ ElectrochemicalInterface::constants() };
-    const EnergyDifference old_barrier{ reference_coordination * (0.15_eV).to<EnergyDifference>() };
+    const EnergyDifference old_barrier{ reference_coordination * 0.15_eV };
     const EnergyDifference new_barrier{ lattice_energy_barrier(
         { event::Type::dissolution, Element::Ag, reference_coordination }) };
 

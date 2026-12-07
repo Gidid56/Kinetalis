@@ -56,7 +56,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
-                 reference_convertible(other_reference, reference) and (satisfies(other_domain, domain)) and
+                 (reference_convertible(other_reference, reference)) and (satisfies(other_domain, domain)) and
                  detail::representation_widens<Other, Value>
         constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
             : Quantity{ static_cast<Value>(other.value()) }
@@ -68,7 +68,7 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
-                 reference_convertible(other_reference, reference) and (satisfies(other_domain, domain)) and
+                 (reference_convertible(other_reference, reference)) and (satisfies(other_domain, domain)) and
                  detail::representation_widens<Other, Value>
         constexpr Quantity& operator=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
@@ -149,7 +149,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and reference_compatible(reference, other_reference)
+        requires dimension::Equivalent<Dimension, OtherDimension> and (reference_compatible(reference, other_reference))
         constexpr bool operator==(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -161,7 +161,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and reference_compatible(reference, other_reference)
+        requires dimension::Equivalent<Dimension, OtherDimension> and (reference_compatible(reference, other_reference))
         constexpr auto operator<=>(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {

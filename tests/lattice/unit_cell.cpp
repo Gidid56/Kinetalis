@@ -27,13 +27,13 @@ namespace
     static_assert(std::abs(triclinic_basis[1].dot(triclinic_basis[2]) - cos(80_deg).value()) < 1E-12);
     static_assert(std::abs(triclinic_basis[2].norm() - 1.0) < 1E-12);
     static_assert([] {
-        const auto cell = UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>());
+        const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
         return cell.size() == 4 and
             physics::is_close(cell.volume(), Volume{ 64E-30 }) and
             physics::is_close(cell.next_neighbor_distance(), (400_pm / std::numbers::sqrt2).to<physics::Reference::difference>());
     }());
     static_assert([] {
-        const auto cell = UnitCell::conventional<Bravais::cI>((400_pm).to<Distance>());
+        const auto cell = UnitCell::conventional<Bravais::cI>(400_pm);
         return physics::is_close(cell.next_neighbor_distance(), (200_pm * std::numbers::sqrt3).to<physics::Reference::difference>());
     }());
     static_assert([] {
@@ -41,16 +41,16 @@ namespace
         return physics::is_close(cell.packing_fraction(), Factor{ std::numbers::pi / (3 * std::numbers::sqrt2) });
     }());
     static_assert([] {
-        const auto cell = UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>());
+        const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
         const auto oriented = cell.oriented_periodic_supercell(Indices{ 1, 1, 1 });
         return physics::is_close(oriented.volume(), cell.volume() * 6);
     }());
 
     ut::suite<"lattice.unit_cell"> unit_cell_tests = [] {
         "cubic centerings contain the expected basis sites"_test = [] {
-            auto const simple{ UnitCell::conventional<Bravais::cP>((400_pm).to<Distance>()) };
-            auto const body{ UnitCell::conventional<Bravais::cI>((400_pm).to<Distance>()) };
-            auto const face{ UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>()) };
+            auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            auto const body{ UnitCell::conventional<Bravais::cI>(400_pm) };
+            auto const face{ UnitCell::conventional<Bravais::cF>(400_pm) };
 
             ut::expect(ut::eq(simple.size(), std::size_t{ 1 }));
             ut::expect(ut::eq(body.size(), std::size_t{ 2 }));
@@ -62,7 +62,7 @@ namespace
         };
 
         "fill and set change only the requested atomic species"_test = [] {
-            auto cell{ UnitCell::conventional<Bravais::cF>((405_pm).to<Distance>()).fill(Atom{ Au }) };
+            auto cell{ UnitCell::conventional<Bravais::cF>(405_pm).fill(Atom{ Au }) };
             ut::expect(std::ranges::all_of(cell.sites(), [](auto const& site) {
                 return site.atom == Atom{ Au };
             }));
@@ -79,10 +79,10 @@ namespace
         };
 
         "ordered binary alloy cells preserve their stoichiometry"_test = [] {
-            auto au3_cu{ UnitCell::conventional<Bravais::cF>((405_pm).to<Distance>())
+            auto au3_cu{ UnitCell::conventional<Bravais::cF>(405_pm)
                 .fill(Atom{ Au })
                 .set(Index{ 0 }, Atom{ Cu }) };
-            auto cu3_au{ UnitCell::conventional<Bravais::cF>((377_pm).to<Distance>())
+            auto cu3_au{ UnitCell::conventional<Bravais::cF>(377_pm)
                 .fill(Atom{ Cu })
                 .set(Index{ 0 }, Atom{ Au }) };
 
@@ -97,14 +97,14 @@ namespace
         };
 
         "ionic and compound unit cells preserve site counts and charges"_test = [] {
-            auto cs_cl{ UnitCell::conventional<Bravais::cI>((421_pm).to<Distance>())
+            auto cs_cl{ UnitCell::conventional<Bravais::cI>(421_pm)
                 .set(Index{ 0 }, Atom{ Cs, 1 })
                 .set(Index{ 1 }, Atom{ Cl, -1 }) };
             ut::expect(ut::eq(cs_cl.size(), std::size_t{ 2 }));
             ut::expect(cs_cl.sites()[0].atom == Atom{ Cs, 1 });
             ut::expect(cs_cl.sites()[1].atom == Atom{ Cl, -1 });
 
-            auto na_cl{ UnitCell::conventional<Bravais::cF>((569_pm).to<Distance>())
+            auto na_cl{ UnitCell::conventional<Bravais::cF>(569_pm)
                 .fill(Atom{ Na, 1 })
                 .insert({ site::center, Atom{ Cl, -1 } })
                 .insert({ unit::x / 2, Atom{ Cl, -1 } })
@@ -118,7 +118,7 @@ namespace
                 return site.atom == Atom{ Cl, -1 };
             }), std::ptrdiff_t{ 4 }));
 
-            auto diamond{ UnitCell::conventional<Bravais::cF>((448_pm).to<Distance>())
+            auto diamond{ UnitCell::conventional<Bravais::cF>(448_pm)
                 .insert({ site::origin + site::center / 2 })
                 .insert({ site::front + site::center / 2 })
                 .insert({ site::side + site::center / 2 })
@@ -132,7 +132,7 @@ namespace
 
         "representative noncubic cells construct with the correct basis"_test = [] {
             auto hcp{ UnitCell::hcp(Atom{ Co }) };
-            auto graphite{ UnitCell::conventional<Bravais::hP>({ (246_pm).to<Distance>(), (670_pm).to<Distance>() })
+            auto graphite{ UnitCell::conventional<Bravais::hP>({ 246_pm, 670_pm })
                 .insert({ site::hcp })
                 .insert({ { .0, .0, .5 } })
                 .insert({ { 2. / 3., 1. / 3., .0 } })
@@ -154,8 +154,8 @@ namespace
         };
 
         "nearest-neighbor spacing and packing fraction have physical values"_test = [] {
-            auto const simple{ UnitCell::conventional<Bravais::cP>((400_pm).to<Distance>()).fill(Atom{ Au }) };
-            auto const face{ UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>()).fill(Atom{ Au }) };
+            auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm).fill(Atom{ Au }) };
+            auto const face{ UnitCell::conventional<Bravais::cF>(400_pm).fill(Atom{ Au }) };
 
             ut::expect(ut::that %
                 std::abs((simple.next_neighbor_distance() / 1_pm).value() - 400.0) < 1E-10);
@@ -172,7 +172,7 @@ namespace
         };
 
         "fcc [111] supercell has the correct orthogonal basis and volume"_test = [] {
-            auto const cell{ UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>()) };
+            auto const cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             auto const shape{ cell.oriented_periodic_supercell(Indices{ 1, 1, 1 }) };
             auto const equivalent{ cell.oriented_periodic_supercell(Indices{ 2, 2, 2 }) };
 
@@ -197,7 +197,7 @@ namespace
         };
 
         "zero Miller indices are rejected"_test = [] {
-            auto const cell{ UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>()) };
+            auto const cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 (void)cell.oriented_periodic_supercell(Indices{ 0, 0, 0 });
             }));
