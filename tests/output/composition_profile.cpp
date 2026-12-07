@@ -66,7 +66,7 @@ namespace
                     auto position{ site.position() };
                     if (position.z().value() > lattice::epsilon::distance.value())
                     {
-                        position.z() = lattice::Displacement{ position.z().value() + 30e-12 };
+                        position.z() += lattice::Displacement{ 30_pm };
                         site.set_position(position);
                     }
                 }

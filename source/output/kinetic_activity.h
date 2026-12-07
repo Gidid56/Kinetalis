@@ -89,7 +89,7 @@ namespace output
 
                 auto const fraction{ counts[i] * kinetic_class.rate / total };
                 auto& value{ accumulation_.classes[i] };
-                value.activity_fraction += fraction;
+                value.activity_fraction += fraction.value();
                 value.activity_time += fraction * delta;
             }
 

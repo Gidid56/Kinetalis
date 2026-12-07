@@ -138,7 +138,7 @@ namespace
 
         Rate rate(Descriptor descriptor) const
         {
-            return static_cast<double>(key(descriptor)) * rate_per_key;
+            return key(descriptor) * rate_per_key;
         }
         void refresh_rates() {}
         std::string output_text() const { return "slot-layout probe"; }
