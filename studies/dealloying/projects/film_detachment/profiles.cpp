@@ -17,8 +17,9 @@ namespace studies::dealloying::projects::film_detachment
 
         chemistry::Composition alloy(physics::Fraction x0)
         {
-            if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
-                throw std::invalid_argument{ "Gradient Au content must be between 0 and 1." };
+            physics::validate_value<physics::Domain::unit_interval,
+                physics::NumericalRange::finite, std::invalid_argument>(
+                x0.value(), "Gradient Au content must be between 0 and 1.");
             using enum chemistry::Element;
             return chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
         }
