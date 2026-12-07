@@ -37,10 +37,10 @@ namespace
     ut::suite<"kinetics.linear_bond_breaking"> linear_bond_breaking_tests = [] {
         "default bond energy and setter retain the configured value"_test = [] {
             kinetics::LinearBondBreaking model;
-            ut::expect(model.constants().bond_energy == (0.15_eV).to<EnergyDifference>());
+            ut::expect(model.constants().bond_energy == (0.15_eV).as<EnergyDifference>());
 
-            model.set_bond_energy((0.20_eV).to<EnergyDifference>());
-            ut::expect(model.constants().bond_energy == (0.20_eV).to<EnergyDifference>());
+            model.set_bond_energy((0.20_eV).as<EnergyDifference>());
+            ut::expect(model.constants().bond_energy == (0.20_eV).as<EnergyDifference>());
             ut::expect(model.output_text().find("Linear bond breaking") != std::string::npos);
             ut::expect(output::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==
                 std::string_view{ "key:event,key:element,key:coordination,key:details" });
@@ -81,12 +81,12 @@ namespace
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
                     {
-                        const EnergyDifference barrier{ n * (0.15_eV).to<EnergyDifference>() };
+                        const EnergyDifference barrier{ n * (0.15_eV).as<EnergyDifference>() };
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             tst_rate(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
                             tst_rate(std::max<EnergyDifference>(
-                                EnergyDifference{}, barrier - e * (potential - (0.535737863990985_V).to<ElectricPotential>())),
+                                EnergyDifference{}, barrier - e * (potential - (0.535737863990985_V).as<ElectricPotential>())),
                                 temperature));
                     }
                 }
@@ -107,11 +107,11 @@ namespace
                     model.set_temperature(temperature).set_potential(potential);
                     for (lattice::Coordination n{}; n < lattice::max_coordination; ++n)
                     {
-                        const EnergyDifference barrier{ n * (0.15_eV).to<EnergyDifference>() };
+                        const EnergyDifference barrier{ n * (0.15_eV).as<EnergyDifference>() };
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             1e13_Hz * boltzmann_factor(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
-                            1e4_Hz * boltzmann_factor(EnergyDifference{ barrier - e * (potential - (0_V).to<ElectricPotential>()) }, temperature));
+                            1e4_Hz * boltzmann_factor(EnergyDifference{ barrier - e * (potential - (0_V).as<ElectricPotential>()) }, temperature));
                     }
                 }
             ut::expect(model.rate({ event::Type::dissolution, Ag, 0 }) > 1e4_Hz);
@@ -124,7 +124,7 @@ namespace
             };
             Probe model;
             model.set_temperature(300_K);
-            const auto barrier{ (-0.1_eV).to<EnergyDifference>() };
+            const auto barrier{ (-0.1_eV).as<EnergyDifference>() };
             expect_rate(model.rate(event::Type::diffusion, Au, barrier),
                 tst_rate(EnergyDifference{}, 300_K));
 
