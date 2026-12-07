@@ -79,7 +79,7 @@ namespace physics
         Unit unit,
         Prefix prefix = Prefix::none,
         Reference reference = default_reference(unit),
-        Domain domain = default_domain(unit),
+        Domain domain = reference == Reference::difference ? Domain::unrestricted : default_domain(unit),
         std::floating_point Value = Quantity<>::value_type>
     requires(not unit::is_logarithmic(unit) or reference == Reference::ratio)
     constexpr auto quantity_cast(math::Arithmetic auto value)
@@ -97,7 +97,7 @@ namespace physics
         else
         {
             return Quantity<Dimension, reference, domain, Value>{
-                linear_value + static_cast<Value>(unit::offset(unit))
+                linear_value + static_cast<Value>(reference == Reference::zero ? unit::offset(unit) : 0)
             };
         }
     }

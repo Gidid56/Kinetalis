@@ -38,6 +38,9 @@ namespace
             << reason << "; token='" << text << "'; prefix";
     }
 
+    static_assert(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0).value() == -10.0);
+    static_assert(decltype(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0))::domain_value == Domain::unrestricted);
+    static_assert(quantity_cast<Unit::degree_celsius>(0.0).value() == 273.15);
     static_assert((1_ms).value() == 1E-3);
     static_assert((1_nm).value() == 1E-9);
     static_assert(prefix::factor(Prefix::quetta) == 1E30L);
