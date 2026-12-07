@@ -6,11 +6,6 @@ using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
-void LinearBondBreaking::ensure_range(BondEnergy bond_energy)
-{
-    bond_energy.validate();
-}
-
 RateClassKey LinearBondBreaking::static_key(Descriptor const& desc)
 {
     constexpr auto elements{ std::size(lattice::active_elements) };
