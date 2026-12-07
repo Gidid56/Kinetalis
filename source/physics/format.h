@@ -125,15 +125,17 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
 
             if (unit::is_dimensionless(prefixed.unit))
             {
-                if constexpr (not std::same_as<Dimension, Dimensionless>)
+                if constexpr (std::same_as<Dimension, Dimensionless>)
+                {
+                    if (has_dimensionless_unit)
+                        throw std::format_error{ "Only one dimensionless unit may be specified." };
+
+                    has_dimensionless_unit = true;
+                }
+                else
                     throw std::format_error{
                         "Dimensionless unit requires a dimensionless quantity."
                     };
-
-                if (has_dimensionless_unit)
-                    throw std::format_error{ "Only one dimensionless unit may be specified." };
-
-                has_dimensionless_unit = true;
             }
 
             candidates.emplace_back(prefixed);
