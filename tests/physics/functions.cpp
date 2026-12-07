@@ -46,13 +46,12 @@ namespace
     static_assert(CanAtan2<Length, Length>);
     static_assert(CanAtan2<Displacement, Displacement>);
     static_assert(CanAtan2<Factor, Fraction>);
-    static_assert(CanAtan2<Length, Distance>);
-    static_assert(not CanAtan2<physics::quantity::Position, Distance>);
+    static_assert(not CanAtan2<physics::quantity::Position, Length>);
     static_assert(CanExp<Factor>);
     static_assert(CanExp<SignedNumber>);
     static_assert(not CanExp<Length>);
     static_assert(not CanAtan2<Length, Mass>);
-    static_assert(CanSphereVolume<Radius>);
+    static_assert(CanSphereVolume<Length>);
     static_assert(not CanSphereVolume<physics::quantity::Position>);
     static_assert(CanActivationEntropy<Energy, Entropy>);
     static_assert(CanActivationEntropy<MolarEnergy, MolarEntropy>);
@@ -68,7 +67,7 @@ namespace
 
     static_assert(std::same_as<decltype(physics::lerp(1_m, 3_m, 0.25_fraction)), decltype(1_m)>);
     static_assert(physics::lerp(1_m, 3_m, 0.25_fraction).value() == 1.5);
-    static_assert(std::same_as<decltype(physics::lerp(Distance{1_m}, 3_m, 0.25_fraction)), Distance>);
+    static_assert(std::same_as<decltype(physics::lerp(Length{1_m}, 3_m, 0.25_fraction)), Length>);
     static_assert(std::same_as<decltype(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction)), Fraction>);
     static_assert(physics::lerp(0.25_fraction, 0.75_fraction, 0.5_fraction).value() == 0.5);
     static_assert(std::same_as<decltype(physics::lerp(PositiveRatio{2.0}, 0.5_fraction, 0.5_fraction)), Ratio>);

@@ -47,9 +47,8 @@ namespace lattice
 
     using Neighbors = std::vector<Index>;
     
-    using physics::quantity::Distance;
+    using Distance = physics::quantity::Length;
     using physics::quantity::Displacement;
-    using physics::quantity::Diameter;
     using physics::quantity::Area;
     using physics::quantity::Volume;
 
@@ -101,7 +100,7 @@ using lattice::UnitCell;
 namespace lattice::epsilon
 {
     using namespace physics::unit::literals;
-    inline constexpr physics::quantity::Distance distance{ 10_fm };
+    inline constexpr physics::quantity::Length distance{ 10_fm };
     inline constexpr double coordinate{ 1e-6 };
 }
 

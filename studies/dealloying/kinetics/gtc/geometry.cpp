@@ -170,7 +170,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         const DisplacementVector center{ (support_a + support_b) / 2 };
         const DisplacementVector radial_begin{ begin - center };
         const DisplacementVector radial_end{ end - center };
-        const physics::quantity::Radius radius{ radial_begin.norm() };
+        const physics::quantity::Length radius{ radial_begin.norm() };
 
         if (radius <= length_tolerance or Distance{ physics::abs(radial_end.norm() - radius) } > length_tolerance)
             return arcs;

@@ -64,7 +64,7 @@ namespace
     static_assert(Matrix<2, 2, Length>{ { 1_nm, 0_nm }, { 0_nm, 2_nm } }.is_close(
         Matrix<2, 2, Length>{ { 1.000001_nm, 1_fm }, { 0_nm, 2_nm } }, 2_fm - 0_fm, 0.0));
 
-    static_assert(std::is_convertible_v<Vector<3, decltype(1_m)>, Vector<3, Distance>>);
+    static_assert(std::is_convertible_v<Vector<3, decltype(1_m)>, Vector<3, Length>>);
     static_assert(not std::is_convertible_v<Vector<3, Length>, Vector<3, decltype(1_m)>>);
     constexpr Vector<3, Length> absolute_a{ 1_m, 2_m, 3_m };
     constexpr Vector<3, Length> absolute_b{ 3_m, 1_m, 0_m };
@@ -87,21 +87,21 @@ namespace
     static_assert(std::same_as<typename decltype(absolute_a + displacement)::Type,
         Quantity<dimension::Length>>);
     static_assert((absolute_a + displacement)[0].value() == -1.0);
-    static_assert(std::same_as<typename decltype(absolute_a.to<Distance>())::Type, Distance>);
-    static_assert(std::same_as<typename decltype(absolute_a.to<Reference::none>())::Type, Distance>);
+    static_assert(std::same_as<typename decltype(absolute_a.to<Length>())::Type, Length>);
+    static_assert(std::same_as<typename decltype(absolute_a.to<Reference::none>())::Type, Length>);
     static_assert(std::same_as<typename decltype(absolute_a * 2_ratio)::Type, Length>);
     static_assert(std::same_as<typename decltype(2_ratio * absolute_a)::Type, Length>);
     static_assert(std::same_as<typename decltype(-absolute_a)::Type, Quantity<dimension::Length>>);
-    static_assert(std::same_as<typename decltype(abs(displacement))::Type, Distance>);
+    static_assert(std::same_as<typename decltype(abs(displacement))::Type, Length>);
     static_assert(std::same_as<typename decltype(absolute_a.cross(absolute_b))::Type,
         Quantity<dimension::Area, Reference::none>>);
     static_assert(absolute_a.cross(absolute_b)[0].value() == -3.0);
-    static_assert(std::same_as<decltype(displacement.norm()), Distance>);
+    static_assert(std::same_as<decltype(displacement.norm()), Length>);
     static_assert(decltype(displacement.norm_squared())::domain_value == Domain::non_negative);
 
     constexpr Matrix<2, 2, Length> absolute_matrix{ { 1_m, 2_m }, { 3_m, 4_m } };
     static_assert(std::same_as<typename decltype(absolute_matrix - absolute_matrix)::Row::Type, Displacement>);
-    static_assert(std::same_as<typename decltype(absolute_matrix.to<Distance>())::Row::Type, Distance>);
+    static_assert(std::same_as<typename decltype(absolute_matrix.to<Length>())::Row::Type, Length>);
     static_assert(std::same_as<typename decltype(absolute_matrix * 2_ratio)::Row::Type, Length>);
     static_assert(std::same_as<typename decltype(2_ratio * absolute_matrix)::Row::Type, Length>);
     static_assert(decltype(absolute_matrix.determinant())::reference_value == Reference::none);

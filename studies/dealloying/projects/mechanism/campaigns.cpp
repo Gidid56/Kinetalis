@@ -178,8 +178,8 @@ namespace studies::dealloying::projects::mechanism
 
     namespace
     {
-        inline auto spherical_geometry_scan_setups(physics::quantity::Radius radius_step = 1_nm,
-            physics::quantity::Radius max_radius = 50_nm)
+        inline auto spherical_geometry_scan_setups(physics::quantity::Length radius_step = 1_nm,
+            physics::quantity::Length max_radius = 50_nm)
         {
             std::vector<Setup> setups;
 

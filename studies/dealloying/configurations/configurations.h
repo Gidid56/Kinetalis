@@ -10,7 +10,7 @@ namespace studies::dealloying::configurations
         physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
-        physics::quantity::Thickness substrate_thickness = 7.5_nm,
+        physics::quantity::Length substrate_thickness = 7.5_nm,
         lattice::Indices surface_orientation = lattice::Indices::unit_z(),
         lattice::FillFunction composition_profile = {});
 
@@ -18,7 +18,7 @@ namespace studies::dealloying::configurations
     // Radius and padding must be strictly positive.
     lattice::Lattice nanoparticle(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        physics::quantity::Length radius,
         Length padding = 1_nm,
         bool inverted = false,
         bool randomize_center = false);
@@ -26,12 +26,12 @@ namespace studies::dealloying::configurations
     // Rods span the cubic periodic cell along z; the junction adds a rod along y.
     lattice::Lattice nanorod(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        physics::quantity::Length radius,
         Length padding = 1_nm);
 
     lattice::Lattice nanorod_junction(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        physics::quantity::Length radius,
         Length padding = 1_nm);
 
     // Spacing of successive atomic planes in the oriented FCC lattice.

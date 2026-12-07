@@ -26,8 +26,8 @@ namespace physics::equations::mechanics
     constexpr Power power(Work work, Duration time) { return work / time; }
     constexpr Power power(Force force, Velocity velocity) { return force * velocity; }
 
-    constexpr auto centripetal_acceleration(Speed speed, Radius radius) { return square(speed) / radius; }
-    constexpr auto centripetal_force(Mass mass, Speed speed, Radius radius)
+    constexpr auto centripetal_acceleration(Speed speed, Length radius) { return square(speed) / radius; }
+    constexpr auto centripetal_force(Mass mass, Speed speed, Length radius)
     {
         return mass * centripetal_acceleration(speed, radius);
     }

@@ -10,11 +10,11 @@
 namespace studies::dealloying::projects::film_detachment
 {
     Setup supported_pillar(
-        physics::quantity::Radius radius,
+        physics::quantity::Length radius,
         Length height,
         Length side,
-        physics::quantity::Thickness substrate_thickness,
-        physics::quantity::Thickness vacuum_thickness)
+        physics::quantity::Length substrate_thickness,
+        physics::quantity::Length vacuum_thickness)
     {
         radius.validate<physics::Domain::positive>();
         height.validate<physics::Domain::positive>();

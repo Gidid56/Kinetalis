@@ -21,16 +21,18 @@ namespace
 
     static_assert(std::same_as<RemoveCVRef<decltype(nu_Cs)>, Frequency>);
     static_assert(std::same_as<RemoveCVRef<decltype(c)>, Speed>);
-    static_assert(std::same_as<RemoveCVRef<decltype(h)>, PlanckConstant>);
-    static_assert(std::same_as<RemoveCVRef<decltype(e)>, ElementaryCharge>);
-    static_assert(std::same_as<RemoveCVRef<decltype(k_B)>, BoltzmannConstant>);
-    static_assert(std::same_as<RemoveCVRef<decltype(N_A)>, AvogadroConstant>);
+    static_assert(std::same_as<RemoveCVRef<decltype(h)>, Quantity<dimension::Action, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(e)>, Quantity<dimension::ElectricCharge, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(k_B)>, Quantity<dimension::Entropy, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(N_A)>, Quantity<dimension::AvogadroConstant, Reference::none, Domain::non_negative>>);
     static_assert(std::same_as<RemoveCVRef<decltype(K_cd)>, LuminousEfficacy>);
     static_assert(std::same_as<RemoveCVRef<decltype(m_e)>, Mass>);
     static_assert(std::same_as<RemoveCVRef<decltype(constant::full_turn)>, AngleMagnitude>);
     static_assert(decltype(c)::reference_value == Reference::none);
     static_assert(decltype(h)::reference_value == Reference::none);
     static_assert(decltype(k_B)::reference_value == Reference::none);
+    static_assert(decltype(e)::reference_value == Reference::none);
+    static_assert(decltype(N_A)::reference_value == Reference::none);
     static_assert(alpha == 7.297'352'564'3E-3_ratio);
     static_assert(g_e == -2.002'319'304'360'92_factor);
     static_assert(decltype(c)::domain_value == Domain::non_negative);
@@ -73,7 +75,7 @@ namespace
             static_assert(
                 Like<decltype(mu_B), MagneticMoment>);
             static_assert(
-                Like<decltype(sigma), StefanBoltzmannConstant>);
+                dimension::Same<typename decltype(sigma)::dimension_type, dimension::StefanBoltzmannConstant>);
 
             ut::expect(ut::eq(h.value(), (hbar * constant::full_turn).value()))
                 << "hbar * full turn should recover h";

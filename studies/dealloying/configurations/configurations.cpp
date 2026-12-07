@@ -65,7 +65,7 @@ namespace studies::dealloying::configurations
         physics::Fraction x0,
         Length side,
         Length box_height,
-        physics::quantity::Thickness substrate_thickness,
+        physics::quantity::Length substrate_thickness,
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
@@ -106,7 +106,7 @@ namespace studies::dealloying::configurations
 
     Lattice nanoparticle(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        physics::quantity::Length radius,
         Length padding,
         bool inverted,
         bool randomize_center)
@@ -140,7 +140,7 @@ namespace studies::dealloying::configurations
     namespace
     {
         Lattice cylindrical_geometry(chemistry::Composition composition,
-            physics::quantity::Radius radius, Length padding, bool junction)
+            physics::quantity::Length radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
             radius.validate<physics::Domain::positive>();
@@ -174,13 +174,13 @@ namespace studies::dealloying::configurations
     }
 
     Lattice nanorod(chemistry::Composition composition,
-        physics::quantity::Radius radius, Length padding)
+        physics::quantity::Length radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, false);
     }
 
     Lattice nanorod_junction(chemistry::Composition composition,
-        physics::quantity::Radius radius, Length padding)
+        physics::quantity::Length radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, true);
     }
