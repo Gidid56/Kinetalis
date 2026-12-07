@@ -62,9 +62,7 @@ namespace studies::dealloying::projects::mechanism::postprocess
             if (not value)
                 throw std::runtime_error{ std::format("Invalid numeric CSV field '{}'.", field) };
             if constexpr (std::floating_point<T>)
-                physics::validate_value<physics::Domain::unrestricted,
-                    physics::NumericalRange::finite, std::runtime_error>(
-                    *value, "Non-finite pore growth input.");
+                physics::validate(*value);
             return *value;
         }
 
@@ -206,9 +204,7 @@ namespace studies::dealloying::projects::mechanism::postprocess
     void generate_pore_growth(std::filesystem::path const& campaign_path,
                                      double spacing)
     {
-        physics::validate_value<physics::Domain::positive,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            spacing, "Radius spacing must be finite and positive.");
+        physics::validate<physics::Domain::positive>(spacing);
 
         auto const output_path{ campaign_path / "pore_growth" };
         std::filesystem::create_directories(output_path);
