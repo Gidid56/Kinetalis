@@ -8,8 +8,8 @@ using namespace lattice;
 
 double studies::dealloying::kinetics::gtc::distance_weight(Distance separation, Distance d_nn, double width)
 {
-    if (not physics::satisfies<physics::Domain::positive>(width) or not (d_nn > Distance{}))
-        throw std::invalid_argument{"GTC weight requires positive width and d_nn."};
+    physics::validate<physics::Domain::positive>(width);
+    d_nn.validate<physics::Domain::positive>();
     const double scaled{ ((separation - d_nn) / (width * d_nn)).value() };
     return std::exp(-scaled * scaled);
 }
