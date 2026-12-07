@@ -63,9 +63,8 @@ namespace
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::reference_value ==
                 Reference::ratio);
-            //static_assert(
-            //    std::remove_cvref_t<decltype(halved)>::constraints_value.reference ==
-            //    Reference::ratio);
+            static_assert(
+                std::remove_cvref_t<decltype(halved)>::reference_value == Reference::ratio);
 
             ut::expect(ut::that % std::abs(doubled.value() - 20.0) < 1E-12)
                 << "doubling the stored ratio 10: actual " << doubled.value();
