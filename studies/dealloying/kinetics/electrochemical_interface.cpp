@@ -12,7 +12,7 @@ using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
-void ElectrochemicalInterface::ensure_range(Constants const& constants)
+void ElectrochemicalInterface::validate(Constants const& constants)
 {
     constants.solvation_energy.validate<physics::Domain::positive>();
     constants.charge_transfer_coefficient.validate();
@@ -25,8 +25,8 @@ namespace
 {
     constexpr auto fcc_molar_volume_from_radius(physics::quantity::Length radius)
     {
-        auto lattice_constant{ radius * 2_ratio * physics::constant::sqrt2 };
-        auto atomic_volume{ math::cube(lattice_constant) / 4_ratio };
+        auto lattice_constant{ radius * 2u * physics::constant::sqrt2 };
+        auto atomic_volume{ math::cube(lattice_constant) / 4u };
         return atomic_volume * physics::constant::avogadro;
     }
 
