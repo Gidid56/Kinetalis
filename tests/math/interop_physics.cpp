@@ -65,6 +65,19 @@ namespace
 
     constexpr Vector absolute_a{ 1_m, 2_m, 3_m };
     constexpr Vector absolute_b{ 3_m, 1_m, 0_m };
+    using FloatLength = decltype(Length{}.to<float>());
+    static_assert(std::same_as<typename decltype(absolute_a.to<float>())::Type, FloatLength>);
+    static_assert(std::same_as<typename decltype(absolute_a.values())::Type, double>);
+    static_assert(absolute_a.values() == Vector{1.0, 2.0, 3.0});
+    static_assert(absolute_a.to<float>().values() == Vector{1.0f, 2.0f, 3.0f});
+    static_assert(not std::is_convertible_v<Vector<3, Factor>, Vector<3>>);
+    template <typename V>
+    concept CanConvertToInt = requires(V v) { v.template to<int>(); };
+    static_assert(not CanConvertToInt<Vector<3, Factor>>);
+    static_assert(CanConvertToInt<Vector<3>>);
+    static_assert(std::same_as<typename decltype(Matrix<2, 2, Length>{}.to<float>())::Row::Type, FloatLength>);
+    static_assert(std::same_as<typename decltype(Matrix<2, 2, Length>{}.values())::Row::Type, double>);
+    static_assert(Matrix<2, 2, Length>{ {1_m, 2_m}, {3_m, 4_m} }.values()[1][0] == 3.0);
     constexpr auto displacement = absolute_a - absolute_b;
     static_assert(std::same_as<typename decltype(displacement)::Type, Displacement>);
     static_assert(displacement == Vector{ Displacement{-2.0}, Displacement{1.0}, Displacement{3.0} });

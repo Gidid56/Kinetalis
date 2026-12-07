@@ -26,7 +26,7 @@ void Lattice::construct_sites()
         throw std::logic_error{ "Lattice sites have already been constructed." };
 
     Coordinate const dim{ unit_cell_.multiples_to_cover(shape_) };
-    CoordinateDifference const center{ (-0.5 * dim).to<physics::Difference>() };
+    Coordinate const center{ -0.5 * dim };
 
     sites_.reserve(static_cast<std::size_t>((dim + 1).product() * unit_cell_.sites().size()));
 
@@ -36,7 +36,7 @@ void Lattice::construct_sites()
                 for (auto&& [w, site] : unit_cell_.sites() | std::views::enumerate)
                 {
                     auto position{ unit_cell_.position(
-                        site.coordinate + center + CoordinateDifference{ x, y, z }) };
+                        site.coordinate + center + Coordinate{ x, y, z }) };
 
                     if (shape_.contains(position))
                     {
@@ -55,7 +55,7 @@ void Lattice::rotate_up()
     if (not shape_.is_rectangular())
         return;
 
-    auto transform{ shape_.reciprocal_basis().normalized_rows() };
+    auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
 
     for (auto& site : sites_)
         site.set_position(shape_.center() + transform.dot(site.position().to<Displacement>()));
@@ -180,12 +180,12 @@ void Lattice::make_periodic()
 
         for (auto& site : sites_)
         {
-            auto periodicity_fraction{ max_path_length_ / shape_.parameters()[axis] };
+            auto periodicity_fraction{ (max_path_length_ / shape_.parameters()[axis]).value() };
             const auto coordinate{ (shape_.coordinate(site.position()) - site::center)[axis] };
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
             // for floating-point roundoff in the rotated supercell coordinates.
-            if (abs(coordinate) + epsilon::coordinate >= (0.5 - periodicity_fraction).to<physics::Difference>())
+            if (abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
             {
                 translated.emplace_back(
                     site,
@@ -352,7 +352,7 @@ void Lattice::gradient_fill(
         if (distance < bottom_pos or distance >= top_pos)
             continue;
 
-        const double fraction{ function((distance - bottom_pos) / (top_pos - bottom_pos)) };
+        const double fraction{ function(((distance - bottom_pos) / (top_pos - bottom_pos)).value()) };
         if (not std::isfinite(fraction) or fraction < 0 or fraction > 1)
             throw std::domain_error{ "Gradient interpolation must be in [0, 1]." };
         site.set_element(*this, rng.element(Composition::interpolate(bottom, top, physics::Fraction{ fraction })));
@@ -361,7 +361,7 @@ void Lattice::gradient_fill(
 
 math::Vector<3, Displacement> Lattice::displacement(Site const& from, Site const& to) const
 {
-    auto coordinate{ shape_.reciprocal_basis().dot(to.position() - from.position()) };
+    auto coordinate{ shape_.reciprocal_basis().dot(to.position() - from.position()).values() };
 
     for (auto axis :
         enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
@@ -444,13 +444,13 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
 
     std::format_to(output, "{}\nLattice=\"", site_count);
 
-    for (auto const& vector : vectors / unit)
+    for (auto const& vector : (vectors / unit).values())
         for (const double coordinate : vector)
             append_number(coordinate);
 
     std::format_to(output, "\" Origin=\"");
 
-    for (const double coordinate : origin / unit)
+    for (const double coordinate : (origin / unit).values())
         append_number(coordinate);
 
     std::format_to(
@@ -472,7 +472,7 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
 
         std::format_to(output, "{}\t", symbol(site.element()));
 
-        for (const double coordinate : site.position() / unit)
+        for (const double coordinate : (site.position() / unit).values())
             append_number(coordinate);
 
         text += '\n';

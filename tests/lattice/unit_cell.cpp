@@ -22,10 +22,10 @@ namespace
     constexpr auto monoclinic_basis = vectors::conventional::monoclinic(110_deg);
     constexpr auto rhombohedral_basis = vectors::conventional::rhombohedral(60_deg);
     constexpr auto triclinic_basis = vectors::conventional::triclinic(Angles{ 80_deg, 100_deg, 110_deg });
-    static_assert(std::abs(monoclinic_basis[0].dot(monoclinic_basis[2]).value() - cos(110_deg).value()) < 1E-12);
-    static_assert(std::abs(rhombohedral_basis[0].dot(rhombohedral_basis[1]).value() - 0.5) < 1E-12);
-    static_assert(std::abs(triclinic_basis[1].dot(triclinic_basis[2]).value() - cos(80_deg).value()) < 1E-12);
-    static_assert(std::abs(triclinic_basis[2].norm().value() - 1.0) < 1E-12);
+    static_assert(std::abs(monoclinic_basis[0].dot(monoclinic_basis[2]) - cos(110_deg).value()) < 1E-12);
+    static_assert(std::abs(rhombohedral_basis[0].dot(rhombohedral_basis[1]) - 0.5) < 1E-12);
+    static_assert(std::abs(triclinic_basis[1].dot(triclinic_basis[2]) - cos(80_deg).value()) < 1E-12);
+    static_assert(std::abs(triclinic_basis[2].norm() - 1.0) < 1E-12);
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cF>((400_pm).to<Distance>());
         return cell.size() == 4 and
@@ -107,9 +107,9 @@ namespace
             auto na_cl{ UnitCell::conventional<Bravais::cF>((569_pm).to<Distance>())
                 .fill(Atom{ Na, 1 })
                 .insert({ site::center, Atom{ Cl, -1 } })
-                .insert({ (unit::x / 2).to<physics::SignedNumber>(), Atom{ Cl, -1 } })
-                .insert({ (unit::y / 2).to<physics::SignedNumber>(), Atom{ Cl, -1 } })
-                .insert({ (unit::z / 2).to<physics::SignedNumber>(), Atom{ Cl, -1 } }) };
+                .insert({ unit::x / 2, Atom{ Cl, -1 } })
+                .insert({ unit::y / 2, Atom{ Cl, -1 } })
+                .insert({ unit::z / 2, Atom{ Cl, -1 } }) };
             ut::expect(ut::eq(na_cl.size(), std::size_t{ 8 }));
             ut::expect(ut::eq(std::ranges::count_if(na_cl.sites(), [](auto const& site) {
                 return site.atom == Atom{ Na, 1 };

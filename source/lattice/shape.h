@@ -149,34 +149,34 @@ namespace lattice::shape
 
     constexpr Shape& Shape::move_by(math::Axis axis, Displacement displacement)
     {
-        center_ += vectors_[axis].normalized() * displacement;
+        center_ += vectors_[axis].normalized().values() * displacement;
         return *this;
     }
 
     constexpr CoordinateBasis rotation(math::Axis axis, Angle angle)
     {
-        auto c{ cos(angle) }, s{ sin(angle) };
+        auto c{ cos(angle).value() }, s{ sin(angle).value() };
 
         switch (axis)
         {
             case math::Axis::x:
                 return {
                     unit::x,
-                    CoordinateFactor{ 0., c, -s },
-                    CoordinateFactor{ 0., s, c },
+                    Coordinate{ 0., c, -s },
+                    Coordinate{ 0., s, c },
                 };
 
             case math::Axis::y:
                 return {
-                    CoordinateFactor{ c, 0., s },
+                    Coordinate{ c, 0., s },
                     unit::y,
-                    CoordinateFactor{ -s, 0., c },
+                    Coordinate{ -s, 0., c },
                 };
 
             case math::Axis::z:
                 return {
-                    CoordinateFactor{ c, -s, 0. },
-                    CoordinateFactor{ s, c, 0. },
+                    Coordinate{ c, -s, 0. },
+                    Coordinate{ s, c, 0. },
                     unit::z,
                 };
 
@@ -200,7 +200,7 @@ namespace lattice::shape
 
     constexpr Coordinate Shape::coordinate(Position const& position) const
     {
-        return reciprocal_basis_.dot(position - center_) + site::center;
+        return reciprocal_basis_.dot(position - center_).values() + site::center;
     }
 
     constexpr Position Shape::position(Coordinate const& coordinate) const

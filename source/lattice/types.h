@@ -53,10 +53,8 @@ namespace lattice
     using physics::quantity::Area;
     using physics::quantity::Volume;
 
-    using Coordinate = math::Vector<3, physics::SignedNumber>;
-    using CoordinateDifference = math::Vector<3, physics::Difference>;
-    using CoordinateFactor = math::Vector<3, physics::Factor>;
-    using CoordinateBasis = math::Matrix<3, 3, physics::Factor>;
+    using Coordinate = math::Vector<3>;
+    using CoordinateBasis = math::Matrix<3>;
 
     using Angle = physics::quantity::PlaneAngle;
     using Angles = math::Vector<3, Angle>;
@@ -104,7 +102,7 @@ namespace lattice::epsilon
 {
     using namespace physics::unit::literals;
     inline constexpr physics::quantity::Distance length{ (10_fm).to<physics::quantity::Distance>() };
-    inline constexpr Difference coordinate{ 1e-6 };
+    inline constexpr double coordinate{ 1e-6 };
 }
 
 // Automatically managed activeElements. Enabled by element_specific_neighbors

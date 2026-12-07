@@ -23,8 +23,8 @@ namespace
 
     static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
     static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
-    static_assert(std::same_as<decltype(Coordinate{} - Coordinate{}), CoordinateDifference>);
-    static_assert(std::same_as<CoordinateBasis::Row::Type, physics::Factor>);
+    static_assert(std::same_as<decltype(Coordinate{} - Coordinate{}), Coordinate>);
+    static_assert(std::same_as<CoordinateBasis::Row::Type, double>);
 
     static_assert([] {
         auto box = shape::cuboid(2_m, 3_m, 4_m);
@@ -32,13 +32,13 @@ namespace
             not physics::is_close(box.surface_area(), Area{ 52.0 }))
             return false;
         const Coordinate local{ 0.25, 0.5, 0.75 };
-        if (not box.coordinate(box.position(local)).is_close(local, physics::SignedNumber{ 1E-12 }, 0.0))
+        if (not box.coordinate(box.position(local)).is_close(local, 1E-12, 0.0))
             return false;
         if (not box.contains(local) or box.contains(Coordinate{ 1.0, 0.5, 0.5 }))
             return false;
         box.move_by(Position{ 1_m, 2_m, 3_m }.to<Displacement>());
         box.rotate(math::Axis::z, 90_deg);
-        if (not box.coordinate(box.position(local)).is_close(local, physics::SignedNumber{ 1E-12 }, 0.0))
+        if (not box.coordinate(box.position(local)).is_close(local, 1E-12, 0.0))
             return false;
         return physics::is_close(box.volume(), Volume{ 24.0 });
     }());
