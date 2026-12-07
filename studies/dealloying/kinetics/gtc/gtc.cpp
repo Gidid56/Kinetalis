@@ -32,9 +32,7 @@ GTC::Descriptor GTC::classify(
 RateClassKey GTC::key(Descriptor const& desc)
 {
     if (desc.transition_state_coordination)
-        physics::validate_value<physics::Domain::non_negative,
-            physics::NumericalRange::finite, std::invalid_argument>(
-            *desc.transition_state_coordination, "GTC saddle coordination must be finite and nonnegative.");
+        physics::validate<physics::Domain::non_negative>(*desc.transition_state_coordination);
 
     if (auto it{keys_.find(desc)}; it != keys_.end())
         return it->second;
@@ -64,9 +62,7 @@ Rate GTC::rate(Descriptor const& desc) const
         ? std::min(*desc.transition_state_coordination,
             static_cast<double>(final_coordination(desc.environment)))
         : saddle_coordination(desc.environment)};
-    physics::validate_value<physics::Domain::non_negative,
-        physics::NumericalRange::finite, std::invalid_argument>(
-        n_TS, "GTC saddle coordination must be finite and nonnegative.");
+    physics::validate<physics::Domain::non_negative>(n_TS);
 
     const ActivationEnergy barrier{std::max<EnergyDifference>((0_eV).to<EnergyDifference>(),
         binding_energy(desc.element, static_cast<double>(desc.coordination)) -
