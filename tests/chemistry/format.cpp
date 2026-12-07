@@ -32,12 +32,12 @@ namespace
         };
 
         "composition formatting"_test = [] {
-            const Composition vacancies{ { Ag, 0.75 } };
+            const Composition vacancies{ { Ag, 0.75_fraction } };
             const Composition elemental{ Au };
 
             ut::expect(std::format("{}", vacancies) == std::string_view{ "Ag0.75" });
             ut::expect(std::format("{}", elemental) == std::string_view{ "Au" });
-            ut::expect(std::format("{}", Composition{{Ag,0.75},{Au,0.25}}) == "Ag0.75Au0.25");
+            ut::expect(std::format("{}", Composition{{Ag,0.75_fraction},{Au,0.25_fraction}}) == "Ag0.75Au0.25");
             ut::expect(std::format("{}", Composition{}) == "None");
         };
     };
