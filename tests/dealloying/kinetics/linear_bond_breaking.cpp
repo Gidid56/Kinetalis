@@ -86,7 +86,7 @@ namespace
                             tst_rate(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
                             tst_rate(std::max<EnergyDifference>(
-                                EnergyDifference{}, barrier - e * (potential - 0.535737863990985_V)),
+                                EnergyDifference{}, barrier - e * (potential - (0.535737863990985_V).to<ElectricPotential>())),
                                 temperature));
                     }
                 }
@@ -111,7 +111,7 @@ namespace
                         expect_rate(model.rate({ event::Type::diffusion, Au, n }),
                             1e13_Hz * boltzmann_factor(barrier, temperature));
                         expect_rate(model.rate({ event::Type::dissolution, Ag, n }),
-                            1e4_Hz * boltzmann_factor(EnergyDifference{ barrier - e * (potential - 0_V) }, temperature));
+                            1e4_Hz * boltzmann_factor(EnergyDifference{ barrier - e * (potential - (0_V).to<ElectricPotential>()) }, temperature));
                     }
                 }
             ut::expect(model.rate({ event::Type::dissolution, Ag, 0 }) > 1e4_Hz);
