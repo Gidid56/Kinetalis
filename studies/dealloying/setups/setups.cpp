@@ -82,8 +82,9 @@ namespace studies::dealloying::setups
         physics::quantity::Radius radius,
         Length padding)
     {
-        if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
-            throw std::invalid_argument{ "Nanoparticle Au content must be between 0 and 1." };
+        physics::validate_value<physics::Domain::unit_interval,
+            physics::NumericalRange::finite, std::invalid_argument>(
+            x0.value(), "Nanoparticle Au content must be between 0 and 1.");
 
         Setup setup;
         setup.make_lattice = [=] {
