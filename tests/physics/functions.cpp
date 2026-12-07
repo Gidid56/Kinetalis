@@ -81,9 +81,9 @@ namespace
     static_assert(physics::isfinite(1_m));
     static_assert(not physics::isfinite(Length{ std::numeric_limits<double>::infinity() }));
     static_assert(not physics::isfinite(Length{ std::numeric_limits<double>::quiet_NaN() }));
-    static_assert(physics::round(Length{ -1.5 }).value() == -2.0);
-    static_assert(physics::floor(Length{ -1.2 }).value() == -2.0);
-    static_assert(physics::ceil(Length{ 1.2 }).value() == 2.0);
+    static_assert(physics::round(Displacement{ -1.5 }).value() == -2.0);
+    static_assert(physics::floor(Displacement{ -1.2 }).value() == -2.0);
+    static_assert(physics::ceil(Displacement{ 1.2 }).value() == 2.0);
 
     static_assert(std::abs(physics::sin(30_deg).value() - 0.5) < 1E-12);
     static_assert(std::abs(physics::cos(60_deg).value() - 0.5) < 1E-12);
