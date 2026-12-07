@@ -29,7 +29,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=, target = alloy(x0)](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.gradient_fill(rng, alloy(0.50_fraction), bottom, target, top);
+            lattice.gradient_fill(rng, alloy(0.50), bottom, target, top);
         };
     }
 
@@ -38,7 +38,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=, target = alloy(x0)](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.gradient_fill(rng, alloy(0.50_fraction), bottom, target, top,
+            lattice.gradient_fill(rng, alloy(0.50), bottom, target, top,
                 [](double x) { return 1 - std::exp(-4 * x); });
         };
     }
@@ -47,7 +47,7 @@ namespace studies::dealloying::projects::film_detachment
     {
         validate_bounds(bottom, top);
         return [=](Lattice& lattice, simulation::RandomEngine& rng) {
-            constexpr std::array<physics::Fraction, 5> compositions{ 0.30_fraction, 0.35_fraction, 0.40_fraction, 0.45_fraction, 0.50_fraction };
+            constexpr std::array<physics::Fraction, 5> compositions{ 0.30, 0.35, 0.40, 0.45, 0.50 };
             const auto thickness{ (top - bottom) / compositions.size() };
             auto sheet{ lattice::shape::sheet(thickness.to<Length>()) };
             sheet.move_by(math::Axis::z, top - thickness / 2);
