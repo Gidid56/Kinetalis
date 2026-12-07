@@ -62,8 +62,6 @@ namespace physics::constant
         inline constexpr Ratio pi{ std::numbers::pi };
         inline constexpr Ratio sqrt2{ std::numbers::sqrt2 };
         inline constexpr Ratio sqrt3{ std::numbers::sqrt3 };
-        inline constexpr Ratio inv_sqrt3{ std::numbers::inv_sqrt3 };
-        inline constexpr Ratio inv_pi{ std::numbers::inv_pi };
         inline constexpr Ratio ln2{ std::numbers::ln2 };
         inline constexpr Ratio ln10{ std::numbers::ln10 };
         // 'e' denotes elementary charge in this namespace.
@@ -106,36 +104,36 @@ namespace physics::constant
         inline constexpr auto hbar{ h / full_turn };
 
         // Vacuum electric permittivity
-        inline constexpr auto epsilon_0{ square(e) / (2_ratio * alpha * h * c) };
+        inline constexpr auto epsilon_0{ square(e) / (2u * alpha * h * c) };
         // Vacuum magnetic permeability
-        inline constexpr auto mu_0{ 1_ratio / (epsilon_0 * square(c)) };
+        inline constexpr auto mu_0{ 1u / (epsilon_0 * square(c)) };
 
         // Rydberg constant
-        inline constexpr auto R_inf{ square(alpha) * m_e * c / (2_ratio * h) };
+        inline constexpr auto R_inf{ square(alpha) * m_e * c / (2u * h) };
         // Von Klitzing constant
         inline constexpr auto R_k{ h / square(e) };
         // Characteristic impedance of vacuum
         inline constexpr auto Z_0{ mu_0 * c };
         // Conductance quantum
-        inline constexpr auto G_0{ 2_ratio * square(e) / h };
+        inline constexpr auto G_0{ 2u * square(e) / h };
         // Josephson constant
-        inline constexpr auto k_J{ 2_ratio * e / h };
+        inline constexpr auto k_J{ 2u * e / h };
         // Coulomb constant
-        inline constexpr auto k_e{ 1_ratio / (4_ratio * pi * epsilon_0) };
+        inline constexpr auto k_e{ 1u / (4u * pi * epsilon_0) };
 
         // Magnetic flux quantum
-        inline constexpr auto phi_0{ h / (2_ratio * e) };
+        inline constexpr auto phi_0{ h / (2u * e) };
         // Bohr magneton
-        inline constexpr auto mu_B{ e * hbar / (2_ratio * m_e) };
+        inline constexpr auto mu_B{ e * hbar / (2u * m_e) };
         // Nuclear magneton
-        inline constexpr auto mu_N{ e * hbar / (2_ratio * m_p) };
+        inline constexpr auto mu_N{ e * hbar / (2u * m_p) };
         // Classical electron radius
         inline constexpr auto r_e{ square(e) * k_e / (m_e * square(c)) };
         // Hartree energy
-        inline constexpr auto E_h{ 2_ratio * R_inf * h * c };
+        inline constexpr auto E_h{ 2u * R_inf * h * c };
 
         // Stefan-Boltzmann constant
-        inline constexpr auto sigma{ 2_ratio * power<5>(pi) * power<4>(k_B) / (15_ratio * square(c) * cube(h)) };
+        inline constexpr auto sigma{ 2u * power<5>(pi) * power<4>(k_B) / (15u * square(c) * cube(h)) };
     }
     // Descriptive aliases for derived constants
 
