@@ -27,7 +27,7 @@ namespace studies::dealloying::configurations
         {
             using enum math::Axis;
             UnitCell unit_cell{ UnitCell::conventional<bravais>(chemistry::Atom{ element }) };
-            Parameters min_dimensions = Parameters::all(side.to<Distance>());
+            Parameters min_dimensions = Parameters::all(side.as<Distance>());
 
             Lattice lattice{ unit_cell, surface_orientation };
             lattice.scale_shape(min_dimensions);
@@ -82,7 +82,7 @@ namespace studies::dealloying::configurations
             UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
         };
         Lattice lattice{ unit_cell, surface_orientation };
-        lattice.scale_shape(Parameters{ side.to<Distance>(), side.to<Distance>(), box_height.to<Distance>() });
+        lattice.scale_shape(Parameters{ side.as<Distance>(), side.as<Distance>(), box_height.as<Distance>() });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
@@ -156,7 +156,7 @@ namespace studies::dealloying::configurations
 
                 // Use the actual box size rather than the archived metre-long cylinders.
                 const auto axial_extent{ 2u * lattice.shape().parameters().z() };
-                const auto rod{ shape::cylinder(radius, axial_extent.to<Length>()) };
+                const auto rod{ shape::cylinder(radius, axial_extent.as<Length>()) };
                 if (not junction)
                 {
                     lattice.fill(chemistry::Element::none, rod, false);
