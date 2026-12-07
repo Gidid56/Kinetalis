@@ -7,6 +7,8 @@
 
 #include <array>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::nanoparticle
 {
     Campaign size_scan()

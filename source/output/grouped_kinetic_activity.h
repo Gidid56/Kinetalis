@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <string_view>
 #include "writer.h"
 #include "types.h"
 #include "kmc/simulation.h"
@@ -187,7 +189,7 @@ namespace output
             for (auto const& [key, value] : last_data_.groups)
                 std::format_to(std::back_inserter(rows),
                     "{},{:v:},{},{},{},{:.16g},{:.16g}\n",
-                    simulation.step(), simulation.time(), enum_name(key.event),
+                    simulation.step(), simulation.time(), magic_enum::enum_name(key.event),
                     key.element, static_cast<unsigned>(key.coordination),
                     value.activity_fraction / static_cast<double>(last_data_.samples),
                     value.activity_time / last_data_.residence_time.value());

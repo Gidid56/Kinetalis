@@ -1,4 +1,11 @@
 #pragma once
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <string_view>
+#include <vector>
+#include "dealloying/types.h"
 #include "output/phases.h"
 #include "output/surface.h"
 #include "output/event_flux.h"

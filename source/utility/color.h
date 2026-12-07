@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "math/vector.h"
 
 namespace utility

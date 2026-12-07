@@ -1,4 +1,5 @@
 #pragma once
+#include "viewer/core.h"
 
 namespace Magnum
 {

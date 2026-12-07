@@ -3,6 +3,8 @@
 #include "path_cache.h"
 #include <memory>
 
+using physics::quantity::Energy;
+
 using namespace kmc;
 using namespace studies::dealloying::kinetics;
 using namespace studies::dealloying::kinetics::gtc;

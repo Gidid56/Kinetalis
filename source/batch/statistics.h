@@ -1,4 +1,16 @@
 #pragma once
+#include <cmath>
+#include <cstddef>
+#include <filesystem>
+#include <functional>
+#include <limits>
+#include <map>
+#include <optional>
+#include <ranges>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 #include "batch/types.h"
 #include "utility/csv.h"
 #include "utility/file.h"

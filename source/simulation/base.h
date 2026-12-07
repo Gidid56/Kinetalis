@@ -1,4 +1,8 @@
 #pragma once
+#include <chrono>
+#include <cstdint>
+#include <format>
+#include <optional>
 #include "types.h"
 #include "random_engine.h"
 #include "lattice/lattice.h"
@@ -17,14 +21,14 @@ public:
 
     virtual ~Base() = default;
 
-    Duration run_duration() const
+    physics::quantity::Duration run_duration() const
     {
-        return Duration{ std::chrono::duration<double>{ timer_.duration() }.count() };
+        return physics::quantity::Duration{ std::chrono::duration<double>{ timer_.duration() }.count() };
     }
 
-    Duration tracked_time() const
+    physics::quantity::Duration tracked_time() const
     {
-        return Duration{ std::chrono::duration<double>{ tracked_.duration() }.count() };
+        return physics::quantity::Duration{ std::chrono::duration<double>{ tracked_.duration() }.count() };
     }
 
     double tracked_fraction() const

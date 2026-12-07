@@ -21,14 +21,14 @@ namespace studies::dealloying::analysis::descriptor_format
     template <class Descriptor>
     std::string base_label(Descriptor const& descriptor)
     {
-        return std::format("{}_{}_{}", enum_name(descriptor.event),
+        return std::format("{}_{}_{}", magic_enum::enum_name(descriptor.event),
             descriptor.element, static_cast<unsigned>(descriptor.coordination));
     }
 
     template <class Descriptor>
     std::string base_row(Descriptor const& descriptor, std::string_view details)
     {
-        return std::format("{},{},{},{}", enum_name(descriptor.event),
+        return std::format("{},{},{},{}", magic_enum::enum_name(descriptor.event),
             descriptor.element, static_cast<unsigned>(descriptor.coordination), details);
     }
 }

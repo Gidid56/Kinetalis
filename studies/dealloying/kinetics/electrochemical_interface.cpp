@@ -8,6 +8,10 @@
 #include <optional>
 #include <utility>
 
+using physics::Fraction;
+using physics::Ratio;
+using physics::quantity::Energy;
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
@@ -115,12 +119,12 @@ std::string ElectrochemicalInterface::output_text(std::span<const event::Type> e
             "Solvation energy = {:meV}\n", constants_.solvation_energy);
     std::format_to(std::back_inserter(text),
         "Clamp activation energy = {}\n", constants_.clamp_activation_energy);
-    for (auto const type : enum_values<event::Type>())
+    for (auto const type : magic_enum::enum_values<event::Type>())
     {
         if (type == event::Type::none or std::ranges::find(events, type) == events.end())
             continue;
 
-        std::format_to(std::back_inserter(text), "{} prefactor = ", enum_name(type));
+        std::format_to(std::back_inserter(text), "{} prefactor = ", magic_enum::enum_name(type));
         if (auto const prefactor{ constants_.prefactors.at(type) })
             std::format_to(std::back_inserter(text), "{:Hz;.3g}\n", *prefactor);
         else

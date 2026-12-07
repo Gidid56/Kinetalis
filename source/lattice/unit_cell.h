@@ -1,4 +1,8 @@
 #pragma once
+#include <cmath>
+#include <format>
+#include <ranges>
+#include <stdexcept>
 #include "bravais.h"
 #include "shape.h"
 #include "chemistry/atom.h"

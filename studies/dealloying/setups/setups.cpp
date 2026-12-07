@@ -41,7 +41,7 @@ namespace studies::dealloying::setups
             apply_modulation(kinetics, *modulation);
         setup.name = std::format("T = {:K};x_Au = {:.15g};E = {:V}", temperature, x0.value() * 100.0, potential);
         if (modulation)
-            setup.name += std::format("{}_{}_{} = {}", enum_name(modulation->descriptor.event),
+            setup.name += std::format("{}_{}_{} = {}", magic_enum::enum_name(modulation->descriptor.event),
             modulation->descriptor.element, static_cast<unsigned>(modulation->descriptor.coordination),
             modulation->ratio);
 

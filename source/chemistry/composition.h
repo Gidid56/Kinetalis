@@ -1,4 +1,5 @@
 #pragma once
+#include <ranges>
 #include "element.h"
 #include "physics/quantities.h"
 #include "physics/functions.h"

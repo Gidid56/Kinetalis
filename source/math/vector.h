@@ -1,4 +1,7 @@
 #pragma once
+#include <concepts>
+#include <ranges>
+#include <stdexcept>
 #include "functions.h"
 
 #include <algorithm>

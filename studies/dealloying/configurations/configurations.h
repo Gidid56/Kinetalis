@@ -1,4 +1,5 @@
 #pragma once
+#include "dealloying/types.h"
 #include "lattice/lattice.h"
 
 namespace studies::dealloying::configurations

@@ -6,6 +6,8 @@
 #include <cmath>
 #include <iterator>
 
+using namespace physics::unit::literals;
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;

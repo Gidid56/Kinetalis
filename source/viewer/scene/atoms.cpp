@@ -9,6 +9,9 @@
 #include "dealloying/kinetics/gtc/geometry.h"
 #include "viewer/bridge.h"
 
+using lattice::Lattice;
+using namespace viewer;
+
 using namespace viewer::scene;
 using namespace Magnum::GL;
 

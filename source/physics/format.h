@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include "exponent.h"
 #include "math/functions.h"
 #include "prefixed_unit.h"

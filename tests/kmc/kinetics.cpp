@@ -7,6 +7,9 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include "physics/physics.h"
+
+using physics::Ratio;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

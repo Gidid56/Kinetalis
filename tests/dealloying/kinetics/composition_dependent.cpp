@@ -8,6 +8,10 @@
 
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::quantity::ElectricPotential;
+using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

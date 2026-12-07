@@ -9,6 +9,8 @@
 #include "output/diagnostics.h"
 #include <cmath>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::film_detachment
 {
     namespace
@@ -48,7 +50,7 @@ namespace studies::dealloying::projects::film_detachment
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;
             setup.name = std::format("film; side = {:nm}; height = {:nm}; substrate = {:nm}; profile = {}",
-                side, height, base, enum_name(profile));
+                side, height, base, magic_enum::enum_name(profile));
             if (profile == Profile::exponential)
                 setup.name += std::format("; decay = {:nm}", decay);
             return setup;

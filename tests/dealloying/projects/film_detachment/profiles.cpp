@@ -3,6 +3,9 @@
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::Fraction;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

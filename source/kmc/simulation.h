@@ -1,4 +1,9 @@
 #pragma once
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 #include "simulation/base.h"
 #include "model.h"
 #include "event.h"

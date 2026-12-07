@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+#include "dealloying/types.h"
 #include "kmc/kinetics.h"
 #include "kmc/event.h"
 
@@ -52,7 +54,7 @@ namespace studies::dealloying::kinetics
         }
 
         void refresh_rates() {}
-        std::string output_text(std::span<const event::Type> events = enum_values<event::Type>()) const;
+        std::string output_text(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
 
         auto potential() const { return potential_; }
         auto concentration() const { return concentration_; }

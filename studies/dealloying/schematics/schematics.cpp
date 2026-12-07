@@ -3,6 +3,8 @@
 #include "simulation/random_engine.h"
 #include <stdexcept>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::schematics
 {
     lattice::Lattice passivation(int dissolved_layers, int total_layers, int noble_factor)

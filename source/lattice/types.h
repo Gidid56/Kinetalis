@@ -47,6 +47,9 @@ namespace lattice
 
     using Neighbors = std::vector<Index>;
     
+    using namespace physics::unit::literals;
+    using physics::Factor;
+    using physics::Ratio;
     using physics::quantity::Length;
     using Distance = Length;
     using Radius = Length;
@@ -94,8 +97,6 @@ namespace lattice
     using FillFunction = std::function<void(Lattice&, simulation::RandomEngine&)>;
     using Generator = std::function<Lattice()>;
 }
-using lattice::Lattice;
-using lattice::UnitCell;
 
 // Avoids issues with floating point arithmetics errors,
 // shouldn't need adjustment

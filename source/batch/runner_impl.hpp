@@ -1,4 +1,15 @@
 #pragma once
+#include <atomic>
+#include <cstddef>
+#include <filesystem>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
@@ -7,6 +18,11 @@
 #include "utility/file.h"
 #include "utility/build_info.h"
 #include "utility/format.h"
+
+#include <algorithm>
+#include <exception>
+#include <format>
+#include <thread>
 
 namespace batch
 {

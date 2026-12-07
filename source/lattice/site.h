@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include "types.h"
 // A lattice site stores its occupancy, local coordination and cached simulation flags.
 // Neighbor indices refer to the owning lattice's contiguous neighbor list.

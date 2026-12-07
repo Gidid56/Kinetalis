@@ -6,6 +6,9 @@
 #include "viewer/core.h"
 #include "viewer/viewer.h"
 
+using viewer::Viewer;
+using namespace physics::unit::literals;
+
 using namespace studies::dealloying;
 
 int run_viewer()

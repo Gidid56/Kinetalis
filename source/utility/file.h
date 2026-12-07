@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <ranges>
 #include "enums.h"
 
 #include <algorithm>
@@ -85,7 +87,7 @@ namespace utility::file
     template <Type type>
     void save(std::filesystem::path path, std::ios_base::openmode mode, std::string_view output)
     {
-        path.replace_extension(enum_name(type));
+        path.replace_extension(magic_enum::enum_name(type));
 
         auto file{ wait_for_open<std::ofstream>(path, mode) };
         file << output;
@@ -124,7 +126,7 @@ namespace utility::file
     {
         std::vector<std::filesystem::path> result;
 
-        auto const extension{ std::format(".{}", enum_name(type)) };
+        auto const extension{ std::format(".{}", magic_enum::enum_name(type)) };
 
         for (auto const& entry : std::filesystem::recursive_directory_iterator{ root })
             if (entry.is_regular_file() and entry.path().extension() == extension)

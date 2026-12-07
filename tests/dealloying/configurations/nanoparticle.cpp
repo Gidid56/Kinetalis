@@ -5,6 +5,9 @@
 #include <boost/ut.hpp>
 #include <initializer_list>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::Fraction;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

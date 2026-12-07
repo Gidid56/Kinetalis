@@ -4,6 +4,9 @@
 #include "kmc/types.h"
 #include "kmc/model.h"
 
+#include <optional>
+#include <string>
+
 template <class ModelT>
 struct kmc::Setup
 {

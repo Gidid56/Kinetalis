@@ -1,4 +1,5 @@
 #pragma once
+#include <cmath>
 #include "types.h"
 
 #include <numbers>

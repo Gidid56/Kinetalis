@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+#include <string>
 #include "dealloying/model.h"
 #include "dealloying/configurations/configurations.h"
 

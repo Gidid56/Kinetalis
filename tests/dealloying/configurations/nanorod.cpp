@@ -2,6 +2,9 @@
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::quantity::Length;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

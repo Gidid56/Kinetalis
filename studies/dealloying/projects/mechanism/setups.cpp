@@ -4,6 +4,8 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/configurations/configurations.h"
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::mechanism
 {
     // Translate the investigation's calibrated overpotential and sizing

@@ -1,4 +1,6 @@
 #pragma once
+#include "viewer/types.h"
+#include "types.h"
 
 namespace viewer
 {

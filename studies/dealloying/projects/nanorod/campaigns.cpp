@@ -6,6 +6,8 @@
 #include "output/surface.h"
 #include <array>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::nanorod
 {
     namespace

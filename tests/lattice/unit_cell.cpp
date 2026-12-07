@@ -7,6 +7,10 @@
 #include <cstddef>
 #include <numbers>
 #include <ranges>
+#include "physics/physics.h"
+
+using physics::Factor;
+using physics::quantity::Volume;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

@@ -1,6 +1,6 @@
 #pragma once
 #include "chemistry/composition.h"
-#include "physics/physics.h"
+#include "dealloying/types.h"
 #include <stdexcept>
 #include <cmath>
 

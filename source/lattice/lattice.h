@@ -1,4 +1,10 @@
 #pragma once
+#include <format>
+#include <ranges>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 #include "shape.h"
 #include "site.h"
 #include "unit_cell.h"
@@ -124,7 +130,7 @@ private:
 };
 
 template <>
-struct std::formatter<Lattice> : public std::formatter<std::string_view>
+struct std::formatter<lattice::Lattice> : public std::formatter<std::string_view>
 {
-    std::format_context::iterator format(Lattice const&, std::format_context&) const;
+    std::format_context::iterator format(lattice::Lattice const&, std::format_context&) const;
 };

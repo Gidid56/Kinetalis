@@ -1,5 +1,5 @@
 #pragma once
-#include "lattice/types.h"
+#include "dealloying/types.h"
 
 namespace studies::dealloying::projects::film_detachment
 {

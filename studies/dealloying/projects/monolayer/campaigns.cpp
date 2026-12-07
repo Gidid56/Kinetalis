@@ -7,6 +7,8 @@
 #include "output/rate_classes.h"
 #include <stdexcept>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::monolayer
 {
     namespace

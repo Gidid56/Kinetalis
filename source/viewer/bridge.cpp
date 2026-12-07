@@ -9,6 +9,8 @@
 #include "lattice/lattice.h"
 #include "lattice/site.h"
 
+using lattice::Lattice;
+
 using namespace viewer;
 
 namespace

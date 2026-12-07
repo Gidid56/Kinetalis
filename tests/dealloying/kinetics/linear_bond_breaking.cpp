@@ -14,6 +14,10 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include "physics/physics.h"
+
+using physics::quantity::ElectricPotential;
+using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -65,7 +69,7 @@ namespace
                         ut::expect(key < model.number_keys());
                         ut::expect(keys.insert(key).second);
                         ut::expect(model.descriptor(key) == descriptor);
-                        auto const label{ std::format("{}_{}_{}", enum_name(event), element,
+                        auto const label{ std::format("{}_{}_{}", magic_enum::enum_name(event), element,
                             static_cast<unsigned>(z)) };
                         ut::expect(Format::label(descriptor) == label);
                         ut::expect(labels.insert(label).second);

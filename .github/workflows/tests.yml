@@ -42,6 +42,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_C_COMPILER=gcc-14
           -DCMAKE_CXX_COMPILER=g++-14
+          -DKINETALIS_ENABLE_PCH=OFF
           -DKINETALIS_BUILD_BATCH=OFF
           -DKINETALIS_BUILD_VIEWER=OFF
           -DKINETALIS_BUILD_TESTS=ON
@@ -60,6 +61,10 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build/ci --output-on-failure
+
+      - name: Compile standalone public headers
+        if: runner.os == 'Linux'
+        run: cmake --build build/ci --target kinetalis_header_checks --parallel 2
 
   batch:
     name: ${{ matrix.name }}

@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+#include <string_view>
 #include "kmc/event.h"
 #include "writer.h"
 #include "utility/enums.h"

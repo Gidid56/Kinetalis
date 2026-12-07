@@ -6,6 +6,9 @@
 #include <stdexcept>
 #include <algorithm>
 #include <array>
+#include "physics/physics.h"
+
+using physics::quantity::Length;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

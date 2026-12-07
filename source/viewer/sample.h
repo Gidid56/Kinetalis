@@ -1,4 +1,6 @@
 #pragma once
+#include "types.h"
+#include <optional>
 
 #include "dealloying/analysis/regime.h"
 #include "dealloying/model.h"
@@ -18,7 +20,7 @@ namespace viewer::gui
         kmc::Time physicalTime{};
         physics::quantity::Duration runTime{};
         kmc::Temperature temperature{};
-        ElectricPotential potential{};
+        physics::quantity::ElectricPotential potential{};
         studies::dealloying::analysis::Regime::Condition reachedConditions{};
 
         using Model = studies::dealloying::Model;

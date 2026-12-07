@@ -1,5 +1,6 @@
 #pragma once
-#include "lattice/types.h"
+#include <string_view>
+#include "dealloying/types.h"
 #include "output/writer.h"
 
 #include <numbers>

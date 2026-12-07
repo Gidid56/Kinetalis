@@ -4,6 +4,8 @@
 
 #include "sample.h"
 
+using namespace viewer;
+
 using namespace studies::dealloying;
 
 void viewer::gui::Status::setData(kmc::Observer const& observer)

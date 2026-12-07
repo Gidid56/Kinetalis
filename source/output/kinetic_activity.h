@@ -1,4 +1,11 @@
 #pragma once
+#include <cstddef>
+#include <filesystem>
+#include <format>
+#include <iterator>
+#include <string>
+#include <string_view>
+#include <utility>
 #include "writer.h"
 #include "types.h"
 #include "kmc/simulation.h"
@@ -128,7 +135,7 @@ namespace output
         static void replace_header(std::filesystem::path path, std::string_view new_header,
                                    std::size_t extra_columns)
         {
-            path.replace_extension(enum_name(utility::file::Type::csv));
+            path.replace_extension(magic_enum::enum_name(utility::file::Type::csv));
             auto temporary{ path };
             temporary += ".tmp";
             {

@@ -1,4 +1,8 @@
 #pragma once
+#include <memory>
+#include <chrono>
+#include <thread>
+#include "viewer/core.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/setup.h"
 #include "kmc/simulation.h"

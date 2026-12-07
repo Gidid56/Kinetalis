@@ -12,6 +12,9 @@
 #include <Magnum/Primitives/Cylinder.h>
 #include <Magnum/Primitives/UVSphere.h>
 
+using namespace viewer;
+using namespace physics::unit::literals;
+
 using namespace viewer::scene;
 using namespace lattice::shape;
 using namespace Magnum::Primitives;

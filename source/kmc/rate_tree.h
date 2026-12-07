@@ -1,4 +1,14 @@
 #pragma once
+#include <cstddef>
+#include <ranges>
+#include "types.h"
+#include "lattice/types.h"
+
+#include <algorithm>
+#include <array>
+#include <memory>
+#include <span>
+#include <vector>
 #include <cmath>
 #include <stdexcept>
 

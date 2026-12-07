@@ -1,4 +1,6 @@
 #pragma once
+#include <cstddef>
+#include <string_view>
 #include "writer.h"
 
 class output::Surface : public output::Writer

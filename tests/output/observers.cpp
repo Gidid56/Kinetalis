@@ -29,11 +29,11 @@ namespace output
         static constexpr std::string_view header() { return "key:event,key:element,key:coordination,key:details"; }
         static std::string label(Descriptor const& d)
         {
-            return std::format("{}_{}_{}", enum_name(d.event), d.element, static_cast<unsigned>(d.coordination));
+            return std::format("{}_{}_{}", magic_enum::enum_name(d.event), d.element, static_cast<unsigned>(d.coordination));
         }
         static std::string row(Descriptor const& d)
         {
-            return std::format("{},{},{},", enum_name(d.event), d.element, static_cast<unsigned>(d.coordination));
+            return std::format("{},{},{},", magic_enum::enum_name(d.event), d.element, static_cast<unsigned>(d.coordination));
         }
     };
 }
@@ -261,7 +261,7 @@ namespace
 
             // Three declared event types plus step and time, two fields per type.
             auto const flux_columns{ std::size_t{ 2 } +
-                2 * (enum_values<event::Type>().size() - 1) };
+                2 * (magic_enum::enum_values<event::Type>().size() - 1) };
             read_csv("event_flux", flux_columns);
 
             auto composition_path{ root / "composition.csv" };
@@ -282,7 +282,7 @@ namespace
                 for (lattice::Coordination coordination{}; coordination < lattice::max_coordination;
                     ++coordination)
                     expected_site_header.push_back(std::format("{}_{}",
-                        enum_name(element), static_cast<unsigned>(coordination)));
+                        magic_enum::enum_name(element), static_cast<unsigned>(coordination)));
             ut::expect(site_data.front() == expected_site_header)
                 << "surface populations retain every predefined element/coordination class";
 

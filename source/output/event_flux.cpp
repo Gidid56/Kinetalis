@@ -45,7 +45,7 @@ void EventFlux::capture_snapshot(kmc::Simulation const&)
     if (residence_time_ <= physics::quantity::TimeDifference{})
         return;
 
-    for (auto event : enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<kmc::event::Type>())
     {
         if (event == kmc::event::Type::none)
             continue;
@@ -76,13 +76,13 @@ void EventFlux::write_init(kmc::Simulation const&)
 {
     std::string header{ Writer::default_header };
 
-    for (auto event : enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<kmc::event::Type>())
         if (event != kmc::event::Type::none)
             std::format_to(
                 std::back_inserter(header),
                 ",{}_flux/Hz,{}_relative_flux",
-                enum_name(event),
-                enum_name(event));
+                magic_enum::enum_name(event),
+                magic_enum::enum_name(event));
 
     header += '\n';
 
@@ -96,7 +96,7 @@ void EventFlux::write_snapshot(kmc::Simulation const& simulation)
 
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
 
-    for (auto event : enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<kmc::event::Type>())
     {
         if (event == kmc::event::Type::none)
             continue;

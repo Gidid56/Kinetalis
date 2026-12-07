@@ -1,4 +1,5 @@
 #pragma once
+#include <format>
 #include "utility/color.h"
 
 #include <cstdint>

@@ -1,5 +1,10 @@
 #pragma once
-#include "pch.h"
+#include <cstdint>
+#include <concepts>
+#include "chemistry/chemistry.h"
+#include "math/math.h"
+#include "physics/physics.h"
+#include "utility/utility.h"
 
 #include "viewer/types.h"
 
@@ -46,33 +51,33 @@
 #include <Magnum/Trade/MeshData.h>
 #include <implot.h>
 
-using Magnum::SceneGraph::AbstractTranslationRotation3D;
-using Magnum::SceneGraph::Camera3D;
-using Magnum::SceneGraph::Drawable3D;
-using Magnum::SceneGraph::DrawableGroup3D;
-using Magnum::SceneGraph::MatrixTransformation3D;
-using Magnum::SceneGraph::Object;
-using Magnum::SceneGraph::Scene;
-
-using Magnum::Shaders::FlatGL3D;
-using Magnum::Shaders::GenericGL3D;
-
-using Magnum::GL::Buffer;
-using Magnum::GL::Framebuffer;
-using Magnum::GL::Mesh;
-using Magnum::GL::Renderbuffer;
-using Magnum::GL::Renderer;
-
-using Magnum::Color3;
-using Magnum::Color4;
-using Magnum::Matrix3;
-using Magnum::Matrix4;
-using Magnum::Vector2;
-using Magnum::Vector2i;
-using Magnum::Vector3;
-
 namespace viewer
 {
+    using Magnum::SceneGraph::AbstractTranslationRotation3D;
+    using Magnum::SceneGraph::Camera3D;
+    using Magnum::SceneGraph::Drawable3D;
+    using Magnum::SceneGraph::DrawableGroup3D;
+    using Magnum::SceneGraph::MatrixTransformation3D;
+    using Magnum::SceneGraph::Object;
+    using Magnum::SceneGraph::Scene;
+
+    using Magnum::Shaders::FlatGL3D;
+    using Magnum::Shaders::GenericGL3D;
+
+    using Magnum::GL::Buffer;
+    using Magnum::GL::Framebuffer;
+    using Magnum::GL::Mesh;
+    using Magnum::GL::Renderbuffer;
+    using Magnum::GL::Renderer;
+
+    using Magnum::Color3;
+    using Magnum::Color4;
+    using Magnum::Matrix3;
+    using Magnum::Matrix4;
+    using Magnum::Vector2;
+    using Magnum::Vector2i;
+    using Magnum::Vector3;
+
     constexpr Magnum::Color3 toMagnum(utility::Color const& color)
     {
         auto scaled{ color / 255.f };

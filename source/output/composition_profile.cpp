@@ -156,7 +156,7 @@ void CompositionProfile::observe_processed(kmc::event::Record const& record)
 
 std::string CompositionProfile::settings() const
 {
-    return std::format("axis = {}\n", enum_flags_name(axis_));
+    return std::format("axis = {}\n", magic_enum::enum_flags_name(axis_));
 }
 
 void CompositionProfile::write_init(kmc::Simulation const&)

@@ -1,4 +1,5 @@
 #pragma once
+#include <stop_token>
 #include "kmc/observer.h"
 #include "kmc/event.h"
 #include "types.h"

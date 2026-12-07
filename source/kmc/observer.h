@@ -1,4 +1,6 @@
 #pragma once
+#include <cstdint>
+#include <string>
 #include "types.h"
 #include <magic_enum/magic_enum_bitwise.hpp>
 

@@ -1,4 +1,6 @@
 #pragma once
+#include "viewer/state.h"
+#include "viewer/core.h"
 #include "point.h"
 #include "shaders.h"
 

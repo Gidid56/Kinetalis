@@ -1,4 +1,8 @@
 #pragma once
+#include <array>
+#include <cstddef>
+#include <string>
+#include <string_view>
 #include "diagnostics.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
@@ -25,8 +29,8 @@ public:
 
     struct Data : public kmc::Observer::Snapshot
     {
-        enums::array<Phase, Fraction> fractions{};
-        enums::array<Phase, Length> correlation_lengths{};
+        enums::array<Phase, physics::Fraction> fractions{};
+        enums::array<Phase, physics::quantity::Length> correlation_lengths{};
     };
 
     static constexpr lattice::Coordination max_coordination{ 12 };
@@ -65,13 +69,13 @@ private:
 
     Count phase_neighbor_count(lattice::Site const&, Phase) const;
 
-    Length calculate_correlation_length(Phase phase);
+    physics::quantity::Length calculate_correlation_length(Phase phase);
 
     lattice::Lattice const* lattice_{};
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 
     lattice::Distance next_neighbor_distance_{};
-    Area outer_surface_area_{};
+    physics::quantity::Area outer_surface_area_{};
     std::size_t site_count_{};
 };

@@ -323,3 +323,7 @@ GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff). The publ
 ## License
 
 Kinetalis is released under the [MIT License](LICENSE). Third-party components retain their respective licenses.
+
+### Header independence
+
+Public headers must be self-contained and must not export library names into the global namespace. Module-scoped aliases and literal imports are permitted; implementation files may import names locally. The precompiled header remains a compilation optimization, not a public-header dependency. With tests configured, run `cmake --build <build-directory> --target kinetalis_header_checks` to compile each public header independently without PCH or unity builds. The Linux CI test job disables PCH and builds this target; the normal PCH-enabled presets remain available. Viewer headers are checked when the optional viewer is enabled.

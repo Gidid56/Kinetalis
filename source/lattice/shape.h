@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+#include <ranges>
 #include "types.h"
 #include "bravais.h"
 #include "physics/constants.h"

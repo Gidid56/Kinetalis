@@ -12,7 +12,7 @@ std::filesystem::path csv::Writer::path(std::string_view suffix) const
     auto result{ base_path_ };
     if (not suffix.empty())
         result += std::format(".{}", suffix);
-    result += std::format(".{}", enum_name(file::Type::csv));
+    result += std::format(".{}", magic_enum::enum_name(file::Type::csv));
     return result;
 }
 

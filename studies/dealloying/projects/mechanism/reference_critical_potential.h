@@ -1,6 +1,8 @@
 #pragma once
+#include <cstddef>
+#include <ranges>
 #include "chemistry/composition.h"
-#include "physics/physics.h"
+#include "dealloying/types.h"
 
 #include <algorithm>
 #include <array>

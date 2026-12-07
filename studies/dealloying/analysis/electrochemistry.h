@@ -1,4 +1,8 @@
 #pragma once
+#include <array>
+#include <cstdint>
+#include <string_view>
+#include "dealloying/types.h"
 #include "kmc/event.h"
 #include "output/writer.h"
 #include "utility/enums.h"

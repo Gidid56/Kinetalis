@@ -9,6 +9,9 @@
 #include <ranges>
 #include <algorithm>
 #include <vector>
+#include "lattice/types.h"
+
+using lattice::Lattice;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

@@ -1,4 +1,6 @@
 #pragma once
+#include <string>
+#include <optional>
 #include <shobjidl.h> // IFileSaveDialog
 
 std::optional<std::wstring> ShowSaveFileDialog_Windows(

@@ -1,4 +1,5 @@
 #pragma once
+#include <ranges>
 #include "observer.h"
 #include "utility/enums.h"
 

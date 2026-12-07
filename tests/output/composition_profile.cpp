@@ -4,6 +4,9 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using namespace physics::unit::literals;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

@@ -7,6 +7,9 @@
 
 #include <cstdint>
 
+using physics::Fraction;
+using namespace physics::unit::literals;
+
 using namespace lattice;
 using chemistry::Element;
 using chemistry::Composition;
@@ -428,7 +431,7 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
         return site.is_occupied() and (bulk or site.is_surface());
     };
     auto const periodic = [this](math::Axis const axis) {
-        return enum_flags_test(periodic_boundaries_, axis) ? 'T' : 'F';
+        return magic_enum::enum_flags_test(periodic_boundaries_, axis) ? 'T' : 'F';
     };
 
     auto const site_count{ std::ranges::count_if(sites_, include) };
@@ -497,7 +500,7 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         lattice.sites().size(),
         lattice.number_atoms(),
         lattice.miller_indices(),
-        enum_flags_name(lattice.periodic_boundaries()),
+        magic_enum::enum_flags_name(lattice.periodic_boundaries()),
         lattice.neighbor_cutoff());
 
     out = std::format_to(out, "\nSite composition\n");

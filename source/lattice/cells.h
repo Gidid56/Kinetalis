@@ -1,4 +1,10 @@
 #pragma once
+#include <algorithm>
+#include <cstddef>
+#include <limits>
+#include <span>
+#include <stdexcept>
+#include <vector>
 #include "site.h"
 
 class lattice::Cells

@@ -6,6 +6,8 @@
 
 #include <Magnum/Primitives/Axis.h>
 
+using namespace viewer;
+
 using namespace viewer::scene;
 
 Axes::Axes()

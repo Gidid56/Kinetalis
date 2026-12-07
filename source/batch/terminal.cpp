@@ -63,7 +63,7 @@ std::string Terminal::Entry::line() const
         "{:>9}  {}  {:<9}",
         name.empty() ? "pending" : name,
         state == sample::State::waiting ? "--:--" : format_elapsed(),
-        enum_name(state)) };
+        magic_enum::enum_name(state)) };
 
     if (not message.empty())
         std::format_to(std::back_inserter(text), "  ({})", message);
@@ -110,8 +110,8 @@ void Terminal::render()
     lines.emplace_back("");
 
     // Overall state
-    for (auto state : enum_values<sample::State>())
-        lines.back() += std::format("{}: {}   ", enum_name(state), counts_[state]);
+    for (auto state : magic_enum::enum_values<sample::State>())
+        lines.back() += std::format("{}: {}   ", magic_enum::enum_name(state), counts_[state]);
 
     // Return to the beginning of the previous rendering
     if (rendered_lines_ > 0)

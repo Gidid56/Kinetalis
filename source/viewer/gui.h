@@ -1,4 +1,8 @@
 #pragma once
+#include <vector>
+#include <optional>
+#include <locale>
+#include "viewer/core.h"
 #include "kmc/event.h"
 #include "sample.h"
 #include "output/phases.h"

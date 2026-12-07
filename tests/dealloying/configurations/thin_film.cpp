@@ -7,6 +7,9 @@
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::Fraction;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

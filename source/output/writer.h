@@ -1,6 +1,11 @@
 #pragma once
+#include <cstddef>
 #include "kmc/observer.h"
 #include "types.h"
+
+#include <filesystem>
+#include <optional>
+#include <string>
 
 class output::Writer : public kmc::Observer
 {

@@ -1,4 +1,8 @@
 #pragma once
+#include <cstddef>
+#include <filesystem>
+#include <string>
+#include <string_view>
 #include "writer.h"
 #include "kmc/event.h"
 #include "lattice/types.h"

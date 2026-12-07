@@ -1,6 +1,13 @@
 #pragma once
 
+#include <charconv>
+#include <cstddef>
 #include <cstdlib>
+#include <filesystem>
+#include <format>
+#include <span>
+#include <stdexcept>
+#include <string_view>
 #include <memory>
 
 namespace batch
@@ -18,7 +25,7 @@ namespace batch
 
 namespace batch::options
 {
-    [[nodiscard]] std::string_view next_value(
+    [[nodiscard]] inline std::string_view next_value(
         std::span<char* const> const arguments,
         std::size_t& index,
         std::string_view const option)
@@ -29,7 +36,7 @@ namespace batch::options
         return arguments[index];
     }
 
-    [[nodiscard]] std::size_t
+    [[nodiscard]] inline std::size_t
     parse_positive_integer(std::string_view const value, std::string_view const option)
     {
         std::size_t result{};
@@ -68,7 +75,7 @@ namespace batch::options
 #endif
     }
 
-    [[nodiscard]] batch::Options parse(std::span<char* const> const arguments)
+    [[nodiscard]] inline batch::Options parse(std::span<char* const> const arguments)
     {
         batch::Options options;
 

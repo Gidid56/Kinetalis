@@ -1,4 +1,9 @@
 #pragma once
+#include <cstddef>
+#include <format>
+#include <iterator>
+#include <string>
+#include <string_view>
 #include "writer.h"
 #include "types.h"
 #include "kmc/simulation.h"
@@ -46,7 +51,7 @@ namespace output
         Counts counts() const
         {
             Counts result{};
-            for (auto outcome : enum_values<Outcome>())
+            for (auto outcome : magic_enum::enum_values<Outcome>())
                 if (enabled_[outcome])
                     result[outcome] = descriptor_counts(outcome);
             return result;
@@ -70,11 +75,11 @@ namespace output
         {
             std::string result{ "outcomes =" };
             bool first{ true };
-            for (auto outcome : enum_values<Outcome>())
+            for (auto outcome : magic_enum::enum_values<Outcome>())
                 if (enabled_[outcome])
                 {
                     std::format_to(std::back_inserter(result),
-                        "{}{}", first ? " " : ", ", enum_name(outcome));
+                        "{}{}", first ? " " : ", ", magic_enum::enum_name(outcome));
                     first = false;
                 }
             if (first)
@@ -87,7 +92,7 @@ namespace output
             model_ = &dynamic_cast<kmc::RejectionTreeSimulation<ModelT> const&>(
                 simulation).model();
 
-            for (auto outcome : enum_values<Outcome>())
+            for (auto outcome : magic_enum::enum_values<Outcome>())
             {
                 auto& counts{ counts_[outcome] };
                 if (enabled_[outcome])
@@ -130,7 +135,7 @@ namespace output
 
         void write_snapshot(kmc::Simulation const& simulation) override
         {
-            for (auto outcome : enum_values<Outcome>())
+            for (auto outcome : magic_enum::enum_values<Outcome>())
             {
                 if (not enabled_[outcome])
                     continue;
@@ -142,14 +147,14 @@ namespace output
                     std::format_to(std::back_inserter(csv), "{},{}\n",
                         DescriptorFormat<Descriptor>::row(descriptor), count);
                 utility::file::write<utility::file::Type::csv>(
-                    writer_path() / enum_name(outcome) / snapshot_name(simulation.step()), csv);
+                    writer_path() / magic_enum::enum_name(outcome) / snapshot_name(simulation.step()), csv);
             }
         }
 
         ModelT const* model_{};
         enums::array<Outcome, bool> enabled_ = [] {
             enums::array<Outcome, bool> enabled{};
-            for (auto outcome : enum_values<Outcome>())
+            for (auto outcome : magic_enum::enum_values<Outcome>())
                 enabled[outcome] = true;
             return enabled;
         }();

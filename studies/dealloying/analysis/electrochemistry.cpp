@@ -38,7 +38,7 @@ void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
 
     auto time_delta{ kmc.time() - last_snapshot()->time };
 
-    for (auto event : enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<kmc::event::Type>())
     {
         auto charge_delta{ charge_transfers_[event] - last_data_.charge_transfers[event] };
         now.currents[event] = physics::constant::e * charge_delta / time_delta;
@@ -55,7 +55,7 @@ void Electrochemistry::write_init(kmc::Simulation const&)
         std::format_to(
             std::back_inserter(header),
             ",{0}_charge_transfer,{0}_interval_current/A",
-            enum_name(event));
+            magic_enum::enum_name(event));
 
     write<csv>(writer_path(), header += '\n');
 }

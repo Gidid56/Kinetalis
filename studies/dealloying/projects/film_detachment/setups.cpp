@@ -7,6 +7,8 @@
 #include <format>
 #include <stdexcept>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::film_detachment
 {
     Setup supported_pillar(

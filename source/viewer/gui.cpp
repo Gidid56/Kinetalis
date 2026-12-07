@@ -59,7 +59,7 @@ void GUI::synchronize()
                 ? sample.phasesData->fractions.at(phase).value() : missing);
         }
 
-        for (auto event : enum_values<kmc::event::Type>())
+        for (auto event : magic_enum::enum_values<kmc::event::Type>())
         {
             if (event == kmc::event::Type::none)
                 continue;
@@ -176,7 +176,7 @@ void GUI::showSimulationStatus()
         TableNextColumn();
         TextUnformatted("Regime");
         TableNextColumn();
-        TextUnformatted(enum_flags_name(status_.reachedConditions, '\n').c_str());
+        TextUnformatted(magic_enum::enum_flags_name(status_.reachedConditions, '\n').c_str());
 
         EndTable();
     }
@@ -269,7 +269,7 @@ void GUI::showViewerControls()
     {
         auto& atoms{ viewer_.atoms() };
 
-        auto viewMode{ enum_integer(atoms.viewMode()) };
+        auto viewMode{ magic_enum::enum_integer(atoms.viewMode()) };
         RadioButton("Elements", &viewMode, std::to_underlying(ViewMode::Elements));
         SameLine();
         RadioButton("Coordination", &viewMode, std::to_underlying(ViewMode::Coordination));
@@ -340,7 +340,7 @@ void GUI::showDealloyingAnalysis()
                 ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto event : enum_values<kmc::event::Type>())
+                for (auto event : magic_enum::enum_values<kmc::event::Type>())
                 {
                     auto const& flux{ event_fluxes_[event] };
                     if (event == kmc::event::Type::none or
@@ -351,7 +351,7 @@ void GUI::showDealloyingAnalysis()
                     if (count > 1)
                     {
                         ImPlot::PlotLine(
-                            enum_name(event).data(),
+                            magic_enum::enum_name(event).data(),
                             times_.data() + 1,
                             flux.data() + 1,
                             static_cast<int>(count - 1));
@@ -378,7 +378,7 @@ void GUI::showDealloyingAnalysis()
                     if (count == 0 or std::ranges::none_of(fractions, [](double value) { return std::isfinite(value); }))
                         continue;
                     ImPlot::PlotLine(
-                        enum_name(phase).data(),
+                        magic_enum::enum_name(phase).data(),
                         times_.data(),
                         fractions.data(),
                         static_cast<int>(count));
@@ -405,7 +405,7 @@ void GUI::showDealloyingAnalysis()
                     if (count == 0 or std::ranges::none_of(diameters, [](double value) { return std::isfinite(value); }))
                         continue;
                     ImPlot::PlotLine(
-                        enum_name(phase).data(),
+                        magic_enum::enum_name(phase).data(),
                         times_.data(),
                         diameters.data(),
                         static_cast<int>(count));
@@ -424,13 +424,13 @@ void GUI::showKineticStatistics()
         constexpr auto maxCoord{ 11 };
         constexpr auto width{ 0.25 };
 
-        for (auto state : enum_values<kmc::event::Outcome>())
+        for (auto state : magic_enum::enum_values<kmc::event::Outcome>())
         {
             auto const& classes{ status_.kineticCounts[state] };
             if (classes.empty())
                 continue;
 
-            auto title{ std::format("{} classes", enum_name(state)) };
+            auto title{ std::format("{} classes", magic_enum::enum_name(state)) };
 
             if (TreeNode(title.c_str()))
             {
@@ -475,6 +475,8 @@ void GUI::showKineticStatistics()
 
 #include "dialog/windows.h"
 
+using namespace physics::unit::literals;
+
 void GUI::showLatticeStats(Lattice const& lattice)
 {
     if (CollapsingHeader("Lattice", opened))
@@ -502,7 +504,7 @@ void GUI::showLatticeStats(Lattice const& lattice)
             TableNextColumn();
             Text("Periodic bound.");
             TableNextColumn();
-            Text(enum_flags_name(lattice.periodic_boundaries(), ',').c_str());
+            Text(magic_enum::enum_flags_name(lattice.periodic_boundaries(), ',').c_str());
 
             EndTable();
         }

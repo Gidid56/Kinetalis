@@ -1,4 +1,12 @@
 #pragma once
+#include <atomic>
+#include <bit>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <vector>
 #include "kmc/observer.h"
 #include "sample.h"
 #include "state.h"

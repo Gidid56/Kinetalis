@@ -1,4 +1,11 @@
 #pragma once
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <ranges>
+#include <span>
+#include <stdexcept>
+#include <stop_token>
 #include "analysis_plan.h"
 #include "lattice/lattice.h"
 #include "utility/utility.h"

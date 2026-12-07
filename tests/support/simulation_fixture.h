@@ -25,6 +25,12 @@ namespace test::simulation_fixture
     using namespace physics::unit::literals;
     using chemistry::Element;
     using lattice::Site;
+    using lattice::Lattice;
+    using lattice::UnitCell;
+    using physics::quantity::Energy;
+    using physics::quantity::Length;
+    using physics::Ratio;
+    using physics::Fraction;
 
     struct SiteRule
     {

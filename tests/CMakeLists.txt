@@ -59,3 +59,40 @@ kinetalis_target_defaults(test_all)
 # Build everything; executing tests remains an explicit user action.
 get_property(test_executables GLOBAL PROPERTY KINETALIS_TEST_EXECUTABLES)
 add_custom_target(kinetalis_tests DEPENDS test_all ${test_executables})
+
+# Public headers must not depend on a PCH or a preceding include.
+# Generate one independent translation unit per header, excluding fragments
+# intended to be included only within another header.
+file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS
+    "${PROJECT_SOURCE_DIR}/source/*.h"
+    "${PROJECT_SOURCE_DIR}/studies/*.h"
+)
+list(FILTER public_headers EXCLUDE REGEX "/(pch|literals\\.generated)\\.h$")
+if(NOT KINETALIS_BUILD_VIEWER)
+    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/")
+elseif(NOT WIN32)
+    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/dialog/windows\\.h$")
+endif()
+list(APPEND public_headers "${PROJECT_SOURCE_DIR}/apps/batch/options.h")
+set(header_check_sources)
+foreach(header IN LISTS public_headers)
+    file(RELATIVE_PATH relative_header "${PROJECT_SOURCE_DIR}" "${header}")
+    string(REPLACE "/" "_" check_name "${relative_header}")
+    set(check_source "${CMAKE_CURRENT_BINARY_DIR}/header_checks/${check_name}.cpp")
+    file(GENERATE OUTPUT "${check_source}" CONTENT "#include \"${relative_header}\"\n")
+    list(APPEND header_check_sources "${check_source}")
+endforeach()
+add_library(kinetalis_header_checks OBJECT EXCLUDE_FROM_ALL
+    ${header_check_sources}
+    namespace_hygiene.cpp
+)
+target_include_directories(kinetalis_header_checks PRIVATE "${PROJECT_SOURCE_DIR}")
+target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::core Kinetalis::batch Kinetalis::dealloying)
+if(KINETALIS_BUILD_VIEWER)
+    target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::viewer)
+endif()
+kinetalis_target_defaults(kinetalis_header_checks)
+set_target_properties(kinetalis_header_checks PROPERTIES
+    DISABLE_PRECOMPILE_HEADERS ON
+    UNITY_BUILD OFF
+)

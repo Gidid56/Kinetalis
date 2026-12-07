@@ -199,7 +199,7 @@ namespace kmc
             for_each([&](auto const& process, std::size_t) {
                 result += std::format(
                     "[{}]\n{}\n\n",
-                    enum_name(std::remove_cvref_t<decltype(process)>::event),
+                    magic_enum::enum_name(std::remove_cvref_t<decltype(process)>::event),
                     process.settings());
             });
             return result;

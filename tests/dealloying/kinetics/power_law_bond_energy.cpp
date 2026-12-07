@@ -5,6 +5,10 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <string>
+#include "physics/physics.h"
+
+using physics::quantity::ElectricPotential;
+using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

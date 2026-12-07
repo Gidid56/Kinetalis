@@ -13,6 +13,9 @@
 #include "scene/frame.h"
 #include "trajectory.h"
 
+using lattice::Lattice;
+using namespace physics::unit::literals;
+
 int Viewer::argc{ 0 };
 char** Viewer::argv{ nullptr };
 

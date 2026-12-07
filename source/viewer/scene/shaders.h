@@ -1,4 +1,5 @@
 #pragma once
+#include "viewer/core.h"
 
 class viewer::atoms::Shaders : public Magnum::GL::AbstractShaderProgram
 {

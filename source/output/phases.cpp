@@ -5,6 +5,9 @@
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
+using physics::Fraction;
+using physics::quantity::Length;
+
 using namespace utility;
 using enum file::Type;
 

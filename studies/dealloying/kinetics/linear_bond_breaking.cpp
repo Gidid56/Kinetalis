@@ -2,6 +2,10 @@
 
 #include "linear_bond_breaking.h"
 
+using physics::Ratio;
+using physics::quantity::Energy;
+using lattice::Lattice;
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
@@ -87,7 +91,7 @@ std::string LinearBondBreaking::output_text(std::span<const event::Type> events)
         std::ranges::find(events, modulation_->descriptor.event) != events.end())
         result += std::format(
             "Modulated kinetic class = {}_{}_{}\nModulation ratio = {}\n",
-            enum_name(modulation_->descriptor.event),
+            magic_enum::enum_name(modulation_->descriptor.event),
             modulation_->descriptor.element,
             static_cast<unsigned>(modulation_->descriptor.coordination),
             modulation_->ratio);
