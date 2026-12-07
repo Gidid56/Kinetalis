@@ -46,7 +46,11 @@ namespace
     static_assert(CanAtan2<Length, Length>);
     static_assert(CanAtan2<Displacement, Displacement>);
     static_assert(CanAtan2<Factor, Fraction>);
-    static_assert(not CanAtan2<Length, Distance>);
+    static_assert(CanAtan2<Length, Distance>);
+    static_assert(not CanAtan2<physics::quantity::Position, Distance>);
+    static_assert(CanExp<Factor>);
+    static_assert(CanExp<Difference>);
+    static_assert(not CanExp<Length>);
     static_assert(not CanAtan2<Length, Mass>);
     static_assert(CanSphereVolume<Radius>);
     static_assert(not CanSphereVolume<physics::quantity::Position>);
@@ -104,7 +108,7 @@ namespace
 
     namespace kinetics = physics::equations::kinetics;
     constexpr auto thermal = kinetics::thermal_energy(300_K);
-    constexpr auto boltzmann = kinetics::boltzmann_factor(thermal.as<EnergyDifference>(), 300_K);
+    constexpr auto boltzmann = kinetics::boltzmann_factor(thermal, 300_K);
     constexpr auto rate = kinetics::tst_rate(EnergyDifference{ 0.5_eV }, 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
@@ -114,7 +118,7 @@ namespace
     static_assert(decltype(thermal)::domain_value == Domain::non_negative);
     static_assert(std::same_as<decltype(kinetics::tst_attempt_frequency(300_K)), Frequency>);
     static_assert(std::abs(kinetics::boltzmann_factor(
-        constant::N_A * thermal.as<EnergyDifference>(), 300_K).value() - boltzmann.value()) < 1E-12);
+        constant::N_A * thermal, 300_K).value() - boltzmann.value()) < 1E-12);
 
     namespace mechanics = physics::equations::mechanics;
     static_assert(mechanics::average_velocity(Displacement{6.0}, Duration{2.0}) == Velocity{3.0});

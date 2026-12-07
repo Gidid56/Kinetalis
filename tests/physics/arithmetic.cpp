@@ -25,7 +25,7 @@ namespace
     ut::suite<"physics.arithmetic"> arithmetic_tests = [] {
         "a trip calculation works with familiar units"_test = [] {
             const Length distance{ 120_km };
-            const Time duration{ 2_h };
+            const Duration duration{ 2_h };
             const auto speed{ distance / duration };
 
             static_assert(
@@ -54,7 +54,7 @@ namespace
         };
 
         "ordinary dimensional arithmetic produces useful quantities"_test = [] {
-            const auto acceleration{ Length{ 20_m } / (Time{ 2_s } * Time{ 2_s }) };
+            const auto acceleration{ Length{ 20_m } / (Duration{ 2_s } * Duration{ 2_s }) };
             const auto force{ 3_kg * acceleration };
             const auto energy{ force * 4_m };
 

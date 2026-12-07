@@ -26,7 +26,7 @@ namespace
 
     constexpr auto kelvin_difference(double value)
     {
-        return quantity_cast<Unit::kelvin, Prefix::none, Reference::difference>(value);
+        return quantity_cast<Unit::kelvin, Prefix::none, Reference::none>(value);
     }
 
     ut::suite<"physics.temperature"> temperature_tests = [] {
@@ -92,7 +92,7 @@ namespace
             const auto also_warmer{ change + room };
             const auto colder{ room - change };
 
-            using UnrestrictedTemperature = Quantity<dimension::Temperature>;
+            using UnrestrictedTemperature = Quantity<dimension::Temperature, Reference::zero>;
             static_assert(std::same_as<std::remove_cvref_t<decltype(warmer)>, UnrestrictedTemperature>);
             static_assert(std::same_as<std::remove_cvref_t<decltype(also_warmer)>, UnrestrictedTemperature>);
             static_assert(std::same_as<std::remove_cvref_t<decltype(colder)>, UnrestrictedTemperature>);
@@ -138,8 +138,8 @@ namespace
                 std::remove_cvref_t<decltype(doubled)>::domain_value == Domain::unrestricted,
                 "scalar scaling must not inherit a restricted value domain");
             static_assert(
-                std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::zero,
-                "an undefined length literal preserves the absolute reference of the temperature");
+                std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::none,
+                "a product of dimensional quantities does not retain an additive reference");
 
             ut::expect(ut::that % std::abs(doubled.value() - 586.3) < 1E-12)
                 << "2 * 20 degC scales the canonical 293.15 K value; actual " << doubled.value();

@@ -38,8 +38,8 @@ namespace
             << reason << "; token='" << text << "'; prefix";
     }
 
-    static_assert(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0).value() == -10.0);
-    static_assert(decltype(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::difference>(-10.0))::domain_value == Domain::unrestricted);
+    static_assert(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::none>(-10.0).value() == -10.0);
+    static_assert(decltype(quantity_cast<Unit::degree_celsius, Prefix::none, Reference::none>(-10.0))::domain_value == Domain::unrestricted);
     static_assert(quantity_cast<Unit::degree_celsius>(0.0).value() == 273.15);
     template <unsigned long long Value>
     concept ValidFractionLiteral = requires {

@@ -13,7 +13,7 @@ namespace studies::dealloying::projects::mechanism
     constexpr ElectricPotential reference_critical_potential(
         physics::Fraction x0,
         physics::quantity::AbsoluteTemperature temperature = 300_K,
-        ElectricPotential resolution = 0.1_mV)
+        physics::quantity::Voltage resolution = 0.1_mV)
     {
         static constexpr std::array<physics::quantity::AbsoluteTemperature, 3> temperatures{
             250_K,
@@ -65,7 +65,7 @@ namespace studies::dealloying::projects::mechanism
 
             auto const potential{ potentials[i - 1] + fraction * (potentials[i] - potentials[i - 1]) };
 
-            return physics::round(potential / resolution) * resolution;
+            return (physics::round(potential / resolution) * resolution).as<ElectricPotential>();
         }
 
         return potentials.back();

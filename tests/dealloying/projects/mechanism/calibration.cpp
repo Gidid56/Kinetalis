@@ -70,7 +70,7 @@ namespace
                 (void)reference_critical_potential(0.1, 300_K, -1_mV);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)reference_critical_potential(0.1, 300_K, physics::quantity::ElectricPotential{
+                (void)reference_critical_potential(0.1, 300_K, physics::quantity::Voltage{
                     std::numeric_limits<double>::infinity() });
             }));
         };
