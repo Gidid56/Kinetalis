@@ -8,9 +8,7 @@ using namespace studies::dealloying::kinetics;
 
 void LinearBondBreaking::ensure_range(BondEnergy bond_energy)
 {
-    physics::validate_value<physics::Domain::unrestricted,
-        physics::NumericalRange::finite, std::invalid_argument>(
-        bond_energy.value(), "Bond energy must be finite.");
+    bond_energy.validate();
 }
 
 RateClassKey LinearBondBreaking::static_key(Descriptor const& desc)
