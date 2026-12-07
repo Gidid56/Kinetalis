@@ -229,7 +229,7 @@ namespace lattice::shape
     constexpr Parallelepiped& Parallelepiped::scale(math::Vector<3> const& scale)
     {
         if (not std::ranges::all_of(scale, [](double factor) {
-                return std::isfinite(factor) and factor > 0.0;
+                return physics::satisfies<physics::Domain::positive>(factor);
             }))
             throw std::invalid_argument{ "Shape scale factors must be finite and positive." };
 
