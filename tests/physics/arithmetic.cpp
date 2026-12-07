@@ -24,8 +24,8 @@ namespace
 
     ut::suite<"physics.arithmetic"> arithmetic_tests = [] {
         "a trip calculation works with familiar units"_test = [] {
-            const auto distance{ 120_km };
-            const auto duration{ 2_h };
+            const Length distance{ 120_km };
+            const Time duration{ 2_h };
             const auto speed{ distance / duration };
 
             static_assert(
@@ -54,7 +54,7 @@ namespace
         };
 
         "ordinary dimensional arithmetic produces useful quantities"_test = [] {
-            const auto acceleration{ 20_m / (2_s * 2_s) };
+            const auto acceleration{ Length{ 20_m } / (Time{ 2_s } * Time{ 2_s }) };
             const auto force{ 3_kg * acceleration };
             const auto energy{ force * 4_m };
 
@@ -83,8 +83,8 @@ namespace
                 Like<decltype(ratio), Factor>,
                 "length / length should remain a dimensionless Quantity");
             static_assert(
-                std::convertible_to<Factor, double>,
-                "a naked dimensionless Quantity should convert to its stored scalar type");
+                not std::convertible_to<Factor, double> and std::constructible_from<double, Factor>,
+                "a dimensionless Quantity requires an explicit scalar conversion");
 
             ut::expect(ut::eq(5.0, ratio.value()))
                 << "10 m / 2 m should produce a ratio of 5";
@@ -93,9 +93,9 @@ namespace
             ut::expect(ut::eq(std::string{ "500 %" }, formatted))
                 << "dimensionless results should remain formatable as quantities";
 
-            const double scalar{ ratio };
+            const double scalar{ static_cast<double>(ratio) };
             ut::expect(ut::eq(5.0, scalar))
-                << "a naked dimensionless quantity should convert to double";
+                << "a dimensionless quantity should explicitly convert to double";
         };
 
         "scalar scaling preserves a quantity"_test = [] {
