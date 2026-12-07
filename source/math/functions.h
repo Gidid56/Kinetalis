@@ -54,12 +54,17 @@ namespace math
         };
 
         template <typename To, typename From>
+        concept MemberAs = requires(From const& value) {
+            value.template as<To>();
+        };
+
+        template <typename To, typename From>
         concept MemberCast = requires(From const& value) {
             value.template to<To>();
         };
 
         template <typename To, typename From>
-        concept ElementCastable = MemberCast<To, From> or
+        concept ElementCastable = MemberAs<To, From> or MemberCast<To, From> or
             (not (Arithmetic<To> and ScalarValued<From>) and requires(From const& value) {
                 static_cast<To>(value);
             });
@@ -68,7 +73,9 @@ namespace math
         requires ElementCastable<To, From>
         constexpr auto element_cast(From const& value)
         {
-            if constexpr (MemberCast<To, From>)
+            if constexpr (MemberAs<To, From>)
+                return value.template as<To>();
+            else if constexpr (MemberCast<To, From>)
                 return value.template to<To>();
             else
                 return static_cast<To>(value);
