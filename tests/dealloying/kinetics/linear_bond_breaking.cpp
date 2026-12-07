@@ -195,7 +195,7 @@ namespace
             {
                 auto constants{ kinetics::rate_laws::tst };
                 constants.prefactors[event::Type::diffusion] = prefactor;
-                ut::expect(ut::throws<std::invalid_argument>([&] {
+                ut::expect(ut::throws<std::domain_error>([&] {
                     kinetics::LinearBondBreaking model;
                     model.set_constants(constants);
                 }));
@@ -238,11 +238,11 @@ namespace
         };
 
         "nonfinite bond energies are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 kinetics::LinearBondBreaking::ensure_range(
                     EnergyDifference{ std::numeric_limits<double>::infinity() });
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 kinetics::LinearBondBreaking::ensure_range(
                     EnergyDifference{ std::numeric_limits<double>::quiet_NaN() });
             }));
