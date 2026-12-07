@@ -20,9 +20,8 @@ namespace kmc::rate_tree
     // A positive residual at the upper endpoint is a rounding artifact.
     inline void bound_residual(Rate& residual, Rate total)
     {
-        if (not physics::satisfies<physics::Domain::positive>(total.value()) or
-            not physics::satisfies<physics::Domain::non_negative>(residual.value()))
-            throw std::domain_error{ "Invalid rate-selection interval." };
+        total.validate<physics::Domain::positive>();
+        residual.validate();
         if (residual >= total)
             residual = Rate{ std::nextafter(total.value(), 0.0) };
     }
