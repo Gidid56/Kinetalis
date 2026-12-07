@@ -9,11 +9,6 @@ namespace physics
     // Signed additive dimensionless number.
     using SignedNumber = Quantity<>;
 
-    // Signed dimensionless difference with no retained reference.
-    using Difference = SignedNumber;
-    // Magnitude of a dimensionless difference.
-    using Magnitude = Number;
-
     // Multiplicative dimensionless factor.
     using Factor = Quantity<Dimensionless, Reference::ratio, Domain::unrestricted>;
     // Ratio of two nonnegative quantities of the same kind.
@@ -93,13 +88,13 @@ namespace physics::quantity
     // Rate of change of angular position.
     using AngularVelocity = Quantity<dimension::AngularVelocity>;
     // Number of nuclear decays per unit time.
-    using Radioactivity = Quantity<dimension::Frequency, Reference::none, Domain::non_negative>;
+    using Radioactivity = Frequency;
     // First-order exponential decay coefficient.
-    using DecayConstant = Quantity<dimension::Frequency, Reference::none, Domain::non_negative>;
+    using DecayConstant = Frequency;
     // Rate of deformation per unit time.
     using StrainRate = Quantity<dimension::Frequency>;
     // Rate of shear deformation per unit time.
-    using ShearRate = Quantity<dimension::Frequency>;
+    using ShearRate = StrainRate;
     // Rate of change of angular velocity.
     using AngularAcceleration = Quantity<dimension::AngularAcceleration>;
 
@@ -136,7 +131,6 @@ namespace physics::quantity
     using Absement = Quantity<dimension::Absement>;
     // Rate of change of position.
     using Velocity = Quantity<dimension::Velocity>;
-    using VelocityDifference = Quantity<dimension::Velocity>;
     // Magnitude of velocity.
     using Speed = Quantity<dimension::Velocity, Reference::none, Domain::non_negative>;
     // Rate of change of velocity.
@@ -152,11 +146,11 @@ namespace physics::quantity
     // Generic transport coefficient with dimensions of area per time.
     using Diffusivity = Quantity<dimension::Diffusivity>;
     // Thermal diffusivity governing heat spreading in a material.
-    using ThermalDiffusivity = Quantity<dimension::Diffusivity>;
+    using ThermalDiffusivity = Diffusivity;
     // Momentum diffusivity of a fluid.
-    using KinematicViscosity = Quantity<dimension::Diffusivity>;
+    using KinematicViscosity = Diffusivity;
     // Diffusion coefficient in Fickian transport.
-    using DiffusionCoefficient = Quantity<dimension::Diffusivity>;
+    using DiffusionCoefficient = Diffusivity;
     // Volume transported per unit time.
     using VolumetricFlowRate = Quantity<dimension::VolumetricFlowRate>;
 
@@ -181,57 +175,57 @@ namespace physics::quantity
     // Linear momentum of a body.
     using Momentum = Quantity<dimension::Momentum>;
     // Change in momentum accumulated over time.
-    using Impulse = Quantity<dimension::Momentum>;
+    using Impulse = Momentum;
     // Explicit name for translational momentum.
-    using LinearMomentum = Quantity<dimension::Momentum>;
+    using LinearMomentum = Momentum;
     // Rate of change of momentum.
     using Force = Quantity<dimension::Force>;
     // Gravitational force acting on a body.
-    using Weight = Quantity<dimension::Force>;
+    using Weight = Force;
     // Apparent outward force in a rotating reference frame.
-    using CentrifugalForce = Quantity<dimension::Force>;
+    using CentrifugalForce = Force;
     // Propulsive force produced by an engine or actuator.
-    using Thrust = Quantity<dimension::Force>;
+    using Thrust = Force;
     // Resistive force opposing motion through a fluid.
-    using Drag = Quantity<dimension::Force>;
+    using Drag = Force;
     // Force component perpendicular to a flow direction.
-    using Lift = Quantity<dimension::Force>;
+    using Lift = Force;
 
     // Normal force per unit area in a fluid or solid.
     using Pressure = Quantity<dimension::Pressure>;
     // Internal force per unit area in a material.
-    using Stress = Quantity<dimension::Pressure>;
+    using Stress = Pressure;
     // Stress component normal to a plane.
-    using NormalStress = Quantity<dimension::Pressure>;
+    using NormalStress = Pressure;
     // Stress component tangential to a plane.
-    using ShearStress = Quantity<dimension::Pressure>;
+    using ShearStress = Pressure;
     // Energy stored or carried per unit volume.
-    using EnergyDensity = Quantity<dimension::Pressure>;
+    using EnergyDensity = Pressure;
     // Ratio of uniaxial stress to elastic strain.
-    using YoungsModulus = Quantity<dimension::Pressure>;
+    using YoungsModulus = Pressure;
     // Ratio of shear stress to shear strain.
-    using ShearModulus = Quantity<dimension::Pressure>;
+    using ShearModulus = Pressure;
     // Resistance to uniform compression.
-    using BulkModulus = Quantity<dimension::Pressure>;
+    using BulkModulus = Pressure;
     // Generic elastic stiffness expressed as stress per strain.
-    using ElasticModulus = Quantity<dimension::Pressure>;
+    using ElasticModulus = Pressure;
     // Resistance to local permanent indentation.
-    using Hardness = Quantity<dimension::Pressure>;
+    using Hardness = Pressure;
     // Maximum tensile stress sustained by a material.
-    using TensileStrength = Quantity<dimension::Pressure>;
+    using TensileStrength = Pressure;
     // Stress at the onset of plastic deformation.
-    using YieldStrength = Quantity<dimension::Pressure>;
+    using YieldStrength = Pressure;
     // Maximum compressive stress sustained by a material.
-    using CompressiveStrength = Quantity<dimension::Pressure>;
+    using CompressiveStrength = Pressure;
     // Stress associated with fracture under a specified loading mode.
-    using FractureStrength = Quantity<dimension::Pressure>;
+    using FractureStrength = Pressure;
     // Reciprocal bulk modulus or pressure sensitivity of volume.
     using Compressibility = Quantity<dimension::Compressibility>;
 
     // Dynamic resistance of a fluid to shear deformation.
     using Viscosity = Quantity<dimension::Viscosity>;
     // Explicit name for dynamic viscosity.
-    using DynamicViscosity = Quantity<dimension::Viscosity>;
+    using DynamicViscosity = Viscosity;
 
     // Rotational inertia about an axis.
     using MomentOfInertia =
@@ -239,49 +233,43 @@ namespace physics::quantity
     // Rotational analogue of linear momentum.
     using AngularMomentum = Quantity<dimension::AngularMomentum>;
     // Intrinsic angular momentum.
-    using Spin = Quantity<dimension::AngularMomentum>;
+    using Spin = AngularMomentum;
     // Energy-time or momentum-length action.
     using Action = Quantity<dimension::Action>;
 
     // Mechanical or thermodynamic energy.
     using Energy = Quantity<dimension::Energy>;
-    using EnergyDifference = Quantity<dimension::Energy>;
     // Energy transferred by a force through a displacement.
-    using Work = Quantity<dimension::Energy>;
+    using Work = Energy;
     // Energy transferred because of a temperature difference.
-    using Heat = Quantity<dimension::Energy>;
+    using Heat = Energy;
     // Moment of force about an axis.
     using Torque = Quantity<dimension::Torque>;
     // Microscopic and macroscopic energy stored within a system.
-    using InternalEnergy = Quantity<dimension::Energy>;
+    using InternalEnergy = Energy;
     // Thermodynamic energy including pressure-volume work.
-    using Enthalpy = Quantity<dimension::Energy>;
+    using Enthalpy = Energy;
     // Gibbs free energy of a system.
-    using GibbsFreeEnergy = Quantity<dimension::Energy>;
+    using GibbsFreeEnergy = Energy;
     // Helmholtz free energy of a system.
-    using HelmholtzFreeEnergy = Quantity<dimension::Energy>;
-    // Energy barrier associated with a process or reaction.
-    using ActivationEnergy = EnergyDifference;
-    using BondEnergy = EnergyDifference;
+    using HelmholtzFreeEnergy = Energy;
 
     // Energy per unit mass.
     using SpecificEnergy = Quantity<dimension::SpecificEnergy>;
     // Internal energy per unit mass.
-    using SpecificInternalEnergy = Quantity<dimension::SpecificEnergy>;
+    using SpecificInternalEnergy = SpecificEnergy;
     // Enthalpy per unit mass.
-    using SpecificEnthalpy = Quantity<dimension::SpecificEnergy>;
+    using SpecificEnthalpy = SpecificEnergy;
     // Gibbs free energy per unit mass.
-    using SpecificGibbsFreeEnergy = Quantity<dimension::SpecificEnergy>;
+    using SpecificGibbsFreeEnergy = SpecificEnergy;
     // Helmholtz free energy per unit mass.
-    using SpecificHelmholtzFreeEnergy = Quantity<dimension::SpecificEnergy>;
+    using SpecificHelmholtzFreeEnergy = SpecificEnergy;
     // Absorbed ionizing-radiation energy per unit mass.
     using AbsorbedDose = Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
     // Dose weighted for biological effectiveness.
-    using DoseEquivalent =
-        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
+    using DoseEquivalent = AbsorbedDose;
     // Generic radioactive dose expressed as energy per mass.
-    using RadioactiveDose =
-        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
+    using RadioactiveDose = AbsorbedDose;
 
     // Power per unit mass.
     using SpecificPower = Quantity<dimension::SpecificPower>;
@@ -291,15 +279,14 @@ namespace physics::quantity
 
     // Energy per unit amount of substance.
     using MolarEnergy = Quantity<dimension::MolarEnergy>;
-    using MolarEnergyDifference = Quantity<dimension::MolarEnergy>;
     // Partial molar Gibbs free energy of a species.
-    using ChemicalPotential = Quantity<dimension::MolarEnergy>;
+    using ChemicalPotential = MolarEnergy;
     // Enthalpy per unit amount of substance.
-    using MolarEnthalpy = Quantity<dimension::MolarEnergy>;
+    using MolarEnthalpy = MolarEnergy;
     // Gibbs free energy per unit amount of substance.
-    using MolarGibbsFreeEnergy = Quantity<dimension::MolarEnergy>;
+    using MolarGibbsFreeEnergy = MolarEnergy;
     // Helmholtz free energy per unit amount of substance.
-    using MolarHelmholtzFreeEnergy = Quantity<dimension::MolarEnergy>;
+    using MolarHelmholtzFreeEnergy = MolarEnergy;
 
     // Rate of energy transfer.
     using Power = Quantity<dimension::Power>;
@@ -309,31 +296,31 @@ namespace physics::quantity
     // Total radiant power emitted or received.
     using RadiantFlux = Quantity<dimension::Power, Reference::none, Domain::non_negative>;
     // Rate of heat transfer.
-    using HeatFlowRate = Quantity<dimension::Power>;
+    using HeatFlowRate = Power;
     // Mechanical work performed per unit time.
-    using MechanicalPower = Quantity<dimension::Power>;
+    using MechanicalPower = Power;
     // Electrical energy transferred per unit time.
-    using ElectricalPower = Quantity<dimension::Power>;
+    using ElectricalPower = Power;
     // Acoustic energy transferred per unit time.
-    using AcousticPower = Quantity<dimension::Power, Reference::none, Domain::non_negative>;
+    using AcousticPower = RadiantFlux;
 
     // Power transported through unit area.
     using Intensity = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
     // Incident radiant power per unit area.
-    using Irradiance = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
+    using Irradiance = Intensity;
     // Radiant power per projected area and unit solid angle.
     using Radiance = Quantity<dimension::Radiance, Reference::none, Domain::non_negative>;
     // Radiant power leaving a surface per unit area.
-    using RadiantExitance = Quantity<dimension::Intensity, Reference::none, Domain::non_negative>;
+    using RadiantExitance = Intensity;
     // Heat flow through unit area.
     using HeatFluxDensity = Quantity<dimension::Intensity>;
     // Energy transported through unit area per unit time.
-    using EnergyFluxDensity = Quantity<dimension::Intensity>;
+    using EnergyFluxDensity = HeatFluxDensity;
 
     // Energy change per unit surface area.
     using SurfaceTension = Quantity<dimension::SurfaceTension>;
     // Surface free energy per unit area.
-    using SurfaceEnergyDensity = Quantity<dimension::SurfaceTension>;
+    using SurfaceEnergyDensity = SurfaceTension;
 
     // Absolute thermodynamic temperature.
     using AbsoluteTemperature =
@@ -345,21 +332,19 @@ namespace physics::quantity
     // Relative length change per unit temperature change.
     using LinearThermalExpansionCoefficient = Quantity<dimension::ThermalExpansionCoefficient>;
     // Relative volume change per unit temperature change.
-    using VolumetricThermalExpansionCoefficient = Quantity<dimension::ThermalExpansionCoefficient>;
+    using VolumetricThermalExpansionCoefficient = LinearThermalExpansionCoefficient;
     // Entropy of a system.
     using Entropy = Quantity<dimension::Entropy>;
-    using EntropyDifference = Quantity<dimension::Entropy>;
     // Heat required per unit temperature change.
-    using HeatCapacity = Quantity<dimension::Entropy>;
+    using HeatCapacity = Entropy;
     // Heat capacity per unit mass.
     using SpecificHeatCapacity = Quantity<dimension::SpecificHeatCapacity>;
     // Entropy per unit mass.
-    using SpecificEntropy = Quantity<dimension::SpecificHeatCapacity>;
+    using SpecificEntropy = SpecificHeatCapacity;
     // Entropy per unit amount of substance.
     using MolarEntropy = Quantity<dimension::MolarEntropy>;
-    using MolarEntropyDifference = Quantity<dimension::MolarEntropy>;
     // Heat capacity per unit amount of substance.
-    using MolarHeatCapacity = Quantity<dimension::MolarEntropy>;
+    using MolarHeatCapacity = MolarEntropy;
     // Heat capacity per unit volume.
     using VolumetricHeatCapacity = Quantity<dimension::VolumetricHeatCapacity>;
     // Conductive heat-flow coefficient of a material.
@@ -376,7 +361,7 @@ namespace physics::quantity
     // Rate of flow of electric charge.
     using ElectricCurrent = Quantity<dimension::ElectricCurrent>;
     // Magnetomotive force around a magnetic circuit.
-    using MagnetomotiveForce = Quantity<dimension::ElectricCurrent>;
+    using MagnetomotiveForce = ElectricCurrent;
     // Electric charge.
     using ElectricCharge = Quantity<dimension::ElectricCharge>;
     // Electric current per unit cross-sectional area.
@@ -386,9 +371,9 @@ namespace physics::quantity
     // Electric charge per unit area.
     using SurfaceChargeDensity = Quantity<dimension::ElectricDisplacementField>;
     // Electric displacement field.
-    using ElectricDisplacementField = Quantity<dimension::ElectricDisplacementField>;
+    using ElectricDisplacementField = SurfaceChargeDensity;
     // Electric polarization density.
-    using Polarization = Quantity<dimension::ElectricDisplacementField>;
+    using Polarization = SurfaceChargeDensity;
     // Electric charge per unit volume.
     using ElectricChargeDensity = Quantity<dimension::ElectricChargeDensity>;
     // Electric charge multiplied by separation distance.
@@ -400,19 +385,19 @@ namespace physics::quantity
     // Electric potential difference between two points.
     using Voltage = Quantity<dimension::ElectricPotential>;
     // Source-generated electric potential difference.
-    using ElectromotiveForce = Quantity<dimension::ElectricPotential>;
+    using ElectromotiveForce = Voltage;
     // Opposition to direct electric current.
     using ElectricalResistance = Quantity<dimension::ElectricalResistance>;
     // Opposition to alternating electric current.
-    using Impedance = Quantity<dimension::ElectricalResistance>;
+    using Impedance = ElectricalResistance;
     // Reactive component of impedance.
-    using Reactance = Quantity<dimension::ElectricalResistance>;
+    using Reactance = ElectricalResistance;
     // Resistance normalized by conductor geometry.
     using ElectricalResistivity = Quantity<dimension::ElectricalResistivity>;
     // Reciprocal of electrical resistance.
     using ElectricalConductance = Quantity<dimension::ElectricalConductance>;
     // Reciprocal of impedance.
-    using Admittance = Quantity<dimension::ElectricalConductance>;
+    using Admittance = ElectricalConductance;
     // Reciprocal of electrical resistivity.
     using ElectricalConductivity = Quantity<dimension::ElectricalConductivity>;
     // Charge stored per unit electric potential.
@@ -467,17 +452,15 @@ namespace physics::quantity
     // Luminous intensity per projected unit area.
     using Luminance = Quantity<dimension::Luminance, Reference::none, Domain::non_negative>;
 
-    // Change in angular position.
-    using AngularDisplacement = Quantity<dimension::Angle>;
     // Phase of a periodic quantity.
-    using PhaseAngle = Quantity<dimension::Angle>;
+    using PhaseAngle = PlaneAngle;
     // Angular rate of a periodic process.
     using AngularFrequency =
         Quantity<dimension::AngularVelocity, Reference::none, Domain::non_negative>;
     // Angular spatial frequency.
     using AngularWavenumber = Quantity<dimension::Wavevector>;
     // Time integral of torque.
-    using AngularImpulse = Quantity<dimension::AngularMomentum>;
+    using AngularImpulse = AngularMomentum;
     // Rate of change of angular acceleration.
     using AngularJerk = Quantity<dimension::AngularJerk>;
 }

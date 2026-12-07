@@ -15,7 +15,7 @@ namespace studies::dealloying::kinetics::composition_dependent
 
     // Positive bond-breaking costs: tangent slopes of the EMT binding
     // energies at coordination six (see thesis, Sec. 1.3.1).
-    EnergyDifference bond_energy(Element element)
+    Energy bond_energy(Element element)
     {
         switch (element)
         {
@@ -31,7 +31,7 @@ namespace studies::dealloying::kinetics::composition_dependent
 
     // Signed z=0 intercepts of the same EMT tangents. These cancel from
     // diffusion barriers, but not from lattice-to-solution dissolution.
-    EnergyDifference zero_bond_energy(Element element)
+    Energy zero_bond_energy(Element element)
     {
         switch (element)
         {
@@ -45,7 +45,7 @@ namespace studies::dealloying::kinetics::composition_dependent
         }
     }
 
-    EnergyDifference mixed_bond_correction(Element first, Element second)
+    Energy mixed_bond_correction(Element first, Element second)
     {
         switch (bond_pair(first, second))
         {
@@ -60,7 +60,7 @@ namespace studies::dealloying::kinetics::composition_dependent
         }
     }
 
-    EnergyDifference bond_energy(Element first, Element second)
+    Energy bond_energy(Element first, Element second)
     {
         if (first == second)
             return bond_energy(first);
@@ -119,12 +119,12 @@ RateClassKey CompositionDependent::key(Descriptor const& desc)
     return key;
 }
 
-ActivationEnergy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
+Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
 {
     // All bonds are broken at the transition state. For diffusion the
     // lattice-bound z=0 offset cancels; dissolution leaves the lattice and
     // additionally pays the cost of that offset.
-    EnergyDifference barrier{};
+    Energy barrier{};
     for (auto&& [element, count] :
         std::views::zip(lattice::active_elements, desc.element_neighbors))
         barrier += count * composition_dependent::bond_energy(desc.element, element);

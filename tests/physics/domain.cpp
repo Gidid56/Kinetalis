@@ -47,7 +47,7 @@ namespace
     static_assert(Ratio{}.value() == 0.0);
     static_assert(Fraction{}.value() == 0.0);
     static_assert(Probability{}.value() == 0.0);
-    static_assert(Difference{}.value() == 0.0);
+    static_assert(SignedNumber{}.value() == 0.0);
     static_assert(Factor{ 1.0 }.value() == 1.0);
 
     template <typename L, typename R>
@@ -58,35 +58,23 @@ namespace
     concept CanAddAssign = requires(L lhs, R rhs) { lhs += rhs; };
 
     static_assert(CanAdd<SignedNumber, SignedNumber>);
-    static_assert(CanAdd<SignedNumber, Difference>);
-    static_assert(CanAdd<Difference, SignedNumber>);
-    static_assert(CanAdd<Difference, Difference>);
     static_assert(CanAdd<Factor, Factor>);
     static_assert(not CanAdd<Factor, SignedNumber>);
     static_assert(not CanAdd<SignedNumber, Factor>);
-    static_assert(not CanAdd<Difference, Factor>);
-    static_assert(not CanAdd<Factor, Difference>);
     static_assert(not CanAddAssign<Factor, SignedNumber>);
     static_assert(CanSubtract<SignedNumber, SignedNumber>);
-    static_assert(CanSubtract<SignedNumber, Difference>);
-    static_assert(CanSubtract<Difference, Difference>);
     static_assert(CanSubtract<Factor, Factor>);
-    static_assert(CanSubtract<Difference, SignedNumber>);
     static_assert(not CanSubtract<Factor, SignedNumber>);
     static_assert(not CanSubtract<SignedNumber, Factor>);
-    static_assert(not CanSubtract<Difference, Factor>);
-    static_assert(not CanSubtract<Factor, Difference>);
-    static_assert(std::same_as<decltype(SignedNumber{} - SignedNumber{}), Difference>);
-    static_assert(std::same_as<decltype(Difference{} + SignedNumber{}), SignedNumber>);
-    static_assert(std::same_as<decltype(SignedNumber{} - Difference{}), SignedNumber>);
+    static_assert(std::same_as<decltype(SignedNumber{} - SignedNumber{}), SignedNumber>);
+    static_assert(std::same_as<decltype(SignedNumber{} + SignedNumber{}), SignedNumber>);
     static_assert(std::same_as<decltype(Factor{} - Factor{}), Factor>);
     static_assert(std::same_as<decltype(1.0 - Factor{}), Factor>);
-    static_assert(std::same_as<decltype(SignedNumber{} - 1.0), Difference>);
-    static_assert(std::same_as<decltype(1.0 - SignedNumber{}), Difference>);
+    static_assert(std::same_as<decltype(SignedNumber{} - 1.0), SignedNumber>);
+    static_assert(std::same_as<decltype(1.0 - SignedNumber{}), SignedNumber>);
     static_assert(std::same_as<decltype(physics::quantity::Position{} - physics::quantity::Position{}), Displacement>);
     static_assert(std::same_as<decltype(physics::quantity::Position{} + Displacement{}), physics::quantity::Position>);
-    static_assert(std::same_as<decltype(physics::constant::e * Voltage{}), EnergyDifference>);
-    static_assert(std::same_as<Energy, ActivationEnergy>);
+    static_assert(std::same_as<decltype(physics::constant::e * Voltage{}), Energy>);
     static_assert(std::same_as<decltype(physics::tan(1_rad)), Factor>);
     static_assert(decltype(physics::sin(1_rad))::reference_value == Reference::ratio);
     static_assert(decltype(physics::cos(1_rad))::reference_value == Reference::ratio);
@@ -111,11 +99,9 @@ namespace
     static_assert(std::is_convertible_v<double, Factor>);
     static_assert(std::is_convertible_v<double, Number>);
     static_assert(std::is_convertible_v<double, SignedNumber>);
-    static_assert(std::is_convertible_v<double, Difference>);
-    static_assert(std::is_convertible_v<double, Magnitude>);
     static_assert(std::is_convertible_v<int, Fraction>);
     static_assert(not std::is_convertible_v<double, Length>);
-    static_assert(not std::is_convertible_v<double, EnergyDifference>);
+    static_assert(not std::is_convertible_v<double, Energy>);
     static_assert(not std::is_convertible_v<double, PlaneAngle>);
     static_assert(not std::is_convertible_v<double, AbsoluteTemperature>);
     static_assert(not std::is_assignable_v<Length&, double>);
@@ -124,7 +110,7 @@ namespace
         Fraction fraction = 0.25;
         fraction = 0.5;
         const Ratio ratio = 2.0;
-        const Difference difference = -0.25;
+        const SignedNumber difference = -0.25;
         const auto accept_fraction = [](Fraction value) { return value; };
         return fraction.value() == 0.5 and ratio.value() == 2.0 and
             difference.value() == -0.25 and accept_fraction(0.75).value() == 0.75;
@@ -147,7 +133,7 @@ namespace
     static_assert(not std::is_assignable_v<Fraction&, Ratio>);
     static_assert(not std::is_constructible_v<Length, Displacement>);
     static_assert(not std::is_assignable_v<Length&, Displacement>);
-    static_assert(not std::is_constructible_v<Factor, Difference>);
+    static_assert(not std::is_constructible_v<Factor, SignedNumber>);
     template <typename From, typename To>
     concept CanRebind = requires(From value) { value.template as<To>(); };
 
@@ -275,14 +261,14 @@ namespace
     static_assert(Distance{1_m} < 2_m);
     static_assert([] {
         Distance cutoff = 400_pm;
-        ActivationEnergy barrier = -0.15_eV;
+        Energy barrier = -0.15_eV;
         Duration duration = 10_s;
         return cutoff == 400_pm and barrier == -0.15_eV and duration == 10_s;
     }());
     static_assert(std::same_as<decltype(0.5_fraction * 0.5_fraction), Fraction>);
     static_assert(HasDomain<decltype(0.5_fraction - 0.5_fraction), Domain::signed_unit_interval>);
     static_assert(HasDomain<decltype(-0.5_fraction), Domain::signed_unit_interval>);
-    static_assert(HasDomain<decltype(math::square(Difference{-2.0})), Domain::non_negative>);
+    static_assert(HasDomain<decltype(math::square(SignedNumber{-2.0})), Domain::non_negative>);
     static_assert(HasDomain<decltype(math::square(-0.5_fraction)), Domain::unit_interval>);
     static_assert(HasDomain<decltype(physics::constant::pi), Domain::non_negative>);
     static_assert((physics::constant::pi * 2_m).value() == std::numbers::pi * 2);
@@ -361,7 +347,7 @@ namespace
             const auto magnitude{ physics::abs(-2_m) };
             const auto root{ physics::sqrt(Area{ 9 }) };
             const auto cube_root{ physics::cbrt(Volume{ 27 }) };
-            const auto exponential{ physics::exp(Difference{ -1 }) };
+            const auto exponential{ physics::exp(SignedNumber{ -1 }) };
 
             static_assert(HasDomain<decltype(magnitude), Domain::non_negative>);
             static_assert(HasDomain<decltype(root), Domain::non_negative>);

@@ -14,7 +14,7 @@ namespace studies::dealloying::kinetics::power_law_bond_energy
 {
     using enum chemistry::Element;
 
-    EnergyDifference dimer_bond_energy(Element element)
+    Energy dimer_bond_energy(Element element)
     {
         switch (element)
         {
@@ -63,8 +63,8 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     constexpr lattice::Coordination reference_coordination{ 9 };
 
     auto parameters{ ElectrochemicalInterface::constants() };
-    const EnergyDifference old_barrier{ reference_coordination * 0.15_eV };
-    const EnergyDifference new_barrier{ lattice_energy_barrier(
+    const Energy old_barrier{ reference_coordination * 0.15_eV };
+    const Energy new_barrier{ lattice_energy_barrier(
         { event::Type::dissolution, Element::Ag, reference_coordination }) };
 
     parameters.reference_potential +=
@@ -73,17 +73,17 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     set_potential(parameters.reference_potential);
 }
 
-EnergyDifference PowerLawBondEnergy::binding_energy(Element element, double coordination)
+Energy PowerLawBondEnergy::binding_energy(Element element, double coordination)
 {
     return power_law_bond_energy::dimer_bond_energy(element) *
            std::pow(coordination, power_law_bond_energy::coordination_exponent(element));
 }
 
-ActivationEnergy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
+Energy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
 {
-    const EnergyDifference initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
+    const Energy initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
     if (desc.event == event::Type::diffusion)
-        return std::max<EnergyDifference>(EnergyDifference{},
+        return std::max<Energy>(Energy{},
             initial - binding_energy(desc.element, diffusion_transition_state_coordination));
 
     // Dissolution has a lattice-free transition state (n_TS = 0).

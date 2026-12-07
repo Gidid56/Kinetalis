@@ -18,7 +18,7 @@ namespace
 
     using Descriptor = kinetics::PowerLawBondEnergy::Descriptor;
 
-    void expect_energy(EnergyDifference actual, EnergyDifference expected)
+    void expect_energy(Energy actual, Energy expected)
     {
         ut::expect(std::abs(((actual - expected) / 1_eV).value()) < 1e-12);
     }
@@ -36,28 +36,28 @@ namespace
             for (auto element : { Ag, Au, Cu })
                 for (auto n : { lattice::Coordination{0}, lattice::Coordination{1}, lattice::Coordination{2} })
                     expect_energy(model.lattice_energy_barrier(
-                        { event::Type::diffusion, element, n }), (0_eV).as<EnergyDifference>());
+                        { event::Type::diffusion, element, n }), Energy{ 0_eV });
 
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 6 }), (0.7362505481644082_eV).as<EnergyDifference>());
+                { event::Type::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 9 }), (1.0803778230589547_eV).as<EnergyDifference>());
+                { event::Type::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 6 }), (0.6795864568475839_eV).as<EnergyDifference>());
+                { event::Type::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 9 }), (0.9814613961596104_eV).as<EnergyDifference>());
+                { event::Type::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Cu, 6 }), (0.6895234201021916_eV).as<EnergyDifference>());
+                { event::Type::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
         };
 
         "dissolution retains the full lattice binding energy"_test = [] {
             kinetics::PowerLawBondEnergy model;
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 0 }), (0_eV).as<EnergyDifference>());
+                { event::Type::dissolution, Ag, 0 }), Energy{ 0_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 9 }), (2.8280405915212112_eV).as<EnergyDifference>());
+                { event::Type::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Au, 9 }), (3.13154786008453_eV).as<EnergyDifference>());
+                { event::Type::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
         };
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
@@ -65,28 +65,28 @@ namespace
             model.set_temperature(300_K).set_potential(0.85_V);
 
             expect_rate(model.rate({ event::Type::diffusion, Au, 6 }),
-                physics::equations::kinetics::tst_rate((0.6795864568475839_eV).as<EnergyDifference>(), 300_K));
+                physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
             expect_rate(model.rate({ event::Type::diffusion, Ag, 1 }),
-                physics::equations::kinetics::tst_rate((0_eV).as<EnergyDifference>(), 300_K));
+                physics::equations::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
         };
 
         "electrochemical constants setter targets the electrochemical base"_test = [] {
             kinetics::PowerLawBondEnergy power_law;
             auto parameters{ power_law.ElectrochemicalInterface::constants() };
-            parameters.solvation_energy = (0.80_eV).as<EnergyDifference>();
+            parameters.solvation_energy = 0.80_eV;
             power_law.set_constants(parameters);
 
             ut::expect(
-                power_law.ElectrochemicalInterface::constants().solvation_energy == (0.80_eV).as<EnergyDifference>());
-            ut::expect(power_law.constants().bond_energy == (0.15_eV).as<EnergyDifference>())
+                power_law.ElectrochemicalInterface::constants().solvation_energy == Energy{ 0.80_eV });
+            ut::expect(power_law.constants().bond_energy == Energy{ 0.15_eV })
                 << "LinearBondBreaking's separate constants must not be overwritten";
 
             kinetics::LinearBondBreaking linear;
             auto linear_parameters{ linear.ElectrochemicalInterface::constants() };
-            linear_parameters.solvation_energy = (0.90_eV).as<EnergyDifference>();
+            linear_parameters.solvation_energy = 0.90_eV;
             linear.set_constants(linear_parameters);
             ut::expect(
-                linear.ElectrochemicalInterface::constants().solvation_energy == (0.90_eV).as<EnergyDifference>());
+                linear.ElectrochemicalInterface::constants().solvation_energy == Energy{ 0.90_eV });
         };
 
         "Ag9 dissolution matches the original model at equal E and T"_test = [] {

@@ -34,7 +34,7 @@ namespace
                 std::convertible_to<decltype(20_dB), Factor>,
                 "ratio-domain widening preserves the reference");
 
-            static_assert(not std::convertible_to<decltype(20_dB), Difference>);
+            static_assert(not std::convertible_to<decltype(20_dB), SignedNumber>);
             const Ratio direct = -20_dB;
             ut::expect(ut::that % std::abs(direct.value() - 0.1) < 1E-12);
             ut::expect(ut::that % std::abs(gain.value() - 10.0) < 1E-12)

@@ -438,7 +438,7 @@ namespace
             static_assert(
                 Like<
                     std::remove_cvref_t<decltype(first_identity_factor)>,
-                    Difference>,
+                    SignedNumber>,
                 "reciprocal length times length should stay a dimensionless Quantity");
 
             expect_close(

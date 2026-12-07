@@ -64,7 +64,7 @@ Rate GTC::rate(Descriptor const& desc) const
         : saddle_coordination(desc.environment)};
     physics::validate<physics::Domain::non_negative>(n_TS);
 
-    const ActivationEnergy barrier{std::max<EnergyDifference>((0_eV).as<EnergyDifference>(),
+    const Energy barrier{std::max<Energy>(Energy{},
         binding_energy(desc.element, static_cast<double>(desc.coordination)) -
         binding_energy(desc.element, n_TS))};
 

@@ -61,18 +61,18 @@ namespace
             auto const au6{ make_descriptor(event::Type::diffusion, Au, 0, 6) };
             auto const mixed{ make_descriptor(event::Type::diffusion, Ag, 5, 1) };
 
-            expect_rate(model.rate(ag6), tst_rate((0.72_eV).as<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(au6), tst_rate((0.90_eV).as<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(mixed), tst_rate((0.751_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(ag6), tst_rate(Energy{ 0.72_eV }, 300_K));
+            expect_rate(model.rate(au6), tst_rate(Energy{ 0.90_eV }, 300_K));
+            expect_rate(model.rate(mixed), tst_rate(Energy{ 0.751_eV }, 300_K));
 
             auto const ag6_dissolution{ make_descriptor(event::Type::dissolution, Ag, 6, 0) };
             auto const au6_dissolution{ make_descriptor(event::Type::dissolution, Au, 0, 6) };
             auto const mixed_dissolution{ make_descriptor(event::Type::dissolution, Ag, 5, 1) };
-            expect_rate(model.rate(ag6_dissolution), tst_rate((2.46_eV).as<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(au6_dissolution), tst_rate((3.21_eV).as<EnergyDifference>(), 300_K));
-            expect_rate(model.rate(mixed_dissolution), tst_rate((2.491_eV).as<EnergyDifference>(), 300_K));
+            expect_rate(model.rate(ag6_dissolution), tst_rate(Energy{ 2.46_eV }, 300_K));
+            expect_rate(model.rate(au6_dissolution), tst_rate(Energy{ 3.21_eV }, 300_K));
+            expect_rate(model.rate(mixed_dissolution), tst_rate(Energy{ 2.491_eV }, 300_K));
             expect_rate(model.rate(make_descriptor(event::Type::dissolution, Ag, 0, 0)),
-                tst_rate((1.74_eV).as<EnergyDifference>(), 300_K));
+                tst_rate(Energy{ 1.74_eV }, 300_K));
         };
 
         "pure Ag9 dissolution matches v0.6.1 reference at every temperature"_test = [] {

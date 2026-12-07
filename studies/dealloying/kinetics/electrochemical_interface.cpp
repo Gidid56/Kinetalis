@@ -63,7 +63,7 @@ Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, El
     }
 }
 
-ActivationEnergy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, ActivationEnergy lattice_barrier) const
+Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energy lattice_barrier) const
 {
     using physics::constant::symbols::e;
     const auto alpha{ constants_.charge_transfer_coefficient };
@@ -80,14 +80,14 @@ ActivationEnergy ElectrochemicalInterface::activation_gibbs_energy(event::Type t
     }
 }
 
-Rate ElectrochemicalInterface::rate(event::Type type, Element element, ActivationEnergy barrier,
+Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy barrier,
                                      Ratio modulation) const
 {
     using namespace physics::equations::kinetics;
 
     auto activation_energy{ activation_gibbs_energy(type, barrier) };
     if (constants_.clamp_activation_energy)
-        activation_energy = std::max<EnergyDifference>(EnergyDifference{}, activation_energy);
+        activation_energy = std::max<Energy>(Energy{}, activation_energy);
 
     const auto prefactor{ constants_.prefactors.at(type).value_or(
         tst_attempt_frequency(temperature())) };

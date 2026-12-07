@@ -26,45 +26,45 @@ namespace physics::equations::kinetics
     }
 
     // Temperature must be strictly positive for Boltzmann factors.
-    constexpr Ratio boltzmann_factor(EnergyDifference energy, AbsoluteTemperature temperature)
+    constexpr Ratio boltzmann_factor(Energy energy, AbsoluteTemperature temperature)
     {
         return physics::exp(-energy / thermal_energy(temperature));
     }
 
-    constexpr Ratio boltzmann_factor(MolarEnergyDifference energy, AbsoluteTemperature temperature)
+    constexpr Ratio boltzmann_factor(MolarEnergy energy, AbsoluteTemperature temperature)
     {
         return physics::exp(-energy / (N_A * thermal_energy(temperature)));
     }
 
-    constexpr Frequency tst_rate(EnergyDifference activation_gibbs_energy, AbsoluteTemperature temperature)
+    constexpr Frequency tst_rate(Energy activation_gibbs_energy, AbsoluteTemperature temperature)
     {
         return tst_attempt_frequency(temperature) * boltzmann_factor(activation_gibbs_energy, temperature);
     }
 
-    constexpr Frequency tst_rate(MolarEnergyDifference activation_gibbs_energy, AbsoluteTemperature temperature)
+    constexpr Frequency tst_rate(MolarEnergy activation_gibbs_energy, AbsoluteTemperature temperature)
     {
         return tst_attempt_frequency(temperature) * boltzmann_factor(activation_gibbs_energy, temperature);
     }
 
-    constexpr Frequency tst_rate(EnergyDifference activation_enthalpy, EntropyDifference activation_entropy,
+    constexpr Frequency tst_rate(Energy activation_enthalpy, Entropy activation_entropy,
         AbsoluteTemperature temperature)
     {
         return tst_rate(activation_enthalpy - temperature * activation_entropy, temperature);
     }
 
-    constexpr Frequency tst_rate(MolarEnergyDifference activation_enthalpy, MolarEntropyDifference activation_entropy,
+    constexpr Frequency tst_rate(MolarEnergy activation_enthalpy, MolarEntropy activation_entropy,
         AbsoluteTemperature temperature)
     {
         return tst_rate(activation_enthalpy - temperature * activation_entropy, temperature);
     }
 
-    constexpr Frequency tst_rate(Fraction transmission_coefficient, EnergyDifference activation_gibbs_energy,
+    constexpr Frequency tst_rate(Fraction transmission_coefficient, Energy activation_gibbs_energy,
         AbsoluteTemperature temperature)
     {
         return transmission_coefficient * tst_rate(activation_gibbs_energy, temperature);
     }
 
-    constexpr Frequency tst_rate(Fraction transmission_coefficient, MolarEnergyDifference activation_gibbs_energy,
+    constexpr Frequency tst_rate(Fraction transmission_coefficient, MolarEnergy activation_gibbs_energy,
         AbsoluteTemperature temperature)
     {
         return transmission_coefficient * tst_rate(activation_gibbs_energy, temperature);

@@ -13,7 +13,7 @@ namespace physics::equations::mechanics
         return displacement / time;
     }
 
-    constexpr Acceleration average_acceleration(VelocityDifference velocity_change, Duration time)
+    constexpr Acceleration average_acceleration(Velocity velocity_change, Duration time)
     {
         return velocity_change / time;
     }

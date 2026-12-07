@@ -49,15 +49,15 @@ namespace
     static_assert(CanAtan2<Length, Distance>);
     static_assert(not CanAtan2<physics::quantity::Position, Distance>);
     static_assert(CanExp<Factor>);
-    static_assert(CanExp<Difference>);
+    static_assert(CanExp<SignedNumber>);
     static_assert(not CanExp<Length>);
     static_assert(not CanAtan2<Length, Mass>);
     static_assert(CanSphereVolume<Radius>);
     static_assert(not CanSphereVolume<physics::quantity::Position>);
-    static_assert(CanActivationEntropy<EnergyDifference, EntropyDifference>);
-    static_assert(CanActivationEntropy<MolarEnergyDifference, MolarEntropyDifference>);
-    static_assert(not CanActivationEntropy<EnergyDifference, MolarEntropyDifference>);
-    static_assert(not CanActivationEntropy<MolarEnergyDifference, EntropyDifference>);
+    static_assert(CanActivationEntropy<Energy, Entropy>);
+    static_assert(CanActivationEntropy<MolarEnergy, MolarEntropy>);
+    static_assert(not CanActivationEntropy<Energy, MolarEntropy>);
+    static_assert(not CanActivationEntropy<MolarEnergy, Entropy>);
 
     static_assert(std::same_as<decltype(math::power<0>(2_m)), Fraction>);
     static_assert(math::power<0>(2_m).value() == 1.0);
@@ -78,7 +78,7 @@ namespace
     // Nontrivial constant evaluations exercise the same API used at runtime.
     static_assert(std::abs(physics::sqrt(Area{ 2.0 }).value() - std::numbers::sqrt2) < 1E-12);
     static_assert(std::abs(physics::cbrt(Volume{ 8.0 }).value() - 2.0) < 1E-12);
-    static_assert(std::abs(physics::exp(Difference{ 1.0 }).value() - std::numbers::e) < 1E-12);
+    static_assert(std::abs(physics::exp(SignedNumber{ 1.0 }).value() - std::numbers::e) < 1E-12);
     static_assert(std::abs(physics::log(Factor{ 2.0 }).value() - std::numbers::ln2) < 1E-12);
 
     static_assert(physics::abs(-2_m).value() == 2.0);
@@ -108,8 +108,8 @@ namespace
 
     namespace kinetics = physics::equations::kinetics;
     constexpr auto thermal = kinetics::thermal_energy(300_K);
-    constexpr auto boltzmann = kinetics::boltzmann_factor(EnergyDifference{ thermal }, 300_K);
-    constexpr auto rate = kinetics::tst_rate(EnergyDifference{ 0.5_eV }, 300_K);
+    constexpr auto boltzmann = kinetics::boltzmann_factor(Energy{ thermal }, 300_K);
+    constexpr auto rate = kinetics::tst_rate(Energy{ 0.5_eV }, 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(Like<decltype(rate), Frequency>);
@@ -118,7 +118,7 @@ namespace
     static_assert(decltype(thermal)::domain_value == Domain::non_negative);
     static_assert(std::same_as<decltype(kinetics::tst_attempt_frequency(300_K)), Frequency>);
     static_assert(std::abs(kinetics::boltzmann_factor(
-        MolarEnergyDifference{ constant::N_A * thermal }, 300_K).value() - boltzmann.value()) < 1E-12);
+        MolarEnergy{ constant::N_A * thermal }, 300_K).value() - boltzmann.value()) < 1E-12);
 
     namespace mechanics = physics::equations::mechanics;
     static_assert(mechanics::average_velocity(Displacement{6.0}, Duration{2.0}) == Velocity{3.0});
@@ -133,10 +133,10 @@ namespace
 
     ut::suite<"physics.functions"> function_tests = [] {
         "small logarithmic and exponential increments retain accuracy and reference"_test = [] {
-            const auto increment{ physics::expm1(Difference{ 1E-12 }) };
+            const auto increment{ physics::expm1(SignedNumber{ 1E-12 }) };
             const auto logarithm{ physics::log1p(increment) };
             static_assert(std::same_as<std::remove_cvref_t<decltype(increment)>, Factor>);
-            static_assert(std::same_as<std::remove_cvref_t<decltype(logarithm)>, Difference>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(logarithm)>, SignedNumber>);
             ut::expect(ut::that % std::abs(logarithm.value() - 1E-12) < 1E-26);
             ut::expect(ut::eq(physics::log1p(-0.25_fraction).value(), std::log1p(-0.25)));
         };
@@ -162,7 +162,7 @@ namespace
         };
 
         "exp works on a dimensionless difference"_test = [] {
-            const auto result{ exp(Difference{ 1.0 }) };
+            const auto result{ exp(SignedNumber{ 1.0 }) };
 
             static_assert(
                 Like<decltype(result), Factor>);
