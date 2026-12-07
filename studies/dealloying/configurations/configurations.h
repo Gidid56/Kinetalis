@@ -10,7 +10,7 @@ namespace studies::dealloying::configurations
         physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
-        Length substrate_thickness = 7.5_nm,
+        physics::quantity::Thickness substrate_thickness = 7.5_nm,
         lattice::Indices surface_orientation = lattice::Indices::unit_z(),
         lattice::FillFunction composition_profile = {});
 
