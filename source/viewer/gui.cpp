@@ -48,15 +48,15 @@ void GUI::synchronize()
         if (sample.snapshot.time == Time{})
             continue;
 
-        times_.emplace_back(sample.snapshot.time / 1_s);
+        times_.emplace_back((sample.snapshot.time / 1_s).value());
 
         const auto missing{ std::numeric_limits<double>::quiet_NaN() };
         for (auto phase : output::Phases::active_phases)
         {
             phaseDiameters_[phase].emplace_back(sample.phasesData
-                ? static_cast<double>(sample.phasesData->correlation_lengths.at(phase) / 1_nm) : missing);
+                ? (sample.phasesData->correlation_lengths.at(phase) / 1_nm).value() : missing);
             phaseFractions_[phase].emplace_back(sample.phasesData
-                ? static_cast<double>(sample.phasesData->fractions.at(phase)) : missing);
+                ? sample.phasesData->fractions.at(phase).value() : missing);
         }
 
         for (auto event : enum_values<kmc::event::Type>())
@@ -64,7 +64,7 @@ void GUI::synchronize()
             if (event == kmc::event::Type::none)
                 continue;
             if (sample.eventFluxData and (*sample.eventFluxData)[event].value)
-                event_fluxes_[event].emplace_back(*(*sample.eventFluxData)[event].value / 1_Hz);
+                event_fluxes_[event].emplace_back((*(*sample.eventFluxData)[event].value / 1_Hz).value());
             else
                 event_fluxes_[event].emplace_back(missing);
         }
