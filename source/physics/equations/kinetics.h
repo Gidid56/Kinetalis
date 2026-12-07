@@ -17,7 +17,7 @@ namespace physics::equations::kinetics
 
     constexpr auto thermal_voltage(AbsoluteTemperature temperature)
     {
-        return (thermal_energy(temperature) / constant::elementary_charge).to<Reference::difference>();
+        return (thermal_energy(temperature) / constant::elementary_charge).as<Reference::difference>();
     }
 
     constexpr Frequency tst_attempt_frequency(AbsoluteTemperature temperature)
