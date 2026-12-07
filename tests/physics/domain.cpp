@@ -336,7 +336,7 @@ namespace
             static_assert(noexcept(Distance{ -1.0 }));
             static_assert(noexcept(Fraction{ 1.5 }));
             static_assert(noexcept(std::declval<Distance&>() += std::declval<Distance>()));
-            static_assert(noexcept(std::declval<Distance&>() *= 2_ratio));
+            static_assert(noexcept(std::declval<Distance&>() *= std::declval<Ratio>()));
             static_assert(noexcept(std::declval<Fraction&>() *= Fraction{0.5}));
             static_assert(noexcept(std::declval<Distance const&>() + std::declval<Distance>()));
             static_assert(noexcept(std::declval<Distance const&>().template to<float>()));
