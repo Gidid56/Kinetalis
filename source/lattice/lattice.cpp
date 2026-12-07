@@ -353,8 +353,7 @@ void Lattice::gradient_fill(
             continue;
 
         const double fraction{ function(((distance - bottom_pos) / (top_pos - bottom_pos)).value()) };
-        physics::validate_value<physics::Domain::unit_interval,
-            physics::NumericalRange::finite, std::domain_error>(
+        physics::validate_value<physics::Domain::unit_interval>(
             fraction, "Gradient interpolation must be in [0, 1].");
         site.set_element(*this, rng.element(Composition::interpolate(bottom, top, physics::Fraction{ fraction })));
     }
