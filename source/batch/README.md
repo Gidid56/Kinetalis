@@ -173,18 +173,17 @@ batch::campaign::aggregate("results/composition-scan");
 The library also provides setup-level merging and summarization functions. These operate on saved campaign data and are available independently of event execution.
 
 ~~~cpp
-batch::campaign::merge("results/composition-scan", "time");
-batch::campaign::summarize("results/composition-scan", "time");
+batch::campaign::merge("results/composition-scan", "composition");
 ~~~
 
-The dataset must exist in the expected campaign format. Merging combines setup-level measurements for comparison; it does not interpolate trajectories onto common physical times.
+The dataset must exist for each setup with a consistent header and exactly one leading key column. Merging creates one table per key (for example, accepted step), with rows identifying the contributing setups. It does not interpolate trajectories onto common physical times. The separate `summarize()` helper collects sample counts from merged condition tables, for example after merging a study-specific `regimes` dataset; it is not a general numerical reduction of a trajectory.
 
 Campaigns can also define their own postprocessor:
 
 ~~~cpp
 auto campaign = make_campaign();
 campaign.postprocessor = [](std::filesystem::path const& path) {
-    batch::campaign::merge(path, "time");
+    batch::campaign::merge(path, "composition");
 };
 ~~~
 
