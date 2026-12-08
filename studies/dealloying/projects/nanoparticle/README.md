@@ -1,23 +1,53 @@
 # Nanoparticle dealloying
 
-Geometry inspired by McCue et al., *Apparent Inverse Gibbs-Thomson Effect in Dealloyed Nanoporous Nanoparticles*, Phys. Rev. Lett. **108**, 225503 (2012), https://doi.org/10.1103/PhysRevLett.108.225503.
+**Explore how particle size and composition influence dealloying and morphology evolution.**
 
-A spherical, randomly occupied FCC Ag-Au alloy particle is cut from a cubic lattice surrounded by vacant sites. All boundaries are periodic, with vacant padding separating periodic images. The default initial clearance is 1 nm per side. No Wulff relaxation, initial pore, or substrate is imposed. The simulation uses a centered particle; the reusable geometry factory also supports inverted geometry and random center offsets.
+The geometry is inspired by McCue et al., *Apparent Inverse Gibbs-Thomson Effect in Dealloyed Nanoporous Nanoparticles*, Phys. Rev. Lett. **108**, 225503 (2012), [DOI](https://doi.org/10.1103/PhysRevLett.108.225503).
 
-The initial size scan uses radii of 8, 11, 18 and 30 Au atom diameters (approximately particle diameters of 4, 6, 10 and 17 nm) and Au contents of 15, 25 and 35 at.%. The atom diameter is twice the Au display radius, consistent with the FCC nearest-neighbor spacing used to construct the lattice. The temperature is 300 K.
+## Campaign
 
-This is a geometry-oriented exploratory campaign, not a reproduction of the published kinetic results. It uses Kinetalis's existing LinearBondBreaking model with the Erlebacher rate-law preset, an illustrative fixed model potential of 0.98 V (inspired by Fig. 1), one replicate per setup, and a one-minute wall-clock limit per simulation. No mechanism-investigation calibration is used. Change these settings before conducting a quantitative potential scan. The paper also permits Ag diffusion; the current study model need not reproduce that process selection.
+[`size_scan()`](campaigns.h) constructs spherical random FCC Ag–Au particles, with a fixed center and explicit vacuum padding in a fully periodic cubic lattice. No Wulff relaxation, initial pore or substrate is imposed.
 
-## Interactive viewer
+| Parameter | Current setting |
+| --- | --- |
+| Radius | 8, 11, 18, 30 Au display diameters |
+| Au fraction | 15, 25, 35 at.% |
+| Temperature | 300 K |
+| Model potential | 0.98 V |
+| Kinetics | LinearBondBreaking, historical Erlebacher preset |
+| Vacuum padding | 1 nm nominal |
+| Replicates | 1 per setup |
+| Stop | One-minute computational limit |
 
-The viewer entry point in `apps/viewer/main.cpp` starts with a 25 at.% Au nanoparticle of radius 30 atom diameters (8.64 nm, diameter 17.28 nm), at 0.98 V and 300 K, with 1 nm of initial vacuum padding. Edit the setup arguments directly to explore different conditions. The basic analysis plan imposes no campaign time limit or pore-regime stopping conditions.
+The radii correspond to nominal particle diameters of approximately 4.6, 6.3, 10.4 and 17.3 nm. The Au display diameter is 0.288 nm and defines the FCC nearest-neighbor spacing used here. The campaign records basic diagnostics, time and surface statistics.
 
-## Optional batch campaign
+## Interactive exploration
 
-Select the campaign with:
+~~~cpp
+#include "dealloying/setups/setups.h"
+#include "dealloying/analysis/plans.h"
+#include "viewer/viewer.h"
 
-```cpp
+using namespace physics::unit::literals;
+using namespace studies::dealloying;
+
+viewer::Viewer window;
+auto setup = setups::nanoparticle(0.25, 0.98_V, 300_K, 8.64_nm);
+window.create_simulation(setup, analysis::plans::statistics);
+return window.run().exec();
+~~~
+
+This illustrates the former viewer nanoparticle configuration without assuming that it is still the current application entry point.
+
+## Run the scan
+
+~~~cpp
 #include "dealloying/projects/nanoparticle/campaigns.h"
-// ...
-batch.run(dealloying::projects::nanoparticle::size_scan);
-```
+
+// Given a batch runner for the default dealloying model:
+runner.run(studies::dealloying::projects::nanoparticle::size_scan);
+~~~
+
+This is a geometry-oriented exploratory campaign, not a validated reproduction of the cited paper's kinetic results. The potential is illustrative; no mechanism-project calibration is used. Check process selection and kinetic parameters before quantitative comparisons, and increase replication and run duration as appropriate.
+
+**Explore:** [campaign implementation](campaigns.cpp) · [geometry factories](../../configurations/README.md) · [viewer application](../../../../apps/viewer/README.md) · [batch application](../../../../apps/batch/README.md).
