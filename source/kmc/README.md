@@ -154,7 +154,10 @@ plan.add<output::Surface>("results")
 plan.add<output::EventFlux>("results");
 plan.add<control::StepLimit>(10000);
 plan.add<control::WallTimeLimit>(10_min);
+plan.add<control::RejectionLimit>(4096);
 ~~~
+
+`RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 

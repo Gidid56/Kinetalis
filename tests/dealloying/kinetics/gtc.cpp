@@ -1,4 +1,4 @@
-#include "../../support/rejection_guard.h"
+#include "kmc/control.h"
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
@@ -477,8 +477,9 @@ namespace
             GtcSimulation simulation{gtc_setup()};
             kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(12);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.step()==12u);
         };
 
@@ -486,12 +487,13 @@ namespace
             GtcSimulation simulation{gtc_setup()};
             kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(8);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};
             auto& detailed{plan.add<output::KineticActivity<GtcModel>>()};
             grouped.set_resolution({1,1.0});
             detailed.set_resolution({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
 
             auto const& grouped_data{grouped.last_data()};
             auto const& detailed_data{detailed.last_data()};

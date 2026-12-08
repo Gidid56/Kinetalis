@@ -53,5 +53,6 @@ namespace kmc
 namespace control
 {
     class StepLimit;
+    class RejectionLimit;
     class WallTimeLimit;
 }

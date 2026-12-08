@@ -1,4 +1,3 @@
-#include "../support/rejection_guard.h"
 #include "../support/simulation_fixture.h"
 #include "output/composition_profile.h"
 #include "kmc/control.h"
@@ -51,8 +50,9 @@ namespace
             auto& y{ plan.add<output::CompositionProfile<>>(std::filesystem::path{}, math::Axis::y) };
             auto& z{ plan.add<output::CompositionProfile<>>() };
             plan.add<control::StepLimit>(100);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.step() > 0u);
             ut::expect(x.uses_direct_indexing() and y.uses_direct_indexing() and z.uses_direct_indexing());
             check_profile(x, simulation, math::Axis::x);
@@ -72,8 +72,9 @@ namespace
             kmc::AnalysisPlan<TestModel> plan;
             auto& profile{ plan.add<output::CompositionProfile<>>() };
             plan.add<control::StepLimit>(100);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(not profile.uses_direct_indexing());
             check_profile(profile, simulation, math::Axis::z);
         };

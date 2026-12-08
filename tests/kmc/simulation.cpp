@@ -1,4 +1,3 @@
-#include "../support/rejection_guard.h"
 #include "../support/simulation_fixture.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
@@ -139,8 +138,9 @@ namespace
 
             AnalysisPlan<TwoHopModel> plan;
             auto& observer{ plan.add<FirstAcceptedObserver>() };
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             auto const status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
 
             ut::expect(status == simulation::Status::analysed);
             ut::expect(observer.accepted());
@@ -184,8 +184,9 @@ namespace
             AnalysisPlan<TwoHopModel> plan;
             auto& checker{ plan.add<CheckingObserverT<TwoHopSimulation>>(
                 40, setup.model.processes()) };
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             const auto status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 40 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
@@ -294,8 +295,9 @@ namespace
 
             AnalysisPlan<TestModel> plain;
             plain.add<control::StepLimit>(15);
-            plain.add<test::RejectionGuard>();
+            plain.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
+            ut::expect(not plain.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), Step{ 15 }));
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
@@ -342,8 +344,9 @@ namespace
             TestSimulation simulation{ setup };
             AnalysisPlan<TestModel> plan;
             auto& checker{ plan.add<CheckingObserver>(120, setup.model.processes()) };
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
             auto const status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
             ut::expect(ut::eq(simulation.step(), Step{ 120 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
@@ -375,8 +378,10 @@ namespace
             auto run = [&](TestSimulation& simulation) {
                 AnalysisPlan<TestModel> plan;
                 plan.add<control::StepLimit>(20);
-                plan.add<test::RejectionGuard>(true);
+                plan.add<TrackClassCounts>();
+                plan.add<control::RejectionLimit>(4096);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
                 ut::expect(simulation.step() == Step{ 20 });
             };
 
@@ -393,22 +398,28 @@ namespace
             TestSimulation uninterrupted{ setup }, resumed{ setup };
             AnalysisPlan<TestModel> one_pass;
             one_pass.add<control::StepLimit>(40);
-            one_pass.add<test::RejectionGuard>(true);
+            one_pass.add<TrackClassCounts>();
+            one_pass.add<control::RejectionLimit>(4096);
             auto const full_status{ uninterrupted.run(one_pass) };
+            ut::expect(not one_pass.get<control::RejectionLimit>().stop_requested(uninterrupted));
             ut::expect(full_status == simulation::Status::analysed);
             ut::expect(ut::eq(uninterrupted.step(), Step{ 40 }));
 
             AnalysisPlan<TestModel> first_phase;
             first_phase.add<control::StepLimit>(15);
-            first_phase.add<test::RejectionGuard>(true);
+            first_phase.add<TrackClassCounts>();
+            first_phase.add<control::RejectionLimit>(4096);
             auto const first_status{ resumed.run(first_phase) };
+            ut::expect(not first_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(first_status == simulation::Status::analysed);
             ut::expect(ut::eq(resumed.step(), Step{ 15 }));
 
             AnalysisPlan<TestModel> second_phase;
             second_phase.add<control::StepLimit>(40);
-            second_phase.add<test::RejectionGuard>(true);
+            second_phase.add<TrackClassCounts>();
+            second_phase.add<control::RejectionLimit>(4096);
             auto const second_status{ resumed.run(second_phase) };
+            ut::expect(not second_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(second_status == simulation::Status::analysed);
             ut::expect(ut::eq(resumed.step(), Step{ 40 }));
             expect_same_state(uninterrupted, resumed);

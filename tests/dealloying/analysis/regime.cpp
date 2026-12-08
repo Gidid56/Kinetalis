@@ -1,4 +1,3 @@
-#include "../../support/rejection_guard.h"
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "kmc/analysis_plan.h"
@@ -58,10 +57,11 @@ namespace
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<output::Surface<>>(root / "reference") };
             plan.add<control::StepLimit>(40);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(not plan.requires_class_counts());
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
             ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
             ut::expect(ut::eq(regime.surface().sites(), simulation.configuration().surface_atoms()));
@@ -74,10 +74,11 @@ namespace
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
             flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<control::StepLimit>(40);
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(plan.requires_class_counts());
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             auto const& data{ flux.last_data() };
             ut::expect(data[dealloying::Event::dissolution].maximum > Rate{});
             ut::expect(data[dealloying::Event::deposition].maximum == Rate{});
@@ -101,13 +102,14 @@ namespace
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
             stopping.add<control::StepLimit>(5);
-            stopping.add<test::RejectionGuard>();
+            stopping.add<control::RejectionLimit>(4096);
             ut::expect(stopping.requires_class_counts());
 
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
             ut::expect(not simulation.class_counts_enabled());
             ut::expect(simulation.run(stopping) == simulation::Status::analysed);
+            ut::expect(not stopping.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.class_counts_enabled());
             std::vector<std::size_t> counts(simulation.class_counts().size());
             for (auto key : simulation.slot_class_keys())

@@ -422,6 +422,13 @@ namespace test::simulation_fixture
 
     using CheckingObserver = CheckingObserverT<>;
 
+    struct TrackClassCounts final : Observer
+    {
+        bool requires_class_counts() const override { return true; }
+        Subscription subscriptions() const override { return Subscription::none; }
+        std::string_view name() const override { return "track-class-counts"; }
+    };
+
     struct StopWithoutStepping final : Observer
     {
         explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }

@@ -1,4 +1,3 @@
-#include "../support/rejection_guard.h"
 #include "../support/simulation_fixture.h"
 #include "output/diagnostics.h"
 #include "kmc/control.h"
@@ -62,16 +61,18 @@ namespace
             TestSimulation simulation{ make_setup() };
             AnalysisPlan<TestModel> first;
             first.add<control::StepLimit>(5);
-            first.add<test::RejectionGuard>();
+            first.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
+            ut::expect(not first.get<control::RejectionLimit>().stop_requested(simulation));
             const auto start_time{ simulation.time() };
 
             AnalysisPlan<TestModel> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
 
             second.add<control::StepLimit>(14);
-            second.add<test::RejectionGuard>();
+            second.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(second) == simulation::Status::analysed);
+            ut::expect(not second.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(probe.starts == 1u and probe.completions == 1u);
             std::vector<Step> steps;
             for (auto const& snapshot : probe.snapshots)
@@ -216,9 +217,10 @@ namespace
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
             plan.add<CheckingObserver>(32, setup.model.processes());
-            plan.add<test::RejectionGuard>();
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
             ut::expect(not statistics.counts().at(event::Outcome::active).empty());
