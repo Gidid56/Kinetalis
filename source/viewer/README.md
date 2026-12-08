@@ -1,11 +1,155 @@
 # Viewer
 
-The viewer uses Magnum/OpenGL for rendering and ImGui/ImPlot for controls and plots. A worker thread executes the simulation or trajectory replay; the main thread renders.
+**Interactive visualization and exploration of lattice-based atomistic simulations.**
 
-Bridge publishes packed atomic site states and dirty-index bits. The renderer consumes changed indices instead of scanning the entire lattice for changes on every frame. Analysis snapshots are transferred separately through a synchronized GUI buffer. Code that requires live lattice occupancy rather than a bridge snapshot must respect the paused-state boundary.
+The viewer connects the simulation framework to a three-dimensional scientific visualization environment. It is designed for inspecting local atomic environments, observing structural evolution in real time and revisiting individual events that would be difficult to identify from ensemble statistics alone.
 
-Trajectory stores selected event records and before/after element identities. Replay changes occupancy forwards or backwards; it is visualization of a recorded trajectory, not a reversal of physical time, RNG state or the full kinetic state. Before continuing KMC, the worker restores the latest recorded configuration. The full event history consumes memory proportional to the number of selections.
+The same viewer can display static lattice configurations without running a simulation. Rendering uses Magnum/OpenGL, with ImGui controls and ImPlot for scientific plots.
 
-Standalone loading creates a bridge without a simulation or trajectory. The supplied lattice must outlive the viewer or the next load. Simulation controls are hidden in this mode. The viewer still contains study-specific analysis and GTC candidate holograms; those holograms illustrate geometric segment proposals, not validated transition states.
+## Getting started
 
-See [viewer application](../../apps/viewer/README.md) for usage.
+Build the optional viewer target using the instructions in the [root README](../../README.md#interactive-viewer). The [viewer application](../../apps/viewer/) selects a physical setup and an analysis-plan factory before entering the graphical event loop.
+
+~~~cpp
+#include "viewer/viewer.h"
+#include "dealloying/setups/setups.h"
+#include "dealloying/analysis/plans.h"
+
+using namespace physics::unit::literals;
+using namespace studies::dealloying;
+
+// Inside a function:
+viewer::Viewer window;
+
+auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
+window.create_simulation(setup, analysis::plans::basic);
+
+return window.run().exec();
+~~~
+
+The viewer constructs the same KMC simulation used for batch execution, attaches visualization and trajectory observers, and starts the simulation on a worker thread.
+
+## Key features
+
+### 1. Three-dimensional atomic visualization
+
+The lattice is rendered as an interactive atomic configuration, with selectable representations of its physical state.
+
+| View mode | Use |
+| --- | --- |
+| Elements | Distinguish species and chemical redistribution. |
+| Coordination | Identify terraces, edges, defects and undercoordinated surface atoms. |
+| Pristine | Distinguish sites that retain their initial, unmodified state. |
+| ID | Visualize the site-index representation. |
+
+Bulk sites can be hidden to expose interfaces and pore surfaces. The simulation frame and coordinate axes can be displayed independently. The camera supports interactive rotation, zoom and alignment with Cartesian axes.
+
+~~~cpp
+window.atoms().set(viewer::ViewMode::elements);
+window.atoms().set_show_bulk(false);
+window.align_camera_to(math::Vector<3>::unit_z());
+~~~
+
+Include [`viewer/scene/atoms.h`](scene/atoms.h) for direct access to the atomic rendering interface. These operations require a loaded lattice or configured simulation.
+
+**Explore:** [atomic rendering](scene/atoms.h) · [view modes](state.h) · [viewer interface](viewer.h).
+
+### 2. Inspect local atomic environments
+
+Double-click a site to highlight it and inspect its chemical identity, coordination, physical position and lattice index. Element-specific neighbor counts are also available when enabled in the lattice configuration and the simulation is paused.
+
+This makes the viewer useful for connecting local kinetic rules to the actual atomic configurations that give rise to them. For example, a coordination-colored surface can reveal which sites satisfy a model's dissolution or diffusion predicates.
+
+The dealloying-specific GTC visualization can additionally depict geometric candidate path segments. These are illustrations of proposals, not independently validated transition states.
+
+**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [lattice configuration](../lattice/types.h).
+
+### 3. Live simulation and bidirectional trajectory replay
+
+The interface provides three modes:
+
+| Mode | Behavior |
+| --- | --- |
+| Run | Execute new KMC events and display the evolving configuration. |
+| Pause | Stop the worker and inspect the current configuration. |
+| Replay | Move forwards or backwards through recorded selections at a configurable playback rate. |
+
+The trajectory observer records each selected event and captures the affected sites' element identities and pristine flags before and after accepted events. Replay restores these states directly, with coordination maintained by the lattice occupancy-update interface. It does not need to reverse the physical mechanism of each event.
+
+When continuing an unfinished simulation, the worker first restores the latest recorded configuration before resuming KMC.
+
+Replay is a visualization of recorded configurations, not a reversal of physical time, RNG state, analysis accumulators or the complete kinetic state. The playback rate refers to recorded selections per computational second, not physical simulation time. Historical configurations must not be interpreted as corresponding historical values of the live analysis plots.
+
+**Explore:** [trajectory recorder](trajectory.h) · [replay implementation](trajectory.cpp) · [worker control](viewer.cpp).
+
+### 4. Live scientific measurements
+
+The viewer can reuse the same analysis plans and observers as batch simulations. For example, select the dealloying statistics plan to make additional kinetic and structural measurements available:
+
+~~~cpp
+viewer::Viewer window;
+window.create_simulation(setup, analysis::plans::statistics);
+return window.run().exec();
+~~~
+
+Depending on the configured observers, the graphical interface can display:
+
+- Accepted steps, rejection fraction, physical time, temperature and computational performance.
+- Phase fractions and nearest-neighbor morphological length proxies.
+- Event fluxes as functions of physical time.
+- Kinetic class statistics resolved by event, element and coordination.
+- Dealloying regime classifications where the corresponding analysis is configured.
+
+The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers therefore capture measurements in memory without generating ordinary batch output files. Plot support currently covers selected observers, not arbitrary custom measurements.
+
+**Explore:** [GUI data structures](sample.h) · [plots and diagnostics](gui.cpp) · [output library](../output/README.md) · [measurement definitions](../output/REFERENCE.md).
+
+### 5. Display static structures without a simulation
+
+The viewer can load any already constructed and populated lattice, making it useful for inspecting initial geometries, crystal orientations and scientific illustrations.
+
+~~~cpp
+#include "dealloying/schematics/schematics.h"
+
+auto crystal = studies::dealloying::schematics::passivation(2);
+
+viewer::Viewer window;
+window.load(crystal);
+window.align_camera_to(math::Vector<3>::unit_z());
+
+return window.exec();
+~~~
+
+No KMC model or dummy simulation is needed. Simulation controls are hidden, while camera, visualization and site inspection remain available. The external lattice must outlive the viewer or remain valid until the next load.
+
+The GUI also provides XYZ export through the currently implemented Windows save-file dialog.
+
+**Explore:** [standalone loading](viewer.cpp) · [schematic examples](../../studies/dealloying/schematics/) · [lattice library](../lattice/README.md).
+
+### 6. Responsive rendering and incremental synchronization
+
+The simulation and rendering operate on separate threads. The worker executes KMC or replay, while the main thread handles rendering and user interaction.
+
+The bridge publishes packed atomic site states and dirty-index bits for changed sites and their affected neighborhoods. The renderer consumes these changes rather than comparing every site's occupancy on every frame. Scientific snapshots are transferred through a separate synchronized GUI buffer.
+
+This architecture keeps visualization separate from the physical model and avoids requiring a full lattice copy for every update. It is intended to support responsive exploration of large atomistic configurations; actual rendering and simulation performance depend on the system size, hardware and enabled analysis.
+
+**Explore:** [bridge](bridge.h) · [synchronization](bridge.cpp) · [atomic scene](scene/atoms.cpp) · [technical reference](REFERENCE.md).
+
+## Design principles and scope
+
+- **Shared simulation machinery:** interactive and batch execution use the same physical models and KMC core.
+- **Scientific inspection:** show local atomic state and measured observables, not just animation.
+- **Nonintrusive visualization:** communicate changes through observers and synchronized snapshots.
+- **Reversible configuration playback:** restore recorded physical site states without inventing inverse kinetic processes.
+- **Independent geometry exploration:** display static lattices without requiring a kinetic model.
+
+The viewer's simulation creation interface is templated on the model, but its analysis panels and some visualizations currently retain dealloying-specific logic. Other models may require additional GUI adapters. Full in-memory trajectory recording uses storage proportional to the number of selected events; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
+
+## Further documentation
+
+- [Technical reference](REFERENCE.md) — threading, synchronization, state restoration and lifetime contracts.
+- [Viewer application](../../apps/viewer/README.md) — executable entry point and example configuration.
+- [KMC](../kmc/README.md) — simulation and observer architecture.
+- [Output](../output/README.md) — scientific measurements.
+- [Batch](../batch/README.md) — production ensembles and automated output.
