@@ -17,6 +17,7 @@ Version 0.7.0 establishes the current architectural and scientific foundation. P
 - [ ] Remove global active-element definitions, FCC-specific coordination limits and other dealloying-specific assumptions from the core. Allow different model configurations to coexist in one executable.
 - [ ] Replace the fixed physical event vocabulary with model-defined process identities and explicit state changes. Review event locations and local rate invalidation contracts, distinguishing affected states from rate dependencies.
 - [ ] Adapt initialization, observers, output and viewer/replay interfaces to the separated state representation. Verify correct restoration of live simulation state after replay.
+- [ ] Verify geometry sharing across setups and independent replicates, setup-major dispatch, and unchanged seed assignments and trajectories.
 - [ ] Preserve efficient static dispatch and local updates. Verify existing dealloying behavior and compare performance and memory use against the 0.7 baseline.
 
 **Goal:** A geometry-focused lattice library and a physically generic KMC engine, with dealloying-specific configuration owned by the study.
@@ -48,7 +49,7 @@ Version 0.7.0 establishes the current architectural and scientific foundation. P
 
 - Maintain and extend the mathematics, physics and chemistry libraries as scientific needs arise.
 - Improve lattice geometry, state storage and execution efficiency based on measured workloads.
-- Evaluate immutable topology sharing and checkpoint/restart support if production workloads justify them.
+- Evaluate further geometry-pool optimizations and checkpoint/restart support if production workloads justify them.
 - Consider additional catalysis systems (e.g. PdO with lateral interactions) after the initial non-dealloying models are established.
 
 Avoid adding generality without a concrete use case. Preserve scientific reproducibility through tagged revisions and explicit model, seed and build provenance.

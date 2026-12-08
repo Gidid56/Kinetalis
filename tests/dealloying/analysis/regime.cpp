@@ -66,6 +66,20 @@ namespace
             ut::expect(ut::eq(regime.surface().bonds(), simulation.configuration().broken_bonds()));
         };
 
+        "event flux resolves physical categories from process identities"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan<Model> plan;
+            auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
+            flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+            plan.add<control::StepLimit>(40);
+
+            ut::expect(plan.requires_class_counts());
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            auto const& data{ flux.last_data() };
+            ut::expect(data[dealloying::Event::dissolution].maximum > Rate{});
+            ut::expect(data[dealloying::Event::deposition].maximum == Rate{});
+        };
+
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
 

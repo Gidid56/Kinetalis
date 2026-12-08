@@ -56,13 +56,13 @@ Include [`viewer/scene/atoms.h`](scene/atoms.h) for direct access to the atomic 
 
 ### 2. Inspect local atomic environments
 
-Double-click a site to highlight it and inspect its chemical identity, coordination, physical position and lattice index. Element-specific neighbor counts are also available when enabled in the lattice configuration and the simulation is paused.
+Double-click a site to highlight it and inspect its chemical identity, coordination, physical position and lattice index.
 
 This makes the viewer useful for connecting local kinetic rules to the actual atomic configurations that give rise to them. For example, a coordination-colored surface can reveal which sites satisfy a model's dissolution or diffusion predicates.
 
 The dealloying-specific GTC visualization can additionally depict geometric candidate path segments. These are illustrations of proposals, not independently validated transition states.
 
-**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [lattice configuration](../lattice/types.h).
+**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [atomic configuration](../configuration/atomic/atomic.h).
 
 ### 3. Live simulation and bidirectional trajectory replay
 
@@ -74,9 +74,9 @@ The interface provides three modes:
 | Pause | Stop the worker and inspect the current configuration. |
 | Replay | Move forwards or backwards through recorded selections at a configurable playback rate. |
 
-The trajectory observer records each selected event and captures the affected sites' element identities and pristine flags before and after accepted events. Replay restores these states directly, with coordination maintained by the lattice occupancy-update interface. It does not need to reverse the physical mechanism of each event.
+The trajectory observer records each selected event and captures the affected sites' element identities and pristine flags before and after accepted events. Replay restores these states on an independent physical configuration sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
 
-When continuing an unfinished simulation, the worker first restores the latest recorded configuration before resuming KMC.
+When continuing an unfinished simulation, the worker returns playback to the latest recorded configuration and discards the replay copy before resuming KMC. The live simulation state is never modified by replay.
 
 Replay is a visualization of recorded configurations, not a reversal of physical time, RNG state, analysis accumulators or the complete kinetic state. The playback rate refers to recorded selections per computational second, not physical simulation time. Historical configurations must not be interpreted as corresponding historical values of the live analysis plots.
 

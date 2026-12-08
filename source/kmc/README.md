@@ -100,17 +100,17 @@ A new kinetic model provides classification, key and descriptor mappings, rate e
 
 ### 3. Compose models without changing the scheduler
 
-A concrete model combines a kinetic law and a compile-time collection of processes. For example, the existing dealloying model is defined as:
+A concrete model combines a physical configuration type, a kinetic law and a compile-time collection of processes. For example, the existing dealloying model is defined as:
 
 ~~~cpp
 using namespace studies::dealloying;
 
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<configuration::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 using Setup = kmc::Setup<Model>;
 ~~~
 
-A setup bundles the model, a lattice generator, a name and an optional random seed. Configure physical parameters before constructing the simulation.
+A setup bundles the model, a geometry specification and physical initializer, a name and an optional random seed. Configure physical parameters before constructing the simulation.
 
 ~~~cpp
 auto setup = dealloying::setups::internal_cavity(
@@ -193,7 +193,7 @@ Accepted steps, physical time and rejection fraction describe different aspects 
 - **Independent measurements:** add observables and termination criteria without modifying physical processes.
 - **Explicit configuration:** the model and lattice topology remain fixed during a run; uncontrolled mutation would invalidate cached rates.
 
-The current scheduler supports one- and two-site events on fixed lattice graphs, with a predefined event-type catalogue. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
+The current scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
 
 ## Further documentation
 

@@ -2,7 +2,7 @@
 
 **Reusable FCC geometries and seeded chemical initialization.**
 
-The configuration factories construct the lattice graph and attach a fill function. A simulation executes that function with its own random engine, so chemical occupations are reproducible from its seed. These factories do not select a kinetic law or potential.
+The configuration factories return geometry specifications with physical initializers. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry pool. These factories do not select a kinetic law or potential.
 
 ## Available geometries
 
@@ -38,7 +38,7 @@ For standalone inspection, initialize the configuration explicitly before loadin
 
 ~~~cpp
 simulation::RandomEngine rng;
-particle.apply_fill_function(rng);
+auto crystal = particle.create(rng);
 ~~~
 
 Normal simulation construction handles this automatically. Do not prefill a setup merely to change its seeded initialization.
@@ -47,6 +47,6 @@ Normal simulation construction handles this automatically. Do not prefill a setu
 
 Particle and rod radii and vacuum padding must be positive; periodic dimensions are rounded to compatible crystal periods. The rod's axial length is the rounded cube side. Films can accept a custom composition-profile fill function. Monolayer geometry alone does not immobilize the support: use the [monolayer project's restricted processes](../projects/monolayer/campaigns.h).
 
-The FCC parameter is based on the Au display radius. The model does not relax the lattice or compute equilibrium particle shapes. The available chemical occupations are constrained by the configured active species.
+The FCC parameter is based on the Au display radius. The model does not relax the lattice or compute equilibrium particle shapes. Physical configurations support chemical occupations independently of the species supported by a given kinetic model.
 
 **Explore:** [factory declarations](configurations.h) · [implementation](configurations.cpp) · [lattice library](../../../source/lattice/README.md) · [simulation setups](../setups/README.md).

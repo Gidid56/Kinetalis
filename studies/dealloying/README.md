@@ -42,11 +42,11 @@ This example studies an initially single-vacancy cavity in a small periodic allo
 
 ## 1. Physical processes and interchangeable kinetics
 
-The model is defined by combining the process collection and a kinetic law:
+The model is defined by combining the physical configuration, process collection and a kinetic law:
 
 ~~~cpp
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<configuration::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 
 The default linear bond-breaking model can be complemented by composition-dependent binding, nonlinear coordination energies or geometry-dependent transition-state coordination. These alternatives do not require a new KMC scheduler, but their setup parameters, class layouts and analysis assumptions must be reviewed.
@@ -59,7 +59,7 @@ auto film = setups::thin_film(0.25, 0.90_V);
 auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 8_nm);
 ~~~
 
-Geometry and kinetic configuration are separate. The setup factories bundle the lattice generator and model, while the configuration factories can also be used to construct geometry directly. The cavity and particle setup factories select the historical Erlebacher rate convention; the general film factory selects TST. Always check the convention before comparing potentials.
+Geometry, physical initialization and kinetics are separate. The setup factories bundle a geometry specification, a seeded physical initializer and a model. Configuration factories can also be used independently of a simulation. The cavity and particle setup factories select the historical Erlebacher rate convention; the general film factory selects TST. Always check the convention before comparing potentials.
 
 ## 3. Research projects
 
