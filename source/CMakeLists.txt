@@ -12,6 +12,7 @@ target_sources(
         lattice/unit_cell.cpp
         
 
+        kmc/analysis_plan.cpp
         kmc/control.cpp
 
         output/writer.cpp

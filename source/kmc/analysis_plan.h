@@ -18,8 +18,13 @@
 class kmc::AnalysisPlan
 {
 public:
+    enum class Status { created, active, completed };
+
+    Status status() const noexcept { return status_; }
+
     void set_resolution(Observer::Resolution const& resolution)
     {
+        require_created();
         for (auto& observer : observers_)
             observer->set_resolution(resolution);
     }
@@ -34,11 +39,10 @@ public:
             register_subscriptions(*observer);
     }
 
-    void observe_started(Simulation const& simulation)
-    {
-        for (auto& observer : observers_)
-            observer->observe_started(simulation);
-    }
+    // Check before altering simulation caches or starting its runtime timer.
+    void validate_session(Simulation const&) const;
+    void observe_started(Simulation const&);
+    void observe_paused(Simulation const&);
 
     void observe_step(Simulation const& simulation, Step step)
     {
@@ -58,11 +62,7 @@ public:
             observer->observe_processed(record);
     }
 
-    void observe_completed(Simulation const& simulation)
-    {
-        for (auto& observer : observers_)
-            observer->observe_completed(simulation);
-    }
+    void observe_completed(Simulation const&);
 
     [[nodiscard]] bool requires_class_counts() const
     {
@@ -87,6 +87,7 @@ public:
     template <std::derived_from<kmc::Observer> ObserverType, typename... Arguments>
     ObserverType& add(Arguments&&... arguments)
     {
+        require_created();
         auto observer = std::make_unique<ObserverType>(std::forward<Arguments>(arguments)...);
 
         auto& result = *observer;
@@ -147,6 +148,17 @@ public:
     }
 
 private:
+    void require_created() const
+    {
+        if (status_ != Status::created)
+            throw std::logic_error{ "Cannot configure an analysis plan after it starts." };
+    }
+
+    Status status_{ Status::created };
+    Simulation const* simulation_{};
+    // Checkpoint at pause, to reject resumption after another session advances the simulation.
+    Observer::Snapshot checkpoint_{};
+
     using Subscription = Observer::Subscription;
 
     static constexpr std::array subscription_flags_{

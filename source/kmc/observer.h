@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 
@@ -77,9 +78,17 @@ public:
         {
             take_snapshot(simulation);
 
-            next_snapshot_step_ = std::max(
-                next_snapshot_step_ + resolution_.min_snapshot_step,
-                math::round<Step>(next_snapshot_step_ * resolution_.snapshot_scale_factor));
+            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
+            constexpr auto maximum{ std::numeric_limits<Step>::max() };
+            if (resolution_.min_snapshot_step > maximum - relative_step)
+                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
+
+            const auto next_relative{ std::max(
+                relative_step + resolution_.min_snapshot_step,
+                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
+            if (next_relative > maximum - session_start_step_)
+                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
+            next_snapshot_step_ = session_start_step_ + next_relative;
         }
     }
 
@@ -112,6 +121,15 @@ protected:
     Resolution resolution_{};
 
 private:
+    friend class kmc::AnalysisPlan;
+
+    void initialize_schedule(Step start) noexcept
+    {
+        session_start_step_ = start;
+        next_snapshot_step_ = start;
+    }
+
+    Step session_start_step_{};
     Step next_snapshot_step_{};
 };
 

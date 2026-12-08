@@ -175,6 +175,13 @@ Viewer& Viewer::set_task(Task task)
 
     stop_worker();
 
+    // A completed analysis session cannot be restarted; replay remains available.
+    if (task == Task::run and analysis_plan_.status() == kmc::AnalysisPlan::Status::completed)
+    {
+        visual_bridge_->publish_task(Task::pause);
+        return *this;
+    }
+
     switch (task)
     {
         case Task::run: {

@@ -1,5 +1,6 @@
 #include "../support/simulation_fixture.h"
 #include "output/diagnostics.h"
+#include "kmc/control.h"
 #include "output/composition.h"
 #include "output/kinetic_activity.h"
 #include "output/kinetic_statistics.h"
@@ -44,6 +45,40 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"output.observers"> tests = [] {
+        "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
+            struct Probe final : output::Writer
+            {
+                std::vector<Observer::Snapshot> snapshots;
+                std::size_t starts{}, completions{};
+                std::string_view name() const override { return "session-probe"; }
+                void capture_init(Simulation const&) override { ++starts; }
+                void capture_snapshot(Simulation const& simulation) override
+                {
+                    snapshots.push_back({ simulation.step(), simulation.time() });
+                }
+                void capture_final(Simulation const&) override { ++completions; }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan first;
+            first.add<control::StepLimit>(5);
+            ut::expect(simulation.run(first) == simulation::Status::analysed);
+            const auto start_time{ simulation.time() };
+
+            AnalysisPlan second;
+            auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
+            second.add<output::EventFlux>();
+            second.add<control::StepLimit>(14);
+            ut::expect(simulation.run(second) == simulation::Status::analysed);
+            ut::expect(probe.starts == 1u and probe.completions == 1u);
+            std::vector<Step> steps;
+            for (auto const& snapshot : probe.snapshots)
+                steps.push_back(snapshot.step);
+            ut::expect(steps == std::vector<Step>{ 5, 7, 9, 13, 14 });
+            if (not probe.snapshots.empty())
+                ut::expect(probe.snapshots.front().time == start_time);
+        };
+
         "terminal rejection does not duplicate a step snapshot"_test = [] {
             struct StopAfterRejection final : Observer
             {

@@ -32,20 +32,23 @@ namespace kmc
     simulation::Status
     RejectionTreeSimulation<ModelT>::run(AnalysisPlan& analysis_plan, std::stop_token token)
     {
+        analysis_plan.validate_session(*this);
         utility::Guard guard{ timer_ };
 
         analysis_plan.refresh_subscriptions();
         configure_class_counts(analysis_plan.requires_class_counts());
 
-        if (status_ == simulation::Status::created)
-            analysis_plan.observe_started(*this);
+        analysis_plan.observe_started(*this);
 
         status_ = simulation::Status::running;
 
         while (not analysis_plan.stop_requested(*this))
         {
             if (token.stop_requested())
+            {
+                analysis_plan.observe_paused(*this);
                 return status_ = simulation::Status::paused;
+            }
 
             const auto total_rate{ rate_tree_->rate_sum() };
             total_rate.validate();
