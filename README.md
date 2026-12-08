@@ -1,24 +1,16 @@
 # Kinetalis
 
-**Kinetalis** is a C++26-mode framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
+**Kinetalis** is an extensible C++ framework for lattice-based kinetic Monte Carlo (KMC) simulations. Originally developed for electrochemical dealloying, it separates the general simulation machinery from the physical models and experimental questions of individual studies.
 
-Kinetalis provides three [applications](apps/README.md):
+The framework is organized into three layers:
 
-- **`kinetalis_batch`** runs parameter studies with independent simulation replicates and saves numerical results.
-- **`kinetalis_viewer`** displays simulations interactively in 3D (optional).
-- **`kinetalis_benchmark`** measures simulation performance (optional).
+- **[Core (`source/`)](source/):** lattice geometry, stochastic event selection, rate management, simulation control, physical quantities, numerical utilities, data collection, and batch execution.
+- **[Studies (`studies/`)](studies/):** system-specific elementary processes, kinetic rate laws, initial configurations, analysis plans, and simulation campaigns. New models can be composed from these building blocks without changing the KMC scheduler, provided they fit its event and lattice abstractions.
+- **[Applications (`apps/`)](apps/):** entry points for running parameter studies (`kinetalis_batch`), interactively visualizing simulations (`kinetalis_viewer`), and measuring computational performance (`kinetalis_benchmark`).
 
-The dealloying study in [`studies/dealloying/`](studies/dealloying/) is a working example of how to use the framework.
+The [dealloying study](studies/dealloying/) is the primary scientific application and a reference implementation for extending the framework. The core is not tied to a particular alloy or kinetic rate law and can be adapted to other lattice-based atomistic systems. The current event representation is designed around atomic occupancy changes involving one or two sites; more general reaction mechanisms may require extensions to these abstractions.
 
-Long-term development plans are tracked in [TODO.md](TODO.md).
-
-Supporting reference data and viewer assets are organized under [`resources/`](resources/README.md).
-
-## Reproducibility baseline (0.7.0)
-
-Version 0.7.0 intentionally does not preserve bitwise trajectories from earlier implementations. The numerical event selection is bounded, composition weights are continuous, and hierarchical seed generation no longer reuses parent RNG states. Physical rate laws are unchanged. For published results, retain the original tagged revision and recorded sample seeds.
-
-Build provenance is embedded in the executable and written to provenance.txt at campaign level and by the configuration observer. Use `kinetalis_batch --version` to inspect it. Git revision and dirty status are refreshed during builds with `KINETALIS_BUILD_BATCH=ON`, not when simulations run. Viewer, test and benchmark-only builds generate compiler/version metadata without invoking Git and report the revision and modification status as unknown. The metadata includes CMake compiler, configuration, target and global C++ flags plus core compile options; it is not a complete reconstruction of the toolchain or all per-target options. Builds outside a Git checkout report unknown revision and modification status. Use clean committed builds for publication runs; a dirty flag does not preserve uncommitted source changes. Identical seeds and versions alone do not guarantee bitwise identity across different toolchains, build options or physical models.
+Kinetalis is implemented in modern C++ using C++26 compiler mode. For architectural details and guidance on implementing new models, see the [framework overview](#framework-overview). Long-term development plans are tracked in [TODO.md](TODO.md), and supporting data and assets are organized under [`resources/`](resources/README.md).
 
 ## Requirements
 
@@ -67,10 +59,10 @@ The preset expects GCC 14 at `/usr/bin/gcc-14` and `/usr/bin/g++-14`. For other 
 
 A **campaign** specifies the starting configurations, the number of independent replicates, the measurements to record, and any conditions for stopping the simulations.
 
-Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `run_campaign(...)` call with:
+Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, change the campaign passed to `runner.run(...)` to:
 
 ~~~cpp
-auto const successful = run_campaign(dealloying::projects::mechanism::critical_potential_vs_composition);
+auto const successful = runner.run(dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
 Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/projects/mechanism/campaigns.h`](studies/dealloying/projects/mechanism/campaigns.h).
@@ -91,13 +83,20 @@ Each campaign run creates a new directory under `results/` by default. Key files
 | File | Contents |
 | --- | --- |
 | `campaign.txt` | Campaign seed and sample counts |
+| `provenance.txt` | Software revision and build metadata |
 | `setups.csv` | Simulation setup descriptions |
 | `samples.csv` | Setup/replicate assignments and individual seeds |
 | `observer_resolution.csv` | Snapshot schedules configured in the analysis plan |
 | `observer_settings.txt` | Observer settings, including stopping and detection criteria |
 | `setups/` | Per-sample model, lattice, seed, and measurement files |
 
-The batch runner derives separate random seeds for each replicate, independently of worker scheduling. For scientific reproducibility, retain the output together with the **exact source revision** and the campaign definition. The sampling and classification criteria can be inspected in [`studies/dealloying/analysis/plans.h`](studies/dealloying/analysis/plans.h).
+The batch runner derives random seeds hierarchically for setups and replicates, independently of worker scheduling. For scientific reproducibility, retain the simulation output, the recorded seeds, the campaign definition, and the exact source revision. Prefer clean, committed builds for publication runs.
+
+Build provenance is embedded in the executable and saved at campaign level and by the configuration observer. Use `kinetalis_batch --version` to inspect it. The metadata includes the software version, Git revision and dirty status (refreshed during batch builds when Git is available), compiler, build configuration, and selected compiler flags. Non-batch builds and builds outside a Git checkout may report unknown Git metadata. A dirty flag does not preserve uncommitted changes, and the metadata is not a complete reconstruction of the toolchain.
+
+Identical seeds alone do not guarantee bitwise-identical trajectories across software revisions, toolchains, build options, or physical models. Use the original tagged revision and a matching build environment when reproducing published simulations.
+
+The analysis-plan factories for the dealloying study are defined in [`studies/dealloying/analysis/plans.h`](studies/dealloying/analysis/plans.h), with additional project-specific plans under [`studies/dealloying/projects/`](studies/dealloying/projects/).
 
 The built-in composition and surface-population observers use predefined column orders. With statically keyed kinetics (the default `LinearBondBreaking` model), kinetic-activity CSVs include the full class range from the outset, including zero-valued classes. Dynamically keyed kinetic models may produce run-dependent class columns; verify schema compatibility before aggregating such outputs.
 
@@ -145,7 +144,7 @@ To run a single module, pass a CTest filter, such as
 
 GitHub Actions validates Debug tests and Release Batch builds on GCC 14 and
 MSVC. The Batch `--help` smoke test does not run a simulation campaign.
-The No-PCH configuration remains available locally but is not part of CI.
+The Linux test job also compiles standalone public headers with precompiled headers disabled. Viewer and benchmark builds are not currently covered by CI.
 
 ### Performance benchmarks
 
@@ -228,7 +227,7 @@ A kinetic model constructs an event `Descriptor` from the event type and its loc
 
 The KMC scheduler uses static dispatch for the concrete kinetic model and processes. Its non-templated `kmc::Simulation` interface allows observers and the viewer to operate without knowing the model type. Mathematical utilities, [dimension-aware physical quantities](source/physics/), and [chemical data](source/chemistry/) are shared across studies.
 
-Physical quantity domain annotations (such as nonnegative or unit interval) are **not checked implicitly** during construction, conversion, assignment, or arithmetic. These operations are nonthrowing by default. At input and invariant boundaries, explicitly call `value.validate()` or `physics::ensure_non_negative(value)` / `physics::ensure_unit_interval(value)`; explicit validation throws `std::domain_error` for out-of-range values. Dimensional and reference constraints remain enforced at compile time.
+Physical quantity domain annotations (such as nonnegative or unit interval) are **not checked implicitly** during construction, conversion, assignment, or arithmetic. These operations are nonthrowing by default. At input and invariant boundaries, explicitly call `value.validate()`, `value.validate<physics::Domain::non_negative>()`, or `physics::ensure<physics::Domain::unit_interval>(value)` as appropriate; explicit validation throws `std::domain_error` for out-of-range values. Dimensional and reference constraints remain enforced at compile time.
 
 ### Extend the framework
 
@@ -247,10 +246,10 @@ using Campaign = batch::Campaign<Model>;
 
 4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/projects/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
-For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `kmc/control.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
+For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `kmc/control.h`, then replace the call to `runner.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
 ~~~cpp
-auto const successful = batch.run([] {
+auto const successful = runner.run([] {
     using namespace physics::unit::literals;
 
     return dealloying::Campaign{
