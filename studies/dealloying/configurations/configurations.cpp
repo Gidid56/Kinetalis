@@ -28,7 +28,7 @@ namespace studies::dealloying::configurations
         Lattice cube(chemistry::Element element, Length side = {}, Indices surface_orientation = Indices::unit_z())
         {
             using enum math::Axis;
-            UnitCell unit_cell{ UnitCell::conventional<bravais>(chemistry::Atom{ element }) };
+            AtomicUnitCell unit_cell{ AtomicUnitCell::conventional<bravais>(chemistry::Atom{ element }) };
             Parameters min_dimensions = Parameters::all(side);
 
             Lattice lattice{ unit_cell, surface_orientation };
@@ -80,8 +80,8 @@ namespace studies::dealloying::configurations
 
         using enum chemistry::Element;
 
-        UnitCell unit_cell{
-            UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
+        AtomicUnitCell unit_cell{
+            AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
         };
         Lattice lattice{ unit_cell, surface_orientation };
         lattice.scale_shape(Parameters{ side, side, box_height });
@@ -208,7 +208,7 @@ namespace studies::dealloying::configurations
             std::ranges::sort(components);
             const auto [h,k,l]{ components };
             const double norm{ std::sqrt(h*h + k*k + l*l) };
-            const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+            const auto cell{ AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
             const auto a{ cell.parameters().x() };
 
             // FCC basis: all-odd reduced Miller indices have full interplanar
@@ -237,7 +237,7 @@ namespace studies::dealloying::configurations
             if (quantity > 0 and element != Ag and element != Au and element != none)
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
-        UnitCell cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        AtomicUnitCell cell{ AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
         const auto [spacing, height]{ monolayer_dimensions(surface_orientation) };
         Lattice lattice{ cell, surface_orientation };
         const auto dimensions{ lattice.shape().parameters() };

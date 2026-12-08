@@ -17,7 +17,7 @@ namespace
 
     Lattice make_fcc()
     {
-        auto cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
+        auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(
             chemistry::Atom{ Element::Au }) };
         Lattice lattice{ cell };
         lattice.scale_shape(Parameters::all(1600_pm));
@@ -62,7 +62,7 @@ namespace
             ut::expect(lattice.fraction(Element::none) == vacancy_fraction);
             ut::expect(physics::is_close(lattice.solid_fraction(), physics::Fraction{ 1.0 - vacancy_fraction }));
 
-            auto cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
+            auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(
                 chemistry::Atom{ Element::Au }) };
             Lattice empty{ cell };
             ut::expect(empty.sites().empty());

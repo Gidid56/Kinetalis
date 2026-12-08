@@ -31,7 +31,7 @@ namespace studies::dealloying::projects::film_detachment
         setup.make_lattice = [=] {
             using enum chemistry::Element;
             Lattice lattice{
-                UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }),
+                AtomicUnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }),
                 lattice::Indices{ 1, 1, 1 }
             };
             lattice.scale_shape(lattice::Parameters{

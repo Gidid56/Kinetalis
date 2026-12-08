@@ -6,7 +6,7 @@
 namespace studies::dealloying
 {
     using lattice::Lattice;
-    using lattice::UnitCell;
+    using lattice::AtomicUnitCell;
     using physics::quantity::ElectricPotential;
     using physics::quantity::Energy;
     using physics::quantity::Length;

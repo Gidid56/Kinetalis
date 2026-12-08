@@ -23,7 +23,7 @@ namespace
 
     Lattice make_fcc(Parameters dimensions = Parameters::all(1600_pm))
     {
-        auto cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
+        auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(
             chemistry::Atom{ Element::Au }) };
         Lattice lattice{ cell };
         lattice.scale_shape(dimensions);

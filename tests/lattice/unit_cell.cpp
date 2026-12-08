@@ -1,4 +1,5 @@
-#include "lattice/unit_cell.h"
+#include "lattice/types.h"
+#include "configuration/atomic/unit_cell.h"
 
 #include <algorithm>
 #include <array>
@@ -41,7 +42,7 @@ namespace
         return physics::is_close(cell.next_neighbor_distance(), 200_pm * std::numbers::sqrt3);
     }());
     static_assert([] {
-        const auto cell = UnitCell::conventional<Bravais::cF>(Atom{ Au });
+        const auto cell = AtomicUnitCell::conventional<Bravais::cF>(Atom{ Au });
         return physics::is_close(cell.packing_fraction(), Factor{ std::numbers::pi / (3 * std::numbers::sqrt2) });
     }());
     static_assert([] {
@@ -66,7 +67,7 @@ namespace
         };
 
         "fill and set change only the requested atomic species"_test = [] {
-            auto cell{ UnitCell::conventional<Bravais::cF>(405_pm).fill(Atom{ Au }) };
+            auto cell{ AtomicUnitCell::conventional<Bravais::cF>(405_pm).fill(Atom{ Au }) };
             ut::expect(std::ranges::all_of(cell.sites(), [](auto const& site) {
                 return site.atom == Atom{ Au };
             }));
@@ -83,10 +84,10 @@ namespace
         };
 
         "ordered binary alloy cells preserve their stoichiometry"_test = [] {
-            auto au3_cu{ UnitCell::conventional<Bravais::cF>(405_pm)
+            auto au3_cu{ AtomicUnitCell::conventional<Bravais::cF>(405_pm)
                 .fill(Atom{ Au })
                 .set(Index{ 0 }, Atom{ Cu }) };
-            auto cu3_au{ UnitCell::conventional<Bravais::cF>(377_pm)
+            auto cu3_au{ AtomicUnitCell::conventional<Bravais::cF>(377_pm)
                 .fill(Atom{ Cu })
                 .set(Index{ 0 }, Atom{ Au }) };
 
@@ -101,14 +102,14 @@ namespace
         };
 
         "ionic and compound unit cells preserve site counts and charges"_test = [] {
-            auto cs_cl{ UnitCell::conventional<Bravais::cI>(421_pm)
+            auto cs_cl{ AtomicUnitCell::conventional<Bravais::cI>(421_pm)
                 .set(Index{ 0 }, Atom{ Cs, 1 })
                 .set(Index{ 1 }, Atom{ Cl, -1 }) };
             ut::expect(ut::eq(cs_cl.size(), std::size_t{ 2 }));
             ut::expect(cs_cl.sites()[0].atom == Atom{ Cs, 1 });
             ut::expect(cs_cl.sites()[1].atom == Atom{ Cl, -1 });
 
-            auto na_cl{ UnitCell::conventional<Bravais::cF>(569_pm)
+            auto na_cl{ AtomicUnitCell::conventional<Bravais::cF>(569_pm)
                 .fill(Atom{ Na, 1 })
                 .insert({ site::center, Atom{ Cl, -1 } })
                 .insert({ unit::x / 2, Atom{ Cl, -1 } })
@@ -122,7 +123,7 @@ namespace
                 return site.atom == Atom{ Cl, -1 };
             }), std::ptrdiff_t{ 4 }));
 
-            auto diamond{ UnitCell::conventional<Bravais::cF>(448_pm)
+            auto diamond{ AtomicUnitCell::conventional<Bravais::cF>(448_pm)
                 .insert({ site::origin + site::center / 2 })
                 .insert({ site::front + site::center / 2 })
                 .insert({ site::side + site::center / 2 })
@@ -135,15 +136,15 @@ namespace
         };
 
         "representative noncubic cells construct with the correct basis"_test = [] {
-            auto hcp{ UnitCell::hcp(Atom{ Co }) };
-            auto graphite{ UnitCell::conventional<Bravais::hP>({ 246_pm, 670_pm })
+            auto hcp{ AtomicUnitCell::hcp(Atom{ Co }) };
+            auto graphite{ AtomicUnitCell::conventional<Bravais::hP>({ 246_pm, 670_pm })
                 .insert({ site::hcp })
                 .insert({ { .0, .0, .5 } })
                 .insert({ { 2. / 3., 1. / 3., .0 } })
                 .fill(Atom{ C }) };
-            auto const polonium{ UnitCell::conventional<Bravais::cP>(Atom{ Po }) };
-            auto const iron{ UnitCell::conventional<Bravais::cI>(Atom{ Fe }) };
-            auto const silver{ UnitCell::conventional<Bravais::cF>(Atom{ Ag }) };
+            auto const polonium{ AtomicUnitCell::conventional<Bravais::cP>(Atom{ Po }) };
+            auto const iron{ AtomicUnitCell::conventional<Bravais::cI>(Atom{ Fe }) };
+            auto const silver{ AtomicUnitCell::conventional<Bravais::cF>(Atom{ Ag }) };
 
             ut::expect(hcp.bravais() == Bravais::hP);
             ut::expect(ut::eq(hcp.size(), std::size_t{ 2 }));
@@ -158,8 +159,8 @@ namespace
         };
 
         "nearest-neighbor spacing and packing fraction have physical values"_test = [] {
-            auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm).fill(Atom{ Au }) };
-            auto const face{ UnitCell::conventional<Bravais::cF>(400_pm).fill(Atom{ Au }) };
+            auto const simple{ AtomicUnitCell::conventional<Bravais::cP>(400_pm).fill(Atom{ Au }) };
+            auto const face{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(Atom{ Au }) };
 
             ut::expect(ut::that %
                 std::abs((simple.next_neighbor_distance() / 1_pm).value() - 400.0) < 1E-10);

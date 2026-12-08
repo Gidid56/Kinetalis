@@ -6,7 +6,7 @@
 namespace viewer
 {
     using lattice::Lattice;
-    using lattice::UnitCell;
+    using lattice::AtomicUnitCell;
     class Viewer;
 
     namespace scene

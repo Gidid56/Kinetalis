@@ -52,7 +52,7 @@ namespace
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
         setup.make_lattice = [] {
-            auto cell{lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{Au})};
             lattice::Lattice lattice{cell};
             lattice.scale_shape(lattice::Parameters::all(1200_pm));
@@ -217,7 +217,7 @@ namespace
         };
 
         "classify does not yet invent a path-specific saddle"_test = [] {
-            auto cell{lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{Au})};
             lattice::Lattice lattice{cell};
             lattice.scale_shape(lattice::Parameters::all(1600_pm));
@@ -239,7 +239,7 @@ namespace
         };
 
         "canonical eighteen-site mask is invariant across FCC hop directions"_test = [] {
-            auto cell{lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{Au})};
             lattice::Lattice lattice{cell};
             lattice.scale_shape(lattice::Parameters::all(1600_pm));
@@ -370,7 +370,7 @@ namespace
             using kinetics::gtc::FccEnvironment;
             for (auto indices : {lattice::Indices{0,0,1}, lattice::Indices{1,1,1}})
             {
-                auto cell{lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+                auto cell{lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                     .fill(chemistry::Atom{Au})};
                 lattice::Lattice lattice{cell,indices};
                 lattice.scale_shape(lattice::Parameters::all(2400_pm));
@@ -420,7 +420,7 @@ namespace
         };
 
         "reverse FCC diffusion satisfies detailed balance for asymmetric environments"_test = [] {
-            auto cell{lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{Au})};
             lattice::Lattice lattice{cell};
             lattice.scale_shape(lattice::Parameters::all(1600_pm));

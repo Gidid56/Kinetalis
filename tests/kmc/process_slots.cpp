@@ -152,7 +152,7 @@ namespace
         Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.make_lattice = [] {
-            auto cell{ lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{ lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{ Element::Au }) };
             lattice::Lattice lattice{ cell };
             lattice.scale_shape(lattice::Parameters::all(1600_pm));

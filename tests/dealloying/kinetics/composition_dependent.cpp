@@ -101,7 +101,7 @@ namespace
         };
 
         "kinetic descriptors distinguish changing element neighbors only when needed"_test = [] {
-            auto cell{ lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm)
+            auto cell{ lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
                 .fill(chemistry::Atom{ Au }) };
             lattice::Lattice lattice{ cell };
             lattice.scale_shape(lattice::Parameters::all(1600_pm));

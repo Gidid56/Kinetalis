@@ -68,7 +68,7 @@ namespace
     Lattice make_lattice(math::Axis periodic = math::Axis::none,
         Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
     {
-        auto unit_cell{ UnitCell::conventional<bravais>(400_pm).fill(chemistry::Atom{ Element::Au }) };
+        auto unit_cell{ AtomicUnitCell::conventional<bravais>(400_pm).fill(chemistry::Atom{ Element::Au }) };
         Lattice result{ unit_cell, orientation };
         result.scale_shape(dimensions);
         result.set_periodic_boundaries(periodic);
@@ -77,9 +77,21 @@ namespace
         return result;
     }
 
+    template <Bravais bravais>
+    Geometry make_geometry(math::Axis periodic = math::Axis::none,
+        Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
+    {
+        Geometry result{ UnitCell::conventional<bravais>(400_pm), orientation };
+        result.scale_shape(dimensions);
+        result.set_periodic_boundaries(periodic);
+        result.construct_sites();
+        result.construct_neighbor_list();
+        return result;
+    }
+
     // Independent distance-based nearest-neighbor oracle for rectangular boxes.
-    // It does not use Lattice::neighbors(), Lattice::displacement(), or cell lists.
-    bool nearest_neighbor(Lattice const& lattice, Site const& a, Site const& b, double cutoff_squared)
+    // It does not use Geometry::neighbors(), Geometry::displacement(), or cell lists.
+    bool nearest_neighbor(Geometry const& lattice, GeometrySite const& a, GeometrySite const& b, double cutoff_squared)
     {
         if (&a == &b)
             return false;
@@ -99,10 +111,10 @@ namespace
         return std::abs(distance_squared - cutoff_squared) < cutoff_squared * 1e-7;
     }
 
-    void check_neighbor_graph(Lattice const& lattice, std::size_t expected_bulk_coordination = 0)
+    void check_neighbor_graph(Geometry const& lattice, std::size_t expected_bulk_coordination = 0)
     {
         auto const& sites{ lattice.sites() };
-        auto const& neighbors{ lattice.neighbors() };
+        auto const& neighbors{ lattice.topology().indices() };
         std::size_t offset{};
         auto const cutoff{ lattice.unit_cell().next_neighbor_distance().value() };
         auto const cutoff_squared{ cutoff * cutoff };
@@ -111,14 +123,13 @@ namespace
         {
             auto const& site{ sites[i] };
             ut::expect(ut::eq(site.index(), static_cast<Index>(i))) << "site index";
-            ut::expect(ut::eq(site.neighbor_index(), static_cast<Index>(offset)))
+            ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Index>(offset)))
                 << "contiguous neighbor offsets";
-            offset += site.max_neighbors();
+            offset += lattice.neighbor_count(site.index());
 
             std::vector<Index> actual;
-            for (auto const* neighbor : lattice.neighbors(site))
+            for (auto const index : lattice.neighbors(site.index()))
             {
-                auto const index{ neighbor->index() };
                 actual.push_back(index);
                 ut::expect(ut::that % index < sites.size()) << "neighbor index in range";
                 ut::expect(ut::that % index != i) << "no self neighbors";
@@ -134,10 +145,8 @@ namespace
 
             ut::expect(std::ranges::equal(actual, expected))
                 << "neighbor list matches independent geometric search";
-            ut::expect(ut::eq(site.max_neighbors(), static_cast<Coordination>(expected.size())))
-                << "coordination matches geometric graph";
-            ut::expect(ut::eq(site.coordination(), site.max_neighbors()))
-                << "all occupied sites have full occupied coordination";
+            ut::expect(ut::eq(lattice.neighbor_count(site.index()), expected.size()))
+                << "degree matches geometric graph";
 
             if (expected_bulk_coordination)
                 ut::expect(ut::eq(expected.size(), expected_bulk_coordination))
@@ -148,10 +157,35 @@ namespace
 
     ut::suite<"lattice.geometry"> geometry_tests = [] {
         "fcc nonperiodic neighbors match independent geometric search"_test = [] {
-            auto lattice{ make_lattice<Bravais::cF>() };
+            auto lattice{ make_geometry<Bravais::cF>() };
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))
                 << "4x4x4 conventional fcc cells";
             check_neighbor_graph(lattice);
+        };
+
+        "basis indices and topology survive legacy adaptation"_test = [] {
+            auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(chemistry::Atom{ Element::Au }) };
+            cell.set(0, chemistry::Atom{ Element::Ag });
+            auto geometry{ make_geometry<Bravais::cF>() };
+            Lattice legacy{ cell };
+            legacy.scale_shape(Parameters::all(1600_pm));
+            legacy.construct_sites();
+            legacy.construct_neighbor_list();
+
+            ut::expect(ut::eq(geometry.sites().size(), legacy.sites().size()));
+            std::array<std::size_t, 4> basis_counts{};
+            for (auto const& site : geometry.sites())
+            {
+                ++basis_counts.at(site.basis_index());
+                auto const& populated{ legacy.sites()[site.index()] };
+                ut::expect(populated.position() == site.position());
+                ut::expect(populated.element() == cell.sites()[site.basis_index()].atom.element);
+                ut::expect(ut::eq(static_cast<std::size_t>(populated.coordination()), geometry.neighbor_count(site.index())));
+                ut::expect(std::ranges::equal(geometry.neighbors(site.index()), legacy.neighbors(populated)
+                    | std::views::transform([](auto const* n) { return n->index(); })));
+            }
+            for (auto count : basis_counts)
+                ut::expect(ut::eq(count, std::size_t{ 64 }));
         };
 
         "exact filling preserves discrete inventories and rejects excess counts"_test = [] {
@@ -178,22 +212,46 @@ namespace
         "fully periodic fcc bcc and simple cubic have 12 8 and 6 neighbors"_test = [] {
             using enum math::Axis;
             auto const periodic{ x | y | z };
-            check_neighbor_graph(make_lattice<Bravais::cF>(periodic), 12);
-            check_neighbor_graph(make_lattice<Bravais::cI>(periodic), 8);
-            check_neighbor_graph(make_lattice<Bravais::cP>(periodic), 6);
+            check_neighbor_graph(make_geometry<Bravais::cF>(periodic), 12);
+            check_neighbor_graph(make_geometry<Bravais::cI>(periodic), 8);
+            check_neighbor_graph(make_geometry<Bravais::cP>(periodic), 6);
+        };
+
+        "topology supports larger neighbor shells and isolated sites"_test = [] {
+            auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            Geometry geometry{ cell };
+            geometry.scale_shape(Parameters::all(1600_pm));
+            using enum math::Axis;
+            geometry.set_periodic_boundaries(x | y | z);
+            geometry.set_neighbor_cutoff(600_pm);
+            geometry.construct_sites();
+            geometry.construct_neighbor_list();
+            ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
+            for (auto const& site : geometry.sites())
+                ut::expect(ut::eq(geometry.neighbor_count(site.index()), std::size_t{ 18 }));
+
+            Geometry isolated{ cell };
+            isolated.scale_shape(Parameters::all(800_pm));
+            isolated.set_neighbor_cutoff(100_pm);
+            isolated.construct_sites();
+            isolated.construct_neighbor_list();
+            ut::expect(not isolated.sites().empty());
+            for (auto const& site : isolated.sites())
+                ut::expect(isolated.neighbors(site.index()).empty());
+            ut::expect(ut::throws<std::logic_error>([&] { isolated.construct_neighbor_list(); }));
         };
 
         "partial periodic boundaries wrap only selected axes"_test = [] {
             using enum math::Axis;
-            check_neighbor_graph(make_lattice<Bravais::cF>(x | y));
-            check_neighbor_graph(make_lattice<Bravais::cF>(z));
+            check_neighbor_graph(make_geometry<Bravais::cF>(x | y));
+            check_neighbor_graph(make_geometry<Bravais::cF>(z));
         };
 
         "axis-permuted fcc supercells preserve geometric nearest neighbors"_test = [] {
             using enum math::Axis;
-            check_neighbor_graph(make_lattice<Bravais::cF>(none,
+            check_neighbor_graph(make_geometry<Bravais::cF>(none,
                 Parameters::all(1600_pm), Indices{ 1, 0, 0 }));
-            check_neighbor_graph(make_lattice<Bravais::cF>(x | y | z,
+            check_neighbor_graph(make_geometry<Bravais::cF>(x | y | z,
                 Parameters::all(1600_pm), Indices{ 1, 0, 0 }), 12);
         };
 
@@ -202,24 +260,23 @@ namespace
             auto const orientation{ Indices{ 1, 1, 1 } };
             auto const dimensions{ Parameters::all(1600_pm) };
 
-            auto open{ make_lattice<Bravais::cF>(none, dimensions, orientation) };
+            auto open{ make_geometry<Bravais::cF>(none, dimensions, orientation) };
             ut::expect(ut::eq(open.sites().size(), std::size_t{ 432 }))
                 << "18 conventional fcc volumes with 4 sites each, replicated 6-fold";
             check_neighbor_graph(open);
 
-            auto periodic{ make_lattice<Bravais::cF>(x | y | z, dimensions, orientation) };
+            auto periodic{ make_geometry<Bravais::cF>(x | y | z, dimensions, orientation) };
             ut::expect(ut::eq(periodic.sites().size(), std::size_t{ 432 }));
             check_neighbor_graph(periodic, 12);
         };
 
         "neighbor construction is not repeatable and too-small periodic boxes fail"_test = [] {
-            auto lattice{ make_lattice<Bravais::cF>() };
+            auto lattice{ make_geometry<Bravais::cF>() };
             ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_sites(); }));
             ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_neighbor_list(); }));
 
-            auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
-                chemistry::Atom{ Element::Au }) };
-            Lattice too_small{ unit_cell };
+            auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
+            Geometry too_small{ unit_cell };
             too_small.set_periodic_boundaries(math::Axis::x);
             too_small.construct_sites();
             ut::expect(ut::throws<std::domain_error>([&] {

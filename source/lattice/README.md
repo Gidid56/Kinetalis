@@ -4,7 +4,7 @@
 
 The lattice library provides reusable building blocks for constructing crystal structures, orienting and scaling simulation domains, defining geometric regions, and populating them with chemical species. It combines the [math](../math/README.md), [physics](../physics/README.md) and [chemistry](../chemistry/README.md) libraries into a physically meaningful representation of atomistic systems.
 
-Its central design is to separate **fixed crystallographic geometry from changing atomic occupancy**. This makes it particularly useful for lattice-based KMC, where atoms move or disappear but the underlying network of possible sites remains unchanged.
+`lattice::Geometry` contains only crystallographic sites and an index-based `Topology`. The populated `Lattice` interface is retained temporarily for existing KMC consumers during the configuration refactoring. Chemical unit-cell bases are provided by `configuration::atomic::UnitCell` (temporarily aliased as `lattice::AtomicUnitCell`).
 
 ## Getting started
 
@@ -21,11 +21,30 @@ using namespace physics::unit::literals;
 
 The examples below are independent unless stated otherwise.
 
+## Geometry without physical state
+
+~~~cpp
+#include "lattice/geometry.h"
+
+using namespace lattice;
+
+Geometry geometry{ UnitCell::conventional<Bravais::cF>(408_pm) };
+geometry.scale_shape(Parameters::all(10_nm));
+geometry.construct_sites();
+geometry.construct_neighbor_list();
+
+for (auto const& site : geometry.sites())
+{
+    auto basis = site.basis_index();
+    auto neighbors = geometry.neighbors(site.index());
+}
+~~~
+
 ## Key features
 
 ### 1. Crystallographic structures and the 14 Bravais lattices
 
-The library represents all 14 Bravais lattice types, their crystal systems and centerings. Unit-cell factories provide conventional and selected primitive cells, with arbitrary fractional sites and atomic bases.
+The library represents all 14 Bravais lattice types, their crystal systems and centerings. Unit-cell factories provide conventional and selected primitive cells, with arbitrary fractional sites. Populated bases are available separately.
 
 ~~~cpp
 auto fcc = UnitCell::conventional<Bravais::cF>(408_pm);
@@ -49,14 +68,14 @@ auto triclinic = UnitCell::conventional<Bravais::aP>(
 
 ### 2. Atomic bases and crystallographic calculations
 
-A unit cell can contain arbitrary atomic bases, including ordered alloys and ionic structures. The geometry and species identities are defined separately.
+An atomic unit cell can contain arbitrary atomic bases, including ordered alloys and ionic structures. The geometry-only `UnitCell` has no chemical identities.
 
 ~~~cpp
-auto ordered_alloy = UnitCell::conventional<Bravais::cF>(405_pm)
+auto ordered_alloy = AtomicUnitCell::conventional<Bravais::cF>(405_pm)
     .fill(Atom{ Au })
     .set(Index{0}, Atom{ Cu }); // Au3Cu
 
-auto cesium_chloride = UnitCell::conventional<Bravais::cI>(421_pm)
+auto cesium_chloride = AtomicUnitCell::conventional<Bravais::cI>(421_pm)
     .set(Index{0}, Atom{ Cs, 1 })
     .set(Index{1}, Atom{ Cl, -1 });
 ~~~
@@ -113,7 +132,7 @@ The underlying shapes include general parallelepipeds, ellipsoids, elliptical cy
 Construct a simulation lattice from a unit cell, specify a crystallographic surface orientation and choose periodic boundary axes. The supercell is expanded to whole periods to accommodate the requested dimensions.
 
 ~~~cpp
-auto cell = UnitCell::conventional<Bravais::cF>(408_pm)
+auto cell = AtomicUnitCell::conventional<Bravais::cF>(408_pm)
     .fill(Atom{ Au });
 
 Lattice crystal{ cell, { 1, 1, 1 } }; // (111) plane parallel to xy

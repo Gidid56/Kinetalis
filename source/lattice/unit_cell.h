@@ -5,7 +5,6 @@
 #include <stdexcept>
 #include "bravais.h"
 #include "shape.h"
-#include "chemistry/atom.h"
 #include "utility/ranges.h"
 
 #include <numeric>
@@ -13,14 +12,16 @@
 #include <vector>
 // Crystal unit cell with fractional site coordinates and conventional or primitive
 // constructors for supported Bravais lattices.
-class lattice::UnitCell : public shape::Parallelepiped
+struct lattice::BasisSite
+{
+    Coordinate coordinate;
+};
+
+template <class SiteT>
+class lattice::BasicUnitCell : public shape::Parallelepiped
 {
 public:
-    struct Site
-    {
-        Coordinate coordinate;
-        chemistry::Atom atom;
-    };
+    using Site = SiteT;
     using Sites = std::vector<Site>;
 
 private:
@@ -28,7 +29,7 @@ private:
     Sites sites_;
 
 public:
-    constexpr UnitCell(
+    constexpr BasicUnitCell(
         Bravais bravais,
         lattice::Basis const& vectors,
         Sites const& sites = { { site::origin } })
@@ -38,8 +39,8 @@ public:
     { }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::triclinic)
-    static constexpr UnitCell conventional(Parameters const& parameters, Angles const& angles)
+    requires(lattice::system(bravais) == System::triclinic)
+    static constexpr BasicUnitCell conventional(Parameters const& parameters, Angles const& angles)
     {
         return { bravais,
             vectors::conventional::triclinic(angles) * parameters,
@@ -47,8 +48,8 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::monoclinic)
-    static constexpr UnitCell conventional(Parameters const& parameters, Angle angle)
+    requires(lattice::system(bravais) == System::monoclinic)
+    static constexpr BasicUnitCell conventional(Parameters const& parameters, Angle angle)
     {
         return { bravais,
             vectors::conventional::monoclinic(angle) * parameters,
@@ -56,8 +57,8 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::monoclinic)
-    static constexpr UnitCell primitive(Parameters const& parameters, Angle angle)
+    requires(lattice::system(bravais) == System::monoclinic)
+    static constexpr BasicUnitCell primitive(Parameters const& parameters, Angle angle)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais))
@@ -66,23 +67,23 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::orthorhombic)
-    static constexpr UnitCell conventional(Parameters const& parameters)
+    requires(lattice::system(bravais) == System::orthorhombic)
+    static constexpr BasicUnitCell conventional(Parameters const& parameters)
     {
         return { bravais, vectors::basis * parameters, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::orthorhombic)
-    static constexpr UnitCell primitive(Parameters const& parameters)
+    requires(lattice::system(bravais) == System::orthorhombic)
+    static constexpr BasicUnitCell primitive(Parameters const& parameters)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais)).dot(vectors::basis * parameters) };
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::tetragonal)
-    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
+    requires(lattice::system(bravais) == System::tetragonal)
+    static constexpr BasicUnitCell conventional(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::basis * Parameters{ p.x(), p.x(), p.y() },
@@ -90,8 +91,8 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::tetragonal)
-    static constexpr UnitCell primitive(math::Vector<2, Parameter> const& p)
+    requires(lattice::system(bravais) == System::tetragonal)
+    static constexpr BasicUnitCell primitive(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais))
@@ -99,8 +100,8 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::rhombohedral)
-    static constexpr UnitCell conventional(Parameter parameter, Angle angle)
+    requires(lattice::system(bravais) == System::rhombohedral)
+    static constexpr BasicUnitCell conventional(Parameter parameter, Angle angle)
     {
         return { bravais,
             vectors::conventional::rhombohedral(angle) * parameter,
@@ -108,8 +109,8 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::hexagonal)
-    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
+    requires(lattice::system(bravais) == System::hexagonal)
+    static constexpr BasicUnitCell conventional(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::conventional::hexagonal * Parameters{ p.x(), p.x(), p.y() },
@@ -117,48 +118,25 @@ public:
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::cubic)
-    static constexpr UnitCell conventional(Parameter parameter)
+    requires(lattice::system(bravais) == System::cubic)
+    static constexpr BasicUnitCell conventional(Parameter parameter)
     {
         return { bravais, vectors::basis * parameter, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
-    requires(system(bravais) == System::cubic)
-    static constexpr UnitCell primitive(Parameter parameter)
+    requires(lattice::system(bravais) == System::cubic)
+    static constexpr BasicUnitCell primitive(Parameter parameter)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais)).dot(vectors::basis) * parameter };
     }
 
-    static constexpr UnitCell hcp(Parameter parameter)
+    static constexpr BasicUnitCell hcp(Parameter parameter)
     {
         return { Bravais::hP,
             vectors::conventional::hexagonal * parameters::hcp * parameter,
             Sites{ { site::origin }, { site::hcp } } };
-    }
-
-    template <Bravais bravais>
-    requires(system(bravais) == System::cubic)
-    static constexpr UnitCell conventional(chemistry::Atom atom)
-    {
-        return conventional<bravais>(
-            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
-            .fill(atom);
-    }
-
-    template <Bravais bravais>
-    requires(system(bravais) == System::cubic)
-    static constexpr UnitCell primitive(chemistry::Atom atom)
-    {
-        return primitive<bravais>(
-            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
-            .fill(atom);
-    }
-
-    static constexpr UnitCell hcp(chemistry::Atom atom)
-    {
-        return hcp((2u * atom.display_radius())).fill(atom);
     }
 
     static constexpr Sites sites(Centering centering)
@@ -179,23 +157,9 @@ public:
         }
     }
 
-    constexpr UnitCell& insert(Site site)
+    constexpr BasicUnitCell& insert(Site site)
     {
         sites_.emplace_back(site);
-        return *this;
-    }
-
-    constexpr UnitCell& fill(chemistry::Atom atom)
-    {
-        for (auto& [site_, atom_] : sites_)
-            atom_ = atom;
-        return *this;
-    }
-
-    constexpr UnitCell& set(Index index, chemistry::Atom atom)
-    {
-        if (index < sites_.size())
-            sites_[index].atom = atom;
         return *this;
     }
 
@@ -219,14 +183,6 @@ public:
     constexpr auto reciprocal_metric() const
     {
         return reciprocal_basis_.dot(reciprocal_basis_.transposed());
-    }
-
-    constexpr Factor packing_fraction() const
-    {
-        return utility::sum(
-                   sites_ | std::views::transform(&Site::atom) |
-                   std::views::transform(&chemistry::Atom::display_volume)) /
-               this->volume();
     }
 
     constexpr auto center_of_sites() const
@@ -262,8 +218,9 @@ namespace lattice
      *
      * @returns A parallelepiped shape for the unit cell with the rotated x-y-plane.
      */
+    template <class SiteT>
     constexpr shape::Parallelepiped
-    UnitCell::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
+    BasicUnitCell<SiteT>::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
     {
         if (new_z.is_zero())
             throw std::invalid_argument{ "Miller indices must not all be zero." };
@@ -296,14 +253,16 @@ namespace lattice
     // of the reciprocal space vectors are taken and rounded up to the nearest integer.
     // These integer values give the minimum number of unit cell multiples
     // in each reciprocal lattice direction that are required to fully cover the given shape.
-    constexpr Coordinate UnitCell::multiples_to_cover(Shape const& shape) const
+    template <class SiteT>
+    constexpr Coordinate BasicUnitCell<SiteT>::multiples_to_cover(Shape const& shape) const
     {
         auto outer_cuboid{ reciprocal_basis_.transposed() * shape.outer_cuboid() };
 
         return ceil(abs(outer_cuboid)).sum_columns().values();
     }
 
-    constexpr Distance UnitCell::next_neighbor_distance() const
+    template <class SiteT>
+    constexpr Distance BasicUnitCell<SiteT>::next_neighbor_distance() const
     {
         if (sites_.empty())
             throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };

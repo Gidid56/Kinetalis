@@ -5,14 +5,14 @@
 #include <span>
 #include <stdexcept>
 #include <vector>
-#include "site.h"
+#include "geometry_site.h"
 
 class lattice::Cells
 {
 public:
     static constexpr auto index_shifts{ Indices{ -1, 0, 1 }.cartesian_product() };
 
-    explicit Cells(Sites const& sites, Distance cell_size) : cell_size_{ cell_size }
+    explicit Cells(GeometrySites const& sites, Distance cell_size) : cell_size_{ cell_size }
     {
         if (sites.empty())
             return;
@@ -30,7 +30,7 @@ public:
     }
 
 private:
-    void determine_bounds(Sites const& sites)
+    void determine_bounds(GeometrySites const& sites)
     {
         min_cell_ = indices(sites.front());
         auto max_cell{ min_cell_ };
@@ -51,7 +51,7 @@ private:
         dimensions_ = max_cell - min_cell_ + 1;
     }
 
-    void count_sites(Sites const& sites)
+    void count_sites(GeometrySites const& sites)
     {
         for (auto const& site : sites)
             ++offsets_[linear_index(indices(site)) + 1];
@@ -63,7 +63,7 @@ private:
             offsets_[i] += offsets_[i - 1];
     }
 
-    void assign_sites(Sites const& sites)
+    void assign_sites(GeometrySites const& sites)
     {
         sites_.resize(sites.size());
 
@@ -82,7 +82,7 @@ private:
     }
 
 public:
-    Indices indices(Site const& site) const
+    Indices indices(GeometrySite const& site) const
     {
         return (site.position() / cell_size_).values().to<int>();
     }

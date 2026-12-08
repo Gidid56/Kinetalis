@@ -1,5 +1,3 @@
-#include "pch.h"
-
 #include "unit_cell.h"
 
 using namespace lattice;
@@ -15,8 +13,8 @@ std::formatter<UnitCell>::format(UnitCell const& unitcell, std::format_context& 
 
     out = std::format_to(out, "\n\tbasis sites\n");
 
-    for (auto const& [site, atom] : unitcell.sites())
-        out = std::format_to(out, "{:>4} {:5.3g}\n", std::format("{}", atom), site);
+    for (auto const& site : unitcell.sites())
+        out = std::format_to(out, "{:5.3g}\n", site.coordinate);
 
     out =
         std::format_to(out, "\nNext neighbor distance {:nm}\n", unitcell.next_neighbor_distance());

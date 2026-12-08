@@ -7,28 +7,23 @@
 #include <utility>
 #include "shape.h"
 #include "site.h"
-#include "unit_cell.h"
+#include "geometry.h"
+#include "configuration/atomic/unit_cell.h"
 #include <functional>
 #include <map>
 #include <cstddef>
-// Owns the lattice sites, neighbor indices and periodic simulation-cell geometry.
-// Construct sites and neighbors before applying a fill function or starting KMC.
+// Transitional populated lattice for existing consumers.
+// Geometric construction is delegated to Geometry; state moves to configuration next.
 class lattice::Lattice
 {
 public:
-    explicit Lattice(UnitCell const&, Indices miller_indices = { 0, 0, 1 });
+    explicit Lattice(AtomicUnitCell const&, Indices miller_indices = { 0, 0, 1 });
     Lattice(Lattice const&) = default;
     Lattice(Lattice&&) = default;
 
     void construct_sites();
     void construct_neighbor_list();
 
-private:
-    void rotate_up();
-    void sort_sites_by_hilbert();
-    void make_periodic();
-
-public:
     void fill(chemistry::Element);
     void fill(simulation::RandomEngine&, chemistry::Composition const&);
     void fill(chemistry::Element, Shape const&, bool place_inside = true);
@@ -58,33 +53,33 @@ public:
 
     auto& scale_shape(math::Vector<3> const& scale)
     {
-        shape_.scale(scale);
+        geometry_.scale_shape(scale);
         return *this;
     }
     auto& scale_shape(Parameters const& parameters)
     {
-        shape_.scale(parameters);
+        geometry_.scale_shape(parameters);
         return *this;
     }
     auto& set_periodic_boundaries(math::Axis axis)
     {
-        periodic_boundaries_ = axis;
+        geometry_.set_periodic_boundaries(axis);
         return *this;
     }
     auto& set_neighbor_cutoff(Distance distance)
     {
-        neighbor_cutoff_ = distance;
+        geometry_.set_neighbor_cutoff(distance);
         return *this;
     }
 
     Index site_index(Site const& site) const { return static_cast<Index>(&site - sites_.data()); }
 
-    Site* neighbor(Index index) { return &sites_.at(neighbors_.at(index)); }
+    Site* neighbor(Index index) { return &sites_.at(neighbors().at(index)); }
 
     auto neighbors(this auto& self, Site const& site)
     {
         auto indices =
-            std::span{ self.neighbors_ }.subspan(site.neighbor_index(), site.max_neighbors());
+            std::span{ self.neighbors() }.subspan(site.neighbor_index(), site.max_neighbors());
 
         return indices | std::views::transform(
                              [sites = self.sites_.data()](Index index) { return sites + index; });
@@ -102,29 +97,23 @@ public:
     std::string to_xyz_file(bool const bulk, std::size_t const precision = 6) const;
 
     auto& unit_cell() const { return unit_cell_; }
-    auto& miller_indices() const { return miller_indices_; }
-    auto& shape() const { return shape_; }
+    auto& miller_indices() const { return geometry_.miller_indices(); }
+    auto& shape() const { return geometry_.shape(); }
 
-    auto periodic_boundaries() const { return periodic_boundaries_; }
-    auto neighbor_cutoff() const { return neighbor_cutoff_; }
+    auto periodic_boundaries() const { return geometry_.periodic_boundaries(); }
+    auto neighbor_cutoff() const { return geometry_.neighbor_cutoff(); }
 
     auto& sites() { return sites_; }
     auto& sites() const { return sites_; }
-    auto& neighbors() const { return neighbors_; }
+    auto const& neighbors() const { return geometry_.topology().indices(); }
     auto& fill_function() const { return fill_function_; }
     auto& master_alloy() const { return master_alloy_; }
     auto& label() const { return label_; }
 
 private:
-    UnitCell unit_cell_;
-    Indices miller_indices_;
-    shape::Parallelepiped shape_;
-
-    Distance neighbor_cutoff_{};
-    math::Axis periodic_boundaries_{};
-
+    AtomicUnitCell unit_cell_;
+    Geometry geometry_;
     Sites sites_;
-    Neighbors neighbors_;
 
     lattice::FillFunction fill_function_;
     chemistry::Composition master_alloy_{};

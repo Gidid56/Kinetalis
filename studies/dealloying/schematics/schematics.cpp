@@ -16,7 +16,7 @@ namespace studies::dealloying::schematics
             dissolved_layers > total_layers or dissolved_layers > noble_factor)
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
-        UnitCell unit_cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        AtomicUnitCell unit_cell{ AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
         Lattice lattice{ unit_cell };
         lattice.scale_shape(Parameters::all(1.5_nm));
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y | math::Axis::z);

@@ -2,11 +2,11 @@
 
 For an introduction and practical examples, see the [Lattice README](README.md).
 
-A lattice is a fixed graph of crystallographic sites, including vacancies. Moving an atom changes occupancy, not site coordinates or topology. This permits local updates to coordination and kinetic rates without rebuilding geometry.
+`Geometry` represents crystallographic positions and a fixed graph independently of physical occupation. `Topology` stores the compressed adjacency lists. The transitional populated `Lattice` delegates geometric construction to `Geometry` and retains the existing occupancy API until configuration extraction.
 
 ## Construction
 
-[UnitCell](unit_cell.h) describes a basis and fractional sites. A Lattice constructs sites within a periodic supercell; rotated Miller supercells currently require a cubic unit cell for nontrivial rotations. Rectangular boxes are aligned to Cartesian axes. Sites are ordered by a 3D Hilbert key (common spatial quantization scale, 21 bits per axis) to improve locality of subsequent neighborhood operations.
+[UnitCell](unit_cell.h) describes a basis and fractional sites. `Geometry` constructs sites within a periodic supercell; rotated Miller supercells currently require a cubic unit cell for nontrivial rotations. Rectangular boxes are aligned to Cartesian axes. Sites are ordered by a 3D Hilbert key (common spatial quantization scale, 21 bits per axis) to improve locality of subsequent neighborhood operations.
 
 Neighbor construction uses spatial bins and temporary periodic images within the distance cutoff. Images retain the original site index and are discarded after construction. Each site's neighbor range is stored in one contiguous array of 32-bit indices, rather than individually allocated lists. The bin width and distance test use the same tolerance-expanded cutoff.
 
