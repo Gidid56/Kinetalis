@@ -43,8 +43,7 @@ public:
     void observe_step(Simulation const& simulation, Step step)
     {
         for (auto* observer : subscriptions_[Subscription::snapshot])
-            if (step >= observer->next_snapshot_step())
-                observer->observe_step(simulation, step);
+            observer->observe_step(simulation, step);
     }
 
     void observe_selected(event::Record const& record)

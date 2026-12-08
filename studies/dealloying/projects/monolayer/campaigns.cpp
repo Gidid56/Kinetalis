@@ -3,6 +3,7 @@
 #include "dealloying/configurations/configurations.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/random_engine.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include "output/rate_classes.h"
 #include <stdexcept>

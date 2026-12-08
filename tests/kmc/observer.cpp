@@ -1,5 +1,5 @@
 #include "../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>
@@ -46,6 +46,36 @@ namespace
             ut::expect(ut::eq(first.step(), Step{ 1 }));
             ut::expect(plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
+        };
+
+        "wall time limit uses runtime rather than physical simulation time"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            control::WallTimeLimit limit{ 0_s };
+            ut::expect(limit.stop_requested(simulation));
+            limit.set_cap(1_h);
+            ut::expect(not limit.stop_requested(simulation));
+            ut::expect(limit.subscriptions() == Observer::Subscription::stopping);
+        };
+
+        "direct observer scheduling captures only due snapshots"_test = [] {
+            struct Probe final : Observer
+            {
+                std::size_t count{};
+                std::string_view name() const override { return "schedule-probe"; }
+                void take_snapshot(Simulation const&) override { ++count; }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            Probe probe;
+            probe.set_resolution({ 3, 1.0 });
+            probe.observe_step(simulation, 0);
+            probe.observe_step(simulation, 1);
+            probe.observe_step(simulation, 2);
+            ut::expect(ut::eq(probe.count, std::size_t{ 1 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 3 }));
+            probe.observe_step(simulation, 3);
+            ut::expect(ut::eq(probe.count, std::size_t{ 2 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 6 }));
         };
 
         "observer dispatch respects subscriptions and independent snapshot deadlines"_test = [] {

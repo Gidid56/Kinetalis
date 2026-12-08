@@ -1,5 +1,5 @@
 #include "../../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include "dealloying/kinetics/composition_dependent.h"
 #include "output/site_population.h"
 #include <map>

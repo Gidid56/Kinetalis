@@ -217,7 +217,7 @@ Kinetalis separates **which events can occur and how fast** from **how events ar
 | [`kmc::Model<KineticsT, ProcessesT>`](source/kmc/model.h) | Compose a concrete kinetic model and a statically typed collection of event processes |
 | [`kmc::Setup<ModelT>`](source/kmc/setup.h) | Hold the lattice generator, model configuration, and optional random seed |
 | [`kmc::RejectionTreeSimulation<ModelT>`](source/kmc/simulation.h) | Sample events, advance physical time, execute accepted events, and update cached rates |
-| [`kmc::Simulation`](source/kmc/simulation.h), [`kmc::AnalysisPlan`](source/kmc/analysis_plan.h), and [observers](source/output/) | Provide a non-templated simulation interface, measurements, snapshots, and stopping conditions |
+| [`kmc::Simulation`](source/kmc/simulation.h), [`kmc::AnalysisPlan`](source/kmc/analysis_plan.h), [observers](source/output/), and [stopping criteria](source/kmc/control.h) | Provide a non-templated simulation interface, measurements, snapshots, and stopping conditions |
 | [`batch::Campaign<ModelT>`](source/batch/campaign.h) and [`batch::Runner<ModelT>`](source/batch/runner.h) | Execute parameter studies and independent replicates, then aggregate results |
 
 ### Event lifecycle
@@ -247,7 +247,7 @@ using Campaign = batch::Campaign<Model>;
 
 4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/projects/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
-For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `output/diagnostics.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
+For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `kmc/control.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
 ~~~cpp
 auto const successful = batch.run([] {

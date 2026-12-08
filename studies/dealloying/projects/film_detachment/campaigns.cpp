@@ -6,6 +6,7 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "output/composition_profile.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include <cmath>
 

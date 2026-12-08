@@ -28,3 +28,5 @@ observe_selected sees the pre-event configuration and the advanced clock; observ
 ## Numerical event selection
 
 Rate sums and residuals use binary64. The tree bounds residuals to positive child intervals, and both site and event-slot scans are bounded to their actual arrays. A rounded upper endpoint saturates to the rightmost positive interval; an empty selected interval is an error. This prevents out-of-range traversal without changing the physical rate law. Extreme rate ratios remain limited by binary64 sampling resolution.
+
+Stopping criteria (`control::StepLimit` and `control::WallTimeLimit`) are defined in [`control.h`](control.h). They subscribe only to stopping checks; the wall-time criterion uses computational runtime, not the physical time coordinate.

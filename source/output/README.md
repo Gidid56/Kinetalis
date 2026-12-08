@@ -25,3 +25,5 @@ Surface tracks surface sites and broken bonds incrementally. Neither count alone
 ## Composition profiles
 
 CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within the lattice length tolerance. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Each fraction is normalized by all sites in the layer, including vacancies, unlike the global Composition observer. Output keys are step and layer, allowing step-aligned replicate averaging of both fractions and physical time. Radial shells are not part of this observer. The geometry must remain fixed during observation.
+
+Generic stopping criteria live in [`kmc/control.h`](../kmc/control.h), independently of diagnostic output writers.

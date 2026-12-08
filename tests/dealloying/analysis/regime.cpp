@@ -1,5 +1,5 @@
 #include "../../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
 #include "output/surface.h"
 #include <chrono>

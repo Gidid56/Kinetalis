@@ -48,3 +48,9 @@ namespace kmc
 
     using PlanFactory = std::function<kmc::AnalysisPlan(std::filesystem::path const&)>;
 }
+
+namespace control
+{
+    class StepLimit;
+    class WallTimeLimit;
+}

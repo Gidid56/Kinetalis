@@ -2,6 +2,7 @@
 #include "campaigns.h"
 #include "dealloying/configurations/configurations.h"
 #include "dealloying/analysis/plans.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include "output/surface.h"
 #include <array>
@@ -24,7 +25,7 @@ namespace studies::dealloying::projects::nanorod
                     plan.add<output::Time>(path);
                     plan.add<output::Surface>(path);
                     plan.add<output::Lattice>(path).set_resolution({1000,2.0});
-                    plan.add<control::DurationLimit>(1_min);
+                    plan.add<control::WallTimeLimit>(1_min);
                     return plan;
                 },
             };

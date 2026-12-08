@@ -12,6 +12,8 @@ target_sources(
         lattice/unit_cell.cpp
         
 
+        kmc/control.cpp
+
         output/writer.cpp
         output/diagnostics.cpp
         output/composition.cpp

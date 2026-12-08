@@ -4,7 +4,7 @@
 #include "kmc/simulation.h"
 #include "kmc/analysis_plan.h"
 #include "output/composition_profile.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>

@@ -4,38 +4,6 @@
 #include <string_view>
 #include "writer.h"
 
-class control::StepLimit : public kmc::Observer
-{
-public:
-    explicit StepLimit(kmc::Step limit) : limit_{ limit } { }
-
-    bool stop_requested(kmc::Simulation const&) const override;
-    Subscription subscriptions() const override { return Subscription::stopping; }
-
-private:
-    std::string_view name() const override { return "step_limit"; }
-    std::string settings() const override { return std::format("limit = {}", limit_); }
-
-    kmc::Step limit_{};
-};
-
-class control::DurationLimit : public kmc::Observer
-{
-public:
-    explicit DurationLimit(physics::quantity::Duration limit) : limit_{ limit } { }
-
-    bool stop_requested(kmc::Simulation const&) const override;
-    Subscription subscriptions() const override { return Subscription::stopping; }
-
-    void set_cap(physics::quantity::Duration limit) { limit_ = limit; }
-
-private:
-    std::string_view name() const override { return "duration_limit"; }
-    std::string settings() const override { return std::format("limit = {}", limit_); }
-
-    physics::quantity::Duration limit_{};
-};
-
 class output::Config : public output::Writer
 {
 public:

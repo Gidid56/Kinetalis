@@ -11,16 +11,6 @@ using enum file::Type;
 
 using namespace output;
 
-bool control::StepLimit::stop_requested(kmc::Simulation const& simulation) const
-{
-    return simulation.step() >= limit_;
-}
-
-bool control::DurationLimit::stop_requested(kmc::Simulation const& simulation) const
-{
-    return simulation.run_duration() >= limit_;
-}
-
 void output::Config::write_init(kmc::Simulation const& kmc)
 {
     file::write<txt>(root_path() / "kinetics", kmc.kinetics_settings());

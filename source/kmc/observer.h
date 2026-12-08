@@ -70,7 +70,8 @@ public:
 
     virtual void observe_started(Simulation const&) { }
 
-    virtual void observe_step(Simulation const& simulation, Step step) final
+    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
+    void observe_step(Simulation const& simulation, Step step)
     {
         if (step >= next_snapshot_step_)
         {
@@ -90,7 +91,8 @@ public:
 
     virtual bool stop_requested(Simulation const&) const { return false; }
 
-    // Opt-out metadata only; all callbacks remain enabled for existing observers.
+    // Event, snapshot and stopping callbacks are dispatched by subscription.
+    // Lifecycle callbacks are delivered to all observers.
     virtual Subscription subscriptions() const { return Subscription::all; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
