@@ -35,7 +35,9 @@ viewer::Viewer window;
 auto setup = setups::nanoparticle(
     0.25, 0.98_V, 300_K, 8_nm, 1_nm);
 
-window.create_simulation(setup, analysis::plans::statistics);
+window.create_simulation(setup, analysis::plans::statistics,
+    std::make_unique<visualization::Visualization>(
+        setup.model.processes().get<process::Diffusion>()));
 
 return window.run().exec();
 ~~~
@@ -55,7 +57,7 @@ Use the same setup definitions in the batch application when exploring a configu
 | Double-click | Select a site and inspect its local atomic state. |
 | X, Y, Z / Home | Align the camera to an axis or reset it. |
 
-The statistics analysis plan adds structural and kinetic observations to the basic plan. The viewer shows supported in-memory measurements alongside the atomic configuration. Historical replay does not rewind physical time, RNG state or the analysis plots.
+The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic configuration. Include `dealloying/visualization/visualization.h` to use it. Historical replay does not rewind physical time, RNG state or the analysis plots.
 
 See the [viewer feature overview](../../source/viewer/README.md) for details and [technical reference](../../source/viewer/REFERENCE.md) for synchronization and trajectory semantics.
 
@@ -79,4 +81,4 @@ The external lattice must outlive the viewer. In standalone mode, the camera and
 
 ## Scope
 
-The executable currently selects configurations in C++, not through a runtime campaign menu. Some analysis panels remain dealloying-specific, and full trajectory recording grows with the number of selections. For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
+The executable currently selects configurations in C++, not through a runtime campaign menu. The executable supplies dealloying-specific analysis panels through the optional study extension; the viewer library itself is study-independent. Full trajectory recording grows with the number of selections. For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
