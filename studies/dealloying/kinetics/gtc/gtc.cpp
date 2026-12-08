@@ -6,26 +6,28 @@
 using physics::quantity::Energy;
 
 using namespace kmc;
+using studies::dealloying::Event;
+using studies::dealloying::Coordination;
 using namespace studies::dealloying::kinetics;
 using namespace studies::dealloying::kinetics::gtc;
 
 GTC::Descriptor GTC::classify(
-    event::Type type, event::Location const& location, lattice::Lattice const& lattice) const
+    Event type, event::Location const& location, ConfigurationType const& crystal) const
 {
-    auto const& source{location.source()};
+    auto const source{crystal.site(location.source())};
     Descriptor result{type, source.element(), source.coordination(), std::nullopt, 0};
 
-    if (type == event::Type::diffusion)
+    if (type == Event::diffusion)
     {
         if (location.size() != 2)
             throw std::invalid_argument{"GTC diffusion requires source and target."};
 
         // Lattice-independent canonical bit meanings; the expensive direction
         // to neighbor-list mapping is established only once per lattice.
-        if (not environment_ or not environment_->belongs_to(lattice))
-            environment_ = std::make_shared<FccEnvironment>(lattice);
+        if (not environment_ or not environment_->belongs_to(crystal.geometry()))
+            environment_ = std::make_shared<FccEnvironment>(crystal.shared_geometry());
 
-        result.environment = environment_->classify(source, *location.sites()[1]);
+        result.environment = environment_->classify(location.source(), location.sites()[1], crystal);
     }
 
     return result;
@@ -54,7 +56,7 @@ Rate GTC::rate(Descriptor const& desc) const
         desc.event, desc.element, desc.coordination
     };
 
-    if (desc.event != event::Type::diffusion)
+    if (desc.event != Event::diffusion)
         return PowerLawBondEnergy::rate(baseline);
 
     // A supplied path saddle overrides the geometric path calculation,
@@ -74,7 +76,7 @@ Rate GTC::rate(Descriptor const& desc) const
         desc.event, desc.element, barrier, modulation_ratio(baseline));
 }
 
-std::string GTC::settings(std::span<const event::Type> events) const
+std::string GTC::settings(std::span<const Event> events) const
 {
     return std::format(
         "Model = GTC (FCC NN-shell transition-state geometry)\n"

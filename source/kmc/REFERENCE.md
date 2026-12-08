@@ -16,12 +16,12 @@ Rates are constant between events in the current scheduler. Changing potential o
 
 ## Rate storage and updates
 
-- [process.h](process.h): compile-time process collection and fixed source-site slot layout. A location currently contains one or two sites.
-- [kinetics.h](kinetics.h): cached class rates, keyed by a model-defined descriptor. Key zero is reserved for inactive slots. The descriptor must distinguish every environment that has a different rate.
+- [process.h](process.h): compile-time process collection and fixed source-site slot layout. A location contains one or two geometric site indices. One-based process IDs are assigned by tuple order. Processes may change primary state only at their declared locations.
+- [kinetics.h](kinetics.h): cached class rates, keyed by a model-defined descriptor. Key zero is reserved for inactive slots. Keys must distinguish different processes as well as every environment with a different rate.
 - [rate_tree.h](rate_tree.h): binary rate-sum tree over blocks of 16 consecutive sites. A draw descends the tree, then scans site rates and finally slot rates by subtraction. Storage does not require a separate tree leaf per event.
 - [simulation_impl.hpp](simulation_impl.hpp): local reclassification after an accepted event. Affected source sites are collected within the kinetic model's invalidation radius (neighbor hops); changed block sums and their ancestors are recomputed. The radius must cover all sites whose eligibility or rate can change. Formerly eligible sources must also be updated so stale rates are removed.
 
-Class populations are maintained only when requested by an observer. They count candidate slots, not distinct atoms or accepted transitions. Configure the model in `Setup::model` before constructing a simulation. The live model, lattice, RNG and rate tree are exposed for read-only inspection; changing them independently would invalidate cached rates or reproducibility. The viewer has restricted internal lattice access for trajectory replay and must restore the live state before resuming KMC. Controlled model reconfiguration is not supported.
+Class populations are maintained only when requested by an observer. They count candidate slots, not distinct atoms or accepted transitions. Configure the model in `Setup::model` before constructing a simulation. The live model, configuration, RNG and rate tree are exposed for read-only inspection; changing them independently would invalidate cached rates or reproducibility. Scheduler eligibility and invalidation flags are stored independently of physical state. Controlled model reconfiguration is not supported.
 
 ## Observer contract
 

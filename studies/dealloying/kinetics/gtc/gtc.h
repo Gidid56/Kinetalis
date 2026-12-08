@@ -22,9 +22,9 @@ namespace studies::dealloying::kinetics::gtc
 
         struct Descriptor
         {
-            kmc::event::Type event{};
+            Event event{};
             chemistry::Element element{};
-            lattice::Coordination coordination{};
+            Coordination coordination{};
             // Present only after a saddle has been explicitly characterized.
             std::optional<double> transition_state_coordination{};
             // Canonical 18-bit FCC spectator occupation; zero for dissolution.
@@ -32,13 +32,17 @@ namespace studies::dealloying::kinetics::gtc
             auto operator<=>(Descriptor const&) const = default;
         };
 
-        Descriptor classify(kmc::event::Type, kmc::event::Location const&,
-                            lattice::Lattice const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, ConfigurationType const&) const;
+        Descriptor classify(auto const& process, kmc::event::Location const& location,
+            ConfigurationType const& crystal) const
+        {
+            return classify(process.category, location, crystal);
+        }
         kmc::RateClassKey key(Descriptor const&);
         std::size_t number_keys() const noexcept { return descriptors_.size(); }
         Descriptor const& descriptor(kmc::RateClassKey key) const { return descriptors_.at(key); }
         kmc::Rate rate(Descriptor const&) const;
-        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
 
     private:
         std::map<Descriptor, kmc::RateClassKey> keys_;

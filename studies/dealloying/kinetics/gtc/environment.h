@@ -1,5 +1,5 @@
 #pragma once
-#include "lattice/types.h"
+#include "configuration/atomic/atomic.h"
 
 #include <array>
 #include <cstddef>
@@ -18,12 +18,13 @@ namespace studies::dealloying::kinetics::gtc
         static constexpr std::size_t site_count{18};
         static constexpr Mask full_mask{(Mask{1} << site_count) - 1};
 
-        explicit FccEnvironment(lattice::Lattice const& lattice);
+        explicit FccEnvironment(lattice::SharedGeometry geometry);
 
-        Mask classify(lattice::Site const& source, lattice::Site const& target) const;
-        bool belongs_to(lattice::Lattice const& lattice) const noexcept
+        Mask classify(lattice::Index source, lattice::Index target,
+            configuration::Atomic<> const& crystal) const;
+        bool belongs_to(lattice::Geometry const& geometry) const noexcept
         {
-            return lattice_ == &lattice;
+            return geometry_.get() == &geometry;
         }
 
     private:
@@ -41,7 +42,7 @@ namespace studies::dealloying::kinetics::gtc
 
         std::uint8_t direction_of(lattice::DisplacementVector const& displacement) const;
 
-        lattice::Lattice const* lattice_{};
+        lattice::SharedGeometry geometry_;
         double nearest_neighbor_distance_{};
         // Cartesian unit vectors of a consistent cubic frame for this lattice.
         std::array<std::array<double, 3>, 3> cubic_axes_{};

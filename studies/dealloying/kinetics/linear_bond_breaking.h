@@ -11,11 +11,15 @@ namespace studies::dealloying::kinetics
     class LinearBondBreaking : public ElectrochemicalInterface
     {
     public:
+        using ConfigurationType = configuration::Atomic<>;
+        static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
+        static constexpr std::size_t coordination_count{ 12 };
+
         struct Descriptor
         {
-            kmc::event::Type event{};
+            Event event{};
             chemistry::Element element{};
-            lattice::Coordination coordination{};
+            Coordination coordination{};
             auto operator<=>(Descriptor const&) const = default;
         };
 
@@ -37,10 +41,15 @@ namespace studies::dealloying::kinetics
 
         auto bond_parameters() const { return bond_parameters_; }
 
-        Descriptor classify(kmc::event::Type, kmc::event::Location const&, lattice::Lattice const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, ConfigurationType const&) const;
+        Descriptor classify(auto const& process, kmc::event::Location const& location,
+            ConfigurationType const& crystal) const
+        {
+            return classify(process.category, location, crystal);
+        }
         kmc::RateClassKey key(Descriptor const& desc) const { return static_key(desc); }
         std::size_t number_keys() const noexcept;
-        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
         kmc::Rate rate(Descriptor const&) const;
         static kmc::RateClassKey static_key(Descriptor const&);
         Descriptor descriptor(kmc::RateClassKey key) const;
@@ -51,7 +60,7 @@ namespace studies::dealloying::kinetics
 
     private:
         static constexpr std::size_t key_count{
-            1 + 3 * lattice::max_coordination * std::size(lattice::active_elements)
+            1 + 3 * coordination_count * elements.size()
         };
         std::optional<Modulation> modulation_{};
         BondParameters bond_parameters_{};

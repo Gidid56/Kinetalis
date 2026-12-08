@@ -1,12 +1,12 @@
 #pragma once
 #include "lattice/types.h"
+#include "configuration/atomic/environment.h"
 #include "physics/quantities.h"
 #include "physics/literals.h"
 
 namespace studies::dealloying
 {
-    using lattice::Lattice;
-    using lattice::AtomicUnitCell;
+    using Coordination = configuration::atomic::Count;
     using physics::quantity::ElectricPotential;
     using physics::quantity::Energy;
     using physics::quantity::Length;

@@ -15,12 +15,11 @@
 class kmc::Simulation : public simulation::Base
 {
 public:
-    Simulation(lattice::Generator const& make_lattice, std::optional<simulation::Seed> seed)
-        : simulation::Base{ make_lattice, seed }
-    { }
+    explicit Simulation(std::optional<simulation::Seed> seed) : simulation::Base{ seed } {}
 
     virtual std::string process_settings() const = 0;
     virtual std::string kinetics_settings() const = 0;
+    virtual std::string process_name(ProcessId) const = 0;
     virtual Temperature temperature() const = 0;
     virtual simulation::Status run(AnalysisPlan&, std::stop_token = {}) = 0;
 
@@ -48,14 +47,19 @@ template <class ModelT>
 class kmc::RejectionTreeSimulation final : public Simulation
 {
 public:
+    using ModelType = ModelT;
+    using ConfigurationType = typename ModelT::ConfigurationType;
+
     explicit RejectionTreeSimulation(Setup<ModelT> const&);
+    ConfigurationType const& configuration() const noexcept { return configuration_; }
 
     simulation::Status run(AnalysisPlan&, std::stop_token = {}) override;
     std::string process_settings() const override { return model_.processes().settings(); }
+    std::string process_name(ProcessId id) const override { return model_.processes().name(id); }
     std::string kinetics_settings() const override
     {
-        if constexpr (requires { model_.kinetics().settings(model_.processes().events); })
-            return model_.kinetics().settings(model_.processes().events);
+        if constexpr (requires { model_.kinetics().settings(model_.processes().categories()); })
+            return model_.kinetics().settings(model_.processes().categories());
         else
             return model_.kinetics().settings();
     }
@@ -78,35 +82,45 @@ private:
         RateClassKey class_key;
     };
 
-    Rate block_rate(lattice::Site&);
-    RateClassKey register_class(event::Type, event::Location const&);
+    Rate block_rate(lattice::Index);
+    template <class P>
+    RateClassKey register_class(P const&, ProcessId, event::Location const&);
     void set_class_key(std::size_t, RateClassKey);
     void configure_class_counts(bool);
 
-    Rate update_site_classes(lattice::Site&);
+    Rate update_site_classes(lattice::Index);
 
-    template <Process P>
-    Rate update_process_slots(P const&, lattice::Site&, std::size_t first, bool eligible);
+    template <class P>
+    Rate update_process_slots(P const&, ProcessId, lattice::Index, std::size_t first, bool eligible);
 
-    template <Process P>
-    RateClassKey classify_process_slot(P const&, lattice::Site&, SlotId);
+    template <class P>
+    RateClassKey classify_process_slot(P const&, ProcessId, lattice::Index, SlotId);
 
     Selection select_event_slot(Rate total_rate);
 
     void update_all_rates();
     void update_affected_rates(event::Record const&);
-    void update_site_rate(lattice::Site&);
+    void update_site_rate(lattice::Index);
 
     template <std::size_t RemainingHops>
-    void collect_affected_sites(lattice::Site&);
+    void collect_affected_sites(lattice::Index);
 
+    struct SiteFlags
+    {
+        bool source_eligible : 1 {};
+        bool update_queued : 1 {};
+    };
+
+    ConfigurationType configuration_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     Rates site_rates_;
     RateClassKeys slot_class_keys_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
-    std::vector<lattice::Site*> affected_sites_;
+    std::vector<lattice::Index> affected_sites_;
+    std::vector<SiteFlags> site_flags_;
+    std::vector<bool> block_update_queued_;
 };
 
 #include "simulation_impl.hpp"

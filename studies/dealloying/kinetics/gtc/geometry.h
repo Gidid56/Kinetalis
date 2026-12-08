@@ -1,5 +1,5 @@
 #pragma once
-#include "lattice/types.h"
+#include "configuration/atomic/atomic.h"
 #include <array>
 #include <span>
 #include <vector>
@@ -19,5 +19,5 @@ namespace studies::dealloying::kinetics::gtc
     // Current geometry prototype: isolated segment midpoints, not complete paths
     // or validated saddle points. For visualization only until path grouping is solved.
     std::vector<lattice::Position> candidate_positions(
-        std::array<lattice::Site*, 2> const& cluster, lattice::Lattice const& lattice);
+        std::array<lattice::Index, 2> const& cluster, configuration::Atomic<> const& crystal);
 }

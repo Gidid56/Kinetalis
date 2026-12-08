@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "environment.h"
 
-#include "lattice/lattice.h"
-#include "lattice/site.h"
 
 #include <algorithm>
 #include <array>
@@ -198,10 +196,11 @@ constinit const std::array<FccEnvironment::Mapping, FccEnvironment::directions>
     return mappings;
 }();
 
-FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
-    : lattice_{&lattice},
-      nearest_neighbor_distance_{lattice.unit_cell().next_neighbor_distance().value()}
+FccEnvironment::FccEnvironment(lattice::SharedGeometry geometry)
+    : geometry_{std::move(geometry)},
+      nearest_neighbor_distance_{geometry_->unit_cell().next_neighbor_distance().value()}
 {
+    auto const& lattice{*geometry_};
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF)
         throw std::invalid_argument{"GTC requires an FCC lattice."};
     if (not (nearest_neighbor_distance_ > 0.0))
@@ -214,9 +213,9 @@ FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
     nearest_displacements.reserve(12);
     for (auto const& site : lattice.sites())
     {
-        for (auto const* neighbor : lattice.neighbors(site))
+        for (auto neighbor : lattice.neighbors(site.index()))
         {
-            const Vector v{coordinates(lattice.displacement(site, *neighbor)) /
+            const Vector v{coordinates(lattice.displacement(site.index(), neighbor)) /
                            nearest_neighbor_distance_};
             if (std::abs(norm(v) - 1.0) > 1e-3)
                 continue;
@@ -252,9 +251,9 @@ FccEnvironment::FccEnvironment(lattice::Lattice const& lattice)
         auto& slots{neighbor_slots_.at(site.index())};
         slots.fill(missing_slot);
         std::size_t slot{};
-        for (auto const* neighbor : lattice.neighbors(site))
+        for (auto neighbor : lattice.neighbors(site.index()))
         {
-            auto const displacement{lattice.displacement(site, *neighbor)};
+            auto const displacement{lattice.displacement(site.index(), neighbor)};
             const Vector v{coordinates(displacement)};
             if (std::abs(norm(v) / nearest_neighbor_distance_ - 1.0) < 1e-3)
             {
@@ -288,9 +287,12 @@ std::uint8_t FccEnvironment::direction_of(lattice::DisplacementVector const& dis
 }
 
 FccEnvironment::Mask FccEnvironment::classify(
-    lattice::Site const& source, lattice::Site const& target) const
+    lattice::Index source, lattice::Index target, configuration::Atomic<> const& crystal) const
 {
-    auto const direction{direction_of(lattice_->displacement(source, target))};
+    if (not belongs_to(crystal.geometry()))
+        throw std::invalid_argument{"GTC environment belongs to another geometry."};
+
+    auto const direction{direction_of(geometry_->displacement(source, target))};
     auto const& mapping{hop_mappings_[direction]};
 
     Mask mask{};
@@ -298,12 +300,12 @@ FccEnvironment::Mask FccEnvironment::classify(
     {
         auto const& entry{mapping[bit]};
         auto const& endpoint{entry.endpoint ? target : source};
-        auto const slot{neighbor_slots_.at(endpoint.index())[entry.direction]};
+        auto const slot{neighbor_slots_.at(endpoint)[entry.direction]};
         if (slot == missing_slot)
             continue; // A missing boundary site is equivalent to an empty site.
 
-        const auto index{lattice_->neighbors().at(endpoint.neighbor_index() + slot)};
-        if (lattice_->sites().at(index).is_occupied())
+        const auto index{geometry_->neighbors(endpoint)[slot]};
+        if (crystal.site(index).is_occupied())
             mask |= Mask{1} << bit;
     }
     return mask;

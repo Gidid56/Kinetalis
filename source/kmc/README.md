@@ -2,7 +2,7 @@
 
 **An extensible, model-independent scheduler for continuous-time, lattice-based kinetic Monte Carlo.**
 
-The KMC library separates the specification of physical processes and their rates from the numerical algorithm that samples and executes them. Developed around electrochemical dealloying, the scheduler can be reused for other atomistic systems that fit its lattice and event abstractions.
+The KMC library separates the specification of physical processes and their rates from the numerical algorithm that samples and executes them. Developed around electrochemical dealloying, the scheduler can be reused for other systems with a compatible physical configuration and fixed lattice geometry.
 
 A study defines **what can happen and at what rate**. The core handles event selection, physical time, local rate updates and the delivery of observations.
 
@@ -26,7 +26,7 @@ auto setup = dealloying::setups::internal_cavity(
 
 kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
 
-kmc::AnalysisPlan plan;
+kmc::AnalysisPlan plan; // Typed plans will be introduced in the next refactoring stage.
 plan.add<output::Time>("results");
 plan.add<control::StepLimit>(100);
 
@@ -39,35 +39,35 @@ This runs until the accepted-step limit is reached or no selectable events remai
 
 ### 1. Physical processes as composable C++ types
 
-A process specifies its event type, geometric slots, candidate predicates and the occupancy change to execute. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
+A process specifies its geometric slots, candidate predicates and configuration changes. Process IDs are assigned from the model's process tuple; optional names and physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
 
 For example, a simplified single-site removal process:
 
 ~~~cpp
 #include "kmc/process.h"
-#include "lattice/lattice.h"
+#include "configuration/atomic/atomic.h"
 
 struct Removal
 {
-    static constexpr auto event = kmc::event::Type::dissolution;
+    static constexpr std::string_view name{ "removal" };
     static constexpr std::size_t cluster_size = 1;
     static constexpr std::size_t slot_count = 1;
 
-    bool is_candidate(lattice::Site const& site) const
+    bool is_candidate(auto const& site) const
     {
         return site.is_occupied() && site.is_surface();
     }
 
     void execute(kmc::event::Location const& location,
-                 lattice::Lattice& crystal) const
+                 configuration::Atomic<>& crystal) const
     {
-        location.source().set_element(crystal, chemistry::Element::none);
+        crystal.set_element(location.source(), chemistry::Element::none);
     }
 
     std::string settings() const { return "surface removal"; }
 };
 
-static_assert(kmc::Process<Removal>);
+static_assert(kmc::Process<Removal, configuration::Atomic<>>);
 ~~~
 
 This specifies a possible physical change, not its rate. Multi-site processes supply a location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.

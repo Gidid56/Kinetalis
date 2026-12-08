@@ -1,6 +1,8 @@
 #pragma once
 #include <string>
 #include "dealloying/types.h"
+#include "dealloying/event.h"
+#include "configuration/atomic/atomic.h"
 #include "kmc/kinetics.h"
 #include "kmc/event.h"
 
@@ -27,7 +29,7 @@ namespace studies::dealloying::kinetics
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
-            enums::array<event::Type, std::optional<Rate>> prefactors{};
+            enums::array<Event, std::optional<Rate>> prefactors{};
         };
 
         static void validate(Parameters const&);
@@ -54,18 +56,18 @@ namespace studies::dealloying::kinetics
         }
 
         void refresh_rates() {}
-        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
 
         auto potential() const { return potential_; }
         auto concentration() const { return concentration_; }
         auto& electrochemical_parameters() const { return electrochemical_parameters_; }
 
     protected:
-        kmc::Rate rate(kmc::event::Type, chemistry::Element, Energy, Ratio = 1) const;
+        kmc::Rate rate(Event, chemistry::Element, Energy, Ratio = 1) const;
 
     private:
-        Fraction transmission_coefficient(kmc::event::Type, chemistry::Element) const;
-        Energy activation_gibbs_energy(kmc::event::Type, Energy) const;
+        Fraction transmission_coefficient(Event, chemistry::Element) const;
+        Energy activation_gibbs_energy(Event, Energy) const;
 
         ElectricPotential potential_{ Parameters{}.reference_potential };
         MolarConcentration concentration_{ standard_concentration };
@@ -80,8 +82,8 @@ namespace studies::dealloying::kinetics
             auto parameters{ tst };
             parameters.reference_potential = 0_V;
             parameters.clamp_activation_energy = false;
-            parameters.prefactors[event::Type::diffusion] = 1e13_Hz;
-            parameters.prefactors[event::Type::dissolution] = 1e4_Hz;
+            parameters.prefactors[Event::diffusion] = 1e13_Hz;
+            parameters.prefactors[Event::dissolution] = 1e4_Hz;
             // No historical deposition law is specified by this preset.
             return parameters;
         }();

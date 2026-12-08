@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "composition_dependent.h"
-#include "lattice/lattice.h"
 #include "physics/constants.h"
 
 #include <algorithm>
@@ -8,6 +7,8 @@
 using namespace physics::unit::literals;
 
 using namespace kmc;
+using studies::dealloying::Event;
+using studies::dealloying::Coordination;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
@@ -91,19 +92,21 @@ CompositionDependent::CompositionDependent()
 }
 
 CompositionDependent::Descriptor CompositionDependent::classify(
-    event::Type type,
+    Event type,
     event::Location const& location,
-    lattice::Lattice const& lattice) const
+    ConfigurationType const& crystal) const
 {
-    auto const& source{ location.source() };
+    auto const source{ crystal.site(location.source()) };
     Descriptor desc{ type, source.element(), source.coordination(), {} };
 
-    if constexpr (lattice::element_specific_neighbors)
-        std::ranges::copy(source.element_neighbors(), desc.element_neighbors.begin());
-    else
-        for (auto const* neighbor : lattice.neighbors(source))
-            if (neighbor->is_occupied())
-                ++desc.element_neighbors[lattice::element_key(neighbor->element())];
+    unsigned total{};
+    for (std::size_t i{}; i < elements.size(); ++i)
+    {
+        desc.element_neighbors[i] = source.coordination(elements[i]);
+        total += desc.element_neighbors[i];
+    }
+    if (total != desc.coordination)
+        throw std::invalid_argument{ "Unsupported species in kinetic environment." };
 
     return desc;
 }
@@ -128,10 +131,10 @@ physics::quantity::Energy CompositionDependent::lattice_energy_barrier(Descripto
     // additionally pays the cost of that offset.
     Energy barrier{};
     for (auto&& [element, count] :
-        std::views::zip(lattice::active_elements, desc.element_neighbors))
+        std::views::zip(elements, desc.element_neighbors))
         barrier += count * composition_dependent::bond_energy(desc.element, element);
 
-    if (desc.event == event::Type::dissolution)
+    if (desc.event == Event::dissolution)
         barrier -= composition_dependent::zero_bond_energy(desc.element);
 
     return barrier;
@@ -143,7 +146,7 @@ Rate CompositionDependent::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc));
 }
 
-std::string CompositionDependent::settings(std::span<const event::Type> events) const
+std::string CompositionDependent::settings(std::span<const Event> events) const
 {
     return std::format("Model = Composition-dependent linear EMT tangent (z = 6)\n{}",
         ElectrochemicalInterface::settings(events));

@@ -8,10 +8,14 @@
 namespace kmc
 {
     // A model contains the kinetic model and its statically typed processes.
-    template <class KineticsT, class ProcessesT>
+    template <class ConfigurationT, class KineticsT, class ProcessesT>
     class Model
     {
+        static_assert(configuration::Configuration<ConfigurationT>);
+        static_assert(ProcessesT::template compatible<ConfigurationT>);
+
     public:
+        using ConfigurationType = ConfigurationT;
         using KineticsType = KineticsT;
         using ProcessesType = ProcessesT;
 
