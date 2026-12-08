@@ -1,12 +1,71 @@
 # Mechanism of structure formation during electrochemical dealloying
 
-This investigation covers critical potential, subcritical passivation, pore growth, amplitude profiles, bifurcation, morphology, rate sensitivity and spherical geometry.
+**Investigate the transition from compact pore growth and passivation to bifurcation and porous morphology.**
 
-- `campaigns.h/.cpp`: campaign declarations and definitions, including their parameter scans and seeds.
-- `reference_critical_potential.h`: calibrated bulk-cavity reference potentials, interpolation and rounding for this investigation.
-- `box_size.h`: investigation-specific box-size presets and composition scaling.
-- `setups.h/.cpp`: converts the investigation's overpotentials and sizing presets into explicit inputs for the reusable dealloying setup factory.
-- `plans.h/.cpp`: mechanism-specific observer combinations, sampling resolutions, regime thresholds and stopping criteria; reuse the general `analysis::plans::basic` plan.
-- `postprocess/`: pore-growth first-passage statistics and amplitude profiles, including their campaign callbacks. The amplitude analysis uses the inventory-based passivation-radius model.
+This project combines controlled kinetic perturbations, internal-pore geometry, regime detection and ensemble analysis to investigate morphology selection in initially dense Ag–Au alloys.
 
-The calibration belongs to the current bulk-cavity rate-law convention; it is not a universal critical potential or a validated thin-film reference. Historical investigations should record their own model, calibration and original revision. The spherical geometry scan covers positive radii from 0.5 nm to 29.5 nm in increments of 0.5 nm for both particles and cavities. The previous zero-radius cases are excluded.
+## Scientific campaigns
+
+| Factory | Research question |
+| --- | --- |
+| `critical_potential_vs_composition` | Composition dependence of the transition |
+| `critical_potential_vs_temperature` | Temperature dependence of the transition |
+| `subcritical_passivation` | Arrest below the transition |
+| `subcritical_amplitude_profiles` | Surface excess versus reduced radius |
+| `pore_growth` | Directional size, time and kinetic counts |
+| `pore_morphology` | Morphological evolution |
+| `surface_excess_scan` | Surface excess near the transition |
+| `rate_sensitivity` | Influence of individual kinetic classes |
+| `bifurcation_radius` | Detected bifurcation size |
+| `spherical_geometry_scan` | Particle and cavity geometry |
+| `regime_postprocessing` | Regime reduction workflow |
+
+Exact scans, seeds and replicate counts are in [campaigns.cpp](campaigns.cpp).
+
+## 1. Project-local calibration
+
+~~~cpp
+#include "dealloying/projects/mechanism/reference_critical_potential.h"
+#include "dealloying/projects/mechanism/setups.h"
+
+using namespace physics::unit::literals;
+namespace mechanism = studies::dealloying::projects::mechanism;
+
+auto reference = mechanism::reference_critical_potential(0.10, 300_K);
+auto setup = mechanism::internal_cavity(
+    mechanism::BoxSizePreset::bifurcation, 0.10, 10_mV, 300_K);
+~~~
+
+The reference table covers discrete Au fractions from 2 to 40 at.% and interpolates temperatures from 250 to 350 K. Arbitrary compositions are not interpolated. Box-size presets increase the domain at low Au fractions. The overpotential is relative to this bulk-cavity calibration, not an absolute experimental potential or a universal thin-film reference.
+
+**Explore:** [reference potentials](reference_critical_potential.h) · [box sizes](box_size.h) · [setup factory](setups.h).
+
+## 2. Regime and measurement protocols
+
+| Condition | Current threshold |
+| --- | --- |
+| Bifurcated | Volume-equivalent radius / pore length proxy = 1.0 |
+| Passivated | Noble inventory / surface-site count = 1.0 |
+| Porous | Remaining pristine fraction threshold = 0.8 |
+| Arrested | Relative dissolution candidate flux threshold = $10^{-6}$ |
+
+The regime-outcome plan marks these conditions and stops at porous or arrested conditions or a one-minute computational limit. The amplitude plan instead stops at passivated or porous conditions. The geometry plan disables regime-based stopping and adds grouped kinetic activity and site population measurements.
+
+**Explore:** [plans](plans.cpp) · [physical definitions](../../analysis/REFERENCE.md).
+
+## 3. Scientific reductions
+
+The pore-growth plan measures eight directional support distances and synchronized active and accepted kinetic statistics. Its postprocessor aligns independent replicates by first passage through size thresholds. The amplitude reduction groups surface excess by an inventory-based reduced volume-equivalent radius.
+
+**Explore:** [postprocessing](postprocess/README.md).
+
+## Run a campaign
+
+~~~cpp
+#include "dealloying/projects/mechanism/campaigns.h"
+
+// Given the batch application's configured runner:
+runner.run(studies::dealloying::projects::mechanism::pore_growth);
+~~~
+
+See [batch usage](../../../../apps/batch/README.md). The spherical geometry scan covers positive radii from 0.5 to 29.5 nm in 0.5 nm increments for particles and cavities. Keep historical settings and calibrations associated with their original source revisions.
