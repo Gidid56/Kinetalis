@@ -1,59 +1,115 @@
 # Mathematics
 
-Fixed-size vectors and matrices use expression-based arithmetic so dimensional physical quantities can participate without converting to raw scalars. The following conventions are important for geometry and interoperability.
+A compact, dependency-free numerical library for small, fixed-size scientific calculations. It provides scalar utilities, vectors and matrices without imposing a particular physical model or scalar representation.
 
-## Matrix range semantics
+Its central design principle is **expression-based algebra**: the result of an operation is determined by the scalar expression, not by the type of its input container. This is particularly useful in scientific code, where multiplying two lengths produces an area and subtracting two positions produces a displacement.
 
-`Matrix<N, M, T>::begin()` and `end()` iterate over the `N` rows.
-`size()` returns `N`, consistent with `std::ranges::size()` and
-`std::span{matrix}`; `elements()` reports the total number of scalar
-elements, `N * M`. These contracts are covered by the matrix tests.
+## Key features
 
-## Numeric interoperability
+| Feature | Why it matters |
+| --- | --- |
+| Fixed-size [vectors](vector.h) and [matrices](matrix.h) | Shape is known at compile time; storage is inline and requires no dynamic allocation. |
+| Generic scalar types | The same algorithms work with built-in numbers and dimension-aware [physical quantities](../physics/README.md). |
+| Expression-derived result types | Products, reductions and transformations retain the mathematical meaning of their results. |
+| Constant evaluation | Numerical operations are `constexpr` wherever the scalar type and standard library support it. |
+| [Scalar utilities](functions.h) | Integer powers, rounding, signs and approximate comparisons provide reusable numerical building blocks. |
 
-### Physics quantities
+## Basic linear algebra
 
-Vector/matrix binary and unary operations infer the result element type from the corresponding scalar expression, rather than copying the original container and modifying it. Compound assignments retain the storage type and require a valid scalar compound operation. Explicit `to<T>()` converts each element to a named target type (using `as<T>()` when supplied by the element type), and `to<ReferenceValue>()` or `to<DomainValue>()` forwards enum-template conversions to the element's `as<...>()`. The math library does not depend on physical reference or domain enums.
+Include [`math/math.h`](math.h) for vectors, matrices and scalar utilities. Vectors support class template argument deduction; matrices specify their shape as `Matrix<Rows, Columns, Scalar>` (square and `double` by default).
 
-- `Vector<N, Length>::norm_squared()` -> `Area`
-- `Vector<N, Length>::norm()` -> `Length`
-- `Vector<N, Length>::normalized()` -> vector of dimensionless ratio quantities
-- vector subtraction of two zero-reference quantities yields a vector of differences
-- dot/cross products propagate dimensions and references, with a cross product deduced from the difference of products
-- matrix determinants and inverses propagate dimensions; a 2x2 matrix of `Length` has a signed area difference as its determinant
-- vector/matrix formatters forward quantity-specific format specs
+~~~cpp
+#include "math/math.h"
 
-`normalize()` in-place intentionally requires a floating-point element type, so
-a dimensional vector uses `normalized()` instead. Norms retain the direct square-root-of-squares algorithm. Normalization rejects zero and nonfinite norms, and matrix inversion rejects zero and nonfinite determinants, for scalar types supporting finiteness checks. No arbitrary absolute singularity threshold is used.
+using math::Matrix;
+using math::Vector;
 
-Numerical operations are `constexpr` where supported by their scalar type. Standard mathematical functions are used directly for arithmetic scalars, with argument-dependent lookup for quantity and vector/matrix overloads. Generic additive reductions rely on numerical zero initialization; multiplicative identities are chosen separately.
+constexpr Vector a{ 3.0, 4.0, 0.0 };
+constexpr auto length = a.norm();       // 5
+constexpr auto direction = a.normalized(); // (0.6, 0.8, 0)
+constexpr auto orthogonal = a.cross(Vector{ 0.0, 0.0, 1.0 });
 
-### Approximate comparisons
+constexpr Matrix<2> A{ { 3.0, 4.0 }, { 0.0, 5.0 } };
+constexpr auto determinant = A.determinant(); // 15
+constexpr auto inverse = A.inverse();
+~~~
 
-Use `math::is_close(a, b, absolute_tolerance, relative_tolerance)` for real floating-point scalars and `physics::is_close` for physical quantities. Vector and matrix comparisons use argument-dependent lookup; math does not depend on physics. Vectors and matrices provide the same component-wise `is_close(other, absolute_tolerance, relative_tolerance)` interface. The comparison is symmetric and accepts a difference bounded by the larger of the absolute tolerance and the relative tolerance times the larger operand magnitude. Absolute tolerance defaults to zero; relative tolerance defaults to eight times the larger machine epsilon of the operand representations. Pass zero explicitly to disable either criterion. Physical operands must have matching dimensions and references; absolute tolerances must have matching dimensions but may be differences. Relative tolerance is a dimensionless arithmetic value. Negative or nonfinite tolerances are invalid. Equal infinities compare equal; NaNs never compare equal. Integral and complex operands are not supported by this approximate-comparison API; use exact equality or an explicitly chosen comparison instead.
+Use `dot()` for linear algebra products, `transposed()` for a transposed copy, and `normalized()` for a new unit vector. In-place operations such as `normalize()` (floating-point elements only) and `transpose()` (square matrices only) are appropriate when the storage type and shape remain unchanged.
 
-### Standard library numeric types
+## Physical quantities as scalar types
 
-Built-in arithmetic types are the primary scalar types.
+The math library is deliberately independent of the physics library. Nevertheless, their interfaces compose naturally: the math algorithms infer scalar result types and find scalar-specific functions through argument-dependent lookup (ADL).
 
-`std::complex<T>` has useful algebraic support in `square`, `cube`,
-compile-time-exponent `power<>()`, vectors, matrices, determinants and inverses.
-It is *not* an `Arithmetic` type, so APIs explicitly constrained by
-`math::Arithmetic` do not accept it.
+~~~cpp
+#include "math/math.h"
+#include "physics/physics.h"
 
-Also note that the current vector `norm()` is bilinear:
+using math::Vector;
+using math::Matrix;
+using namespace physics::quantity;
+using namespace physics::unit::literals;
 
-```cpp
-sqrt(sum(x_i * x_i))
-```
+constexpr Vector<3, Length> a{ 3_nm, 4_nm, 0_nm };
+constexpr auto distance = a.norm();         // Length: 5 nm
+constexpr auto distance2 = a.norm_squared(); // Area: 25 nm²
+constexpr auto direction = a.normalized();  // dimensionless ratio vector
 
-not the conventional Hermitian complex norm:
+constexpr Matrix<2, 2, Length> basis{
+    { 2_nm, 0_nm },
+    { 0_nm, 3_nm }
+};
 
-```cpp
-sqrt(sum(norm(x_i)))
-```
+constexpr auto area = basis.determinant();  // signed area: 6 nm²
+constexpr auto reciprocal = basis.inverse(); // inverse-length elements
+~~~
 
-so the tests deliberately do not treat complex-vector `norm()` as a standard
-complex Euclidean norm.
+No manual conversion to meters or raw floating-point arrays is needed. Dot products, cross products, determinants, inverses, sums and products carry the dimensions implied by the underlying expressions. Coordinate subtraction also preserves the distinction between positions and displacements.
 
-See [tests](../../tests/README.md) for the suite organization.
+### Transforming versus modifying
+
+An expression may change its element type, while compound assignment must preserve the existing storage type.
+
+~~~cpp
+Vector<3, Length> a{ 1_m, 2_m, 3_m };
+Vector<3, Length> b{ 3_m, 1_m, 0_m };
+
+auto difference = a - b; // Vector<3, Displacement>
+// a -= b;               // rejected: a length may not become negative
+a *= 2_ratio;            // valid: nonnegative scaling
+~~~
+
+Prefer returning a new value when the mathematical operation changes its meaning.
+
+At an interface to a renderer, file writer or external library, choose explicitly between changing representation and extracting numbers:
+
+~~~cpp
+auto compact = a.to<float>(); // float-backed Length elements
+auto raw = a.values();        // double elements in coherent SI units
+~~~
+
+`to<T>()` converts each element (using its `as<T>()` when available). Enum-template options such as `to<physics::Domain::unrestricted>()` are forwarded to scalar conversions without coupling math to physics. Container formatters also forward scalar format specifications.
+
+## Numerical comparisons
+
+Use exact equality for discrete quantities, and choose approximate tolerances based on the scale and meaning of floating-point data.
+
+~~~cpp
+math::is_close(0.1 + 0.2, 0.3);
+
+Vector{ 1_nm, 0_nm }.is_close(
+    Vector{ 1.000001_nm, 1_fm }, 2_fm, 0.0);
+~~~
+
+The second comparison uses a physical absolute tolerance of 2 fm and disables relative tolerance. This is especially useful for nanoscale geometries, where an arbitrary tolerance expressed in raw SI units may be inappropriate.
+
+The comparison is symmetric: the allowed error is the larger of the absolute tolerance and the relative tolerance multiplied by the larger operand magnitude. Defaults are zero absolute tolerance and eight times the larger machine epsilon. Tolerances must be finite and nonnegative; equal infinities compare equal, NaNs never do. Quantity comparisons delegate to `physics::is_close`. Vector and matrix comparisons apply the criterion component by component.
+
+## Design conventions and limitations
+
+- **Range semantics:** vectors iterate over elements; row-major matrices iterate over rows. A matrix's `size()` is its row count, whereas `elements()` is the total scalar count.
+- **Numerical identities:** default construction is additive zero for built-in numbers and physical quantities. Products and identity matrices use explicit multiplicative identities.
+- **Powers:** prefer `square(x)`, `cube(x)` and `power<N>(x)` for generic algebra; runtime integer-exponent powers are restricted to arithmetic scalar bases.
+- **Numerical conditioning:** norms use the direct square-root-of-squares algorithm. Normalization rejects zero or nonfinite norms and inversion rejects zero or nonfinite determinants when the scalar supports finiteness checks. There is no arbitrary absolute singularity threshold; near-singular or poorly scaled problems still require care.
+- **Scope:** this is a small fixed-size algebra library, not a general-purpose numerical solver. Complex numbers support useful algebraic operations, but the vector norm is bilinear (no complex conjugation), not Hermitian. The approximate-comparison API does not support integral or complex scalars.
+
+For implementation details, see [functions.h](functions.h), [vector.h](vector.h) and [matrix.h](matrix.h). The [math tests](../../tests/math/) include compile-time checks, matrix algebra and [physical quantity interoperability](../../tests/math/interop_physics.cpp).
