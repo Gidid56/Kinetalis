@@ -108,10 +108,10 @@ namespace lattice::epsilon
     inline constexpr double coordinate{ 1e-6 };
 }
 
-// Automatically managed activeElements. Enabled by element_specific_neighbors
+// Automatically managed active_elements. Enabled by element_specific_neighbors
 namespace lattice
 {
-    inline constexpr std::size_t numberActiveElements{ element_specific_neighbors *
+    inline constexpr std::size_t number_active_elements{ element_specific_neighbors *
                                                        std::size(lattice::active_elements) };
-    inline constexpr auto elementKey{ &utility::array_key<active_elements> };
+    inline constexpr auto element_key{ &utility::array_key<active_elements> };
 }

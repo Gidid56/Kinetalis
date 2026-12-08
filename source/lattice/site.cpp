@@ -27,7 +27,7 @@ void Site::insert(Site* neighbor, Index neighbor_index)
 {
     if constexpr (element_specific_neighbors)
         if (neighbor->element() != Element::none)
-            ++element_neighbors_[elementKey(neighbor->element())];
+            ++element_neighbors_[element_key(neighbor->element())];
 
     if (neighbor->is_occupied())
         ++coordination_;
@@ -45,11 +45,11 @@ void Site::update_neighbors(Lattice& lattice, std::int_fast8_t delta)
         neighbor->coordination_ += delta;
         if constexpr (element_specific_neighbors)
             if (element_ != Element::none)
-                neighbor->element_neighbors_[elementKey(element_)] += delta;
+                neighbor->element_neighbors_[element_key(element_)] += delta;
     }
 }
 
 Coordination Site::coordination(Element element) const
 {
-    return element_neighbors_[elementKey(element)];
+    return element_neighbors_[element_key(element)];
 }

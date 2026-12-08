@@ -30,8 +30,8 @@ namespace
                                lattice::Coordination ag, lattice::Coordination au)
     {
         Descriptor result{ type, element, static_cast<lattice::Coordination>(ag + au), {} };
-        result.element_neighbors[lattice::elementKey(Ag)] = ag;
-        result.element_neighbors[lattice::elementKey(Au)] = au;
+        result.element_neighbors[lattice::element_key(Ag)] = ag;
+        result.element_neighbors[lattice::element_key(Au)] = au;
         return result;
     }
 
@@ -129,8 +129,8 @@ namespace
 
             // Must also pass when lattice::element_specific_neighbors is disabled:
             // classification then reconstructs the same counts on demand.
-            ut::expect(first_composition.element_neighbors[lattice::elementKey(Ag)] == 0);
-            ut::expect(first_composition.element_neighbors[lattice::elementKey(Au)] ==
+            ut::expect(first_composition.element_neighbors[lattice::element_key(Ag)] == 0);
+            ut::expect(first_composition.element_neighbors[lattice::element_key(Au)] ==
                 original_coordination);
 
             neighbor->set_element(lattice, Ag);
@@ -141,8 +141,8 @@ namespace
             auto const second_linear{ linear.classify(
                 kmc::event::Type::diffusion, location, lattice) };
 
-            ut::expect(second_composition.element_neighbors[lattice::elementKey(Ag)] == 1);
-            ut::expect(second_composition.element_neighbors[lattice::elementKey(Au)] ==
+            ut::expect(second_composition.element_neighbors[lattice::element_key(Ag)] == 1);
+            ut::expect(second_composition.element_neighbors[lattice::element_key(Au)] ==
                 original_coordination - 1);
             ut::expect(first_composition != second_composition)
                 << "composition descriptor distinguishes changed neighbor chemistry";

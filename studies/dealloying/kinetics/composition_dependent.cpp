@@ -103,7 +103,7 @@ CompositionDependent::Descriptor CompositionDependent::classify(
     else
         for (auto const* neighbor : lattice.neighbors(source))
             if (neighbor->is_occupied())
-                ++desc.element_neighbors[lattice::elementKey(neighbor->element())];
+                ++desc.element_neighbors[lattice::element_key(neighbor->element())];
 
     return desc;
 }

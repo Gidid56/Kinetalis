@@ -480,7 +480,7 @@ namespace chemistry::atom
             return van_der_waals_radius();
         }
 
-        static constexpr Radius defaultDisplayRadius{ 100_pm };
+        static constexpr Radius default_display_radius{ 100_pm };
 
         constexpr Radius display_radius() const
         {
@@ -494,7 +494,7 @@ namespace chemistry::atom
             if (auto radius{ neutral_radius() })
                 return *radius;
 
-            return defaultDisplayRadius;
+            return default_display_radius;
         }
 
         constexpr Volume display_volume() const

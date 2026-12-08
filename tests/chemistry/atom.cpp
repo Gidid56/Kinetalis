@@ -37,7 +37,7 @@ namespace
             static_assert(Atom{ Cl, -1 }.display_radius() == 181_pm);
             static_assert(Atom{ Au, 0 }.display_radius() == 144_pm);
             static_assert(Atom{ O, 0 }.display_radius() == 152_pm);
-            static_assert(Atom{ Rf, 0 }.display_radius() == Atom::defaultDisplayRadius);
+            static_assert(Atom{ Rf, 0 }.display_radius() == Atom::default_display_radius);
         };
 
         "display volume"_test = [] {
