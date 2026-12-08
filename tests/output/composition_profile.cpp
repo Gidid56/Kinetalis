@@ -15,16 +15,16 @@ namespace
 {
     using namespace test::simulation_fixture;
 
-    void check_profile(output::CompositionProfile const& profile,
+    void check_profile(output::CompositionProfile<> const& profile,
         kmc::Simulation const& simulation, math::Axis axis)
     {
         using Element = chemistry::Element;
-        static_assert(std::same_as<decltype(output::CompositionProfile::Layer::position), physics::quantity::Position>);
+        static_assert(std::same_as<decltype(output::CompositionProfile<>::Layer::position), physics::quantity::Position>);
         std::size_t total{};
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
-            for (auto const& site : simulation.lattice().sites())
+            for (auto const& site : kmc::configuration_of<Atomic>(simulation).sites())
                 if (physics::abs(site.position()[axis] - layer.position) <=
                     lattice::epsilon::distance)
                 {
@@ -39,16 +39,16 @@ namespace
             ut::expect(ut::eq(layer.count(Element::none), vacancies));
             total += sites;
         }
-        ut::expect(ut::eq(total, simulation.lattice().sites().size()));
+        ut::expect(ut::eq(total, kmc::configuration_of<Atomic>(simulation).sites().size()));
     }
 
     ut::suite<"output.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
             kmc::AnalysisPlan<TestModel> plan;
-            auto& x{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::x) };
-            auto& y{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::y) };
-            auto& z{ plan.add<output::CompositionProfile>() };
+            auto& x{ plan.add<output::CompositionProfile<>>(std::filesystem::path{}, math::Axis::x) };
+            auto& y{ plan.add<output::CompositionProfile<>>(std::filesystem::path{}, math::Axis::y) };
+            auto& z{ plan.add<output::CompositionProfile<>>() };
             plan.add<control::StepLimit>(100);
             simulation.run(plan);
             ut::expect(simulation.step() > 0u);
@@ -60,26 +60,15 @@ namespace
 
         "irregular plane spacing uses nearest-plane indexing"_test = [] {
             auto setup{ make_setup() };
-            const auto generator{ setup.make_lattice };
-            setup.make_lattice = [generator] {
-                auto lattice{ generator() };
-                // Artificial spacing perturbation for testing the observer.
-                // The test model uses the unchanged neighbor graph.
-                for (auto& site : lattice.sites())
-                {
-                    auto position{ site.position() };
-                    if (position.z().value() > lattice::epsilon::distance.value())
-                    {
-                        position.z() += lattice::Displacement{ 30_pm };
-                        site.set_position(position);
-                    }
-                }
-                return lattice;
-            };
+            // Use a genuine irregular basis instead of mutating immutable positions.
+            auto& specification{ setup.initialization->geometry };
+            specification.unit_cell.begin()[1].coordinate.z() += 0.075;
+            specification.neighbor_cutoff = 320_pm;
+            specification.periodic_boundaries = math::Axis::none;
 
             TestSimulation simulation{ setup };
             kmc::AnalysisPlan<TestModel> plan;
-            auto& profile{ plan.add<output::CompositionProfile>() };
+            auto& profile{ plan.add<output::CompositionProfile<>>() };
             plan.add<control::StepLimit>(100);
             simulation.run(plan);
             ut::expect(not profile.uses_direct_indexing());
@@ -88,7 +77,7 @@ namespace
 
         "non-Cartesian profile directions are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                output::CompositionProfile profile{ {}, math::Axis::x | math::Axis::y };
+                output::CompositionProfile<> profile{ {}, math::Axis::x | math::Axis::y };
             }));
         };
     };

@@ -2,7 +2,7 @@
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/control.h"
-#include "lattice/lattice.h"
+#include "configuration/atomic/atomic.h"
 
 #include <boost/ut.hpp>
 #include <array>
@@ -21,13 +21,15 @@ namespace
 {
     using namespace kmc;
     using chemistry::Element;
-    using lattice::Site;
+    using Atomic = configuration::Atomic<>;
+    using Site = Atomic::Site;
+    enum class Category { none, diffusion, dissolution, deposition };
 
     // Test-only processes: execution leaves the lattice unchanged so that
     // every selected slot can be checked against the original homogeneous layout.
     struct SiteProbe
     {
-        static constexpr event::Type event{ event::Type::dissolution };
+        static constexpr Category category{ Category::dissolution };
         static constexpr std::size_t slot_count{ 2 };
         static constexpr std::size_t cluster_size{ 1 };
 
@@ -42,13 +44,13 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, lattice::Lattice&) const {}
+        void execute(event::Location const&, Atomic&) const {}
         std::string settings() const { return "site probe"; }
     };
 
     struct NeighborProbe
     {
-        static constexpr event::Type event{ event::Type::diffusion };
+        static constexpr Category category{ Category::diffusion };
         static constexpr std::size_t slot_count{ 3 };
         static constexpr std::size_t cluster_size{ 2 };
 
@@ -61,10 +63,9 @@ namespace
         }
 
         event::Location location(
-            Site& source, SlotId slot, lattice::Lattice& lattice) const
+            Site const& source, SlotId slot, Atomic const& lattice) const
         {
-            return event::Location{ &source,
-                lattice.neighbor(source.neighbor_index() + static_cast<lattice::Index>(slot)) };
+            return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
         }
 
         bool is_candidate(Site const&) const
@@ -72,13 +73,13 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, lattice::Lattice&) const {}
+        void execute(event::Location const&, Atomic&) const {}
         std::string settings() const { return "neighbor probe"; }
     };
 
     struct SparseProbe
     {
-        static constexpr event::Type event{ event::Type::deposition };
+        static constexpr Category category{ Category::deposition };
         static constexpr std::size_t slot_count{ 5 };
         static constexpr std::size_t cluster_size{ 1 };
 
@@ -92,9 +93,9 @@ namespace
             return slot == (source.index() % 2 == 0 ? 3u : 4u);
         }
 
-        event::Location location(Site& source, SlotId, lattice::Lattice&) const
+        event::Location location(Site const& source, SlotId, Atomic const&) const
         {
-            return event::Location{ &source };
+            return event::Location{ source.index() };
         }
 
         bool is_candidate(Site const&) const
@@ -102,13 +103,13 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, lattice::Lattice&) const {}
+        void execute(event::Location const&, Atomic&) const {}
         std::string settings() const { return "sparse probe"; }
     };
 
-    static_assert(kmc::Process<SiteProbe>);
-    static_assert(kmc::Process<NeighborProbe>);
-    static_assert(kmc::Process<SparseProbe>);
+    static_assert(kmc::Process<SiteProbe, Atomic>);
+    static_assert(kmc::Process<NeighborProbe, Atomic>);
+    static_assert(kmc::Process<SparseProbe, Atomic>);
 
     using Probes = kmc::Processes<SiteProbe, NeighborProbe, SparseProbe>;
     static_assert(Probes::slot_count == 10);
@@ -117,11 +118,11 @@ namespace
     {
         Rate rate_per_key{ 1_Hz };
 
-        struct Descriptor { event::Type event; };
+        struct Descriptor { Category event; };
 
-        Descriptor classify(event::Type type, event::Location const&, lattice::Lattice const&) const
+        Descriptor classify(auto const& process, event::Location const&, Atomic const&) const
         {
-            return { type };
+            return { process.category };
         }
 
         RateClassKey key(Descriptor descriptor) const
@@ -131,7 +132,7 @@ namespace
 
         Descriptor descriptor(RateClassKey key) const
         {
-            return { static_cast<event::Type>(key) };
+            return { static_cast<Category>(key) };
         }
 
         std::size_t number_keys() const noexcept { return 4; }
@@ -144,23 +145,22 @@ namespace
         std::string settings() const { return "slot-layout probe"; }
     };
 
-    using ProbeModel = Model<ProbeKinetics, Probes>;
+    using ProbeModel = Model<Atomic, ProbeKinetics, Probes>;
     using ProbeSimulation = RejectionTreeSimulation<ProbeModel>;
 
     Setup<ProbeModel> make_probe_setup()
     {
         Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.make_lattice = [] {
-            auto cell{ lattice::AtomicUnitCell::conventional<lattice::Bravais::cF>(400_pm)
-                .fill(chemistry::Atom{ Element::Au }) };
-            lattice::Lattice lattice{ cell };
-            lattice.scale_shape(lattice::Parameters::all(1600_pm));
-            using enum math::Axis;
-            lattice.set_periodic_boundaries(x | y | z);
-            lattice.construct_sites();
-            lattice.construct_neighbor_list();
-            return lattice;
+        setup.initialization = configuration::Initialization<Atomic>{
+            { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
+              .scale = lattice::Parameters::all(1600_pm),
+              .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
+            [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(Element::Au);
+                return crystal;
+            }
         };
         return setup;
     }
@@ -175,7 +175,7 @@ namespace
 
         void observe_started(Simulation const& simulation) override
         {
-            lattice_ = &simulation.lattice();
+            lattice_ = &kmc::configuration_of<Atomic>(simulation);
         }
 
         void observe_selected(event::Record const& record) override
@@ -184,21 +184,21 @@ namespace
             ut::expect(key < selected.size());
             if (key >= selected.size()) return;
 
-            ut::expect(record.type == static_cast<event::Type>(key));
+            ut::expect(record.process == (key == 1 ? 2u : key == 2 ? 1u : 3u));
             ut::expect(record.outcome == event::Outcome::accepted);
-            ut::expect(record.sites().front() == &record.location().source());
+            ut::expect(record.sites().front() == record.location().source());
             ++selected[key];
 
-            if (record.type == SiteProbe::event)
+            if (record.process == 1)
                 ut::expect(ut::eq(record.sites().size(), SiteProbe::cluster_size));
-            else if (record.type == NeighborProbe::event)
+            else if (record.process == 2)
             {
                 ut::expect(ut::eq(record.sites().size(), NeighborProbe::cluster_size));
                 if (record.sites().size() != 2) return;
-                auto neighbors{ lattice_->neighbors(record.location().source()) };
+                auto neighbors{ lattice_->geometry().neighbors(record.location().source()) };
                 auto it{ neighbors.begin() };
-                auto const* first{ *it++ };
-                auto const* second{ *it };
+                auto const first{ *it++ };
+                auto const second{ *it };
 
                 if (record.sites()[1] == first)
                     ++neighbor_slots[0];
@@ -207,15 +207,15 @@ namespace
                 else
                     ut::expect(false) << "selected neighbor is not a decoded slot";
             }
-            else if (record.type == SparseProbe::event)
+            else if (record.process == 3)
             {
                 ut::expect(ut::eq(record.sites().size(), std::size_t{ 1 }));
-                ++sparse_slots[record.location().source().index() % 2];
+                ++sparse_slots[record.location().source() % 2];
             }
         }
 
     private:
-        lattice::Lattice const* lattice_{};
+        Atomic const* lattice_{};
     };
 
     struct StopAndCount final : Observer
@@ -237,55 +237,56 @@ namespace
         "three processes have contiguous, correctly decoded local slot ranges"_test = [] {
             Probes processes;
             std::vector<std::size_t> offsets;
-            std::vector<event::Type> types;
+            std::vector<Category> types;
 
-            processes.for_each([&](auto const& process, std::size_t offset) {
+            processes.for_each([&](auto const& process, std::size_t offset, ProcessId) {
                 offsets.push_back(offset);
-                types.push_back(std::remove_cvref_t<decltype(process)>::event);
+                types.push_back(std::remove_cvref_t<decltype(process)>::category);
             });
 
             ut::expect(offsets == std::vector<std::size_t>{ 0, 2, 5 });
-            ut::expect(types == std::vector<event::Type>{
-                SiteProbe::event, NeighborProbe::event, SparseProbe::event });
+            ut::expect(types == std::vector<Category>{
+                SiteProbe::category, NeighborProbe::category, SparseProbe::category });
 
             for (SlotId slot{}; slot < Probes::slot_count; ++slot)
             {
-                const auto expected_type{ slot < 2 ? SiteProbe::event
-                    : slot < 5 ? NeighborProbe::event : SparseProbe::event };
+                const auto expected_type{ slot < 2 ? SiteProbe::category
+                    : slot < 5 ? NeighborProbe::category : SparseProbe::category };
                 const auto expected_local{ slot < 2 ? slot : slot < 5 ? slot - 2 : slot - 5 };
 
                 std::size_t visited{};
-                processes.visit(slot, [&](auto const& process, SlotId local_slot) {
+                processes.visit(slot, [&](auto const& process, SlotId local_slot, ProcessId) {
                     ++visited;
-                    ut::expect(std::remove_cvref_t<decltype(process)>::event == expected_type);
+                    ut::expect(std::remove_cvref_t<decltype(process)>::category == expected_type);
                     ut::expect(ut::eq(local_slot, expected_local));
                 });
                 ut::expect(ut::eq(visited, std::size_t{ 1 }));
             }
 
             ut::expect(ut::throws<std::out_of_range>([&] {
-                processes.visit(Probes::slot_count, [](auto const&, SlotId) {});
+                processes.visit(Probes::slot_count, [](auto const&, SlotId, ProcessId) {});
             }));
         };
 
-        "location uses site pointers and single-site processes use defaults"_test = [] {
-            auto lattice{ make_probe_setup().make_lattice() };
-            auto& source{ lattice.sites().front() };
-            auto* neighbor{ *lattice.neighbors(source).begin() };
+        "location uses site indices and single-site processes use defaults"_test = [] {
+            simulation::RandomEngine rng;
+            auto lattice{ make_probe_setup().initialization->create(rng) };
+            auto source{ lattice.site(0) };
+            auto neighbor{ *lattice.neighbors(source).begin() };
 
-            const event::Location single{ &source };
-            const event::Location pair{ &source, neighbor };
+            const event::Location single{ source.index() };
+            const event::Location pair{ source.index(), neighbor.index() };
             ut::expect(ut::eq(single.sites().size(), SiteProbe::cluster_size));
             ut::expect(ut::eq(pair.sites().size(), NeighborProbe::cluster_size));
-            ut::expect(&single.source() == &source);
-            ut::expect(pair.sites()[1] == neighbor);
+            ut::expect(single.source() == source.index());
+            ut::expect(pair.sites()[1] == neighbor.index());
 
             SiteProbe process;
-            auto location{ kmc::make_location(process, source, 0, lattice) };
+            auto location{ kmc::make_location(process, source.index(), 0, lattice) };
             ut::expect(ut::eq(location.sites().size(), SiteProbe::cluster_size));
-            ut::expect(&location.source() == &source);
-            ut::expect(kmc::is_location_candidate(process, location));
-            ut::expect(not kmc::is_rejected(process, location));
+            ut::expect(location.source() == source.index());
+            ut::expect(kmc::is_location_candidate(process, location, lattice));
+            ut::expect(not kmc::is_rejected(process, location, lattice));
         };
 
         "source eligibility short-circuits across processes"_test = [] {
@@ -295,8 +296,9 @@ namespace
             processes.get<NeighborProbe>().source_checks = &checks[1];
             processes.get<SparseProbe>().source_checks = &checks[2];
 
-            auto lattice{ make_probe_setup().make_lattice() };
-            auto const& source{ lattice.sites().front() };
+            simulation::RandomEngine rng;
+            auto lattice{ make_probe_setup().initialization->create(rng) };
+            auto source{ lattice.site(0) };
 
             ut::expect(processes.is_candidate(source));
             ut::expect(checks == std::array<std::size_t, 3>{ 1, 0, 0 });
@@ -325,7 +327,7 @@ namespace
             setup.model.processes().get<SparseProbe>().source_checks = &checks[2];
 
             ProbeSimulation simulation{ setup };
-            auto const n{ simulation.lattice().sites().size() };
+            auto const n{ simulation.configuration().sites().size() };
             for (auto const count : checks)
                 ut::expect(ut::eq(count, n));
         };
@@ -334,8 +336,9 @@ namespace
             auto setup{ make_probe_setup() };
             auto& processes{ setup.model.processes() };
 
-            auto lattice{ setup.make_lattice() };
-            auto& source{ lattice.sites().front() };
+            simulation::RandomEngine rng;
+            auto lattice{ setup.initialization->create(rng) };
+            auto source{ lattice.site(0) };
             auto has_source_candidate = [&] {
                 return processes.is_candidate(source);
             };
@@ -350,7 +353,7 @@ namespace
             // even though their positions remain allocated at every site.
             ProbeSimulation sparse_only{ setup };
             auto const& keys{ sparse_only.slot_class_keys() };
-            for (auto const& site : sparse_only.lattice().sites())
+            for (auto const& site : sparse_only.configuration().sites())
             {
                 const auto first{ static_cast<std::size_t>(site.index()) * Probes::slot_count };
                 for (SlotId slot{}; slot < 8; ++slot)
@@ -360,7 +363,7 @@ namespace
             }
             ut::expect(not sparse_only.class_counts_enabled());
             enable_class_counts(sparse_only);
-            ut::expect(ut::eq(sparse_only.class_counts().at(3), sparse_only.lattice().sites().size()));
+            ut::expect(ut::eq(sparse_only.class_counts().at(3), sparse_only.configuration().sites().size()));
 
             processes.get<SparseProbe>().enabled = false;
             ut::expect(not has_source_candidate());
@@ -371,8 +374,8 @@ namespace
             ut::expect(ut::eq(empty.class_counts().at(3), std::size_t{}));
             for (auto const key : empty.slot_class_keys())
                 ut::expect(ut::eq(key, RateClassKey{}));
-            for (auto const& site : empty.lattice().sites())
-                ut::expect(not site.is_source_eligible());
+            for (auto const& site : empty.configuration().sites())
+                ut::expect(not empty.source_eligible(site.index()));
 
             AnalysisPlan<ProbeModel> plan;
             ut::expect(empty.run(plan) == simulation::Status::exhausted);
@@ -385,8 +388,8 @@ namespace
             setup.model.processes().get<SparseProbe>().enabled = false;
 
             ProbeSimulation simulation{ setup };
-            for (auto const& site : simulation.lattice().sites())
-                ut::expect(site.is_source_eligible());
+            for (auto const& site : simulation.configuration().sites())
+                ut::expect(simulation.source_eligible(site.index()));
             for (auto const key : simulation.slot_class_keys())
                 ut::expect(ut::eq(key, RateClassKey{}));
             ut::expect(simulation.rate_tree().rate_sum() == Rate{});
@@ -397,9 +400,9 @@ namespace
             setup.model.kinetics().rate_per_key = Rate{};
             ProbeSimulation simulation{ setup };
 
-            auto const site_count{ simulation.lattice().sites().size() };
-            for (auto const& site : simulation.lattice().sites())
-                ut::expect(site.is_source_eligible());
+            auto const site_count{ simulation.configuration().sites().size() };
+            for (auto const& site : simulation.configuration().sites())
+                ut::expect(simulation.source_eligible(site.index()));
 
             enable_class_counts(simulation);
             ut::expect(ut::eq(simulation.class_counts().at(2), site_count));
@@ -412,7 +415,7 @@ namespace
 
         "homogeneous class-key slots preserve permanently absent geometries"_test = [] {
             ProbeSimulation simulation{ make_probe_setup() };
-            auto const& lattice{ simulation.lattice() };
+            auto const& lattice{ simulation.configuration() };
             auto const& keys{ simulation.slot_class_keys() };
             auto const site_count{ lattice.sites().size() };
 

@@ -25,103 +25,102 @@ namespace
     static_assert(not HasMutableLattice<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
-    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().lattice()), lattice::Lattice const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().configuration()), Atomic const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
     ut::suite<"kmc.simulation"> tests = [] {
-        "event records own their site-pointer storage"_test = [] {
+        "event records own their site-index storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.lattice() };
-            auto& first{ lattice.sites().at(0) };
-            auto& second{ lattice.sites().at(1) };
+            auto lattice{ simulation.configuration() };
+            auto first{ lattice.site(0).index() };
+            auto second{ lattice.site(1).index() };
 
-            event::Record site_record{ event::Location{ &first }, SiteRule::event, false, 65537 };
+            event::Record site_record{ event::Location{ first }, ProcessId{1}, false, 65537 };
             ut::expect(ut::eq(site_record.sites().size(), std::size_t{ 1 }));
-            ut::expect(site_record.sites()[0] == &first);
-            ut::expect(site_record.type == SiteRule::event);
+            ut::expect(site_record.sites()[0] == first);
+            ut::expect(site_record.process == ProcessId{1});
             ut::expect(ut::eq(site_record.class_key, RateClassKey{ 65537 }));
 
             auto site_copy{ site_record };
             ut::expect(site_copy.sites().data() != site_record.sites().data())
-                << "a record copy owns its own pointer storage";
+                << "a record copy owns its own index storage";
             ut::expect(ut::eq(site_copy.sites().size(), std::size_t{ 1 }));
-            ut::expect(site_copy.sites()[0] == &first);
+            ut::expect(site_copy.sites()[0] == first);
             ut::expect(ut::eq(site_copy.class_key, site_record.class_key));
 
-            std::array<Site*, 2> const cluster{ &first, &second };
-            event::Record cluster_record{ event::Location{ cluster[0], cluster[1] }, ClusterRule::event, false, 65538 };
+            std::array<lattice::Index, 2> const cluster{ first, second };
+            event::Record cluster_record{ event::Location{ cluster[0], cluster[1] }, ProcessId{2}, false, 65538 };
             ut::expect(ut::eq(cluster_record.sites().size(), std::size_t{ 2 }));
-            ut::expect(cluster_record.sites()[0] == &first);
-            ut::expect(cluster_record.sites()[1] == &second);
-            ut::expect(cluster_record.type == ClusterRule::event);
+            ut::expect(cluster_record.sites()[0] == first);
+            ut::expect(cluster_record.sites()[1] == second);
+            ut::expect(cluster_record.process == ProcessId{2});
             ut::expect(ut::eq(cluster_record.class_key, RateClassKey{ 65538 }));
             ut::expect(std::ranges::equal(cluster_record.sites(), cluster));
 
             auto cluster_copy{ cluster_record };
             ut::expect(cluster_copy.sites().data() != cluster_record.sites().data())
-                << "a cluster record copy owns its own pointer storage";
+                << "a cluster record copy owns its own index storage";
             ut::expect(std::ranges::equal(cluster_copy.sites(), cluster));
             ut::expect(ut::eq(cluster_copy.class_key, cluster_record.class_key));
 
             auto cluster_move{ std::move(cluster_copy) };
             ut::expect(ut::eq(cluster_move.sites().size(), std::size_t{ 2 }));
             ut::expect(cluster_move.sites().data() != cluster_record.sites().data());
-            ut::expect(cluster_move.sites()[0] == &first);
-            ut::expect(cluster_move.sites()[1] == &second);
+            ut::expect(cluster_move.sites()[0] == first);
+            ut::expect(cluster_move.sites()[1] == second);
             ut::expect(ut::eq(cluster_move.class_key, cluster_record.class_key));
         };
 
         "site and cluster processes execute lattice changes"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.lattice() };
+            auto lattice{ simulation.configuration() };
             SiteRule site_rule;
             ClusterRule cluster_rule;
 
-            auto source_it{ std::ranges::find_if(lattice.sites(), [&](Site const& site) {
+            auto sites{ lattice.sites() };
+            auto source_it{ std::ranges::find_if(sites, [&](Site const& site) {
                 return site_rule.is_candidate(site);
             }) };
-            ut::expect(source_it != lattice.sites().end()) << "site candidate exists";
-            if (source_it == lattice.sites().end())
+            ut::expect(source_it != sites.end()) << "site candidate exists";
+            if (source_it == sites.end())
                 return;
 
+            auto source_site{ *source_it };
             auto const atoms_before{ lattice.number_atoms() };
-            site_rule.execute(event::Location{ &*source_it }, lattice);
-            ut::expect(source_it->is_vacant()) << "site rule removes selected atom";
+            site_rule.execute(event::Location{ source_site.index() }, lattice);
+            ut::expect(source_site.is_vacant());
             ut::expect(ut::eq(lattice.number_atoms(), atoms_before - 1));
 
-            Site* source{};
-            Site* destination{};
-            for (auto& site : lattice.sites())
+            std::optional<event::Location> location;
+            for (auto site : lattice.sites())
             {
-                for (auto* neighbor : lattice.neighbors(site))
+                if (not cluster_rule.is_candidate(site))
+                    continue;
+                for (auto neighbor : lattice.neighbors(site))
                 {
-                    std::array<Site*, 2> candidate{ &site, neighbor };
-                    if (cluster_rule.is_candidate(site) and
-                        kmc::is_location_candidate(cluster_rule, event::Location{ candidate[0], candidate[1] }))
+                    event::Location candidate{ site.index(), neighbor.index() };
+                    if (kmc::is_location_candidate(cluster_rule, candidate, lattice))
                     {
-                        source = &site;
-                        destination = neighbor;
+                        location = candidate;
                         break;
                     }
                 }
-                if (source)
+                if (location)
                     break;
             }
-
-            ut::expect(source != nullptr) << "cluster candidate exists";
-            if (not source)
+            ut::expect(location.has_value());
+            if (not location)
                 return;
-
-            auto const element{ source->element() };
+            auto source{ lattice.site(location->source()) };
+            auto destination{ lattice.site(location->sites()[1]) };
+            auto element{ source.element() };
             auto const atoms_before_move{ lattice.number_atoms() };
-            std::array<Site*, 2> cluster{ source, destination };
-            cluster_rule.execute(event::Location{ cluster[0], cluster[1] }, lattice);
-            ut::expect(source->is_vacant()) << "source becomes vacant";
-            ut::expect(destination->element() == element) << "destination receives atom";
-            ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move))
-                << "cluster execution conserves atom count";
+            cluster_rule.execute(*location, lattice);
+            ut::expect(source.is_vacant());
+            ut::expect(destination.element() == element);
+            ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move));
         };
 
         "two-hop invalidation recalculates exactly two neighbor shells"_test = [] {
@@ -131,7 +130,7 @@ namespace
             setup.model.processes().get<SiteRule>().source_checks = &source_checks;
 
             TwoHopSimulation simulation{ setup };
-            auto const& lattice{ simulation.lattice() };
+            auto const& lattice{ simulation.configuration() };
             source_checks.resize(lattice.sites().size());
             ut::expect(not simulation.model().processes().get<ClusterRule>().enabled)
                 << "disabled diffusion remains disabled in copied model";
@@ -147,13 +146,13 @@ namespace
                 return;
             ut::expect(ut::eq(simulation.step(), Step{ 1 }));
             std::vector<bool> expected(lattice.sites().size());
-            auto& source{ lattice.sites().at(observer.source_index()) };
+            auto source{ lattice.site(observer.source_index()) };
             expected[source.index()] = true;
-            for (auto* first : lattice.neighbors(source))
+            for (auto first : lattice.neighbors(source))
             {
-                expected[first->index()] = true;
-                for (auto* second : lattice.neighbors(*first))
-                    expected[second->index()] = true;
+                expected[first.index()] = true;
+                for (auto second : lattice.neighbors(first))
+                    expected[second.index()] = true;
             }
 
             auto beyond_first_shell{ false };
@@ -162,14 +161,14 @@ namespace
                 const bool visited{ source_checks[index] != 0 };
                 ut::expect(ut::eq(visited, expected[index]))
                     << "two-hop visit at source " << index;
-                ut::expect(not lattice.sites()[index].is_site_update_queued())
+                ut::expect(not simulation.site_update_queued(static_cast<lattice::Index>(index)))
                     << "site-update queue flag cleared after second pass at source " << index;
 
                 if (expected[index] and index != source.index())
                 {
                     const auto is_first_neighbor{ std::ranges::any_of(
                         lattice.neighbors(source),
-                        [index](auto* site) { return site->index() == index; }) };
+                        [index](auto site) { return site.index() == index; }) };
                     beyond_first_shell |= not is_first_neighbor;
                 }
             }
@@ -233,8 +232,8 @@ namespace
         };
 
         "static kinetic-class keys must distinguish different kinetic classes"_test = [] {
-            Descriptor const silver{ event::Type::dissolution, Element::Ag, 5 };
-            Descriptor const gold{ event::Type::dissolution, Element::Au, 5 };
+            Descriptor const silver{ Category::dissolution, Element::Ag, 5 };
+            Descriptor const gold{ Category::dissolution, Element::Au, 5 };
             ut::expect(silver != gold);
             ut::expect(ModelBase::static_key(silver) != ModelBase::static_key(gold))
                 << "the static key encodes the complete descriptor";
@@ -247,23 +246,22 @@ namespace
 
             // Give Au and Ag source sites the same coordination and ensure
             // their dissolution classes retain distinct keys.
-            auto make_lattice{ setup.make_lattice };
-            setup.make_lattice = [make_lattice] {
-                auto lattice{ make_lattice() };
-                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
-                    auto& vacancy{ lattice.sites().at(0) };
-                    auto* silver{ *lattice.neighbors(vacancy).begin() };
-                    vacancy.set_element(lattice, Element::none);
-                    silver->set_element(lattice, Element::Ag);
-                });
-                return lattice;
+            setup.initialization->initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(Element::Au);
+                auto vacancy{ crystal.site(0) };
+                auto silver{ *crystal.neighbors(vacancy).begin() };
+                crystal.set_element(vacancy.index(), Element::none);
+                crystal.set_element(silver.index(), Element::Ag);
+                crystal.mark_pristine();
+                return crystal;
             };
 
             TestSimulation simulation{ setup };
             auto const silver{ ModelBase::static_key(Descriptor{
-                event::Type::dissolution, Element::Ag, 11 }) };
+                Category::dissolution, Element::Ag, 11 }) };
             auto const gold{ ModelBase::static_key(Descriptor{
-                event::Type::dissolution, Element::Au, 11 }) };
+                Category::dissolution, Element::Au, 11 }) };
             ut::expect(silver != gold);
             ut::expect(simulation.kinetics().kinetic_classes()[silver].is_initialized());
             ut::expect(simulation.kinetics().kinetic_classes()[gold].is_initialized());
