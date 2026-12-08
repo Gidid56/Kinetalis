@@ -92,8 +92,10 @@ public:
     Site& center_site();
 
     std::size_t number_atoms() const;
-    double solid_fraction() const;
-    double fraction(chemistry::Element) const;
+    // Fractions are relative to all lattice sites, including vacancies.
+    // An empty lattice retains the zero-fraction convention.
+    physics::Fraction solid_fraction() const;
+    physics::Fraction fraction(chemistry::Element) const;
     std::size_t broken_bonds() const;
     std::size_t surface_atoms(Coordination vacancies = 1) const;
 

@@ -33,6 +33,7 @@ kinetalis_add_test_suite(lattice Kinetalis::core
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
+    utility/sequence.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp

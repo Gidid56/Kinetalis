@@ -24,7 +24,8 @@ public:
     virtual Temperature temperature() const = 0;
     virtual simulation::Status run(AnalysisPlan&, std::stop_token = {}) = 0;
 
-    double rejection_fraction() const
+    // Before the first selection there are no recorded rejections.
+    physics::Fraction rejection_fraction() const
     {
         auto const selections{ step_ + rejections_ };
         return selections == 0 ? 0.0 : static_cast<double>(rejections_) / selections;

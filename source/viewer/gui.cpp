@@ -165,7 +165,7 @@ void GUI::show_simulation_status()
         TableNextColumn();
         TextUnformatted("Rejections");
         TableNextColumn();
-        Text("%.1f %%", 100.0 * status_.rejection_fraction);
+        Text("%.1f %%", 100.0 * status_.rejection_fraction.value());
 
         if (status_.step != 0)
         {

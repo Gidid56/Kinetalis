@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -269,7 +270,8 @@ namespace
             AnalysisPlan plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
             ut::expect(ut::eq(simulation.step(), Step{}));
-            ut::expect(ut::eq(simulation.rejection_fraction(), 0.0));
+            static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
+            ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
         };
 
         "class populations are enabled on demand and rebuilt when resuming"_test = [] {

@@ -462,7 +462,7 @@ namespace
             ut::expect(ut::eq(simulation.step(), Step{ 320 }));
             ut::expect(simulation.slot_class_keys() == initial_keys);
             ut::expect(simulation.kinetics().kinetic_classes() == initial_classes);
-            ut::expect(ut::eq(simulation.rejection_fraction(), 0.0));
+            ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
 
             for (std::size_t key{ 1 }; key < selected.selected.size(); ++key)
                 ut::expect(selected.selected[key] > 0) << "event class selected: " << key;

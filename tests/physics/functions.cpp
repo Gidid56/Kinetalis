@@ -5,7 +5,9 @@
 
 #include <boost/ut.hpp>
 
+#include <chrono>
 #include <cmath>
+#include <stdexcept>
 #include <concepts>
 #include <limits>
 #include <numbers>
@@ -131,6 +133,15 @@ namespace
     static_assert(mechanics::centripetal_acceleration(Speed{2.0}, 2_m).value() == 2.0);
 
     ut::suite<"physics.functions"> function_tests = [] {
+        "chrono durations convert to coherent SI seconds"_test = [] {
+            using namespace std::chrono_literals;
+            static_assert(std::same_as<decltype(physics::from_chrono(1ms)), Duration>);
+            static_assert(physics::from_chrono(0ms) == Duration{ 0_s });
+            static_assert(physics::from_chrono(1500ms) == Duration{ 1.5_s });
+            ut::expect(physics::is_close(physics::from_chrono(250us), Duration{ 250_us }));
+            ut::expect(ut::throws<std::domain_error>([] { (void)physics::from_chrono(-1ms); }));
+        };
+
         "small logarithmic and exponential increments retain accuracy and reference"_test = [] {
             const auto increment{ physics::expm1(SignedNumber{ 1E-12 }) };
             const auto logarithm{ physics::log1p(increment) };

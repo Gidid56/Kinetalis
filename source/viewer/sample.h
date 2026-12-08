@@ -16,7 +16,7 @@ namespace viewer::gui
     struct Status
     {
         kmc::Step step{};
-        double rejection_fraction{};
+        physics::Fraction rejection_fraction{};
         kmc::Time physical_time{};
         physics::quantity::Duration run_duration{};
         kmc::Temperature temperature{};

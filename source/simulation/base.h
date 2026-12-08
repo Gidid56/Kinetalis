@@ -6,6 +6,7 @@
 #include "types.h"
 #include "random_engine.h"
 #include "lattice/lattice.h"
+#include "physics/functions.h"
 
 #include "utility/timer.h"
 
@@ -23,12 +24,12 @@ public:
 
     physics::quantity::Duration run_duration() const
     {
-        return physics::quantity::Duration{ std::chrono::duration<double>{ timer_.duration() }.count() };
+        return physics::from_chrono(timer_.duration());
     }
 
-    physics::quantity::Duration tracked_time() const
+    physics::quantity::Duration tracked_duration() const
     {
-        return physics::quantity::Duration{ std::chrono::duration<double>{ tracked_.duration() }.count() };
+        return physics::from_chrono(tracked_.duration());
     }
 
     double tracked_fraction() const
@@ -69,12 +70,7 @@ struct std::formatter<utility::Timer> : public std::formatter<physics::quantity:
 {
     auto format(utility::Timer const& timer, std::format_context& context) const
     {
-        using namespace physics::unit::literals;
-
-        physics::quantity::Duration const elapsed{
-            (1_ns * std::chrono::duration_cast<std::chrono::nanoseconds>(timer.duration()).count())
-                .as<physics::quantity::Duration>()
-        };
+        const auto elapsed{ physics::from_chrono(timer.duration()) };
 
         return std::formatter<physics::quantity::Duration>::format(elapsed, context);
     }

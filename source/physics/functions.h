@@ -1,12 +1,23 @@
 #pragma once
 #include <concepts>
-#include "quantity.h"
+#include "quantities.h"
+
+#include <chrono>
 
 #include <cmath>
 #include <type_traits>
 
 namespace physics
 {
+    // Convert an elapsed chrono duration to coherent SI seconds.
+    template <class Rep, class Period>
+    constexpr quantity::Duration from_chrono(std::chrono::duration<Rep, Period> duration)
+    {
+        const quantity::Duration elapsed{ std::chrono::duration<double>{ duration }.count() };
+        elapsed.validate();
+        return elapsed;
+    }
+
     template <
         Domain constraint,
         NumericalRange range = NumericalRange::finite,

@@ -458,7 +458,7 @@ namespace test::simulation_fixture
         ut::expect(ut::eq(a.step(), b.step())) << "step after resume";
         ut::expect(ut::eq(a.time().value(), b.time().value())) << "time after resume";
         ut::expect(a.rng().state() == b.rng().state()) << "RNG state after resume";
-        ut::expect(ut::eq(a.rejection_fraction(), b.rejection_fraction()))
+        ut::expect(ut::eq(a.rejection_fraction().value(), b.rejection_fraction().value()))
             << "rejection fraction after resume";
         ut::expect(ut::eq(a.rate_tree()->rate_sum().value(), b.rate_tree()->rate_sum().value()))
             << "total rate after resume";

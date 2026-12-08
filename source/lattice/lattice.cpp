@@ -388,14 +388,14 @@ std::size_t Lattice::number_atoms() const
     return std::ranges::count_if(sites_, &Site::is_occupied);
 }
 
-double Lattice::solid_fraction() const
+Fraction Lattice::solid_fraction() const
 {
     if (sites_.empty())
         return 0.;
     return number_atoms() / static_cast<double>(sites_.size());
 }
 
-double Lattice::fraction(Element element) const
+Fraction Lattice::fraction(Element element) const
 {
     if (sites_.empty())
         return 0.;
@@ -507,7 +507,7 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
 
     for (auto& element : active_elements)
     {
-        out = std::format_to(out, "{} {:%;.3}\n", element, Fraction{ lattice.fraction(element) });
+        out = std::format_to(out, "{} {:%;.3}\n", element, lattice.fraction(element));
     }
 
     std::map<Coordination, std::size_t> distribution;
