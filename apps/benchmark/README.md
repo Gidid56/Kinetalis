@@ -1,48 +1,63 @@
-# Kinetalis benchmarks
+# Benchmark application
 
-The standalone `kinetalis_benchmark` executable measures KMC performance
-independently of the unit tests and CTest, using a Release-optimized build and
-no third-party benchmarking framework.
+**Measure lattice construction, simulation initialization and KMC execution under a reproducible workload.**
 
-## Run on Windows
+The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. It uses the same KMC and dealloying libraries as the other applications, without a third-party benchmarking framework.
 
-Select **Windows | Benchmark | Release** in Visual Studio and run the
-`kinetalis_benchmark` startup target, or use an MSVC Developer PowerShell:
+## Build and run
 
-```powershell
+Select **Windows | Benchmark | Release** in Visual Studio, or use an MSVC Developer PowerShell:
+
+~~~powershell
 cmake --preset windows-benchmark-release
 cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
-```
+~~~
+
+The target is independently enabled by `KINETALIS_BUILD_BENCHMARK`. See the [root README](../../README.md) for custom CMake configurations. A Release build is essential for meaningful performance comparisons.
 
 ## Benchmark workload
 
-The current benchmark runs a deterministic Ag–Au dealloying simulation with:
+The current [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavity workload:
 
-- Periodic FCC boxes of **5, 10, and 20 nm** side length
-- **100,000 accepted KMC steps** per measured run, with only a step-limit observer
-- One untimed **1,000-step warm-up** in a 5 nm box before all measurements
-- **Five measured runs per box size**, using the same fixed RNG seed
-- Alloy composition **10% Au** and model conditions **300 K, 0.86 V**
-- No output files or snapshot writers
+| Parameter | Value |
+| --- | --- |
+| Geometry | Periodic FCC boxes, nominal sides 5, 10 and 20 nm |
+| Composition | 10 at.% Au |
+| Model conditions | 300 K, 0.86 V |
+| Warm-up | One 1,000-accepted-step run in the 5 nm box |
+| Measured runs | Five per box size |
+| Run length | 100,000 accepted KMC steps |
+| Seed | Fixed 256-bit seed, identical for each run |
+| Observers | Step-limit criterion only; no snapshot writers |
 
-The benchmark separately times **lattice construction** (geometry, sites, and
-neighbor lists), **total simulation initialization** (including lattice
-construction, alloy filling, rate classes, and initial rates), and **KMC
-execution** (`simulation.run()`). The analysis plan is constructed outside the
-timed intervals. Lattice construction is **part of**, not additional to, total
-initialization. The benchmark fails if it does not reach the requested accepted
-step count.
+Adjust the workload in `main.cpp` and rebuild:
 
-Reported values are **arithmetic mean ± sample standard deviation** across
-the five measured runs. Warm-up measurements are excluded. KMC time per step
-is calculated individually from execution time divided by the number of
-**accepted** events, in nanoseconds; it includes the computational cost of
-any rejected selections. It is not a timing per attempted selection.
+~~~cpp
+constexpr kmc::Step target_steps{ 100'000 };
+constexpr kmc::Step warmup_steps{ 1'000 };
+constexpr std::size_t measured_runs{ 5 };
+constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
+~~~
+
+There are no runtime benchmark parameters. A run fails if it does not reach the requested accepted-step limit.
+
+## Interpret the measurements
+
+| Reported metric | What it measures |
+| --- | --- |
+| Lattice construction | Geometry, sites and neighbor lists. |
+| Total simulation initialization | Lattice construction, randomized occupancy and initial kinetic/rate-tree state. |
+| KMC execution | Elapsed computational time of `simulation.run()`. |
+| KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
+
+Lattice construction is part of total initialization, not an additional interval. The analysis plan is constructed outside the measured intervals. Warm-up measurements are excluded. Results are arithmetic mean ± sample standard deviation across repeated timings of the same seeded workload, not a statistical ensemble of independent physical trajectories.
+
+Rejected selections contribute to execution time, even though the reported per-step denominator counts accepted events only.
 
 ## Reference measurements
 
-Results supplied from a local **Windows | Benchmark | Release** run:
+Historical results supplied from a local **Windows | Benchmark | Release** run. The exact source revision was not recorded; these are reference measurements, not verified timings of the current code:
 
 | Box side | Lattice sites | Lattice construction (s) | Total simulation initialization (s) | KMC execution (s) | KMC time/accepted step (ns) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -80,3 +95,6 @@ For meaningful comparisons between commits or implementations, use the same
 hardware, compiler settings, fixed seed, and physical workload, and minimize
 competing system activity. These are diagnostic measurements, not CI pass/fail
 thresholds. See the [main README](../../README.md) for project context.
+
+
+**Further documentation:** [KMC scheduler](../../source/kmc/README.md) · [lattice construction](../../source/lattice/README.md) · [batch execution](../batch/README.md).
