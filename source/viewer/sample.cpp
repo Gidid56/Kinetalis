@@ -23,7 +23,7 @@ void viewer::gui::Status::set_data(kmc::Observer const& observer)
 
 void viewer::gui::Sample::append_data(kmc::Observer const& observer)
 {
-    if (auto const* phases{ dynamic_cast<output::Phases const*>(&observer) })
+    if (auto const* phases{ dynamic_cast<studies::dealloying::analysis::Phases const*>(&observer) })
     {
         phases_data = phases->last_data();
     }
@@ -33,7 +33,7 @@ void viewer::gui::Sample::append_data(kmc::Observer const& observer)
         phases_data = regime->phases().last_data();
     }
 
-    if (auto const* event_flux{ dynamic_cast<output::EventFlux const*>(&observer) })
+    if (auto const* event_flux{ dynamic_cast<studies::dealloying::analysis::EventFlux const*>(&observer) })
     {
         event_flux_data = event_flux->last_data();
     }

@@ -11,15 +11,6 @@ using enum file::Type;
 
 using namespace output;
 
-void output::Config::write_init(kmc::Simulation const& kmc)
-{
-    file::write<txt>(root_path() / "kinetics", kmc.kinetics_settings());
-    file::write<txt>(root_path() / "lattice", std::format("{}", kmc.lattice()));
-    file::write<txt>(root_path() / "seed", std::format("{}", kmc.rng()));
-    file::write<txt>(root_path() / "processes", kmc.process_settings());
-    file::write<txt>(root_path() / "provenance", kinetalis::build_info());
-}
-
 void output::Time::write_init(kmc::Simulation const&)
 {
     file::write<csv>(writer_path(), std::format("{}\n", default_header));
@@ -47,23 +38,5 @@ void output::Performance::write_snapshot(kmc::Simulation const& kmc)
             kmc.step(),
             kmc.run_duration(),
             kmc.run_duration() / kmc.step()));
-}
-
-void output::Lattice::write_init(kmc::Simulation const&)
-{
-    std::filesystem::create_directories(writer_path());
-}
-
-void output::Lattice::write_snapshot(kmc::Simulation const& kmc)
-{
-    file::write<xyz>(
-        writer_path() / snapshot_name(kmc.step()),
-        kmc.lattice().to_xyz_file(save_bulk_));
-}
-
-void output::Lattice::write_final(kmc::Simulation const& kmc)
-{
-    if (not save_bulk_)
-        file::write<xyz>(writer_path() / "final", kmc.lattice().to_xyz_file(true));
 }
 

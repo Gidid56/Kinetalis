@@ -14,7 +14,15 @@
 class viewer::Bridge final : public kmc::Observer
 {
 public:
-    explicit Bridge(Lattice const&, kmc::AnalysisPlan const&);
+    using ConfigurationType = Atomic;
+    using Collect = std::function<void(gui::Status&, gui::Sample*)>;
+
+    explicit Bridge(Atomic const&, Collect collect = {}, std::vector<kmc::ProcessId> diffusion = {});
+
+    // Only inspect the displayed configuration while the worker is paused.
+    void display(Atomic const& crystal) noexcept { displayed_ = &crystal; }
+    Atomic const& displayed_configuration() const noexcept { return *displayed_; }
+    void publish_event(kmc::event::Record const&, Atomic const&);
 
     Subscription subscriptions() const override
     {
@@ -97,18 +105,19 @@ private:
 
     void update_gui(kmc::Simulation const&, bool append_sample);
     void signal_update(lattice::Index index) noexcept;
-    void publish(lattice::Site const&) noexcept;
-    void publish_neighborhood(lattice::Site const&) noexcept;
+    void publish(Atomic::Site const&) noexcept;
 
     static PackedState pack(SiteState) noexcept;
     static SiteState unpack(PackedState) noexcept;
-    static SiteState capture(lattice::Site const&) noexcept;
+    static SiteState capture(Atomic::Site const&) noexcept;
     static gui::Status capture(kmc::Simulation const&) noexcept;
 
     static constexpr std::size_t bits_per_word{ std::numeric_limits<std::uint64_t>::digits };
 
-    lattice::Lattice const& lattice_;
-    kmc::AnalysisPlan const& analysis_plan_;
+    Atomic const& crystal_;
+    Atomic const* displayed_;
+    Collect collect_;
+    std::vector<kmc::ProcessId> diffusion_;
 
     std::size_t size_{};
     std::size_t dirty_word_count_{};

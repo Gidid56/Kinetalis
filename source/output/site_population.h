@@ -9,11 +9,12 @@
 #include <utility>
 #include "writer.h"
 #include "kmc/simulation.h"
-#include "lattice/lattice.h"
+#include "atomic.h"
 #include "utility/file.h"
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <optional>
 #include <vector>
 
@@ -21,11 +22,14 @@ namespace output
 {
     // Physical populations of occupied surface sites, independent of the
     // kinetic equivalence classes assigned by the model.
+    template <configuration::AtomicConfiguration C>
     class SitePopulation : public Writer
     {
     public:
-        using Writer::Writer;
-        using SiteKey = std::pair<chemistry::Element, lattice::Coordination>;
+        using ConfigurationType = C;
+        explicit SitePopulation(std::filesystem::path const& root = {}, std::vector<chemistry::Element> elements = {})
+            : Writer{ root }, elements_{ std::move(elements) } {}
+        using SiteKey = std::pair<chemistry::Element, configuration::atomic::Count>;
         using Counts = std::map<SiteKey, std::size_t>;
 
         struct Accumulation
@@ -49,7 +53,7 @@ namespace output
     private:
         std::string_view name() const override { return "site_population"; }
 
-        static std::optional<SiteKey> classify_site(lattice::Site const& site)
+        static std::optional<SiteKey> classify_site(auto const& site)
         {
             if (not site.is_occupied() or not site.is_surface())
                 return std::nullopt;
@@ -59,15 +63,25 @@ namespace output
         void capture_init(kmc::Simulation const& simulation) override
         {
             simulation_ = &simulation;
+            crystal_ = &kmc::configuration_of<C>(simulation);
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
             affected_.clear();
             counts_.clear();
 
-            for (auto const& site : simulation.lattice().sites())
+            std::set<chemistry::Element> encountered;
+            max_coordination_ = 0;
+            for (auto site : crystal_->sites())
+            {
+                max_coordination_ = std::max(max_coordination_, site.max_neighbors());
+                if (site.is_occupied())
+                    encountered.insert(site.element());
                 if (auto const key{ classify_site(site) })
                     ++counts_[*key];
+            }
+            if (elements_.empty())
+                elements_.assign(encountered.begin(), encountered.end());
         }
 
         Subscription subscriptions() const override
@@ -103,28 +117,16 @@ namespace output
             if (record.outcome != kmc::event::Outcome::accepted)
                 return;
 
-            auto remember = [this](lattice::Site const& site) {
-                if (std::ranges::none_of(affected_, [&](auto const& entry) {
-                        return entry.first == &site;
-                    }))
-                    affected_.emplace_back(&site, classify_site(site));
-            };
-
-            // Execution can change the occupancy of event sites and the
-            // coordination of their direct neighbors, but not distant sites.
-            for (auto* site : record.sites())
-            {
-                remember(*site);
-                for (auto* neighbor : simulation_->lattice().neighbors(*site))
-                    remember(*neighbor);
-            }
+            affected_sites(indices_, crystal_->geometry(), record);
+            for (auto index : indices_)
+                affected_.emplace_back(index, classify_site(crystal_->site(index)));
         }
 
         void observe_processed(kmc::event::Record const&) override
         {
             for (auto const& [site, before] : affected_)
             {
-                auto const after{ classify_site(*site) };
+                auto const after{ classify_site(crystal_->site(site)) };
                 if (before == after)
                     continue;
 
@@ -149,8 +151,8 @@ namespace output
         void write_init(kmc::Simulation const&) override
         {
             std::string header{ Writer::default_header };
-            for (auto element : lattice::active_elements)
-                for (lattice::Coordination coordination{}; coordination < lattice::max_coordination;
+            for (auto element : elements_)
+                for (std::size_t coordination{}; coordination < max_coordination_;
                      ++coordination)
                     std::format_to(std::back_inserter(header), ",{}_{}",
                         magic_enum::enum_name(element), static_cast<unsigned>(coordination));
@@ -175,12 +177,12 @@ namespace output
             std::string weighted_count{ prefix };
             std::string weighted_population{ prefix };
 
-            for (auto element : lattice::active_elements)
-                for (lattice::Coordination coordination{}; coordination < lattice::max_coordination;
+            for (auto element : elements_)
+                for (std::size_t coordination{}; coordination < max_coordination_;
                      ++coordination)
                 {
                     Accumulation value{};
-                    if (auto it{ last_data_.sites.find(SiteKey{ element, coordination }) };
+                    if (auto it{ last_data_.sites.find(SiteKey{ element, static_cast<configuration::atomic::Count>(coordination) }) };
                         it != last_data_.sites.end())
                         value = it->second;
 
@@ -203,10 +205,14 @@ namespace output
                 writer_path() / "time_weighted_population", weighted_population + '\n');
         }
 
+        C const* crystal_{};
+        std::vector<chemistry::Element> elements_;
+        std::size_t max_coordination_{};
+        std::vector<lattice::Index> indices_;
         kmc::Simulation const* simulation_{};
         kmc::Time last_time_{};
         Counts counts_;
-        std::vector<std::pair<lattice::Site const*, std::optional<SiteKey>>> affected_;
+        std::vector<std::pair<lattice::Index, std::optional<SiteKey>>> affected_;
         Data last_data_{}, accumulation_{};
     };
 }

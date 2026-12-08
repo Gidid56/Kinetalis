@@ -3,13 +3,18 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
-#include "diagnostics.h"
+#include "output/writer.h"
+#include "dealloying/model.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
 
-class output::Phases : public output::Writer
+namespace studies::dealloying::analysis { class Phases; }
+
+class studies::dealloying::analysis::Phases : public output::Writer
 {
 public:
+    using ModelType = Model;
+    using Configuration = Model::ConfigurationType;
     enum class Phase
     {
         pore,
@@ -33,11 +38,11 @@ public:
         enums::array<Phase, physics::quantity::Length> correlation_lengths{};
     };
 
-    static constexpr lattice::Coordination max_coordination{ 12 };
+    static constexpr Coordination max_coordination{ 12 };
 
     using Writer::Writer;
 
-    static bool is_phase(lattice::Site const&, Phase);
+    static bool is_phase(Configuration::Site const&, Phase);
 
     void capture_init(kmc::Simulation const&) override;
     void capture_snapshot(kmc::Simulation const&) override;
@@ -56,7 +61,7 @@ public:
     auto count(Phase const phase) const { return counts_.at(phase); }
     auto fraction(Phase phase) const { return last_data_.fractions.at(phase); }
     auto correlation_length(Phase phase) const { return last_data_.correlation_lengths.at(phase); }
-    auto& lattice() const { return *lattice_; }
+    auto& configuration() const { return *crystal_; }
 
     auto& last_data() const { return last_data_; }
 
@@ -71,7 +76,8 @@ private:
 
     physics::quantity::Length calculate_correlation_length(Phase phase);
 
-    lattice::Lattice const* lattice_{};
+    Configuration const* crystal_{};
+    void update(kmc::event::Record const&, bool add);
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 

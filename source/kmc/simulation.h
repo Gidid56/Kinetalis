@@ -42,15 +42,34 @@ protected:
     bool class_counts_enabled_{};
 };
 
+// Configuration-specific observers can inspect a configuration without knowing its model.
+namespace kmc
+{
+    template <class C>
+    class ConfigurationAccess
+    {
+    public:
+        virtual ~ConfigurationAccess() = default;
+        virtual C const& configuration() const noexcept = 0;
+    };
+
+    template <class C>
+    C const& configuration_of(Simulation const& simulation)
+    {
+        return dynamic_cast<ConfigurationAccess<C> const&>(simulation).configuration();
+    }
+}
+
 template <class ModelT>
-class kmc::RejectionTreeSimulation final : public Simulation
+class kmc::RejectionTreeSimulation final : public Simulation,
+    public ConfigurationAccess<typename ModelT::ConfigurationType>
 {
 public:
     using ModelType = ModelT;
     using ConfigurationType = typename ModelT::ConfigurationType;
 
     explicit RejectionTreeSimulation(Setup<ModelT> const&);
-    ConfigurationType const& configuration() const noexcept { return configuration_; }
+    ConfigurationType const& configuration() const noexcept override { return configuration_; }
 
     simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});
     std::string process_settings() const override { return model_.processes().settings(); }

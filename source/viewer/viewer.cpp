@@ -6,14 +6,12 @@
 
 #include "bridge.h"
 #include "gui.h"
-#include "lattice/lattice.h"
 #include "scene/atoms.h"
 #include "scene/axes.h"
 #include "scene/camera.h"
 #include "scene/frame.h"
 #include "trajectory.h"
 
-using lattice::Lattice;
 using namespace physics::unit::literals;
 
 int viewer::Viewer::argc{ 0 };
@@ -90,41 +88,13 @@ Viewer::~Viewer()
     ImGui::DestroyContext();
 }
 
-void viewer::Viewer::create_analysis_plan(kmc::PlanFactory plan_factory)
+Viewer& Viewer::load(Atomic const& crystal)
 {
-    if (not simulation_)
-        throw std::logic_error{ "Cannot create a simulation analysis plan without a simulation." };
-
-    reset_scene();
-    analysis_plan_ = plan_factory({});
-
-    auto& lattice{ simulation_->mutable_lattice() };
-
-    trajectory_ = &analysis_plan_.add<Trajectory>(lattice);
-    visual_bridge_ = &analysis_plan_.add<Bridge>(lattice, analysis_plan_);
-
-    trajectory_->set_viewer_bridge(visual_bridge_);
-
-    analysis_plan_.set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
-
-    display_lattice(lattice);
-
-    std::print(
-        "\nCreated KMC simulation.\n\n{}\n{}\n{}\n",
-        simulation_->lattice(),
-        simulation_->kinetics_settings(),
-        simulation_->rng());
-}
-
-Viewer& Viewer::load(Lattice& lattice)
-{
-    if (simulation_ and &lattice == &simulation_->lattice())
-        throw std::invalid_argument{ "Standalone loading requires an externally owned lattice." };
-
     reset_scene();
     simulation_.reset();
-    visual_bridge_ = &analysis_plan_.add<Bridge>(lattice, analysis_plan_);
-    display_lattice(lattice);
+    standalone_bridge_ = std::make_unique<Bridge>(crystal);
+    visual_bridge_ = standalone_bridge_.get();
+    display_lattice(crystal.geometry());
     return *this;
 }
 
@@ -138,13 +108,15 @@ void Viewer::reset_scene()
     lattice_ = nullptr;
     visual_bridge_ = nullptr;
     trajectory_ = nullptr;
-    analysis_plan_ = {};
+    run_session_ = {};
+    session_completed_ = {};
+    standalone_bridge_.reset();
     last_mouse_release_time_ = {};
     last_mouse_click_position_ = {};
     gui_->reset();
 }
 
-void Viewer::display_lattice(Lattice& lattice)
+void Viewer::display_lattice(Geometry const& lattice)
 {
     lattice_ = &lattice;
 
@@ -176,7 +148,7 @@ Viewer& Viewer::set_task(Task task)
     stop_worker();
 
     // A completed analysis session cannot be restarted; replay remains available.
-    if (task == Task::run and analysis_plan_.status() == kmc::AnalysisPlan::Status::completed)
+    if (task == Task::run and session_completed_())
     {
         visual_bridge_->publish_task(Task::pause);
         return *this;
@@ -185,17 +157,15 @@ Viewer& Viewer::set_task(Task task)
     switch (task)
     {
         case Task::run: {
-            auto* simulation{ simulation_.get() };
-
             visual_bridge_->publish_task(Task::run);
 
-            worker_ = std::jthread{ [this, simulation](std::stop_token token) {
+            worker_ = std::jthread{ [this](std::stop_token token) {
                 try
                 {
                     trajectory_->replay_all(token);
 
                     if (not token.stop_requested())
-                        simulation->run(analysis_plan_, token);
+                        run_session_(token);
                 }
                 catch (const std::exception& exception)
                 {

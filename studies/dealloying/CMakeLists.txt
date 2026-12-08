@@ -13,6 +13,8 @@ target_sources(
         kinetics/gtc/geometry.cpp
         kinetics/gtc/environment.cpp
         kinetics/gtc/path_cache.cpp
+        analysis/phases.cpp
+        analysis/event_flux.cpp
         analysis/regime.cpp
         analysis/pore_extent.cpp
         analysis/plans.cpp

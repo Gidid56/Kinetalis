@@ -1,12 +1,13 @@
 #pragma once
 
 #include <cstdint>
-#include "lattice/types.h"
+#include "configuration/atomic/atomic.h"
 
 namespace viewer
 {
-    using lattice::Lattice;
-    using lattice::AtomicUnitCell;
+    using lattice::Geometry;
+    using Atomic = configuration::Atomic<>;
+    using Coordination = configuration::atomic::Count;
     class Viewer;
 
     namespace scene

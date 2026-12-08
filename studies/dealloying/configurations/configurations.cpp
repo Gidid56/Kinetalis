@@ -19,19 +19,16 @@ namespace studies::dealloying::configurations
         {
             if (std::abs(composition.solid_fraction().value() - 1.0) > 16 * std::numeric_limits<double>::epsilon())
                 throw std::invalid_argument{ "Solid composition must be fully occupied." };
-            for (auto const& [element, quantity] : composition)
-                if (quantity > 0 and std::ranges::find(active_elements, element) == active_elements.end())
-                    throw std::invalid_argument{ "Solid composition contains an inactive element." };
         }
 
         template <Bravais bravais>
-        Lattice cube(chemistry::Element element, Length side = {}, Indices surface_orientation = Indices::unit_z())
+        Geometry cube(chemistry::Element element, Length side = {}, Indices surface_orientation = Indices::unit_z())
         {
             using enum math::Axis;
-            AtomicUnitCell unit_cell{ AtomicUnitCell::conventional<bravais>(chemistry::Atom{ element }) };
+            configuration::atomic::UnitCell unit_cell{ configuration::atomic::UnitCell::conventional<bravais>(chemistry::Atom{ element }) };
             Parameters min_dimensions = Parameters::all(side);
 
-            Lattice lattice{ unit_cell, surface_orientation };
+            Geometry lattice{ unit_cell.geometry(), surface_orientation };
             lattice.scale_shape(min_dimensions);
             lattice.set_periodic_boundaries(x | y | z);
             lattice.construct_sites();
@@ -40,36 +37,34 @@ namespace studies::dealloying::configurations
         }
     }
 
-    Lattice
-    internal_cavity(physics::Fraction x0, Length side)
+    Atomic
+    internal_cavity(simulation::RandomEngine& rng, physics::Fraction x0, Length side)
     {
         x0.validate();
         side.validate<physics::Domain::positive>();
 
-        Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
-        lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
-            using enum chemistry::Element;
-            chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
-            lattice.set_label("bulk with vacancy");
-            lattice.fill(rng, composition);
-            lattice.center_site().set_element(lattice, none);
-        });
-        return lattice;
+        Atomic crystal{ cube<Bravais::cF>(chemistry::Element::Au, side) };
+        using enum chemistry::Element;
+        chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
+        crystal.set_label("bulk with vacancy");
+        crystal.fill(rng, composition);
+        crystal.set_element(crystal.center_site().index(), none);
+        return crystal;
     }
 
     // A freestanding Ag-Au film supported by a pure Au base layer, with an
     // unoccupied region above it. Adapted from the archived slab construction.
     //
     // Only x and y are periodic. The nominal box dimensions are rounded up
-    // to whole supercell periods by Lattice::scale_shape(), so the layer
+    // to whole supercell periods by Geometry::scale_shape(), so the layer
     // positions are calculated from the actual resulting box height.
-    Lattice thin_film(
+    Atomic thin_film(simulation::RandomEngine& rng,
         physics::Fraction x0,
         Length side,
         Length box_height,
         Length substrate_thickness,
         Indices surface_orientation,
-        lattice::FillFunction composition_profile)
+        FillFunction composition_profile)
     {
         x0.validate();
         side.validate<physics::Domain::positive>();
@@ -80,33 +75,31 @@ namespace studies::dealloying::configurations
 
         using enum chemistry::Element;
 
-        AtomicUnitCell unit_cell{
-            AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
+        configuration::atomic::UnitCell unit_cell{
+            configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
         };
-        Lattice lattice{ unit_cell, surface_orientation };
+        Geometry lattice{ unit_cell.geometry(), surface_orientation };
         lattice.scale_shape(Parameters{ side, side, box_height });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
 
-        lattice.set_fill_function([x0, substrate_thickness, composition_profile](
-            Lattice& lattice, simulation::RandomEngine& rng) {
-            chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
-            lattice.set_label("Ag-Au thin film on Au substrate");
-            lattice.fill(rng, alloy);
-            if (composition_profile)
-                composition_profile(lattice, rng);
+        Atomic crystal{ std::move(lattice) };
+        chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
+        crystal.set_label("Ag-Au thin film on Au substrate");
+        crystal.fill(rng, alloy);
+        if (composition_profile)
+            composition_profile(crystal, rng);
 
-            // At +/-half_height each sheet extends one substrate thickness
-            // into the simulation box, reproducing the archived layout.
-            const auto half_height{ lattice.shape().parameters().z() / 2 };
-            lattice.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
-            lattice.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
-        });
-        return lattice;
+        // At +/-half_height each sheet extends one substrate thickness
+        // into the simulation box, reproducing the archived layout.
+        const auto half_height{ crystal.geometry().shape().parameters().z() / 2 };
+        crystal.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
+        crystal.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
+        return crystal;
     }
 
-    Lattice nanoparticle(
+    Atomic nanoparticle(simulation::RandomEngine& rng,
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding,
@@ -118,73 +111,69 @@ namespace studies::dealloying::configurations
         radius.validate<physics::Domain::positive>();
         padding.validate<physics::Domain::positive>();
 
-        Lattice lattice{ cube<Bravais::cF>(Au, 2u * (radius + padding)) };
-        lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.set_label(inverted ? "nanopore" : "nanoparticle");
+        Atomic crystal{ cube<Bravais::cF>(Au, 2u * (radius + padding)) };
+        crystal.set_label(inverted ? "nanopore" : "nanoparticle");
 
-            // Pure phases need no random alloy sampling. In particular, the
-            // pure-Au geometry scan retains its original random-center sequence.
-            if (composition.size() == 1)
-                lattice.fill(composition.begin()->first);
-            else
-                lattice.fill(rng, composition);
+        // Pure phases need no random alloy sampling. In particular, the
+        // pure-Au geometry scan retains its original random-center sequence.
+        if (composition.size() == 1)
+            crystal.fill(composition.begin()->first);
+        else
+            crystal.fill(rng, composition);
 
-            auto sphere{ shape::sphere(radius) };
-            if (randomize_center)
-                sphere.move_by(rng.position(lattice.unit_cell()).to<Displacement>());
+        auto sphere{ shape::sphere(radius) };
+        if (randomize_center)
+            sphere.move_by(rng.position(crystal.geometry().unit_cell()).to<Displacement>());
 
-            // Remove the material inside the sphere for a pore, outside for a particle.
-            lattice.fill(none, sphere, inverted);
-        });
-        return lattice;
+        // Remove the material inside the sphere for a pore, outside for a particle.
+        crystal.fill(none, sphere, inverted);
+        return crystal;
     }
 
     namespace
     {
-        Lattice cylindrical_geometry(chemistry::Composition composition,
+        Atomic cylindrical_geometry(simulation::RandomEngine& rng, chemistry::Composition composition,
             lattice::Radius radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
             radius.validate<physics::Domain::positive>();
             padding.validate<physics::Domain::positive>();
 
-            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2u * (radius + padding)) };
-            lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-                lattice.set_label(junction ? "nanorod junction" : "nanorod");
-                if (composition.size() == 1)
-                    lattice.fill(composition.begin()->first);
-                else
-                    lattice.fill(rng, composition);
+            Atomic crystal{ cube<Bravais::cF>(chemistry::Element::Au, 2u * (radius + padding)) };
+            crystal.set_label(junction ? "nanorod junction" : "nanorod");
+            if (composition.size() == 1)
+                crystal.fill(composition.begin()->first);
+            else
+                crystal.fill(rng, composition);
 
-                // Use the actual box size rather than the archived metre-long cylinders.
-                const auto axial_extent{ 2u * lattice.shape().parameters().z() };
-                const auto rod{ shape::cylinder(radius, axial_extent) };
-                if (not junction)
-                {
-                    lattice.fill(chemistry::Element::none, rod, false);
-                    return;
-                }
+            // Use the actual box size rather than the archived metre-long cylinders.
+            const auto axial_extent{ 2u * crystal.geometry().shape().parameters().z() };
+            const auto rod{ shape::cylinder(radius, axial_extent) };
+            if (not junction)
+            {
+                crystal.fill(chemistry::Element::none, rod, false);
+                return crystal;
+            }
 
-                auto transverse{ rod };
-                transverse.rotate(math::Axis::x, 90_deg);
-                for (auto& site : lattice.sites())
-                    if (not rod.contains(site.position()) and not transverse.contains(site.position()))
-                        site.set_element(lattice, chemistry::Element::none);
-            });
-            return lattice;
+            auto transverse{ rod };
+            transverse.rotate(math::Axis::x, 90_deg);
+            for (auto site : crystal.sites())
+                if (not rod.contains(site.position()) and not transverse.contains(site.position()))
+                    crystal.set_element(site.index(), chemistry::Element::none);
+            return crystal;
         }
     }
 
-    Lattice nanorod(chemistry::Composition composition,
+    Atomic nanorod(simulation::RandomEngine& rng, chemistry::Composition composition,
         lattice::Radius radius, Length padding)
     {
-        return cylindrical_geometry(composition, radius, padding, false);
+        return cylindrical_geometry(rng, composition, radius, padding, false);
     }
 
-    Lattice nanorod_junction(chemistry::Composition composition,
+    Atomic nanorod_junction(simulation::RandomEngine& rng, chemistry::Composition composition,
         lattice::Radius radius, Length padding)
     {
-        return cylindrical_geometry(composition, radius, padding, true);
+        return cylindrical_geometry(rng, composition, radius, padding, true);
     }
 
     namespace
@@ -208,7 +197,7 @@ namespace studies::dealloying::configurations
             std::ranges::sort(components);
             const auto [h,k,l]{ components };
             const double norm{ std::sqrt(h*h + k*k + l*l) };
-            const auto cell{ AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+            const auto cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
             const auto a{ cell.parameters().x() };
 
             // FCC basis: all-odd reduced Miller indices have full interplanar
@@ -229,7 +218,7 @@ namespace studies::dealloying::configurations
         return monolayer_dimensions(surface_orientation).spacing;
     }
 
-    Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
+    Atomic monolayer(simulation::RandomEngine& rng, chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
         side.validate<physics::Domain::positive>();
@@ -237,9 +226,9 @@ namespace studies::dealloying::configurations
             if (quantity > 0 and element != Ag and element != Au and element != none)
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
-        AtomicUnitCell cell{ AtomicUnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        configuration::atomic::UnitCell cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
         const auto [spacing, height]{ monolayer_dimensions(surface_orientation) };
-        Lattice lattice{ cell, surface_orientation };
+        Geometry lattice{ cell.geometry(), surface_orientation };
         const auto dimensions{ lattice.shape().parameters() };
         // Only lateral dimensions must remain integer supercell multiples.
         lattice.scale_shape(math::Vector<3>{
@@ -251,17 +240,16 @@ namespace studies::dealloying::configurations
         lattice.construct_sites();
         lattice.construct_neighbor_list();
 
-        lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
-            lattice.set_label("monolayer on Au substrate");
-            lattice.fill(Au);
-            for (auto& site : lattice.sites())
-            {
-                if (is_monolayer_site(site, spacing))
-                    site.set_element(lattice, rng.element(composition));
-                else if (site.position().z() - physics::quantity::Position{} > spacing / 2u + epsilon::distance)
-                    site.set_element(lattice, none);
-            }
-        });
-        return lattice;
+        Atomic crystal{ std::move(lattice) };
+        crystal.set_label("monolayer on Au substrate");
+        crystal.fill(Au);
+        for (auto site : crystal.sites())
+        {
+            if (is_monolayer_site(site, spacing))
+                crystal.set_element(site.index(), rng.element(composition));
+            else if (site.position().z() - physics::quantity::Position{} > spacing / 2u + epsilon::distance)
+                crystal.set_element(site.index(), none);
+        }
+        return crystal;
     }
 }

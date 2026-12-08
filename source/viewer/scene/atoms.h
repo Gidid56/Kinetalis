@@ -7,7 +7,7 @@
 class viewer::scene::Atoms
 {
 public:
-    explicit Atoms(Lattice&, Bridge&);
+    explicit Atoms(Geometry const&, Bridge&);
 
     void draw(Camera3D&, bool index = false);
 
@@ -25,7 +25,7 @@ public:
 
     void mark_dirty() noexcept { points_dirty_ = true; }
 
-    Lattice const& lattice() const noexcept { return lattice_; }
+    Geometry const& lattice() const noexcept { return lattice_; }
     auto view_mode() const { return view_mode_; }
     auto multi_sampling() const { return multi_sampling_; }
     auto show_bulk() const { return show_bulk_; }
@@ -38,7 +38,7 @@ private:
     bool show_bulk_{ false }, multi_sampling_{ false };
     bool points_dirty_{ true }, holograms_dirty_{ true };
 
-    Lattice& lattice_;
+    Geometry const& lattice_;
     Bridge& visual_bridge_;
 
     std::vector<scene::Point> points_;

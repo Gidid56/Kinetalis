@@ -7,8 +7,8 @@
 #include "dealloying/analysis/descriptor_format.h"
 #include "kmc/model.h"
 #include "kmc/observer.h"
-#include "output/event_flux.h"
-#include "output/phases.h"
+#include "dealloying/analysis/event_flux.h"
+#include "dealloying/analysis/phases.h"
 #include "output/kinetic_statistics.h"
 
 namespace viewer::gui
@@ -34,8 +34,8 @@ namespace viewer::gui
     {
         kmc::Observer::Snapshot snapshot{};
 
-        std::optional<output::Phases::Data> phases_data;
-        std::optional<output::EventFlux::Data> event_flux_data;
+        std::optional<studies::dealloying::analysis::Phases::Data> phases_data;
+        std::optional<studies::dealloying::analysis::EventFlux::Data> event_flux_data;
 
         void append_data(kmc::Observer const&);
     };

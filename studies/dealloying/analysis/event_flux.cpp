@@ -8,7 +8,8 @@
 using namespace utility;
 using enum file::Type;
 
-using namespace output;
+using namespace studies::dealloying::analysis;
+using studies::dealloying::Event;
 
 void EventFlux::capture_init(kmc::Simulation const& simulation)
 {
@@ -32,7 +33,7 @@ void EventFlux::observe_selected(kmc::event::Record const&)
     {
         auto const& kinetic_class{ classes[key] };
         if (counts[key] != 0 and kinetic_class.is_initialized())
-            data_[kinetic_class.type].integral +=
+            data_[Model::ProcessesType::categories().at(kinetic_class.process - 1)].integral +=
                 counts[key] * kinetic_class.rate * time_delta;
     }
 }
@@ -45,9 +46,9 @@ void EventFlux::capture_snapshot(kmc::Simulation const&)
     if (residence_time_ <= physics::quantity::TimeDifference{})
         return;
 
-    for (auto event : magic_enum::enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<Event>())
     {
-        if (event == kmc::event::Type::none)
+        if (event == Event::none)
             continue;
 
         auto& flux{ data_[event] };
@@ -59,9 +60,9 @@ void EventFlux::capture_snapshot(kmc::Simulation const&)
     residence_time_ = {};
 }
 
-std::optional<double> EventFlux::relative_flux(kmc::event::Type event) const
+std::optional<double> EventFlux::relative_flux(Event event) const
 {
-    if (event == kmc::event::Type::none or not magic_enum::enum_contains(event))
+    if (event == Event::none or not magic_enum::enum_contains(event))
         return std::nullopt;
 
     auto const& flux{ data_[event] };
@@ -76,8 +77,8 @@ void EventFlux::write_init(kmc::Simulation const&)
 {
     std::string header{ Writer::default_header };
 
-    for (auto event : magic_enum::enum_values<kmc::event::Type>())
-        if (event != kmc::event::Type::none)
+    for (auto event : magic_enum::enum_values<Event>())
+        if (event != Event::none)
             std::format_to(
                 std::back_inserter(header),
                 ",{}_flux/Hz,{}_relative_flux",
@@ -91,14 +92,14 @@ void EventFlux::write_init(kmc::Simulation const&)
 
 void EventFlux::write_snapshot(kmc::Simulation const& simulation)
 {
-    if (not data_[kmc::event::Type::diffusion].value)
+    if (not data_[Event::diffusion].value)
         return;
 
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
 
-    for (auto event : magic_enum::enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<Event>())
     {
-        if (event == kmc::event::Type::none)
+        if (event == Event::none)
             continue;
 
         auto const& flux{ data_[event] };

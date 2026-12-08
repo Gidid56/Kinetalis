@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <optional>
 #include <stop_token>
 #include <vector>
 #include "kmc/observer.h"
@@ -16,7 +17,8 @@ public:
         forwards
     };
 
-    explicit Trajectory(Lattice& lattice) : lattice_{ lattice } { }
+    using ConfigurationType = Atomic;
+    explicit Trajectory(Atomic const& crystal) : crystal_{ crystal } { }
 
     void set_viewer_bridge(Bridge* bridge) { viewer_bridge_ = bridge; }
 
@@ -40,7 +42,8 @@ public:
     auto playback_step() const { return playback_step_; }
 
 private:
-    Lattice& lattice_;
+    Atomic const& crystal_;
+    std::optional<Atomic> replay_;
     Bridge* viewer_bridge_{};
 
     kmc::Step playback_step_{};
@@ -50,15 +53,15 @@ private:
         chemistry::Element element{};
         bool pristine{};
 
-        static SiteSnapshot capture(lattice::Site const& site)
+        static SiteSnapshot capture(Atomic::Site const& site)
         {
             return { site.element(), site.is_pristine() };
         }
 
-        void restore(lattice::Site& site, Lattice& lattice) const
+        void restore(lattice::Index index, Atomic& crystal) const
         {
-            site.set_element(lattice, element);
-            site.set_pristine(pristine);
+            crystal.set_element(index, element);
+            crystal.set_pristine(index, pristine);
         }
     };
 

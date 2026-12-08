@@ -16,11 +16,6 @@ target_sources(
 
         output/writer.cpp
         output/diagnostics.cpp
-        output/composition.cpp
-        output/composition_profile.cpp
-        output/phases.cpp
-        output/surface.cpp
-        output/event_flux.cpp
         utility/csv.cpp
 
         "simulation/random_engine.cpp"

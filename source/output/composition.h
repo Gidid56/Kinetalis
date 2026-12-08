@@ -1,31 +1,81 @@
 #pragma once
-#include <cstddef>
-#include <string>
-#include <string_view>
-#include "writer.h"
-#include "lattice/types.h"
-
+#include "atomic.h"
 #include "utility/enums.h"
+#include "utility/file.h"
+#include <array>
+#include <limits>
 
-class output::Composition : public output::Writer
+namespace output
 {
-public:
-    static constexpr auto active_elements{ lattice::active_elements };
-
-    using Writer::Writer;
-
-private:
-    std::string_view name() const override { return "composition"; }
-    std::string settings() const override;
-
-    void capture_init(kmc::Simulation const&) override;
-    Subscription subscriptions() const override
+    template <configuration::AtomicConfiguration C = configuration::Atomic<>>
+    class Composition : public Writer
     {
-        return Writer::subscriptions() | Subscription::selected;
-    }
-    void observe_selected(kmc::event::Record const&) override;
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    public:
+        using ConfigurationType = C;
+        using Element = chemistry::Element;
 
-    enums::array<chemistry::Element, std::size_t> element_counts_{};
-};
+        explicit Composition(std::filesystem::path const& root = {},
+            std::vector<Element> elements = {})
+            : Writer{ root }, elements_{ std::move(elements) } {}
+
+    private:
+        std::string_view name() const override { return "composition"; }
+
+        Subscription subscriptions() const override
+        {
+            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+        }
+
+        void capture_init(kmc::Simulation const& simulation) override
+        {
+            crystal_ = &kmc::configuration_of<C>(simulation);
+            counts_.fill(0);
+            for (auto site : crystal_->sites())
+                ++counts_[site.element()];
+            if (elements_.empty())
+                for (auto element : magic_enum::enum_values<Element>())
+                    if (element != Element::none and counts_[element] != 0)
+                        elements_.push_back(element);
+        }
+
+        void observe_selected(kmc::event::Record const& record) override
+        {
+            if (record.outcome == kmc::event::Outcome::accepted)
+                for (std::size_t i{}; i < record.sites().size(); ++i)
+                    before_[i] = crystal_->element(record.sites()[i]);
+        }
+
+        void observe_processed(kmc::event::Record const& record) override
+        {
+            for (std::size_t i{}; i < record.sites().size(); ++i)
+            {
+                --counts_[before_[i]];
+                ++counts_[crystal_->element(record.sites()[i])];
+            }
+        }
+
+        void write_init(kmc::Simulation const&) override
+        {
+            std::string header{ default_header };
+            for (auto element : elements_)
+                std::format_to(std::back_inserter(header), ",{}_fraction", element);
+            utility::file::write<utility::file::Type::csv>(writer_path(), header += '\n');
+        }
+
+        void write_snapshot(kmc::Simulation const& simulation) override
+        {
+            auto const occupied{ crystal_->size() - counts_[Element::none] };
+            std::string line{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+            for (auto element : elements_)
+                std::format_to(std::back_inserter(line), ",{}", occupied == 0
+                    ? std::numeric_limits<double>::quiet_NaN()
+                    : static_cast<double>(counts_[element]) / occupied);
+            utility::file::append<utility::file::Type::csv>(writer_path(), line += '\n');
+        }
+
+        C const* crystal_{};
+        std::vector<Element> elements_;
+        enums::array<Element, std::size_t> counts_{};
+        std::array<Element, kmc::event::Location::capacity> before_{};
+    };
+}

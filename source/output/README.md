@@ -19,10 +19,10 @@ Create an analysis plan by combining the measurements needed for a particular sc
 
 kmc::AnalysisPlan<Model> plan;
 
-plan.add<output::Config>("results");
+plan.add<output::Config<Model>>("results");
 plan.add<output::Time>("results");
-plan.add<output::Composition>("results");
-plan.add<output::Surface>("results")
+plan.add<output::Composition<>>("results");
+plan.add<output::Surface<>>("results")
     .set_resolution({ 100, 1.2 });
 plan.add<control::StepLimit>(10000);
 ~~~
@@ -37,21 +37,21 @@ The library provides observers for common structural, chemical and kinetic quest
 
 | Observer | Measurement | Details |
 | --- | --- | --- |
-| `Config` | Model, processes, lattice, seed and build provenance | [Diagnostics](diagnostics.h) |
+| `Config<Model>` | Model, processes, lattice, seed and build provenance | [Diagnostics](diagnostics.h) |
 | `Time`, `Performance` | Physical time, runtime and cost per accepted step | [Diagnostics](diagnostics.h) |
-| `Lattice` | XYZ configuration snapshots | [Diagnostics](diagnostics.h) |
-| `Composition` | Elemental fractions among occupied sites | [Composition](composition.h) |
-| `CompositionProfile` | Layer-resolved elemental and vacancy fractions | [Profiles](composition_profile.h) |
-| `Surface` | Surface-site counts and broken bonds | [Surface](surface.h) |
-| `Phases` | Phase populations and nearest-neighbor length proxies | [Phases](phases.h) |
-| `SitePopulation` | Physical surface-site populations by species and coordination | [Site populations](site_population.h) |
+| `Lattice<>` | XYZ configuration snapshots | [Diagnostics](diagnostics.h) |
+| `Composition<>` | Elemental fractions among occupied sites | [Composition](composition.h) |
+| `CompositionProfile<>` | Layer-resolved elemental and vacancy fractions | [Profiles](composition_profile.h) |
+| `Surface<>` | Surface-site counts and broken bonds | [Surface](surface.h) |
+| `dealloying::analysis::Phases` | Phase populations and nearest-neighbor length proxies | [Phases](../../studies/dealloying/analysis/phases.h) |
+| `SitePopulation<>` | Physical surface-site populations by species and coordination | [Site populations](site_population.h) |
 | `RateClasses<Model>` | Registered descriptors and rate values | [Rate classes](rate_classes.h) |
 | `KineticStatistics<Model>` | Active slots and accepted/rejected selections | [Statistics](kinetic_statistics.h) |
 | `KineticActivity<Model>` | Selection- and time-weighted class activity | [Activity](kinetic_activity.h) |
 | `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](grouped_kinetic_activity.h) |
-| `EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](event_flux.h) |
+| `dealloying::analysis::EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](../../studies/dealloying/analysis/event_flux.h) |
 
-Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. The atomic and phase observers are migrated to configuration-based access in the following consumer refactoring.
+Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. Atomic observers declare their configuration requirements, and dealloying-specific phase and flux observers live in the study. Atomic composition outputs accept an explicit species list (otherwise inferred from the initial occupation).
 
 ### 2. Flexible snapshots and configuration export
 
@@ -61,7 +61,7 @@ Different observables can use different measurement schedules. For example, reco
 plan.add<output::Time>("results")
     .set_resolution({ 100, 1.1 });
 
-plan.add<output::Lattice>("results")
+plan.add<output::Lattice<>>("results")
     .set_save_bulk(false)
     .set_resolution({ 10000, 1.5 });
 
@@ -133,7 +133,7 @@ A writer may be instantiated without a destination. Its capture hooks still exec
 
 ~~~cpp
 kmc::AnalysisPlan<Model> plan;
-auto& surface = plan.add<output::Surface>();
+auto& surface = plan.add<output::Surface<>>();
 auto& phases = plan.add<output::Phases>();
 plan.add<control::StepLimit>(100);
 

@@ -28,8 +28,10 @@ namespace studies::dealloying::setups
     {
         Setup setup;
 
-        setup.make_lattice = [x0, side] {
-            return configurations::internal_cavity(x0, side);
+        setup.make_configuration = [x0, side](simulation::RandomEngine& rng) {
+            auto crystal{ configurations::internal_cavity(rng, x0, side) };
+            crystal.mark_pristine();
+            return crystal;
         };
 
         auto& kinetics{ setup.model.kinetics() };
@@ -58,8 +60,10 @@ namespace studies::dealloying::setups
         Indices surface_orientation)
     {
         Setup setup;
-        setup.make_lattice = [=] {
-            return configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation);
+        setup.make_configuration = [=](simulation::RandomEngine& rng) {
+            auto crystal{ configurations::thin_film(rng, x0, side, box_height, substrate_thickness, surface_orientation) };
+            crystal.mark_pristine();
+            return crystal;
         };
 
         setup.model.kinetics()
@@ -85,10 +89,12 @@ namespace studies::dealloying::setups
         x0.validate();
 
         Setup setup;
-        setup.make_lattice = [=] {
+        setup.make_configuration = [=](simulation::RandomEngine& rng) {
             using enum chemistry::Element;
-            return configurations::nanoparticle(
-                chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding);
+            auto crystal{ configurations::nanoparticle(rng, 
+                chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding) };
+            crystal.mark_pristine();
+            return crystal;
         };
 
         setup.model.kinetics()

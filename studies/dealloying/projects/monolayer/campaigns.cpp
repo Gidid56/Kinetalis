@@ -21,12 +21,14 @@ namespace studies::dealloying::projects::monolayer
                 throw std::invalid_argument{"Monolayer Au fraction must be between 0 and 1."};
 
             Setup setup;
-            setup.make_lattice = [=] {
+            setup.make_configuration = [=](simulation::RandomEngine& rng) {
                 using enum chemistry::Element;
                 const auto composition = gas
                     ? chemistry::Composition{ { Au, x0 } }
                     : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-                return configurations::monolayer(composition, side, surface_orientation);
+                auto crystal{ configurations::monolayer(rng, composition, side, surface_orientation) };
+                crystal.mark_pristine();
+                return crystal;
             };
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
@@ -48,13 +50,13 @@ namespace studies::dealloying::projects::monolayer
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
                     kmc::AnalysisPlan<Model> plan;
-                    plan.add<output::Config>(path);
+                    plan.add<output::Config<Model>>(path);
                     plan.add<output::RateClasses<Model>>(path);
                     plan.add<output::Time>(path);
                     plan.add<output::Performance>(path);
                     plan.add<control::StepLimit>(1'000'000);
                     plan.set_resolution({1000,1.5});
-                    plan.add<output::Lattice>(path).set_resolution({10000,2.0});
+                    plan.add<output::Lattice<>>(path).set_resolution({10000,2.0});
                     return plan;
                 },
             };

@@ -1,36 +1,78 @@
 #pragma once
-#include <cstddef>
-#include <string_view>
-#include "writer.h"
-#include "lattice/types.h"
+#include "atomic.h"
+#include "utility/file.h"
 
-class output::Surface : public output::Writer
+namespace output
 {
-public:
-    using Writer::Writer;
-
-    void capture_init(kmc::Simulation const&) override;
-
-    Subscription subscriptions() const override
+    template <configuration::AtomicConfiguration C = configuration::Atomic<>>
+    class Surface : public Writer
     {
-        return Writer::subscriptions() | Subscription::selected | Subscription::processed;
-    }
+    public:
+        using ConfigurationType = C;
+        using Writer::Writer;
 
-    void observe_selected(kmc::event::Record const&) override;
-    void observe_processed(kmc::event::Record const&) override;
+        void capture_init(kmc::Simulation const& simulation) override
+        {
+            crystal_ = &kmc::configuration_of<C>(simulation);
+            sites_ = crystal_->surface_atoms();
+            bonds_ = crystal_->broken_bonds();
+        }
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+        Subscription subscriptions() const override
+        {
+            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+        }
 
-    auto sites() const { return sites_; }
-    auto bonds() const { return bonds_; }
+        void observe_selected(kmc::event::Record const& record) override
+        {
+            affected_sites(affected_, crystal_->geometry(), record);
+            for (auto index : affected_)
+                update(crystal_->site(index), false);
+        }
 
-private:
-    std::string_view name() const override { return "surface"; }
+        void observe_processed(kmc::event::Record const&) override
+        {
+            for (auto index : affected_)
+                update(crystal_->site(index), true);
+            affected_.clear();
+        }
 
-    void update(lattice::Site const& site, int change);
+        void write_init(kmc::Simulation const&) override
+        {
+            utility::file::write<utility::file::Type::csv>(writer_path(),
+                std::string{ default_header } + ",surface_sites,broken_bonds\n");
+        }
 
-    lattice::Lattice const* lattice_{};
+        void write_snapshot(kmc::Simulation const& simulation) override
+        {
+            utility::file::append<utility::file::Type::csv>(writer_path(),
+                std::format("{},{:v:},{},{}\n", simulation.step(), simulation.time(), sites_, bonds_));
+        }
 
-    std::size_t sites_{}, bonds_{};
-};
+        auto sites() const { return sites_; }
+        auto bonds() const { return bonds_; }
+
+    private:
+        std::string_view name() const override { return "surface"; }
+
+        void update(auto site, bool add)
+        {
+            if (not site.is_occupied())
+                return;
+            if (add)
+            {
+                sites_ += site.is_surface();
+                bonds_ += site.vacant_neighbors();
+            }
+            else
+            {
+                sites_ -= site.is_surface();
+                bonds_ -= site.vacant_neighbors();
+            }
+        }
+
+        C const* crystal_{};
+        std::vector<lattice::Index> affected_;
+        std::size_t sites_{}, bonds_{};
+    };
+}

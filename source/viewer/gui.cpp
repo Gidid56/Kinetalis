@@ -4,7 +4,7 @@
 
 #include "gui.h"
 
-#include "lattice/lattice.h"
+#include "lattice/geometry.h"
 #include "utility/file.h"
 #include "viewer/bridge.h"
 #include "viewer/scene/atoms.h"
@@ -53,7 +53,7 @@ void GUI::synchronize()
         times_.emplace_back((sample.snapshot.time / 1_s).value());
 
         const auto missing{ std::numeric_limits<double>::quiet_NaN() };
-        for (auto phase : output::Phases::active_phases)
+        for (auto phase : studies::dealloying::analysis::Phases::active_phases)
         {
             phase_diameters_[phase].emplace_back(sample.phases_data
                 ? (sample.phases_data->correlation_lengths.at(phase) / 1_nm).value() : missing);
@@ -61,9 +61,9 @@ void GUI::synchronize()
                 ? sample.phases_data->fractions.at(phase).value() : missing);
         }
 
-        for (auto event : magic_enum::enum_values<kmc::event::Type>())
+        for (auto event : magic_enum::enum_values<studies::dealloying::Event>())
         {
-            if (event == kmc::event::Type::none)
+            if (event == studies::dealloying::Event::none)
                 continue;
             if (sample.event_flux_data and (*sample.event_flux_data)[event].value)
                 event_fluxes_[event].emplace_back((*(*sample.event_flux_data)[event].value / 1_Hz).value());
@@ -211,11 +211,10 @@ void GUI::show_simulation_status()
     }
 }
 
-void GUI::show_selection(lattice::Index index, Lattice const& lattice)
+void GUI::show_selection(lattice::Index index, Geometry const& lattice)
 {
     auto const& site{ lattice.sites().at(index) };
     auto const state{ viewer_.bridge().state(index) };
-    const auto paused{ viewer_.bridge().task() == Task::pause };
 
     ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 230.f, 8 });
     ImGui::Begin("Selection", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
@@ -236,11 +235,6 @@ void GUI::show_selection(lattice::Index index, Lattice const& lattice)
             TextUnformatted("Coordination");
             TableNextColumn();
             Text("%i / %i", state.coordination, state.max_neighbors);
-
-            if constexpr (element_specific_neighbors)
-                if (paused)
-                    for (auto element : lattice::active_elements)
-                        Text("%s: %i", symbol(element).data(), site.coordination(element));
 
             TableNextColumn();
             TextUnformatted("Position");
@@ -342,10 +336,10 @@ void GUI::show_dealloying_analysis()
                 ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto event : magic_enum::enum_values<kmc::event::Type>())
+                for (auto event : magic_enum::enum_values<studies::dealloying::Event>())
                 {
                     auto const& flux{ event_fluxes_[event] };
-                    if (event == kmc::event::Type::none or
+                    if (event == studies::dealloying::Event::none or
                         std::ranges::none_of(flux, [](double value) { return std::isfinite(value); }))
                         continue;
                     const auto count{ std::min(times_.size(), flux.size()) };
@@ -373,7 +367,7 @@ void GUI::show_dealloying_analysis()
                 ImPlot::SetupAxisLimits(ImAxis_Y1, 0, 1);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto phase : output::Phases::active_phases)
+                for (auto phase : studies::dealloying::analysis::Phases::active_phases)
                 {
                     auto const& fractions{ phase_fractions_[phase] };
                     const auto count{ std::min(times_.size(), fractions.size()) };
@@ -400,7 +394,7 @@ void GUI::show_dealloying_analysis()
                 ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
                 ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto phase : output::Phases::active_phases)
+                for (auto phase : studies::dealloying::analysis::Phases::active_phases)
                 {
                     auto const& diameters{ phase_diameters_[phase] };
                     const auto count{ std::min(times_.size(), diameters.size()) };
@@ -476,7 +470,7 @@ void GUI::show_kinetic_statistics()
 }
 
 
-void GUI::show_lattice_stats(Lattice const& lattice)
+void GUI::show_lattice_stats(Geometry const& lattice)
 {
     if (CollapsingHeader("Lattice", opened))
     {
@@ -527,7 +521,7 @@ void GUI::show_lattice_stats(Lattice const& lattice)
                 std::filesystem::path path{ *path_string };
                 utility::file::write<utility::file::Type::xyz>(
                     path,
-                    lattice.to_xyz_file(viewer_.atoms().show_bulk()));
+                    viewer_.bridge().displayed_configuration().to_xyz_file(viewer_.atoms().show_bulk()));
             }
         }
         EndDisabled();

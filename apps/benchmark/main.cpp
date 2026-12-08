@@ -40,22 +40,23 @@ namespace
         studies::dealloying::Setup setup;
         setup.name = "KMC benchmark";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.make_lattice = [box_side, &lattice_seconds] {
+        setup.make_configuration = [box_side, &lattice_seconds](simulation::RandomEngine& rng) {
             auto const start{ Clock::now() };
-            auto lattice{ studies::dealloying::configurations::internal_cavity(0.10, box_side) };
+            auto lattice{ studies::dealloying::configurations::internal_cavity(rng, 0.10, box_side) };
             lattice_seconds = std::chrono::duration<double>{ Clock::now() - start }.count();
+            lattice.mark_pristine();
             return lattice;
         };
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
 
-        // The simulation constructor calls make_lattice(), initializes its
+        // The simulation constructor calls make_configuration(), initializes its
         // atom population and builds its initial kinetic/rate-tree state.
         auto const init_start{ Clock::now() };
         kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup };
         auto const initialization_seconds{
             std::chrono::duration<double>{ Clock::now() - init_start }.count()
         };
-        auto const lattice_sites{ simulation.lattice().sites().size() };
+        auto const lattice_sites{ simulation.configuration().sites().size() };
 
         kmc::AnalysisPlan<studies::dealloying::Model> plan;
         plan.add<control::StepLimit>(steps);

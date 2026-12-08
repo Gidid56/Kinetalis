@@ -160,7 +160,7 @@ constexpr auto kink(auto max) { return max * (2 / 4.f); };
 constexpr auto surface(auto max) { return max * (3 / 4.f); };
 constexpr auto bulk(auto max) { return max; };
 
-constexpr auto red = [](lattice::Coordination coordination, auto max) -> Magnum::Color3::Type {
+constexpr auto red = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
     if (coordination <= kink(max))
         return 1;
     if (coordination >= surface(max))
@@ -168,7 +168,7 @@ constexpr auto red = [](lattice::Coordination coordination, auto max) -> Magnum:
     return 1 - (coordination - kink(max)) * scale(max);
 };
 
-constexpr auto green = [](lattice::Coordination coordination, auto max) -> Magnum::Color3::Type {
+constexpr auto green = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
     if (coordination <= ad(max))
         return 1;
     if (coordination <= kink(max))
@@ -178,7 +178,7 @@ constexpr auto green = [](lattice::Coordination coordination, auto max) -> Magnu
     return 1 - (coordination - surface(max)) * scale(max);
 };
 
-constexpr auto blue = [](lattice::Coordination coordination, auto max) -> Magnum::Color3::Type {
+constexpr auto blue = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
     if (coordination <= ad(max))
         return 1 - coordination * scale(max);
     if (coordination <= surface(max))
@@ -186,7 +186,7 @@ constexpr auto blue = [](lattice::Coordination coordination, auto max) -> Magnum
     return (coordination - surface(max)) * scale(max);
 };
 
-Magnum::Color3 color_neighbors(lattice::Coordination coordination, auto max)
+Magnum::Color3 color_neighbors(Coordination coordination, auto max)
 {
     if (max == 0)
         return { 1.0f, 1.0f, 1.0f };
@@ -208,17 +208,6 @@ Magnum::Color3 to_color(lattice::Index index)
         (((index + 1) & 0x0000FF00) >> 8) / 255.0f,
         (((index + 1) & 0x000000FF) >> 0) / 255.0f,
     };
-}
-
-Magnum::Color3 color_phase(output::Phases::Phase phase)
-{
-    switch (phase)
-    {
-        case output::Phases::Phase::solid: return to_magnum(utility::color::coral);
-        case output::Phases::Phase::pristine: return to_magnum(utility::color::indigo);
-
-        default: return to_magnum(utility::color::black);
-    }
 }
 
 constexpr auto hologram_alpha{ 0.75f };
@@ -264,7 +253,7 @@ Point::set_color(lattice::Index index, SiteState const& site, ViewMode view_mode
 
         case ViewMode::pristine:
             color_ = color_phase(
-                site.pristine ? output::Phases::Phase::pristine : output::Phases::Phase::solid);
+                site.pristine ? studies::dealloying::analysis::Phases::Phase::pristine : studies::dealloying::analysis::Phases::Phase::solid);
             break;
 
         default: color_ = Magnum::Color3{ 1, 1, 1 }; break;

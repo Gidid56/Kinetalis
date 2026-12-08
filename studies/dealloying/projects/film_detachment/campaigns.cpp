@@ -21,11 +21,11 @@ namespace studies::dealloying::projects::film_detachment
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             Setup setup;
-            setup.make_lattice = [=] {
+            setup.make_configuration = [=](simulation::RandomEngine& rng) {
                 // Bounds use the rounded cell dimensions, not nominal dimensions.
-                return configurations::thin_film(0.25, side, height, base, {1,1,1},
-                    [=](Lattice& lattice, simulation::RandomEngine& rng) {
-                        const auto half_height{ lattice.shape().parameters().z() / 2u };
+                auto crystal{ configurations::thin_film(rng, 0.25, side, height, base, {1,1,1},
+                    [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+                        const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                         const auto substrate{ base };
                         const auto bottom{ substrate - half_height };
                         const auto top{ half_height - substrate };
@@ -45,7 +45,9 @@ namespace studies::dealloying::projects::film_detachment
                                     });
                                 break;
                         }
-                    });
+                    }) };
+                crystal.mark_pristine();
+                return crystal;
             };
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
@@ -65,12 +67,12 @@ namespace studies::dealloying::projects::film_detachment
                 .replicate_count = replicates,
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::CompositionProfile>(path);
+                    plan.add<output::CompositionProfile<>>(path, math::Axis::z, std::vector{chemistry::Element::Ag, chemistry::Element::Au});
                     plan.add<analysis::Electrochemistry>(path);
                     plan.add<control::StepLimit>(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
-                        plan.add<output::Lattice>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                        plan.add<output::Lattice<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
                     return plan;
                 },
             };

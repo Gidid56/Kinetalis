@@ -10,7 +10,7 @@ namespace studies::dealloying::projects::monolayer
     {
         Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
-        bool is_candidate(lattice::Site const& site) const
+        bool is_candidate(auto const& site) const
         {
             return configurations::is_monolayer_site(site, spacing) and
                 process::Dissolution::is_candidate(site);
@@ -26,16 +26,16 @@ namespace studies::dealloying::projects::monolayer
     {
         Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
-        bool is_candidate(lattice::Site const& site) const
+        bool is_candidate(auto const& site) const
         {
             return configurations::is_monolayer_site(site, spacing) and
                 process::Diffusion::is_candidate(site);
         }
 
-        bool is_candidate(kmc::event::Location const& location) const
+        bool is_candidate(kmc::event::Location const& location, configuration::AtomicConfiguration auto const& crystal) const
         {
-            return configurations::is_monolayer_site(*location.sites()[1], spacing) and
-                process::Diffusion::is_candidate(location);
+            return configurations::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
+                process::Diffusion::is_candidate(location, crystal);
         }
 
         std::string settings() const
@@ -44,7 +44,7 @@ namespace studies::dealloying::projects::monolayer
         }
     };
 
-    using Model = kmc::Model<kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
+    using Model = kmc::Model<kinetics::LinearBondBreaking::ConfigurationType, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
     using Setup = kmc::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 

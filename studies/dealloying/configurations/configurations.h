@@ -1,23 +1,26 @@
 #pragma once
 #include "dealloying/types.h"
-#include "lattice/lattice.h"
+#include "configuration/atomic/atomic.h"
 
 namespace studies::dealloying::configurations
 {
-    lattice::Lattice
-    internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
+    using Atomic = configuration::Atomic<>;
+    using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
 
-    lattice::Lattice thin_film(
+    Atomic
+    internal_cavity(simulation::RandomEngine& rng, physics::Fraction x0 = 0.10, Length side = 30_nm);
+
+    Atomic thin_film(simulation::RandomEngine& rng,
         physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
         Length substrate_thickness = 7.5_nm,
         lattice::Indices surface_orientation = lattice::Indices::unit_z(),
-        lattice::FillFunction composition_profile = {});
+        FillFunction composition_profile = {});
 
     // Periodic spherical geometry: solid particle or, if inverted, a cavity.
     // Radius and padding must be strictly positive.
-    lattice::Lattice nanoparticle(
+    Atomic nanoparticle(simulation::RandomEngine& rng,
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm,
@@ -25,12 +28,12 @@ namespace studies::dealloying::configurations
         bool randomize_center = false);
 
     // Rods span the cubic periodic cell along z; the junction adds a rod along y.
-    lattice::Lattice nanorod(
+    Atomic nanorod(simulation::RandomEngine& rng,
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
 
-    lattice::Lattice nanorod_junction(
+    Atomic nanorod_junction(simulation::RandomEngine& rng,
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
@@ -38,14 +41,14 @@ namespace studies::dealloying::configurations
     // Spacing of successive atomic planes in the oriented FCC lattice.
     Length monolayer_spacing(lattice::Indices surface_orientation);
 
-    inline bool is_monolayer_site(lattice::Site const& site, Length spacing)
+    inline bool is_monolayer_site(auto const& site, Length spacing)
     {
         const auto z{ site.position().z() - physics::quantity::Position{} };
         constexpr auto tolerance{ lattice::epsilon::distance };
         return z > -spacing / 2u + tolerance and z <= spacing / 2u + tolerance;
     }
 
-    lattice::Lattice monolayer(
+    Atomic monolayer(simulation::RandomEngine& rng,
         chemistry::Composition composition,
         Length side = 200_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });

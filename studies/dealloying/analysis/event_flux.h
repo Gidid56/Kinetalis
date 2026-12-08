@@ -2,12 +2,16 @@
 #include <optional>
 #include <string_view>
 #include "kmc/event.h"
-#include "writer.h"
+#include "output/writer.h"
+#include "dealloying/model.h"
 #include "utility/enums.h"
 
-class output::EventFlux : public output::Writer
+namespace studies::dealloying::analysis { class EventFlux; }
+
+class studies::dealloying::analysis::EventFlux : public output::Writer
 {
 public:
+    using ModelType = Model;
     struct FluxData
     {
         physics::SignedNumber integral{}; // Integrated expected event count.
@@ -15,7 +19,7 @@ public:
         kmc::Rate maximum{};
     };
 
-    using Data = enums::array<kmc::event::Type, FluxData>;
+    using Data = enums::array<Event, FluxData>;
 
     using Writer::Writer;
 
@@ -32,7 +36,7 @@ public:
     void write_init(kmc::Simulation const&) override;
     void write_snapshot(kmc::Simulation const&) override;
 
-    std::optional<double> relative_flux(kmc::event::Type event) const;
+    std::optional<double> relative_flux(Event event) const;
 
     auto& last_data() const { return data_; }
 

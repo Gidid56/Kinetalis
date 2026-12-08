@@ -3,7 +3,6 @@
 #include "regime.h"
 
 #include "kmc/simulation.h"
-#include "lattice/lattice.h"
 #include "physics/equations/geometry.h"
 #include "utility/file.h"
 
@@ -15,7 +14,7 @@ using enum utility::file::Type;
 using namespace studies::dealloying;
 using namespace studies::dealloying::analysis;
 using namespace physics::equations;
-using enum output::Phases::Phase;
+using enum Phases::Phase;
 
 std::string Regime::settings() const
 {
@@ -56,8 +55,8 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     surface_.capture_init(kmc);
     event_flux_.capture_init(kmc);
 
-    master_alloy_fraction_ = kmc.lattice().master_alloy().fraction(chemistry::Element::Au);
-    lattice_volume_ = kmc.lattice().shape().volume();
+    master_alloy_fraction_ = kmc::configuration_of<Model::ConfigurationType>(kmc).master_alloy().fraction(chemistry::Element::Au);
+    lattice_volume_ = kmc::configuration_of<Model::ConfigurationType>(kmc).geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
 
     observer_conditions_ = marker_conditions_ | stop_conditions_;
@@ -100,7 +99,7 @@ auto Regime::lookback(Condition condition) const
 {
     auto const first_step{ lookback_start_step(condition) };
 
-    return history_ | std::views::drop_while([first_step](output::Phases::Data const& data) {
+    return history_ | std::views::drop_while([first_step](Phases::Data const& data) {
         return data.step < first_step;
     });
 }
@@ -184,7 +183,7 @@ bool Regime::is_coarsening() const
 
     return std::ranges::all_of(
         lookback(Condition::coarsening),
-        [current_length](output::Phases::Data const& previous) {
+        [current_length](Phases::Data const& previous) {
             return current_length >= previous.correlation_lengths.at(solid);
         });
 }
@@ -202,7 +201,7 @@ bool Regime::is_passivated() const
 
 bool Regime::is_arrested() const
 {
-    if (auto relative_dissolution_flux{ event_flux_.relative_flux(kmc::event::Type::dissolution) })
+    if (auto relative_dissolution_flux{ event_flux_.relative_flux(Event::dissolution) })
         return *relative_dissolution_flux < thresholds_.at(Condition::arrested).value();
 
     return false;
@@ -219,7 +218,7 @@ void Regime::record(Condition condition)
     if (save_lattice_)
         write<xyz>(
             root_path() / "lattice" / magic_enum::enum_name(condition),
-            phases_.lattice().to_xyz_file(false));
+            phases_.configuration().to_xyz_file(false));
 }
 
 void Regime::write_init(kmc::Simulation const& kmc)
@@ -244,7 +243,7 @@ void Regime::write_final(kmc::Simulation const& kmc)
 
     std::string text{ "key:condition,step,time/s" };
 
-    for (auto const phase : output::Phases::active_phases)
+    for (auto const phase : Phases::active_phases)
         std::format_to(std::back_inserter(text), ",{0}_fraction,{0}_correlation_length/nm", phase);
 
     text += '\n';
@@ -263,7 +262,7 @@ void Regime::write_final(kmc::Simulation const& kmc)
             data.step,
             data.time);
 
-        for (auto const phase : output::Phases::active_phases)
+        for (auto const phase : Phases::active_phases)
             std::format_to(
                 std::back_inserter(text),
                 ",{},{:v:nm}",
