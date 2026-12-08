@@ -50,3 +50,17 @@ target_link_libraries(
 )
 
 kinetalis_target_defaults(kinetalis_dealloying)
+
+if(KINETALIS_BUILD_VIEWER)
+    add_library(kinetalis_dealloying_viewer STATIC visualization/visualization.cpp)
+    add_library(Kinetalis::dealloying_viewer ALIAS kinetalis_dealloying_viewer)
+
+    target_link_libraries(
+        kinetalis_dealloying_viewer
+        PUBLIC
+            Kinetalis::dealloying
+            Kinetalis::viewer
+    )
+
+    kinetalis_target_defaults(kinetalis_dealloying_viewer)
+endif()

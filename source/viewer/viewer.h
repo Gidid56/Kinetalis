@@ -6,6 +6,7 @@
 #include <print>
 #include <type_traits>
 #include "bridge.h"
+#include "extension.h"
 #include "trajectory.h"
 #include "viewer/core.h"
 #include "kmc/analysis_plan.h"
@@ -23,10 +24,11 @@ public:
     ~Viewer();
 
     template <class ModelT>
-    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>);
+    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
+        std::unique_ptr<Extension> scene_extension = {});
 
     // The standalone configuration must outlive the Viewer or the next load.
-    Viewer& load(Atomic const&);
+    Viewer& load(Atomic const&, std::unique_ptr<Extension> scene_extension = {});
     Viewer& set_task(Task);
     Viewer& run() { return set_task(Task::run); }
     Viewer& align_camera_to(math::Vector<3> axis);
@@ -34,6 +36,7 @@ public:
     auto& atoms() const { return *atoms_; }
     auto& bridge() const { return *visual_bridge_; }
     auto& gui() const { return *gui_; }
+    Extension* extension() const noexcept { return extension_.get(); }
 
     Geometry const* lattice() const noexcept { return lattice_; }
     kmc::Simulation const* simulation() const noexcept { return simulation_.get(); }
@@ -62,6 +65,7 @@ private:
     std::unique_ptr<scene::Frame> frame_;
     std::unique_ptr<camera::ArcBall> camera_;
     std::unique_ptr<GUI> gui_;
+    std::unique_ptr<Extension> extension_;
 
     std::chrono::steady_clock::time_point last_mouse_release_time_{};
     Vector2 last_mouse_click_position_{};
@@ -82,33 +86,37 @@ private:
 
 template <class ModelT>
 kmc::Simulation const&
-viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory)
+viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
+    std::unique_ptr<Extension> scene_extension)
 {
     static_assert(std::same_as<typename ModelT::ConfigurationType, Atomic>);
     reset_scene();
     simulation_.reset();
+    extension_ = std::move(scene_extension);
 
     auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
     auto* session{ simulation.get() };
     auto plan{ std::make_shared<kmc::AnalysisPlan<ModelT>>(plan_factory({})) };
     auto& crystal{ session->configuration() };
 
-    std::vector<kmc::ProcessId> diffusion;
-    session->model().processes().for_each([&](auto const&, kmc::SlotId, kmc::ProcessId id) {
-        if (session->process_name(id) == "diffusion")
-            diffusion.push_back(id);
-    });
+    std::vector<kmc::ProcessId> moving_processes;
+    Bridge::Collect collect;
+    if (extension_)
+    {
+        session->model().processes().for_each([&](auto const&, kmc::SlotId, kmc::ProcessId id) {
+            if (extension_->moves_atom(session->process_name(id)))
+                moving_processes.push_back(id);
+        });
+
+        collect = [p = plan.get(), panel = extension_.get()](gui::Status& status, gui::Sample* sample) {
+            for (auto const& observer : *p)
+                panel->collect(*observer, status, sample);
+        };
+    }
 
     trajectory_ = &plan->template add<Trajectory>(crystal);
     visual_bridge_ = &plan->template add<Bridge>(crystal,
-        [p = plan.get()](gui::Status& status, gui::Sample* sample) {
-            for (auto const& observer : *p)
-            {
-                status.set_data(*observer);
-                if (sample)
-                    sample->append_data(*observer);
-            }
-        }, std::move(diffusion));
+        std::move(collect), std::move(moving_processes));
     trajectory_->set_viewer_bridge(visual_bridge_);
     plan->set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
 

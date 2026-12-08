@@ -14,6 +14,7 @@ Build the optional viewer target using the instructions in the [root README](../
 #include "viewer/viewer.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
+#include "dealloying/visualization/visualization.h"
 
 using namespace physics::unit::literals;
 using namespace studies::dealloying;
@@ -22,7 +23,9 @@ using namespace studies::dealloying;
 viewer::Viewer window;
 
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-window.create_simulation(setup, analysis::plans::basic);
+window.create_simulation(setup, analysis::plans::basic,
+    std::make_unique<visualization::Visualization>(
+        setup.model.processes().get<process::Diffusion>()));
 
 return window.run().exec();
 ~~~
@@ -88,11 +91,13 @@ The viewer can reuse the same analysis plans and observers as batch simulations.
 
 ~~~cpp
 viewer::Viewer window;
-window.create_simulation(setup, analysis::plans::statistics);
+window.create_simulation(setup, analysis::plans::statistics,
+    std::make_unique<visualization::Visualization>(
+        setup.model.processes().get<process::Diffusion>()));
 return window.run().exec();
 ~~~
 
-Depending on the configured observers, the graphical interface can display:
+The core viewer displays simulation progress and runtime information. With the optional dealloying extension, the graphical interface can additionally display scientific measurements, depending on the configured observers:
 
 - Accepted steps, rejection fraction, physical time, temperature and computational performance.
 - Phase fractions and nearest-neighbor morphological length proxies.
@@ -100,9 +105,9 @@ Depending on the configured observers, the graphical interface can display:
 - Kinetic class statistics resolved by event, element and coordination.
 - Dealloying regime classifications where the corresponding analysis is configured.
 
-The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers therefore capture measurements in memory without generating ordinary batch output files. Plot support currently covers selected observers, not arbitrary custom measurements.
+The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers therefore capture measurements in memory without generating ordinary batch output files. The dealloying extension supports selected observers. Other atomic models can supply their own extension without modifying or linking the viewer library to a study.
 
-**Explore:** [GUI data structures](sample.h) · [plots and diagnostics](gui.cpp) · [output library](../output/README.md) · [measurement definitions](../output/REFERENCE.md).
+**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [output library](../output/README.md) · [measurement definitions](../output/REFERENCE.md).
 
 ### 5. Display static structures without a simulation
 
@@ -144,7 +149,7 @@ This architecture keeps visualization separate from the physical model and avoid
 - **Reversible configuration playback:** restore recorded physical site states without inventing inverse kinetic processes.
 - **Independent geometry exploration:** display static lattices without requiring a kinetic model.
 
-The viewer's simulation creation interface is templated on the model, but its analysis panels and some visualizations currently retain dealloying-specific logic. Other models may require additional GUI adapters. Full in-memory trajectory recording uses storage proportional to the number of selected events; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
+The reusable viewer supports `configuration::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static configuration. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of selected events; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
 
 ## Further documentation
 

@@ -3,11 +3,12 @@
 #include "viewer/core.h"
 #include "point.h"
 #include "shaders.h"
+#include "viewer/extension.h"
 
 class viewer::scene::Atoms
 {
 public:
-    explicit Atoms(Geometry const&, Bridge&);
+    explicit Atoms(Geometry const&, Bridge&, Extension const* = nullptr);
 
     void draw(Camera3D&, bool index = false);
 
@@ -40,6 +41,7 @@ private:
 
     Geometry const& lattice_;
     Bridge& visual_bridge_;
+    Extension const* extension_{};
 
     std::vector<scene::Point> points_;
     std::vector<lattice::Index> highlighted_sites_;

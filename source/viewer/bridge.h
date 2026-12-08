@@ -17,7 +17,7 @@ public:
     using ConfigurationType = Atomic;
     using Collect = std::function<void(gui::Status&, gui::Sample*)>;
 
-    explicit Bridge(Atomic const&, Collect collect = {}, std::vector<kmc::ProcessId> diffusion = {});
+    explicit Bridge(Atomic const&, Collect collect = {}, std::vector<kmc::ProcessId> moving_processes = {});
 
     // Only inspect the displayed configuration while the worker is paused.
     void display(Atomic const& crystal) noexcept { displayed_ = &crystal; }
@@ -81,7 +81,7 @@ public:
         return highlighted_[index].load(std::memory_order_acquire);
     }
 
-    void consume_gui(gui::Status& status, std::vector<gui::Sample>& samples);
+    bool consume_gui(gui::Status& status, std::vector<gui::Sample>& samples);
 
     void request_task(Task task) noexcept { task_request_.store(task, std::memory_order_release); }
 
@@ -117,7 +117,7 @@ private:
     Atomic const& crystal_;
     Atomic const* displayed_;
     Collect collect_;
-    std::vector<kmc::ProcessId> diffusion_;
+    std::vector<kmc::ProcessId> moving_processes_;
 
     std::size_t size_{};
     std::size_t dirty_word_count_{};

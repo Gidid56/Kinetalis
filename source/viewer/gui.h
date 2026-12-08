@@ -5,8 +5,6 @@
 #include "viewer/core.h"
 #include "kmc/event.h"
 #include "sample.h"
-#include "dealloying/analysis/phases.h"
-#include "utility/enums.h"
 
 class viewer::GUI : public Magnum::ImGuiIntegration::Context
 {
@@ -21,8 +19,6 @@ public:
     void show_viewer_controls();
     void show_simulation_controls();
     void show_simulation_status();
-    void show_kinetic_statistics();
-    void show_dealloying_analysis();
     void show_lattice_stats(Geometry const&);
     void show_selection(lattice::Index, Geometry const&);
 
@@ -45,11 +41,6 @@ private:
     bool show_atoms_{ true }, show_frame_{ true }, show_paths_{ false }, show_axes_{ false };
 
     std::optional<lattice::Index> selected_site_;
-
-    std::vector<double> times_;
-
-    enums::array<studies::dealloying::analysis::Phases::Phase, std::vector<double>> phase_fractions_{}, phase_diameters_{};
-    enums::array<studies::dealloying::Event, std::vector<double>> event_fluxes_{};
 
     std::locale locale_{ "" };
 };

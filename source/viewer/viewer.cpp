@@ -88,10 +88,11 @@ Viewer::~Viewer()
     ImGui::DestroyContext();
 }
 
-Viewer& Viewer::load(Atomic const& crystal)
+Viewer& Viewer::load(Atomic const& crystal, std::unique_ptr<Extension> scene_extension)
 {
     reset_scene();
     simulation_.reset();
+    extension_ = std::move(scene_extension);
     standalone_bridge_ = std::make_unique<Bridge>(crystal);
     visual_bridge_ = standalone_bridge_.get();
     display_lattice(crystal.geometry());
@@ -111,6 +112,7 @@ void Viewer::reset_scene()
     run_session_ = {};
     session_completed_ = {};
     standalone_bridge_.reset();
+    extension_.reset();
     last_mouse_release_time_ = {};
     last_mouse_click_position_ = {};
     gui_->reset();
@@ -122,7 +124,7 @@ void Viewer::display_lattice(Geometry const& lattice)
 
     align_camera_to(math::Vector<3>::unit_x());
 
-    atoms_ = std::make_unique<scene::Atoms>(lattice, *visual_bridge_);
+    atoms_ = std::make_unique<scene::Atoms>(lattice, *visual_bridge_, extension_.get());
     frame_ = std::make_unique<scene::Frame>(lattice.shape());
 
     gui_->reset();

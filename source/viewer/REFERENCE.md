@@ -20,4 +20,13 @@ The viewer creates its analysis plan using an empty output destination and overr
 
 Standalone loading creates a bridge without a simulation or trajectory. The supplied lattice must outlive the viewer or the next load. Simulation controls are hidden in this mode. Scene objects and the analysis plan are reset after stopping the worker when changing configurations.
 
-The viewer still contains study-specific analysis and GTC candidate holograms; those holograms illustrate geometric segment proposals, not validated transition states.
+## Optional scientific extensions
+
+`Viewer::create_simulation(setup, factory, extension)` and `Viewer::load(crystal, extension)` take an optional `std::unique_ptr<viewer::Extension>`. The viewer owns the extension for the loaded scene; replacing the scene stops the worker, destroys the rendering objects and analysis plan, then releases the extension.
+
+- `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Do not retain observer or simulation references in payloads or mutate GUI state here.
+- `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the existing status table, and `draw()` appends scientific panels to the main window.
+- `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
+- `append_holograms()` executes on the rendering thread only while paused, using the displayed configuration (live or replay). It may append non-pickable hologram points, not modify existing atomic points.
+
+The generic atomic viewer has no dependence on studies. Dealloying-specific panels and candidate holograms live in the optional study target `Kinetalis::dealloying_viewer`. These holograms illustrate geometric segment proposals, not validated transition states.

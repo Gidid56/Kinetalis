@@ -101,7 +101,6 @@ if(KINETALIS_BUILD_VIEWER)
         PRIVATE
             viewer/bridge.cpp
             viewer/gui.cpp
-            viewer/sample.cpp
             viewer/trajectory.cpp
             viewer/viewer.cpp
 
@@ -136,7 +135,6 @@ if(KINETALIS_BUILD_VIEWER)
         kinetalis_viewer_runtime
         PUBLIC
             Kinetalis::core
-            Kinetalis::dealloying
             Kinetalis::implot
             Corrade::Main
             Corrade::PluginManager

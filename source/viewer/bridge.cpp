@@ -23,11 +23,11 @@ static_assert(
     std::atomic<PackedState>::is_always_lock_free,
     "Viewer Bridge requires lock-free 64-bit atomics.");
 
-Bridge::Bridge(Atomic const& crystal, Collect collect, std::vector<kmc::ProcessId> diffusion)
+Bridge::Bridge(Atomic const& crystal, Collect collect, std::vector<kmc::ProcessId> moving_processes)
     : crystal_{ crystal },
       displayed_{ &crystal },
       collect_{ std::move(collect) },
-      diffusion_{ std::move(diffusion) },
+      moving_processes_{ std::move(moving_processes) },
       size_{ crystal.size() },
       dirty_word_count_{ (size_ + bits_per_word - 1) / bits_per_word },
       states_{ std::make_unique<std::atomic<PackedState>[]>(size_) },
@@ -91,7 +91,7 @@ void Bridge::publish_event(kmc::event::Record const& record, Atomic const& cryst
         return;
 
     auto sites{ record.sites() };
-    if (sites.size() == 2 and std::ranges::contains(diffusion_, record.process))
+    if (sites.size() == 2 and std::ranges::contains(moving_processes_, record.process))
         swap_highlight(sites[0], sites[1]);
 
     for (auto index : sites)
@@ -176,22 +176,23 @@ void Bridge::update_gui(kmc::Simulation const& simulation, bool append_sample)
         gui_update_required_ = true;
         gui_status_ = std::move(status);
 
-        if (append_sample)
+        if (append_sample and collect_)
             pending_samples_.emplace_back(std::move(sample));
     }
 }
 
-void Bridge::consume_gui(gui::Status& status, std::vector<gui::Sample>& samples)
+bool Bridge::consume_gui(gui::Status& status, std::vector<gui::Sample>& samples)
 {
-    if (gui_update_required_)
-    {
-        std::scoped_lock lock{ gui_mutex_ };
+    if (not gui_update_required_)
+        return false;
 
-        status = std::move(gui_status_);
+    std::scoped_lock lock{ gui_mutex_ };
 
-        samples.clear();
-        samples.swap(pending_samples_);
+    status = std::move(gui_status_);
 
-        gui_update_required_ = false;
-    }
+    samples.clear();
+    samples.swap(pending_samples_);
+
+    gui_update_required_ = false;
+    return true;
 }
