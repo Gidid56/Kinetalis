@@ -1,17 +1,16 @@
-# Supporting resources
+# Resources
 
-This directory contains non-source files used by Kinetalis during development
-or by its optional viewer.
+**Supporting data, scientific references and viewer assets.**
 
-| Directory | Contents | Build/runtime use |
-| --- | --- | --- |
-| `codegen/` | `chemistry.xlsx`, `colors.xlsx`, `physics.xlsx` | Source tables for chemistry, color, and physics definitions; not loaded by the KMC executable at runtime |
-| `references/` | Extracts from the SI Brochure, CODATA 2022, and the reference `xoshiro256plus.c` implementation | Scientific and algorithmic reference material; not compiled into Kinetalis |
-| `fonts/` | Inter font | Copied to the viewer's runtime resources when the viewer is built |
-| `shaders/` | Vertex and fragment shaders | Used by the viewer and copied to its runtime resources |
+| Directory | Contents and purpose |
+| --- | --- |
+| [codegen/](codegen/) | Chemistry, color and physics spreadsheets documenting source tables used to maintain the scientific catalogues. |
+| [references/](references/) | SI Brochure extracts, CODATA 2022 reference material and the reference xoshiro256+ implementation. |
+| [fonts/](fonts/) | Inter font used by the graphical viewer. |
+| [shaders/](shaders/) | Vertex and fragment shaders used for atomic rendering. |
 
-The reference documents and spreadsheets are tracked for provenance and
-maintenance. The ordinary CMake builds do not read the Excel or PDF files.
-For builds without the viewer, the font and shader resources are not needed.
+The spreadsheets and reference documents support maintenance and provenance; ordinary CMake builds and simulations do not load them. The physics literal generator uses the C++ unit definitions, not the spreadsheets directly.
 
-See [the project README](../README.md) for build and usage instructions.
+Font and shader assets are copied to the viewer executable's runtime resource directory during its build. They are not required for headless simulations.
+
+**Related documentation:** [physics](../source/physics/README.md) · [chemistry](../source/chemistry/README.md) · [random engine](../source/simulation/README.md) · [viewer](../source/viewer/README.md) · [development tools](../tools/README.md).
