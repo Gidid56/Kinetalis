@@ -105,8 +105,8 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
         auto it{ unit_specification.begin() };
         bool has_dimensionless_unit{};
 
-        const auto separator = [](char c) {
-            return c == '/' or c == '*' or c == ' ';
+        const auto separator = [](char character) {
+            return character == '/' or character == '*' or character == ' ';
         };
 
         while (it != unit_specification.end())
@@ -215,10 +215,12 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
             if (exponent != 0 and unit::is_logarithmic(unit))
                 plan.logarithmic = true;
 
-            plan.factor *= math::power(prefix::factor(prefix) * unit::factor(unit), -exponent);
+            // Preserve the formatter's representation while making narrowing explicit.
+            plan.factor = static_cast<Value>(
+                plan.factor * math::power(prefix::factor(prefix) * unit::factor(unit), -exponent));
 
             if (exponent != 0)
-                plan.offset -= unit::offset(unit);
+                plan.offset = static_cast<Value>(plan.offset - unit::offset(unit));
         }
         if (remaining_dimensions != Dimensionless::representation())
             throw std::format_error{
