@@ -3,6 +3,7 @@
 #include <chrono>
 #include <thread>
 #include <functional>
+#include <print>
 #include <type_traits>
 #include "bridge.h"
 #include "trajectory.h"
@@ -116,5 +117,12 @@ viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_ide
 
     simulation_ = std::move(simulation);
     display_lattice(crystal.geometry());
+
+    std::print(
+        "\nCreated KMC simulation.\n\n{}\n{}\n{}\n",
+        crystal,
+        simulation_->kinetics_settings(),
+        simulation_->rng());
+
     return *simulation_;
 }
