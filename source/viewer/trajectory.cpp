@@ -10,11 +10,11 @@ using namespace viewer;
 
 void Trajectory::observe_selected(kmc::event::Record const& record)
 {
-    std::array<chemistry::Element, 2> elements{};
+    SiteSnapshots before{};
     for (std::size_t i{}; i < record.sites().size(); ++i)
-        elements[i] = record.sites()[i]->element();
+        before[i] = SiteSnapshot::capture(*record.sites()[i]);
 
-    records_.push_back({ record, elements, elements });
+    records_.push_back({ record, before, before });
     playback_step_ = records_.size();
 }
 
@@ -23,7 +23,7 @@ void Trajectory::observe_processed(kmc::event::Record const& record)
     assert(not records_.empty());
     auto& after{ records_.back().after };
     for (std::size_t i{}; i < record.sites().size(); ++i)
-        after[i] = record.sites()[i]->element();
+        after[i] = SiteSnapshot::capture(*record.sites()[i]);
 }
 
 void Trajectory::apply_step(Direction direction)
@@ -37,10 +37,10 @@ void Trajectory::apply_step(Direction direction)
     if (record.outcome == kmc::event::Outcome::accepted)
     {
         // Restore the recorded before/after states without interpreting the event type.
-        auto const& elements{ direction == Direction::forwards ? entry.after : entry.before };
+        auto const& snapshots{ direction == Direction::forwards ? entry.after : entry.before };
         auto const sites{ record.sites() };
         for (std::size_t i{ sites.size() }; i-- > 0;)
-            sites[i]->set_element(lattice_, elements[i]);
+            snapshots[i].restore(*sites[i], lattice_);
 
         if (viewer_bridge_)
             viewer_bridge_->observe_processed(record);

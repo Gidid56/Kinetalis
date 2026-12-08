@@ -1,5 +1,7 @@
 #pragma once
+#include <array>
 #include <stop_token>
+#include <vector>
 #include "kmc/observer.h"
 #include "kmc/event.h"
 #include "types.h"
@@ -43,11 +45,30 @@ private:
 
     kmc::Step playback_step_{};
 
+    struct SiteSnapshot
+    {
+        chemistry::Element element{};
+        bool pristine{};
+
+        static SiteSnapshot capture(lattice::Site const& site)
+        {
+            return { site.element(), site.is_pristine() };
+        }
+
+        void restore(lattice::Site& site, Lattice& lattice) const
+        {
+            site.set_element(lattice, element);
+            site.set_pristine(pristine);
+        }
+    };
+
+    using SiteSnapshots = std::array<SiteSnapshot, kmc::event::Location::capacity>;
+
     struct RecordedEvent
     {
         kmc::event::Record record;
-        std::array<chemistry::Element, 2> before;
-        std::array<chemistry::Element, 2> after;
+        SiteSnapshots before;
+        SiteSnapshots after;
     };
 
     std::vector<RecordedEvent> records_;
