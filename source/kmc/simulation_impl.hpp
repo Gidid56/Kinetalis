@@ -35,7 +35,7 @@ namespace kmc
 
     template <class ModelT>
     simulation::Status
-    RejectionTreeSimulation<ModelT>::run(AnalysisPlan& analysis_plan, std::stop_token token)
+    RejectionTreeSimulation<ModelT>::run(AnalysisPlan<ModelT>& analysis_plan, std::stop_token token)
     {
         analysis_plan.validate_session(*this);
         utility::Guard guard{ timer_ };

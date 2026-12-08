@@ -21,7 +21,6 @@ public:
     virtual std::string kinetics_settings() const = 0;
     virtual std::string process_name(ProcessId) const = 0;
     virtual Temperature temperature() const = 0;
-    virtual simulation::Status run(AnalysisPlan&, std::stop_token = {}) = 0;
 
     // Before the first selection there are no recorded rejections.
     physics::Fraction rejection_fraction() const
@@ -53,7 +52,7 @@ public:
     explicit RejectionTreeSimulation(Setup<ModelT> const&);
     ConfigurationType const& configuration() const noexcept { return configuration_; }
 
-    simulation::Status run(AnalysisPlan&, std::stop_token = {}) override;
+    simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string process_name(ProcessId id) const override { return model_.processes().name(id); }
     std::string kinetics_settings() const override

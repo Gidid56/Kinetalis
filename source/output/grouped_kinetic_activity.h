@@ -7,6 +7,8 @@
 #include "utility/file.h"
 
 #include <compare>
+#include <type_traits>
+#include <magic_enum/magic_enum.hpp>
 #include <format>
 #include <iterator>
 #include <map>
@@ -27,14 +29,17 @@ namespace output
     class GroupedKineticActivity : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Writer::Writer;
         using SimulationT = kmc::RejectionTreeSimulation<ModelT>;
 
+        using Descriptor = typename ModelT::KineticsType::Descriptor;
+
         struct Group
         {
-            kmc::event::Type event{};
-            chemistry::Element element{};
-            lattice::Coordination coordination{};
+            decltype(Descriptor::event) event{};
+            decltype(Descriptor::element) element{};
+            decltype(Descriptor::coordination) coordination{};
             auto operator<=>(Group const&) const = default;
         };
 

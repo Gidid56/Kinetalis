@@ -478,7 +478,7 @@ namespace
 
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan plan;
+            kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(12);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
             ut::expect(simulation.step()==12u);
@@ -486,7 +486,7 @@ namespace
 
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan plan;
+            kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(8);
             auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};
             auto& detailed{plan.add<output::KineticActivity<GtcModel>>()};

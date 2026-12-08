@@ -1,4 +1,6 @@
-#include "../../support/simulation_fixture.h"
+#include "dealloying/setups/setups.h"
+#include "kmc/simulation.h"
+#include "kmc/analysis_plan.h"
 #include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
 #include "output/surface.h"
@@ -13,7 +15,16 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace kmc;
-    using namespace test::simulation_fixture;
+    namespace dealloying = studies::dealloying;
+    using Model = dealloying::Model;
+    using TestSimulation = RejectionTreeSimulation<Model>;
+
+    auto make_setup()
+    {
+        auto setup{ dealloying::setups::internal_cavity(0.25, 1.1_V, 300_K, 4_nm) };
+        setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
+        return setup;
+    }
 
     using Condition = studies::dealloying::analysis::Regime::Condition;
     static_assert(magic_enum::enum_contains(Condition::none));
@@ -41,7 +52,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
+            AnalysisPlan<Model> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<output::Surface>(root / "reference") };
             plan.add<control::StepLimit>(40);
@@ -50,24 +61,24 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
             ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
-            ut::expect(ut::eq(regime.surface().sites(), simulation.lattice().surface_atoms()));
-            ut::expect(ut::eq(regime.surface().bonds(), simulation.lattice().broken_bonds()));
+            ut::expect(ut::eq(regime.surface().sites(), simulation.configuration().surface_atoms()));
+            ut::expect(ut::eq(regime.surface().bonds(), simulation.configuration().broken_bonds()));
         };
 
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
 
-            AnalysisPlan plain;
+            AnalysisPlan<Model> plain;
             auto& plain_regime{ plain.add<Regime>() };
             ut::expect(not plain.requires_class_counts());
             plain_regime.set_marker_conditions(Regime::Condition::porous);
             ut::expect(not plain.requires_class_counts());
 
-            AnalysisPlan marker_only;
+            AnalysisPlan<Model> marker_only;
             marker_only.add<Regime>().set_marker_conditions(Regime::Condition::arrested);
             ut::expect(marker_only.requires_class_counts());
 
-            AnalysisPlan stopping;
+            AnalysisPlan<Model> stopping;
             auto& regime{ stopping.add<Regime>() };
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
@@ -79,7 +90,11 @@ namespace
             ut::expect(not simulation.class_counts_enabled());
             ut::expect(simulation.run(stopping) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
-            expect_reference_state(simulation, setup.model.processes(), simulation.step());
+            std::vector<std::size_t> counts(simulation.class_counts().size());
+            for (auto key : simulation.slot_class_keys())
+                if (key != 0)
+                    ++counts.at(key);
+            ut::expect(counts == simulation.class_counts());
         };
     };
 }

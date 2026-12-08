@@ -17,7 +17,7 @@ Create an analysis plan by combining the measurements needed for a particular sc
 #include "output/composition.h"
 #include "output/surface.h"
 
-kmc::AnalysisPlan plan;
+kmc::AnalysisPlan<Model> plan;
 
 plan.add<output::Config>("results");
 plan.add<output::Time>("results");
@@ -51,7 +51,7 @@ The library provides observers for common structural, chemical and kinetic quest
 | `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](grouped_kinetic_activity.h) |
 | `EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](event_flux.h) |
 
-Some observers use the current atomic species configuration or dealloying-oriented phase definitions. Model-specific kinetic observers require the corresponding descriptor interface and formatting specialization.
+Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. The atomic and phase observers are migrated to configuration-based access in the following consumer refactoring.
 
 ### 2. Flexible snapshots and configuration export
 
@@ -132,7 +132,7 @@ Activity observers provide selection-weighted and residence-time-weighted statis
 A writer may be instantiated without a destination. Its capture hooks still execute, but filesystem writing is skipped. This is useful for interactive analysis, programmatic stopping criteria and tests.
 
 ~~~cpp
-kmc::AnalysisPlan plan;
+kmc::AnalysisPlan<Model> plan;
 auto& surface = plan.add<output::Surface>();
 auto& phases = plan.add<output::Phases>();
 plan.add<control::StepLimit>(100);

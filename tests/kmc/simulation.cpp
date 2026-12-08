@@ -137,7 +137,7 @@ namespace
                 << "disabled diffusion remains disabled in copied model";
             static_assert(TwoHopKinetics::invalidation_hops == 2);
 
-            AnalysisPlan plan;
+            AnalysisPlan<TwoHopModel> plan;
             auto& observer{ plan.add<FirstAcceptedObserver>() };
             auto const status{ simulation.run(plan) };
 
@@ -180,7 +180,7 @@ namespace
         "two-hop incremental updates match full reconstruction"_test = [] {
             auto setup{ make_setup<TwoHopKinetics>() };
             TwoHopSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TwoHopModel> plan;
             auto& checker{ plan.add<CheckingObserverT<TwoHopSimulation>>(
                 40, setup.model.processes()) };
             const auto status{ simulation.run(plan) };
@@ -276,7 +276,7 @@ namespace
             TestSimulation simulation{ setup };
             expect_reference_state(simulation, setup.model.processes(), 0);
             ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(), 0.0));
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
             ut::expect(ut::eq(simulation.step(), Step{}));
             static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
@@ -291,7 +291,7 @@ namespace
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
 
-            AnalysisPlan plain;
+            AnalysisPlan<TestModel> plain;
             plain.add<control::StepLimit>(15);
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 15 }));
@@ -302,7 +302,7 @@ namespace
             auto const keys_before{ simulation.slot_class_keys() };
             auto const rate_before{ simulation.rate_tree().rate_sum() };
 
-            AnalysisPlan counting;
+            AnalysisPlan<TestModel> counting;
             counting.add<StopWithoutStepping>(true);
             ut::expect(counting.requires_class_counts());
             ut::expect(simulation.run(counting) == simulation::Status::analysed);
@@ -311,7 +311,7 @@ namespace
             ut::expect(simulation.slot_class_keys() == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            AnalysisPlan no_counting;
+            AnalysisPlan<TestModel> no_counting;
             no_counting.add<StopWithoutStepping>(false);
             ut::expect(not no_counting.requires_class_counts());
             ut::expect(simulation.run(no_counting) == simulation::Status::analysed);
@@ -321,7 +321,7 @@ namespace
             ut::expect(simulation.slot_class_keys() == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            AnalysisPlan counting_again;
+            AnalysisPlan<TestModel> counting_again;
             counting_again.add<StopWithoutStepping>(true);
             ut::expect(simulation.run(counting_again) == simulation::Status::analysed);
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
@@ -338,7 +338,7 @@ namespace
         "reconstruction matches every accepted event and validates rejected selections"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& checker{ plan.add<CheckingObserver>(120, setup.model.processes()) };
             auto const status{ simulation.run(plan) };
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
@@ -359,19 +359,19 @@ namespace
         "split and uninterrupted runs yield exactly the same final state"_test = [] {
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };
-            AnalysisPlan one_pass;
+            AnalysisPlan<TestModel> one_pass;
             auto& full_check{ one_pass.add<CheckingObserver>(160, setup.model.processes()) };
             auto const full_status{ uninterrupted.run(one_pass) };
             ut::expect(full_status == simulation::Status::analysed);
             ut::expect(ut::eq(full_check.last_step(), Step{ 160 }));
 
-            AnalysisPlan first_phase;
+            AnalysisPlan<TestModel> first_phase;
             auto& first_check{ first_phase.add<CheckingObserver>(50, setup.model.processes()) };
             auto const first_status{ resumed.run(first_phase) };
             ut::expect(first_status == simulation::Status::analysed);
             ut::expect(ut::eq(first_check.last_step(), Step{ 50 }));
 
-            AnalysisPlan second_phase;
+            AnalysisPlan<TestModel> second_phase;
             auto& second_check{ second_phase.add<CheckingObserver>(160, setup.model.processes(), Step{ 50 }) };
             auto const second_status{ resumed.run(second_phase) };
             ut::expect(second_status == simulation::Status::analysed);

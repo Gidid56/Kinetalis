@@ -1,6 +1,7 @@
 #pragma once
 #include <string_view>
 #include "dealloying/types.h"
+#include "dealloying/model.h"
 #include "output/writer.h"
 
 #include <numbers>
@@ -15,6 +16,8 @@ namespace studies::dealloying::analysis { class PoreExtent; }
 class studies::dealloying::analysis::PoreExtent : public output::Writer
 {
 public:
+    using ModelType = Model;
+
     using Writer::Writer;
 
     static constexpr math::Matrix<8, 3, int> directions{

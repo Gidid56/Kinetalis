@@ -227,7 +227,7 @@ namespace
 
     void enable_class_counts(ProbeSimulation& simulation)
     {
-        AnalysisPlan plan;
+        AnalysisPlan<ProbeModel> plan;
         plan.add<StopAndCount>();
         ut::expect(simulation.run(plan) == simulation::Status::analysed);
         ut::expect(simulation.class_counts_enabled());
@@ -374,7 +374,7 @@ namespace
             for (auto const& site : empty.lattice().sites())
                 ut::expect(not site.is_source_eligible());
 
-            AnalysisPlan plan;
+            AnalysisPlan<ProbeModel> plan;
             ut::expect(empty.run(plan) == simulation::Status::exhausted);
         };
 
@@ -406,7 +406,7 @@ namespace
             ut::expect(simulation.kinetics().kinetic_classes().at(2).rate == Rate{});
             ut::expect(simulation.rate_tree().rate_sum() == Rate{});
 
-            AnalysisPlan plan;
+            AnalysisPlan<ProbeModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
         };
 
@@ -454,7 +454,7 @@ namespace
             ProbeSimulation simulation{ make_probe_setup() };
             auto const initial_keys{ simulation.slot_class_keys() };
             auto const initial_classes{ simulation.kinetics().kinetic_classes() };
-            AnalysisPlan plan;
+            AnalysisPlan<ProbeModel> plan;
             auto& selected{ plan.add<SelectedSlots>() };
             plan.add<control::StepLimit>(320);
 

@@ -45,7 +45,7 @@ namespace
     ut::suite<"output.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
-            kmc::AnalysisPlan plan;
+            kmc::AnalysisPlan<TestModel> plan;
             auto& x{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::x) };
             auto& y{ plan.add<output::CompositionProfile>(std::filesystem::path{}, math::Axis::y) };
             auto& z{ plan.add<output::CompositionProfile>() };
@@ -78,7 +78,7 @@ namespace
             };
 
             TestSimulation simulation{ setup };
-            kmc::AnalysisPlan plan;
+            kmc::AnalysisPlan<TestModel> plan;
             auto& profile{ plan.add<output::CompositionProfile>() };
             plan.add<control::StepLimit>(100);
             simulation.run(plan);

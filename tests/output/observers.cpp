@@ -60,12 +60,12 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan first;
+            AnalysisPlan<TestModel> first;
             first.add<control::StepLimit>(5);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
             const auto start_time{ simulation.time() };
 
-            AnalysisPlan second;
+            AnalysisPlan<TestModel> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
             second.add<output::EventFlux>();
             second.add<control::StepLimit>(14);
@@ -109,7 +109,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
             auto& stop{ plan.add<StopAfterRejection>() };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -141,7 +141,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             plan.add<output::KineticActivity<TestModel>>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
@@ -167,19 +167,19 @@ namespace
             using Outcome = event::Outcome;
             using Subscription = Observer::Subscription;
 
-            AnalysisPlan accepted;
+            AnalysisPlan<TestModel> accepted;
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
 
-            AnalysisPlan active;
+            AnalysisPlan<TestModel> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not Observer::has_subscription(
                 static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
 
-            AnalysisPlan all;
+            AnalysisPlan<TestModel> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
             ut::expect(Observer::has_subscription(
@@ -199,7 +199,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             plan.add<output::Composition>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<output::Time>(root)

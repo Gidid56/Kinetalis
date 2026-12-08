@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 #include "dealloying/types.h"
+#include "dealloying/model.h"
 #include "output/phases.h"
 #include "output/surface.h"
 #include "output/event_flux.h"
@@ -19,6 +20,8 @@ namespace studies::dealloying::analysis { class Regime; }
 class studies::dealloying::analysis::Regime : public output::Writer
 {
 public:
+    using ModelType = Model;
+
     enum class Condition : std::uint8_t
     {
         none = 0,

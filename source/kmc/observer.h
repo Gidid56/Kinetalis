@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <concepts>
 #include <string>
 #include "types.h"
 #include <magic_enum/magic_enum_bitwise.hpp>
@@ -121,7 +122,7 @@ protected:
     Resolution resolution_{};
 
 private:
-    friend class kmc::AnalysisPlan;
+    template <class> friend class kmc::AnalysisPlan;
 
     void initialize_schedule(Step start) noexcept
     {
@@ -133,3 +134,14 @@ private:
     Step next_snapshot_step_{};
 };
 
+namespace kmc
+{
+    // Generic observers declare no requirements. Specialized observers declare
+    // their required model and/or configuration through these type aliases.
+    template <class ObserverT, class ModelT>
+    concept ObserverFor = std::derived_from<ObserverT, Observer> and
+        (not requires { typename ObserverT::ModelType; } or
+            std::same_as<typename ObserverT::ModelType, ModelT>) and
+        (not requires { typename ObserverT::ConfigurationType; } or
+            std::same_as<typename ObserverT::ConfigurationType, typename ModelT::ConfigurationType>);
+}

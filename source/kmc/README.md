@@ -26,7 +26,7 @@ auto setup = dealloying::setups::internal_cavity(
 
 kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
 
-kmc::AnalysisPlan plan; // Typed plans will be introduced in the next refactoring stage.
+kmc::AnalysisPlan<dealloying::Model> plan;
 plan.add<output::Time>("results");
 plan.add<control::StepLimit>(100);
 
@@ -34,6 +34,8 @@ auto status = simulation.run(plan);
 ~~~
 
 This runs until the accepted-step limit is reached or no selectable events remain. For parameter sweeps and independent replicates, use the [batch library](../batch/README.md).
+
+The analysis plan is bound to the simulation's model type. Observers that declare a `ModelType` or `ConfigurationType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
 
 ## Key features
 
@@ -144,7 +146,7 @@ An analysis plan composes observers independently of the kinetic model. It may r
 #include "output/surface.h"
 #include "output/event_flux.h"
 
-kmc::AnalysisPlan plan;
+kmc::AnalysisPlan<dealloying::Model> plan;
 
 plan.add<output::Surface>("results")
     .set_resolution({ 100, 1.2 });

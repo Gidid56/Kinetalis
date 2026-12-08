@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string_view>
 #include "dealloying/types.h"
+#include "dealloying/model.h"
 #include "kmc/event.h"
 #include "output/writer.h"
 #include "utility/enums.h"
@@ -12,12 +13,14 @@ namespace studies::dealloying::analysis { class Electrochemistry; }
 class studies::dealloying::analysis::Electrochemistry : public output::Writer
 {
 public:
+    using ModelType = Model;
+
     using ChargeTransfer = std::int64_t;
 
     // enable or disable event specific output here
     static constexpr std::array events{
-        kmc::event::Type::dissolution,
-        //kmc::event::Type::deposition,
+        Event::dissolution,
+        //Event::deposition,
     };
 
     struct Data
@@ -25,20 +28,20 @@ public:
         using ElectricCurrent = physics::quantity::ElectricCurrent;
 
         // Commulative charge transfers per event
-        enums::array<kmc::event::Type, ChargeTransfer> charge_transfers{};
+        enums::array<Event, ChargeTransfer> charge_transfers{};
         // Mean currents since previous snapshot
-        enums::array<kmc::event::Type, ElectricCurrent> currents{};
+        enums::array<Event, ElectricCurrent> currents{};
 
         auto net_charge_transfer() const { return utility::sum(charge_transfers); }
         auto net_current() const { return utility::sum(currents); }
     };
 
-    static constexpr ChargeTransfer charge_transfer(kmc::event::Type event)
+    static constexpr ChargeTransfer charge_transfer(Event event)
     {
         switch (event)
         {
-            case kmc::event::Type::dissolution: return 1;
-            case kmc::event::Type::deposition: return -1;
+            case Event::dissolution: return 1;
+            case Event::deposition: return -1;
             default: return {};
         }
     }
@@ -65,5 +68,5 @@ private:
     Electrochemistry::Data last_data_{};
 
     // Commulative charge transfer per event
-    enums::array<kmc::event::Type, ChargeTransfer> charge_transfers_{};
+    enums::array<Event, ChargeTransfer> charge_transfers_{};
 };

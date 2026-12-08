@@ -23,6 +23,7 @@ kinetalis_add_test_suite(kmc Kinetalis::core
     kmc/simulation.cpp
     kmc/process_slots.cpp
     kmc/observer.cpp
+    kmc/analysis_plan.cpp
 )
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp

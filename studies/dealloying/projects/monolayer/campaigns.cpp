@@ -47,7 +47,7 @@ namespace studies::dealloying::projects::monolayer
                 .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
-                    kmc::AnalysisPlan plan;
+                    kmc::AnalysisPlan<Model> plan;
                     plan.add<output::Config>(path);
                     plan.add<output::RateClasses<Model>>(path);
                     plan.add<output::Time>(path);

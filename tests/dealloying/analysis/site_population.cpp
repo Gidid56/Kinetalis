@@ -23,7 +23,7 @@ namespace
             setup.seed = base_setup.seed;
             setup.make_lattice = base_setup.make_lattice;
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<CompositionModel> plan;
             auto& site_population{ plan.add<output::SitePopulation>() };
             plan.add<control::StepLimit>(25);
 

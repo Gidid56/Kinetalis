@@ -23,6 +23,7 @@ namespace output
     class KineticStatistics : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Outcome = kmc::event::Outcome;
         using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename ModelT::KineticsType::Descriptor;

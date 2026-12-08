@@ -67,7 +67,7 @@ namespace
                 }
                 ut::expect(mobile_gold > 0u);
 
-                kmc::AnalysisPlan plan;
+                kmc::AnalysisPlan<monolayer::Model> plan;
                 plan.add<control::StepLimit>(100);
                 sim.run(plan);
                 ut::expect(sim.step() > 0u);

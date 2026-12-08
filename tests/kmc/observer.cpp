@@ -20,8 +20,8 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    static_assert(std::same_as<decltype(std::declval<AnalysisPlan&>().back()), Observer&>);
-    static_assert(std::same_as<decltype(std::declval<AnalysisPlan const&>().back()), Observer const&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan<TestModel>&>().back()), Observer&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan<TestModel> const&>().back()), Observer const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
@@ -41,7 +41,7 @@ namespace
             TestSimulation first{ setup };
             TestSimulation second{ setup };
 
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             plan.add<control::StepLimit>(1);
 
             ut::expect(not plan.stop_requested(first));
@@ -101,10 +101,10 @@ namespace
 
             TestSimulation simulation{ make_setup() }, other{ make_setup() };
             std::stop_source stop;
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& probe{ plan.add<Probe>(stop) };
             plan.add<control::StepLimit>(8);
-            using Status = AnalysisPlan::Status;
+            using Status = AnalysisPlan<TestModel>::Status;
             ut::expect(plan.status() == Status::created);
             ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(plan.status() == Status::active);
@@ -127,11 +127,11 @@ namespace
             TestSimulation simulation{ make_setup() };
             std::stop_source stop;
             stop.request_stop();
-            AnalysisPlan paused;
+            AnalysisPlan<TestModel> paused;
             paused.add<control::StepLimit>(10);
             ut::expect(simulation.run(paused, stop.get_token()) == simulation::Status::paused);
 
-            AnalysisPlan intervening;
+            AnalysisPlan<TestModel> intervening;
             intervening.add<control::StepLimit>(2);
             ut::expect(simulation.run(intervening) == simulation::Status::analysed);
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
@@ -143,9 +143,9 @@ namespace
             setup.model.processes().get<SiteRule>().enabled = false;
             setup.model.processes().get<ClusterRule>().enabled = false;
             TestSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
-            ut::expect(plan.status() == AnalysisPlan::Status::completed);
+            ut::expect(plan.status() == AnalysisPlan<TestModel>::Status::completed);
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
         };
 
@@ -180,7 +180,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
             auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
             auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };

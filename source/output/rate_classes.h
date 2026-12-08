@@ -17,6 +17,7 @@ namespace output
     class RateClasses : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Writer::Writer;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 

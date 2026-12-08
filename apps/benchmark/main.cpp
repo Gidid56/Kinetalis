@@ -57,7 +57,7 @@ namespace
         };
         auto const lattice_sites{ simulation.lattice().sites().size() };
 
-        kmc::AnalysisPlan plan;
+        kmc::AnalysisPlan<studies::dealloying::Model> plan;
         plan.add<control::StepLimit>(steps);
 
         auto const run_start{ Clock::now() };

@@ -41,7 +41,7 @@ namespace
                 for (int i{}; i < 3; ++i)
                     campaign.setups.push_back(make_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    AnalysisPlan plan;
+                    AnalysisPlan<TestModel> plan;
                     plan.add<output::Config>(path);
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
@@ -107,7 +107,7 @@ namespace
                     campaign.replicate_count = 1;
                     campaign.setups.push_back(make_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
-                        AnalysisPlan plan;
+                        AnalysisPlan<TestModel> plan;
                         if (fail and path.filename() == "0")
                         {
                             utility::file::write<utility::file::Type::txt>(path / "partial", "partial data");
