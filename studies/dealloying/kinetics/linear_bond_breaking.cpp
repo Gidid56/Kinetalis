@@ -13,7 +13,7 @@ using namespace studies::dealloying::kinetics;
 
 RateClassKey LinearBondBreaking::static_key(Descriptor const& desc)
 {
-    constexpr auto elements{ std::size(LinearBondBreaking::elements) };
+    constexpr auto element_count{ std::size(LinearBondBreaking::elements) };
     constexpr auto coordinations{ coordination_count };
 
     std::size_t event_index{};
@@ -30,7 +30,7 @@ RateClassKey LinearBondBreaking::static_key(Descriptor const& desc)
         throw std::out_of_range{ "Descriptor lies outside static kinetic classes." };
 
     return static_cast<RateClassKey>(
-        1 + (event_index * elements + (element - LinearBondBreaking::elements.begin())) *
+        1 + (event_index * element_count + (element - LinearBondBreaking::elements.begin())) *
             coordinations + desc.coordination);
 }
 
@@ -39,7 +39,7 @@ LinearBondBreaking::Descriptor LinearBondBreaking::descriptor(RateClassKey key) 
     constexpr std::array events{ Event::diffusion,
         Event::dissolution,
         Event::deposition };
-    constexpr auto elements{ std::size(LinearBondBreaking::elements) };
+    constexpr auto element_count{ std::size(LinearBondBreaking::elements) };
     constexpr auto coordinations{ static_cast<std::size_t>(coordination_count) };
 
     if (key == 0 or key >= key_count)
@@ -50,8 +50,8 @@ LinearBondBreaking::Descriptor LinearBondBreaking::descriptor(RateClassKey key) 
     const auto coordination{ static_cast<Coordination>(index % coordinations) };
     index /= coordinations;
 
-    const auto element{ LinearBondBreaking::elements[index % elements] };
-    const auto type{ events[index / elements] };
+    const auto element{ LinearBondBreaking::elements[index % element_count] };
+    const auto type{ events[index / element_count] };
 
     return { type, element, coordination };
 }

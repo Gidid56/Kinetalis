@@ -337,6 +337,9 @@ namespace kmc
 
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
         for (std::size_t index{}; index < site_rates_.size(); index += block_size)
-            rate_tree_->update_rate(index, block_rate(static_cast<lattice::Index>(index)));
+        {
+            const auto block_index{ static_cast<rate_tree::Index>(index) };
+            rate_tree_->update_rate(block_index, block_rate(block_index));
+        }
     }
 }

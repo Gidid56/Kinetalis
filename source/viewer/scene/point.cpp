@@ -252,8 +252,7 @@ Point::set_color(lattice::Index index, SiteState const& site, ViewMode view_mode
 
 
         case ViewMode::pristine:
-            color_ = color_phase(
-                site.pristine ? studies::dealloying::analysis::Phases::Phase::pristine : studies::dealloying::analysis::Phases::Phase::solid);
+            color_ = to_magnum(site.pristine ? utility::color::indigo : utility::color::coral);
             break;
 
         default: color_ = Magnum::Color3{ 1, 1, 1 }; break;
