@@ -287,7 +287,7 @@ namespace math
     constexpr std::string_view ordinal_suffix(std::integral auto number)
     {
         // Taking the remainder first also handles the minimum signed value.
-        const auto remainder{ number % 100 };
+        const auto remainder{ static_cast<int>(number % 100) };
         const auto digits{ remainder < 0 ? -remainder : remainder };
         switch (digits)
         {
