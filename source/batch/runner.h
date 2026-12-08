@@ -6,6 +6,7 @@
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "kmc/types.h"
+#include "lattice/geometry_pool.h"
 
 #include <atomic>
 #include <memory>
@@ -46,7 +47,7 @@ private:
 
     void run_samples();
     void run_worker();
-    void run_sample(std::size_t) const;
+    void run_sample(std::size_t);
     void record(sample::State);
 
     void postprocess() const;
@@ -60,6 +61,7 @@ private:
     bool used_{}; // Runner is one-time use only
 
     Campaign<ModelT> campaign_;
+    lattice::GeometryPool geometry_pool_;
 
     std::unique_ptr<Terminal> terminal_{};
 

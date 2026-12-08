@@ -211,10 +211,15 @@ namespace batch
     {
         while (true)
         {
-            auto const sample_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
+            auto const dispatch_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
 
-            if (sample_index >= campaign_.sample_count())
+            if (dispatch_index >= campaign_.sample_count())
                 return;
+
+            // Dispatch setup-major while preserving the existing sample IDs and seeds.
+            auto const setup_index{ dispatch_index / campaign_.replicate_count };
+            auto const replicate_index{ dispatch_index % campaign_.replicate_count };
+            auto const sample_index{ replicate_index * campaign_.setups.size() + setup_index };
 
             auto const name{ sample_name(sample_index) };
 
@@ -234,7 +239,7 @@ namespace batch
     }
 
     template <class ModelT>
-    void Runner<ModelT>::run_sample(std::size_t sample_index) const
+    void Runner<ModelT>::run_sample(std::size_t sample_index)
     {
         auto setup{ campaign_.setups[sample_setup_index(sample_index)] };
         setup.seed = seeds_[sample_index];
@@ -242,7 +247,7 @@ namespace batch
         auto const path{ sample_path(sample_index) };
         std::filesystem::create_directories(path);
 
-        kmc::RejectionTreeSimulation<ModelT> simulation{ setup };
+        kmc::RejectionTreeSimulation<ModelT> simulation{ setup, &geometry_pool_ };
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, path) };
 
         simulation.run(analysis_plan);

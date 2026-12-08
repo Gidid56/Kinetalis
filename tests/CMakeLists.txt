@@ -28,6 +28,7 @@ kinetalis_add_test_suite(kmc Kinetalis::core
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
+    lattice/geometry_pool.cpp
     lattice/ordering.cpp
 )
 kinetalis_add_test_suite(configuration Kinetalis::core

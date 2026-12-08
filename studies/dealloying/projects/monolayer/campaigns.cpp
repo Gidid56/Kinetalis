@@ -21,15 +21,11 @@ namespace studies::dealloying::projects::monolayer
                 throw std::invalid_argument{"Monolayer Au fraction must be between 0 and 1."};
 
             Setup setup;
-            setup.make_configuration = [=](simulation::RandomEngine& rng) {
-                using enum chemistry::Element;
-                const auto composition = gas
-                    ? chemistry::Composition{ { Au, x0 } }
-                    : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-                auto crystal{ configurations::monolayer(rng, composition, side, surface_orientation) };
-                crystal.mark_pristine();
-                return crystal;
-            };
+            using enum chemistry::Element;
+            const auto composition = gas
+                ? chemistry::Composition{ { Au, x0 } }
+                : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
+            setup.initialization = configurations::monolayer(composition, side, surface_orientation);
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ configurations::monolayer_spacing(surface_orientation) };

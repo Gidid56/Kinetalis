@@ -42,7 +42,7 @@ namespace
                     campaign.setups.push_back(make_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     AnalysisPlan<TestModel> plan;
-                    plan.add<output::Config>(path);
+                    plan.add<output::Config<TestModel>>(path);
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
@@ -74,6 +74,43 @@ namespace
                     ut::expect(seen.insert(std::string{actual}).second);
                 }
             }
+        };
+
+        "batch dispatches samples in setup-major order"_test = [] {
+            auto const root{ utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_batch_dispatch_test") };
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
+            } cleanup{ root };
+            std::vector<int> order;
+            batch::Runner<TestModel> runner{ root, 1 };
+            const auto success{ runner.run([&] {
+                batch::Campaign<TestModel> campaign;
+                campaign.name = "dispatch";
+                campaign.replicate_count = 3;
+                for (int i{}; i < 2; ++i)
+                {
+                    auto setup{ make_setup() };
+                    auto initialize{ setup.initialization->initialize };
+                    setup.initialization->initialize =
+                        [&, i, initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                            order.push_back(i);
+                            return initialize(std::move(geometry), rng);
+                        };
+                    campaign.setups.push_back(std::move(setup));
+                }
+                campaign.analysis_plan = [](std::filesystem::path const& path) {
+                    AnalysisPlan<TestModel> plan;
+                    plan.add<output::Time>(path);
+                    plan.add<StopWithoutStepping>(false);
+                    return plan;
+                };
+                return campaign;
+            }) };
+            ut::expect(success);
+            ut::expect(order == std::vector<int>{0,0,0,1,1,1});
         };
 
         "batch skips postprocessing when a sample fails"_test = [] {

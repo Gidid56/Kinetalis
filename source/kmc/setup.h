@@ -1,5 +1,5 @@
 #pragma once
-#include "lattice/types.h"
+#include "configuration/initialization.h"
 #include "simulation/types.h"
 #include "kmc/types.h"
 #include "kmc/model.h"
@@ -13,8 +13,7 @@ struct kmc::Setup
 {
     std::string name{};
     using Configuration = typename ModelT::ConfigurationType;
-    // Each sample initializes its own physical state; geometry may be shared.
-    std::function<Configuration(simulation::RandomEngine&)> make_configuration;
+    std::optional<configuration::Initialization<Configuration>> initialization;
     ModelT model{};
     std::optional<simulation::Seed> seed;
 };

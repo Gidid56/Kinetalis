@@ -26,12 +26,8 @@ namespace studies::dealloying::projects::mechanism
     {
         Setup setup;
 
-        setup.make_configuration = [radius, inverted](simulation::RandomEngine& rng) {
-            auto crystal{ configurations::nanoparticle(rng, 
-                chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true) };
-            crystal.mark_pristine();
-            return crystal;
-        };
+        setup.initialization = configurations::nanoparticle(
+                chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true);
         setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
 
         return setup;

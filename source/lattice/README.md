@@ -28,3 +28,28 @@ for (auto const& site : geometry.sites())
 - [Geometry](geometry.h) and [topology](topology.h): Hilbert-ordered sites, cell-based neighbor search, compressed adjacency lists and periodic displacement.
 
 See the [technical reference](REFERENCE.md) and [geometry tests](../../tests/lattice/) for construction details and numerical conventions.
+
+## Sharing geometry
+
+`Specification` describes the unit cell (including its ordered basis), Miller orientation,
+scaling, periodic axes and optional neighbor cutoff. Scaling accepts either minimum
+physical dimensions or explicit supercell scale factors.
+
+~~~cpp
+#include "lattice/geometry_pool.h"
+
+lattice::Specification specification{
+    .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(408_pm),
+    .scale = lattice::Parameters::all(10_nm),
+    .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
+};
+
+lattice::GeometryPool pool;
+auto first = pool.get(specification);
+auto second = pool.get(specification); // same immutable geometry
+~~~
+
+The pool compares specifications exactly, serializes lookup/construction with a mutex,
+and stores weak references. It does not retain a geometry after its last owner releases it.
+Different specifications are not normalized or approximately matched. Use
+`lattice::make_geometry(specification)` to construct a geometry without a pool.

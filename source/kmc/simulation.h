@@ -68,7 +68,7 @@ public:
     using ModelType = ModelT;
     using ConfigurationType = typename ModelT::ConfigurationType;
 
-    explicit RejectionTreeSimulation(Setup<ModelT> const&);
+    explicit RejectionTreeSimulation(Setup<ModelT> const&, lattice::GeometryPool* = nullptr);
     ConfigurationType const& configuration() const noexcept override { return configuration_; }
 
     simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});

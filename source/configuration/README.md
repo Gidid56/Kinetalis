@@ -44,3 +44,12 @@ using Configuration = configuration::Atomic<
 Uncached species counts are calculated on demand. Atomic configurations retain pristine history, regional and exact filling, composition gradients, structural measurements and XYZ export. A populated crystallographic basis is available through `configuration::atomic::UnitCell`.
 
 The [configuration concepts](concepts.h) define the common geometry interface without requiring a common state representation.
+
+## Initial conditions
+
+`configuration::Initialization<C>` combines a geometry specification with a physical
+initialization function. The function receives the shared immutable geometry and the
+sample RNG, and returns an independent configuration of type `C`. It must use the
+supplied geometry. Standalone consumers can call `initialization.create(rng)`; batch
+simulations pass their campaign-local geometry pool automatically. The same object is
+stored in `kmc::Setup<Model>::initialization`.

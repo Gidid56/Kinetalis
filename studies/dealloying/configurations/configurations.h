@@ -1,16 +1,17 @@
 #pragma once
 #include "dealloying/types.h"
 #include "configuration/atomic/atomic.h"
+#include "configuration/initialization.h"
 
 namespace studies::dealloying::configurations
 {
     using Atomic = configuration::Atomic<>;
+    using Initialization = configuration::Initialization<Atomic>;
     using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
 
-    Atomic
-    internal_cavity(simulation::RandomEngine& rng, physics::Fraction x0 = 0.10, Length side = 30_nm);
+    Initialization internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
 
-    Atomic thin_film(simulation::RandomEngine& rng,
+    Initialization thin_film(
         physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
@@ -20,7 +21,7 @@ namespace studies::dealloying::configurations
 
     // Periodic spherical geometry: solid particle or, if inverted, a cavity.
     // Radius and padding must be strictly positive.
-    Atomic nanoparticle(simulation::RandomEngine& rng,
+    Initialization nanoparticle(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm,
@@ -28,12 +29,12 @@ namespace studies::dealloying::configurations
         bool randomize_center = false);
 
     // Rods span the cubic periodic cell along z; the junction adds a rod along y.
-    Atomic nanorod(simulation::RandomEngine& rng,
+    Initialization nanorod(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
 
-    Atomic nanorod_junction(simulation::RandomEngine& rng,
+    Initialization nanorod_junction(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
@@ -48,7 +49,7 @@ namespace studies::dealloying::configurations
         return z > -spacing / 2u + tolerance and z <= spacing / 2u + tolerance;
     }
 
-    Atomic monolayer(simulation::RandomEngine& rng,
+    Initialization monolayer(
         chemistry::Composition composition,
         Length side = 200_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });

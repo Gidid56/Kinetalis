@@ -21,34 +21,30 @@ namespace studies::dealloying::projects::film_detachment
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             Setup setup;
-            setup.make_configuration = [=](simulation::RandomEngine& rng) {
-                // Bounds use the rounded cell dimensions, not nominal dimensions.
-                auto crystal{ configurations::thin_film(rng, 0.25, side, height, base, {1,1,1},
-                    [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
-                        const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
-                        const auto substrate{ base };
-                        const auto bottom{ substrate - half_height };
-                        const auto top{ half_height - substrate };
-                        const auto midpoint{ bottom + (top - bottom) / 2u };
-                        switch (profile)
-                        {
-                            case Profile::uniform: break;
-                            case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
-                            case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
-                            case Profile::exponential:
-                                lattice.gradient_fill(rng,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
-                                    bottom,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
-                                    top, [=](double x) {
-                                        return 1 - std::exp(-x * (top - bottom).value() / decay.value());
-                                    });
-                                break;
-                        }
-                    }) };
-                crystal.mark_pristine();
-                return crystal;
-            };
+            // Bounds use the rounded cell dimensions, not nominal dimensions.
+            setup.initialization = configurations::thin_film(0.25, side, height, base, {1,1,1},
+                [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+                    const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
+                    const auto substrate{ base };
+                    const auto bottom{ substrate - half_height };
+                    const auto top{ half_height - substrate };
+                    const auto midpoint{ bottom + (top - bottom) / 2u };
+                    switch (profile)
+                    {
+                        case Profile::uniform: break;
+                        case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
+                        case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
+                        case Profile::exponential:
+                            lattice.gradient_fill(rng,
+                                chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
+                                bottom,
+                                chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
+                                top, [=](double x) {
+                                    return 1 - std::exp(-x * (top - bottom).value() / decay.value());
+                                });
+                            break;
+                    }
+                });
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;

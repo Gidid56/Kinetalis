@@ -15,9 +15,9 @@
 namespace kmc
 {
     template <class ModelT>
-    RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(Setup<ModelT> const& setup)
+    RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(Setup<ModelT> const& setup, lattice::GeometryPool* pool)
         : Simulation{ setup.seed },
-          configuration_{ setup.make_configuration(rng_) },
+          configuration_{ setup.initialization.value().create(rng_, pool) },
           model_{ setup.model }
     {
         const auto site_count{ configuration_.geometry().sites().size() };

@@ -28,45 +28,41 @@ namespace studies::dealloying::projects::film_detachment
             throw std::invalid_argument{ "Pillar requires height >= radius and lateral vacuum." };
 
         Setup setup;
-        setup.make_configuration = [=](simulation::RandomEngine&) {
-            using enum chemistry::Element;
-            lattice::Geometry geometry{
-                configuration::atomic::UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }).geometry(),
-                lattice::Indices{ 1, 1, 1 }
-            };
-            geometry.scale_shape(lattice::Parameters{
-                side, side,
-                substrate_thickness + height + vacuum_thickness });
-            geometry.set_periodic_boundaries(math::Axis::x | math::Axis::y);
-            geometry.construct_sites();
-            geometry.construct_neighbor_list();
-
-            configuration::Atomic<> crystal{ std::move(geometry) };
-            crystal.set_label("substrate-supported Au pillar");
-            crystal.fill(Au);
-
-            // Height includes the hemispherical cap. Anchor the substrate
-            // to the actual bottom of the rounded simulation cell.
-            const physics::quantity::Position origin{};
-            const auto base{ origin - crystal.geometry().shape().parameters().z() / 2u + substrate_thickness };
-            const auto cap_center{ height - radius };
-            const auto r2{ math::square(radius) };
-            for (auto site : crystal.sites())
+        using enum chemistry::Element;
+        setup.initialization = configuration::Initialization<configuration::Atomic<>>{
             {
-                auto const& position{ site.position() };
-                const auto z{ position.z() - base };
-                if (z <= lattice::Displacement{})
-                    continue;
+                .unit_cell = configuration::atomic::UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }).geometry(),
+                .orientation = { 1, 1, 1 },
+                .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
+                .periodic_boundaries = math::Axis::x | math::Axis::y
+            },
+            [=](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                configuration::Atomic<> crystal{ std::move(geometry) };
+                crystal.set_label("substrate-supported Au pillar");
+                crystal.fill(Au);
 
-                const auto x{ position.x() - origin };
-                const auto y{ position.y() - origin };
-                const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
-                if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
-                    crystal.set_element(site.index(), none);
-            }
-            crystal.mark_pristine();
-            return crystal;
-        };
+                // Height includes the hemispherical cap. Anchor the substrate
+                // to the actual bottom of the rounded simulation cell.
+                const physics::quantity::Position origin{};
+                const auto base{ origin - crystal.geometry().shape().parameters().z() / 2u + substrate_thickness };
+                const auto cap_center{ height - radius };
+                const auto r2{ math::square(radius) };
+                for (auto site : crystal.sites())
+                {
+                    auto const& position{ site.position() };
+                    const auto z{ position.z() - base };
+                    if (z <= lattice::Displacement{})
+                        continue;
+
+                    const auto x{ position.x() - origin };
+                    const auto y{ position.y() - origin };
+                    const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
+                    if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
+                        crystal.set_element(site.index(), none);
+                }
+                crystal.mark_pristine();
+                return crystal;
+        } };
 
         setup.model.kinetics()
             .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
