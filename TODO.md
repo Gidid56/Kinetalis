@@ -1,19 +1,54 @@
-# Roadmap / TODO
+# Roadmap to 1.0
 
-Long-term ideas, not part of the current observer or benchmark refactoring.
+Version 0.7.0 establishes the current architectural and scientific foundation. Prioritize productive research use and verification before undertaking the next major refactoring. The roadmap is ordered by development goals, not fixed release dates.
 
-## Molecular chemistry and more general reaction models
+## 0.7.x — Research use and verification
 
-- [ ] **Represent molecular species.** Extend `chemistry` beyond single `Element`/`Atom` identities to include molecules and adsorbates (e.g. CO, O₂, O). Specify their composition, identity, and any necessary physical properties without breaking atomic Ag–Au models.
-- [ ] **Define site occupancy for molecules.** Decide how adsorbed species occupy lattice sites, including single-site adsorbates, multi-site footprints, and potentially site-specific adsorption states. Avoid assuming that a chemical species is always a single atom.
-- [ ] **Generalize elementary reactions as needed.** Support adsorption/desorption, dissociative adsorption, surface reactions, and molecular diffusion in `kmc::Process` and the event/kinetics representation. Review the two-site `kmc::event::Location` limit and event-based neighbor invalidation before making a design choice. Preserve current single-atom dealloying behavior and performance.
+- [ ] Use the current framework for production research; correct bugs and document limitations as they arise.
+- [ ] Establish time and memory baselines for representative Ag–Au workloads.
+- [ ] Add end-to-end regression cases and strengthen numerical and physical validation.
+- [ ] Implement a simple reference calculation that recomputes all event rates, to verify local rate updates, event eligibility, rate sums and class populations.
+- [ ] Check documentation examples, links and optional application builds.
 
-## Cross-framework validation and benchmarking
+## 0.8 — Architectural generalization
 
-- [ ] **Implement one published kmos model in Kinetalis.** Prefer the ZGB CO-oxidation model first: a relatively simple, well-documented baseline that demonstrates applications beyond dealloying. Consider RuO₂(110) CO oxidation as a more substantial second example; PdO with lateral interactions can come later.
-- [ ] **Validate physical results.** Reproduce published observables and statistical behavior using matched rate constants, lattice topology, boundary conditions, and simulation protocols. Exact random trajectories need not match between independent KMC engines.
-- [ ] **Benchmark matched workloads against kmos.** Run both implementations on the same hardware in optimized single-thread builds, with equivalent physical models and workloads. Record accepted events, attempted selections/rejection fractions, lattice size, and ns/accepted step; characterize local reclassification/update work to make comparisons interpretable.
-- [ ] **Turn the example into a reusable showcase.** Include a documented non-dealloying study, correctness tests, and representative cases in the current `apps/benchmark/` framework.
+- [ ] **Separate lattice geometry from physical state.** Keep positions, basis-site information, connectivity and periodicity in the lattice. Move chemical occupancy and chemical initialization into model-defined state and setup components.
+- [ ] **Separate physical descriptors from scheduler bookkeeping.** Let the simulation own mutable state and caches, with model-defined coordination, species-specific neighbor counts and optional history tracking. Keep eligibility, update flags and rate management in the KMC engine.
+- [ ] Remove global active-element definitions, FCC-specific coordination limits and other dealloying-specific assumptions from the core. Allow different model configurations to coexist in one executable.
+- [ ] Replace the fixed physical event vocabulary with model-defined process identities and explicit state changes. Review event locations and local rate invalidation contracts, distinguishing affected states from rate dependencies.
+- [ ] Adapt initialization, observers, output and viewer/replay interfaces to the separated state representation. Verify correct restoration of live simulation state after replay.
+- [ ] Preserve efficient static dispatch and local updates. Verify existing dealloying behavior and compare performance and memory use against the 0.7 baseline.
 
-These are deferred projects. The existing Ag–Au dealloying benchmark remains the current performance baseline.
+**Goal:** A geometry-focused lattice library and a physically generic KMC engine, with dealloying-specific configuration owned by the study.
 
+## 0.9 — New physical systems and independent validation
+
+- [ ] Implement a minimal lattice-gas model with known equilibrium or kinetic reference results.
+- [ ] Extend chemical species and occupation representations to molecules and adsorbates (e.g. CO, O₂, O), including distinct adsorption sites and multi-site occupations where required.
+- [ ] Generalize elementary reactions as needed for adsorption, desorption, dissociative adsorption, surface reactions and molecular diffusion. Review event size and dependency footprints using concrete models rather than speculative abstractions.
+- [ ] Implement and validate a published kmos example, preferably ZGB CO oxidation, matching the reaction protocol, topology and physical parameters. Consider RuO₂(110) CO oxidation as a second, more demanding example.
+- [ ] Reproduce representative published observables and statistical behavior; exact random trajectories need not match between independent engines.
+- [ ] Benchmark matched workloads against kmos on the same hardware. Record time per accepted event, rejection fractions, lattice size, memory use and local update costs. Include different event densities and descriptor complexities; evaluate alternative event storage only if measurements justify it.
+- [ ] Document the new studies, add regression tests and integrate representative workloads into the benchmark application.
+
+**Goal:** Demonstrate generality beyond dealloying and establish independent evidence of numerical correctness and physical validity.
+
+## 1.0 — Stabilization and release maturity
+
+- [ ] Consolidate and document the principal public APIs and model-extension contracts.
+- [ ] Complete representative end-to-end, reference-scheduler and statistical validation tests.
+- [ ] Characterize performance and memory consumption across the supported models and parallel workloads.
+- [ ] Verify supported Windows and Linux builds, optional applications, viewer replay and reproducibility metadata.
+- [ ] Verify documentation examples and ensure research workflows have clear configuration and validation instructions.
+- [ ] Resolve known correctness and reliability issues before stabilizing the interfaces.
+
+**Goal:** A stable, documented and validated research framework, rather than another major expansion of scope.
+
+## Ongoing and deferred development
+
+- Maintain and extend the mathematics, physics and chemistry libraries as scientific needs arise.
+- Improve lattice geometry, state storage and execution efficiency based on measured workloads.
+- Evaluate immutable topology sharing and checkpoint/restart support if production workloads justify them.
+- Consider additional catalysis systems (e.g. PdO with lateral interactions) after the initial non-dealloying models are established.
+
+Avoid adding generality without a concrete use case. Preserve scientific reproducibility through tagged revisions and explicit model, seed and build provenance.
