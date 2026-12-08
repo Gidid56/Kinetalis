@@ -33,7 +33,8 @@ namespace
             };
 
             TestSimulation simulation{ setup };
-            auto& lattice{ simulation.mutable_lattice() };
+            // Test-only mutation: no KMC run is performed on this modified lattice.
+            auto& lattice{ const_cast<lattice::Lattice&>(simulation.lattice()) };
             auto& seed{ lattice.center_site() };
             auto const origin{ seed.position() };
             PoreExtent extent;

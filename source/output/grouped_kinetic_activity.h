@@ -105,7 +105,7 @@ namespace output
         {
             // The rates and class counts still refer to the state BEFORE
             // executing this selected (possibly rejected) event.
-            const double total{simulation_->rate_tree()->rate_sum().value()};
+            const double total{simulation_->rate_tree().rate_sum().value()};
             if (not (total > 0.0))
                 return;
             const auto delta{simulation_->time() - last_time_};

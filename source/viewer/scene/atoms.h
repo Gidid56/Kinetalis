@@ -25,7 +25,7 @@ public:
 
     void mark_dirty() noexcept { points_dirty_ = true; }
 
-    auto& lattice() const { return lattice_; }
+    Lattice const& lattice() const noexcept { return lattice_; }
     auto view_mode() const { return view_mode_; }
     auto multi_sampling() const { return multi_sampling_; }
     auto show_bulk() const { return show_bulk_; }

@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -17,6 +18,9 @@ namespace
 {
     using namespace kmc;
     using namespace test::simulation_fixture;
+
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan&>().back()), Observer&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan const&>().back()), Observer const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {

@@ -306,7 +306,7 @@ namespace test::simulation_fixture
                 ut::expect(ut::eq(counts[key], std::size_t{}))
                     << "disabled class counts remain zero, key " << key;
 
-        auto const& tree{ *simulation.rate_tree() };
+        auto const& tree{ simulation.rate_tree() };
         for (std::size_t i{}; i < block_sums.size(); ++i)
             ut::expect(ut::eq(tree.block_rate(static_cast<lattice::Index>(i * block_size)).value(),
                 block_sums[i].value()))
@@ -460,7 +460,7 @@ namespace test::simulation_fixture
         ut::expect(a.rng().state() == b.rng().state()) << "RNG state after resume";
         ut::expect(ut::eq(a.rejection_fraction().value(), b.rejection_fraction().value()))
             << "rejection fraction after resume";
-        ut::expect(ut::eq(a.rate_tree()->rate_sum().value(), b.rate_tree()->rate_sum().value()))
+        ut::expect(ut::eq(a.rate_tree().rate_sum().value(), b.rate_tree().rate_sum().value()))
             << "total rate after resume";
         ut::expect(a.kinetics().kinetic_classes() == b.kinetics().kinetic_classes())
             << "kinetic class rates after resume";

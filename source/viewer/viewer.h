@@ -18,7 +18,7 @@ public:
     ~Viewer();
 
     template <class ModelT>
-    kmc::Simulation& create_simulation(kmc::Setup<ModelT> const&, kmc::PlanFactory);
+    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, kmc::PlanFactory);
 
     void create_analysis_plan(kmc::PlanFactory);
 
@@ -32,9 +32,9 @@ public:
     auto& bridge() const { return *visual_bridge_; }
     auto& gui() const { return *gui_; }
 
-    auto& lattice() const { return lattice_; }
-    auto& simulation() const { return simulation_; }
-    auto& trajectory() const { return trajectory_; }
+    Lattice const* lattice() const noexcept { return lattice_; }
+    kmc::Simulation const* simulation() const noexcept { return simulation_.get(); }
+    Trajectory const* trajectory() const noexcept { return trajectory_; }
     auto& analysis_plan() { return analysis_plan_; }
 
 private:
@@ -77,7 +77,7 @@ private:
 };
 
 template <class ModelT>
-kmc::Simulation&
+kmc::Simulation const&
 viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, kmc::PlanFactory plan_factory)
 {
     reset_scene();

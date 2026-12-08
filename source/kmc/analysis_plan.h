@@ -81,7 +81,8 @@ public:
     constexpr auto begin() const { return observers_.begin(); }
     constexpr auto end() const { return observers_.end(); }
     constexpr auto size() const { return observers_.size(); }
-    constexpr auto& back() { return observers_.back(); }
+    Observer& back() { return *observers_.back(); }
+    Observer const& back() const { return *observers_.back(); }
 
     template <std::derived_from<kmc::Observer> ObserverType, typename... Arguments>
     ObserverType& add(Arguments&&... arguments)

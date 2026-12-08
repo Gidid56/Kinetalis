@@ -118,7 +118,7 @@ void viewer::Viewer::create_analysis_plan(kmc::PlanFactory plan_factory)
 
 Viewer& Viewer::load(Lattice& lattice)
 {
-    if (simulation_ and &lattice == &simulation_->mutable_lattice())
+    if (simulation_ and &lattice == &simulation_->lattice())
         throw std::invalid_argument{ "Standalone loading requires an externally owned lattice." };
 
     reset_scene();

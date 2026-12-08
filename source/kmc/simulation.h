@@ -62,8 +62,9 @@ public:
     Temperature temperature() const override { return model_.kinetics().temperature(); }
     Kinetics const& kinetics() const noexcept override { return model_.kinetics(); }
 
-    auto& model(this auto& self) noexcept { return self.model_; }
-    auto& rate_tree() const { return rate_tree_; }
+    // The model and rate tree are coupled to the cached site and class rates.
+    ModelT const& model() const noexcept { return model_; }
+    kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     auto const& slot_class_keys() const noexcept { return slot_class_keys_; }
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.

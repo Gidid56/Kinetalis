@@ -12,6 +12,8 @@
 
 #include <atomic>
 
+namespace viewer { class Viewer; }
+
 class simulation::Base
 {
 public:
@@ -37,13 +39,11 @@ public:
         return static_cast<double>(tracked_.duration().count()) / timer_.duration().count();
     }
 
-    auto& mutable_lattice() { return lattice_; }
-    auto& lattice() const { return lattice_; }
+    lattice::Lattice const& lattice() const noexcept { return lattice_; }
 
     auto step() const { return step_; }
 
-    auto& rng() { return rng_; }
-    auto& rng() const { return rng_; }
+    RandomEngine const& rng() const noexcept { return rng_; }
 
 protected:
     Base(lattice::Generator const& make_lattice, std::optional<Seed> seed)
@@ -63,6 +63,12 @@ protected:
     std::atomic<Status> status_{};
 
     utility::Timer timer_{}, tracked_{};
+
+private:
+    // The viewer temporarily replays occupancy on the simulation lattice.
+    // It must restore the live state before resuming KMC event selection.
+    friend class viewer::Viewer;
+    lattice::Lattice& mutable_lattice() noexcept { return lattice_; }
 };
 
 template <>

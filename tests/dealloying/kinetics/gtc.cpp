@@ -138,7 +138,7 @@ namespace
         ut::expect(simulation.class_counts()==counts)
             << "all GTC class populations after step " << simulation.step();
         for (std::size_t i{};i<blocks.size();++i)
-            ut::expect(ut::eq(simulation.rate_tree()->block_rate(
+            ut::expect(ut::eq(simulation.rate_tree().block_rate(
                 static_cast<lattice::Index>(i*block_size)).value(),blocks[i].value()))
                 << "incremental block rate after step " << simulation.step();
 
@@ -147,7 +147,7 @@ namespace
         for (auto count{levels.size()};count>1;count/=2)
             for (std::size_t i{};i<count/2;++i)
                 levels[i]=levels[2*i]+levels[2*i+1];
-        ut::expect(ut::eq(simulation.rate_tree()->rate_sum().value(),levels.front().value()))
+        ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(),levels.front().value()))
             << "full GTC rate-tree reconstruction after step " << simulation.step();
     }
 
