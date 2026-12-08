@@ -67,6 +67,8 @@ namespace
             specification.unit_cell.begin()[1].coordinate.z() += 0.075;
             specification.neighbor_cutoff = 320_pm;
             specification.periodic_boundaries = math::Axis::none;
+            // This test concerns layer indexing, not the kinetic rejection rule.
+            setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
 
             TestSimulation simulation{ setup };
             kmc::AnalysisPlan<TestModel> plan;
@@ -75,6 +77,7 @@ namespace
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(simulation.step() == kmc::Step{ 100 });
             ut::expect(not profile.uses_direct_indexing());
             check_profile(profile, simulation, math::Axis::z);
         };

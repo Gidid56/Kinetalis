@@ -74,6 +74,7 @@ namespace test::simulation_fixture
         static constexpr std::size_t slot_count{ max_coordination };
         static constexpr std::size_t cluster_size{ 2 };
         bool enabled{ true };
+        Coordination min_target_coordination{ 9 };
 
         bool has_slot(Site const& source, SlotId slot) const
         {
@@ -99,7 +100,7 @@ namespace test::simulation_fixture
 
         bool is_rejected(event::Location const& location, Atomic const& crystal) const
         {
-            return crystal.coordination(location.sites()[1]) < 9;
+            return crystal.coordination(location.sites()[1]) < min_target_coordination;
         }
 
         void execute(event::Location const& location, Atomic& lattice) const
