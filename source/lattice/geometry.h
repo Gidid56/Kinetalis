@@ -55,7 +55,7 @@ public:
     auto neighbor_cutoff() const noexcept { return neighbor_cutoff_; }
 
     auto const& sites() const noexcept { return sites_; }
-    auto const& position(Index index) const { return sites_.at(index).position(); }
+    Position const& position(Index index) const { return sites_.at(index).position(); }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }

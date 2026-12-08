@@ -7,7 +7,7 @@
 
 namespace output
 {
-    template <configuration::AtomicConfiguration C = configuration::Atomic<>>
+    template <configuration::AtomicConfiguration C>
     class Composition : public Writer
     {
     public:
@@ -47,6 +47,8 @@ namespace output
 
         void observe_processed(kmc::event::Record const& record) override
         {
+            if (record.outcome != kmc::event::Outcome::accepted)
+                return;
             for (std::size_t i{}; i < record.sites().size(); ++i)
             {
                 --counts_[before_[i]];

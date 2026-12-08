@@ -4,7 +4,7 @@
 
 namespace output
 {
-    template <configuration::AtomicConfiguration C = configuration::Atomic<>>
+    template <configuration::AtomicConfiguration C>
     class Surface : public Writer
     {
     public:

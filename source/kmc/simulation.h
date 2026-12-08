@@ -90,6 +90,9 @@ public:
     auto const& slot_class_keys() const noexcept { return slot_class_keys_; }
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.
+    bool source_eligible(lattice::Index index) const { return site_flags_.at(index).source_eligible; }
+    bool site_update_queued(lattice::Index index) const { return site_flags_.at(index).update_queued; }
+    bool block_update_queued(lattice::Index index) const { return block_update_queued_.at(index >> rate_tree::baseLevel); }
     auto const& changed_class_keys() const noexcept { return changed_class_keys_; }
 
 private:
