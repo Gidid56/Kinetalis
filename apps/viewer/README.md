@@ -1,18 +1,82 @@
 # Viewer application
 
-The viewer executable is a small entry point that selects the physical setup and analysis plan before entering the interactive event loop.
+**Interactively explore atomic configurations, kinetic mechanisms and structural evolution.**
 
-The current [main.cpp](main.cpp) runs an Ag–Au internal-cavity simulation with 10 at.% Au, a model potential of 0.85 V and a temperature of 300 K. The remaining geometry parameters use the setup factory's defaults.
+The viewer executable connects a chosen study setup and analysis plan to the graphical [viewer library](../../source/viewer/README.md). It is intended for interactive scientific exploration before or alongside production batch campaigns.
 
-To visualize a static passivation illustration instead:
+## Build and launch
+
+Initialize the graphical Git submodules, then build the optional viewer target. On Windows, select **Windows | Viewer | Release** in Visual Studio, or use an MSVC Developer PowerShell:
+
+~~~powershell
+git submodule update --init --recursive
+cmake --preset windows-viewer-release
+cmake --build --preset build-windows-viewer-release
+
+Push-Location .\build\windows-viewer-release\Release\bin
+.\kinetalis_viewer.exe
+Pop-Location
+~~~
+
+Run from the executable's output directory so the copied shader and font resources are found. The viewer requires an OpenGL-capable system. See the [root README](../../README.md#interactive-viewer) for dependencies.
+
+## Choose the simulation
+
+The current [main.cpp](main.cpp) runs an internal-cavity Ag–Au dealloying simulation with 10 at.% Au, a model potential of 0.85 V, a temperature of 300 K and a nominal box side of 30 nm.
+
+Change the setup and analysis-plan factory to explore other geometries or measurements:
 
 ~~~cpp
+using namespace physics::unit::literals;
+using namespace studies::dealloying;
+
+viewer::Viewer window;
+
+auto setup = setups::nanoparticle(
+    0.25, 0.98_V, 300_K, 8_nm, 1_nm);
+
+window.create_simulation(setup, analysis::plans::statistics);
+
+return window.run().exec();
+~~~
+
+The example uses a nominal particle radius of 8 nm and 1 nm padding. The available setup and analysis factories are defined in [setups.h](../../studies/dealloying/setups/setups.h) and [plans.h](../../studies/dealloying/analysis/plans.h). Rebuild after changing the entry point.
+
+Use the same setup definitions in the batch application when exploring a configuration intended for statistical analysis.
+
+## Interactive controls
+
+| Control | Purpose |
+| --- | --- |
+| Run / Pause | Execute new events or stop the simulation for inspection. |
+| Replay | Revisit recorded selections, forwards or backwards, at a configurable rate. |
+| Elements / Coordination / ID / Pristine | Change the atomic representation. |
+| Bulk / Axes / Frame | Toggle bulk sites and geometric context. |
+| Double-click | Select a site and inspect its local atomic state. |
+| X, Y, Z / Home | Align the camera to an axis or reset it. |
+
+The statistics analysis plan adds structural and kinetic observations to the basic plan. The viewer shows supported in-memory measurements alongside the atomic configuration. Historical replay does not rewind physical time, RNG state or the analysis plots.
+
+See the [viewer feature overview](../../source/viewer/README.md) for details and [technical reference](../../source/viewer/REFERENCE.md) for synchronization and trajectory semantics.
+
+## Display a static lattice
+
+A simulation is not required for geometry inspection. For example, use a preconstructed passivation schematic:
+
+~~~cpp
+#include "dealloying/schematics/schematics.h"
+
+// Inside run_viewer():
 auto crystal = studies::dealloying::schematics::passivation(2);
+
 viewer::Viewer window;
 window.load(crystal);
+
 return window.exec();
 ~~~
 
-The lattice must outlive the viewer. No dummy simulation is needed.
+The external lattice must outlive the viewer. In standalone mode, the camera and site-inspection controls remain available without a KMC model or trajectory.
 
-See the [viewer module](../../source/viewer/README.md) for interactive features and usage examples, the [technical reference](../../source/viewer/REFERENCE.md) for synchronization and replay constraints, and the [root README](../../README.md#interactive-viewer) for build instructions.
+## Scope
+
+The executable currently selects configurations in C++, not through a runtime campaign menu. Some analysis panels remain dealloying-specific, and full trajectory recording grows with the number of selections. For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
