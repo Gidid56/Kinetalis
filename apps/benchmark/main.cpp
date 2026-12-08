@@ -31,6 +31,7 @@ namespace
         double initialization_seconds{};
         double execution_seconds{};
         std::size_t lattice_sites{};
+        double rejection_fraction{};
     };
 
     Measurement run_simulation(decltype(10_nm) box_side, kmc::Step steps)
@@ -70,6 +71,7 @@ namespace
             .initialization_seconds = initialization_seconds,
             .execution_seconds = execution_seconds,
             .lattice_sites = lattice_sites,
+            .rejection_fraction = simulation.rejection_fraction().value(),
         };
     }
 
@@ -137,15 +139,24 @@ int main()
             print_timing("Total simulation init", samples, &Measurement::initialization_seconds);
             print_timing("KMC execution", samples, &Measurement::execution_seconds);
 
-            std::vector<double> nanoseconds_per_step;
-            nanoseconds_per_step.reserve(samples.size());
+            std::vector<double> nanoseconds_per_step, nanoseconds_per_selection, rejection_fractions;
             for (auto const& sample : samples)
-                nanoseconds_per_step.push_back(
-                    sample.execution_seconds * 1e9 / static_cast<double>(target_steps));
+            {
+                auto const per_step{ sample.execution_seconds * 1e9 / static_cast<double>(target_steps) };
+                nanoseconds_per_step.push_back(per_step);
+                nanoseconds_per_selection.push_back(per_step * (1.0 - sample.rejection_fraction));
+                rejection_fractions.push_back(sample.rejection_fraction);
+            }
 
             auto const step_time{ summarize(nanoseconds_per_step) };
             std::println("  KMC time/step: {:.1f} ± {:.1f} ns/accepted step",
                 step_time.mean, step_time.standard_deviation);
+            auto const selection_time{ summarize(nanoseconds_per_selection) };
+            auto const rejection{ summarize(rejection_fractions) };
+            std::println("  KMC time/selection: {:.1f} ± {:.1f} ns",
+                selection_time.mean, selection_time.standard_deviation);
+            std::println("  Rejected selections: {:.2f} %",
+                100.0 * rejection.mean);
         }
         return 0;
     }

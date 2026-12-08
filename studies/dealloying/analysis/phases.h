@@ -59,6 +59,7 @@ public:
     void write_snapshot(kmc::Simulation const&) override;
 
     auto count(Phase const phase) const { return counts_.at(phase); }
+    auto correlation_count(Phase phase) const { return correlation_.at(phase); }
     auto fraction(Phase phase) const { return last_data_.fractions.at(phase); }
     auto correlation_length(Phase phase) const { return last_data_.correlation_lengths.at(phase); }
     auto& configuration() const { return *crystal_; }
@@ -76,6 +77,7 @@ private:
 
     Configuration const* crystal_{};
     void update(kmc::event::Record const&, bool add);
+    Count phase_neighbor_count(Configuration::Site const&, Phase) const;
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 

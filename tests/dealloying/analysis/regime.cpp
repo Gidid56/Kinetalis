@@ -68,6 +68,34 @@ namespace
             ut::expect(ut::eq(regime.surface().bonds(), simulation.configuration().broken_bonds()));
         };
 
+        "incremental phase correlations agree with a full neighborhood scan"_test = [] {
+            using Phases = dealloying::analysis::Phases;
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan<Model> plan;
+            auto& phases{ plan.add<Phases>() };
+            plan.add<control::StepLimit>(40);
+            plan.add<control::RejectionLimit>(4096);
+
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.step() == Step{40});
+
+            auto const& crystal{ simulation.configuration() };
+            for (auto phase : Phases::active_phases)
+            {
+                std::size_t count{}, correlation{};
+                for (auto site : crystal.sites())
+                    if (Phases::is_phase(site, phase))
+                    {
+                        ++count;
+                        for (auto neighbor : crystal.neighbors(site))
+                            correlation += Phases::is_phase(neighbor, phase);
+                    }
+
+                ut::expect(phases.count(phase) == count);
+                ut::expect(phases.correlation_count(phase) == correlation);
+            }
+        };
+
         "event flux resolves physical categories from process identities"_test = [] {
             TestSimulation simulation{ make_setup() };
             AnalysisPlan<Model> plan;

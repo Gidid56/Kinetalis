@@ -59,15 +59,16 @@ namespace output
         {
             if (not site.is_occupied())
                 return;
+            const auto vacancies{ site.vacant_neighbors() };
             if (add)
             {
-                sites_ += site.is_surface();
-                bonds_ += site.vacant_neighbors();
+                sites_ += vacancies != 0;
+                bonds_ += vacancies;
             }
             else
             {
-                sites_ -= site.is_surface();
-                bonds_ -= site.vacant_neighbors();
+                sites_ -= vacancies != 0;
+                bonds_ -= vacancies;
             }
         }
 

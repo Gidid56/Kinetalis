@@ -45,10 +45,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
             {
                 ++counts_[phase];
 
-                correlation_[phase] +=
-                    std::ranges::count_if(crystal_->neighbors(site), [phase](auto neighbor) {
-                        return is_phase(neighbor, phase);
-                    });
+                correlation_[phase] += phase_neighbor_count(site, phase);
             }
 }
 
@@ -63,6 +60,18 @@ void Phases::capture_snapshot(kmc::Simulation const& kmc)
     }
 }
 
+Phases::Count Phases::phase_neighbor_count(Configuration::Site const& site, Phase phase) const
+{
+    if (phase == Phase::pore)
+        return site.vacant_neighbors();
+    if (phase == Phase::solid)
+        return site.coordination();
+
+    return std::ranges::count_if(crystal_->neighbors(site), [phase](auto neighbor) {
+        return is_phase(neighbor, phase);
+    });
+}
+
 void Phases::update(kmc::event::Record const& record, bool add)
 {
     // Count each directed bond incident to the event location exactly once.
@@ -73,10 +82,14 @@ void Phases::update(kmc::event::Record const& record, bool add)
         {
             if (not is_phase(site, phase))
                 continue;
-            Count bonds{};
-            for (auto neighbor : crystal_->neighbors(site))
-                if (is_phase(neighbor, phase))
-                    bonds += std::ranges::contains(record.sites(), neighbor.index()) ? 1 : 2;
+            // External bonds contribute in both directions. Internal bonds
+            // also appear when the other event site is visited, so subtract
+            // their multiplicity here. For ordinary diffusion the two
+            // occupations are different and this correction is unnecessary.
+            auto bonds{ 2 * phase_neighbor_count(site, phase) };
+            for (auto other : record.sites())
+                if (other != index and is_phase(crystal_->site(other), phase))
+                    bonds -= std::ranges::count(crystal_->geometry().neighbors(index), other);
 
             if (add)
             {
