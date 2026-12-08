@@ -160,7 +160,7 @@ namespace Magnum
 
     void ArcBall::update_internal_transformations()
     {
-        view_ = DualQuaternion::translation(Vector3::z_axis(current_zooming_)) *
+        view_ = DualQuaternion::translation(Vector3::zAxis(current_zooming_)) *
                 DualQuaternion{ current_q_rotation_ } * DualQuaternion::translation(current_position_);
         inverse_view_ = view_.inverted();
     }

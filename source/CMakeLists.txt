@@ -120,6 +120,8 @@ if(KINETALIS_BUILD_VIEWER)
     )
 
     if(WIN32)
+        # Windows headers must not define min/max macros in C++ viewer code.
+        target_compile_definitions(kinetalis_viewer_runtime PUBLIC NOMINMAX)
         target_sources(
             kinetalis_viewer_runtime
             PRIVATE

@@ -67,9 +67,9 @@ Viewer::Viewer(const Arguments& arguments)
     setMinimalLoopPeriod(16.67_msec);
 
     camera_ = std::make_unique<camera::ArcBall>(
-        Vector3::x_axis(),
+        Vector3::xAxis(),
         Vector3{},
-        Vector3::z_axis(),
+        Vector3::zAxis(),
         30.0_degf,
         1.E-1f,
         1.E+3f,
@@ -375,7 +375,7 @@ void Viewer::double_click_event(PointerEvent& event)
     Vector2i rounded_position = Vector2i{ Magnum::Math::round(framebuffer_position) };
 
     /* Y-Achse flippen (Framebuffer origin unten) */
-    rounded_position.y() = index_buffer_.viewport().size_y() - rounded_position.y() - 1;
+    rounded_position.y() = index_buffer_.viewport().sizeY() - rounded_position.y() - 1;
 
     auto color{ index_buffer_
             .read(
