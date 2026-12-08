@@ -32,6 +32,9 @@ namespace studies::dealloying::kinetics::gtc
             auto operator<=>(Descriptor const&) const = default;
         };
 
+        // GTC diffusion depends on the destination and spectator environment.
+        void classify_source(auto const&, ConfigurationType::Site const&) const = delete;
+
         Descriptor classify(Event, kmc::event::Location const&, ConfigurationType const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
             ConfigurationType const& crystal) const

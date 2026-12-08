@@ -149,6 +149,8 @@ namespace configuration
         void set_label(std::string label) { label_ = std::move(label); }
 
     private:
+        friend class atomic::SiteView<Atomic>;
+
         struct State
         {
             Element element{};

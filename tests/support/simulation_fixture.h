@@ -163,10 +163,14 @@ namespace test::simulation_fixture
             return { events[index / elements.size()], element, coordination };
         }
 
+        Descriptor classify_source(auto const& process, Atomic::Site const& source) const
+        {
+            return { process.category, source.element(), source.coordination() };
+        }
+
         Descriptor classify(auto const& process, event::Location const& location, Atomic const& crystal) const
         {
-            auto source{ crystal.site(location.source()) };
-            return { process.category, source.element(), source.coordination() };
+            return classify_source(process, crystal.site(location.source()));
         }
 
         Rate rate(Descriptor const& kinetic_class) const
@@ -462,7 +466,8 @@ namespace test::simulation_fixture
         lattice::Index source_index_{};
     };
 
-    inline void expect_same_state(TestSimulation const& a, TestSimulation const& b)
+    template <class FirstSimulation, class SecondSimulation>
+    void expect_same_state(FirstSimulation const& a, SecondSimulation const& b)
     {
         ut::expect(ut::eq(a.step(), b.step())) << "step after resume";
         ut::expect(ut::eq(a.time().value(), b.time().value())) << "time after resume";
@@ -474,6 +479,7 @@ namespace test::simulation_fixture
         ut::expect(a.kinetics().kinetic_classes() == b.kinetics().kinetic_classes())
             << "kinetic class rates after resume";
         ut::expect(a.class_counts() == b.class_counts()) << "class populations after resume";
+        ut::expect(a.slot_class_keys() == b.slot_class_keys()) << "slot keys after resume";
         for (std::size_t i{}; i < a.configuration().sites().size(); ++i)
         {
             ut::expect(a.configuration().site(static_cast<lattice::Index>(i)).element() ==

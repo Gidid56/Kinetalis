@@ -1,6 +1,7 @@
 #pragma once
 #include "types.h"
 #include <span>
+#include <stdexcept>
 
 class lattice::Topology
 {
@@ -10,12 +11,19 @@ public:
 
     std::span<Index const> neighbors(Index index) const
     {
-        const auto first{ offsets_.at(index) };
+        if (index >= size())
+            throw std::out_of_range{ "Invalid topology site index." };
+        const auto first{ offsets_[index] };
         return std::span<Index const>{ neighbors_ }.subspan(
-            first, offsets_.at(static_cast<std::size_t>(index) + 1) - first);
+            first, offsets_[static_cast<std::size_t>(index) + 1] - first);
     }
 
-    std::size_t degree(Index index) const { return neighbors(index).size(); }
+    std::size_t degree(Index index) const
+    {
+        if (index >= size())
+            throw std::out_of_range{ "Invalid topology site index." };
+        return offsets_[static_cast<std::size_t>(index) + 1] - offsets_[index];
+    }
     Index offset(Index index) const { return offsets_.at(index); }
     Neighbors const& indices() const noexcept { return neighbors_; }
 

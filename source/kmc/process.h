@@ -43,13 +43,19 @@ namespace kmc
             return true;
     }
 
+    event::Location make_location_from_site(auto const& process, auto const& source, lattice::Index index, SlotId slot,
+        auto const& configuration)
+    {
+        if constexpr (requires { process.location(source, slot, configuration); })
+            return process.location(source, slot, configuration);
+        else
+            return event::Location{ index };
+    }
+
     event::Location make_location(auto const& process, lattice::Index source, SlotId slot,
         auto const& configuration)
     {
-        if constexpr (requires { process.location(configuration.site(source), slot, configuration); })
-            return process.location(configuration.site(source), slot, configuration);
-        else
-            return event::Location{ source };
+        return make_location_from_site(process, configuration.site(source), source, slot, configuration);
     }
 
     // The source predicate has already been checked once per process and site.

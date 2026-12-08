@@ -200,7 +200,7 @@ namespace kmc
         model_.processes().for_each([&](auto const& process, SlotId offset, ProcessId id) {
             const bool eligible{ process.is_candidate(site) };
             is_candidate |= eligible;
-            total_rate += update_process_slots(process, id, index, first + offset, eligible);
+            total_rate += update_process_slots(process, id, site, index, first + offset, eligible);
         });
 
         site_flags_[index].source_eligible = is_candidate;
@@ -208,9 +208,9 @@ namespace kmc
     }
 
     template <class ModelT>
-    template <class P>
+    template <class P, class Site>
     Rate RejectionTreeSimulation<ModelT>::update_process_slots(
-        P const& process, ProcessId id, lattice::Index index, std::size_t first, bool eligible)
+        P const& process, ProcessId id, Site const& source, lattice::Index index, std::size_t first, bool eligible)
     {
         if (not eligible)
         {
@@ -221,9 +221,10 @@ namespace kmc
         }
 
         Rate total_rate{};
+        RateClassKey source_key{};
         for (SlotId slot{}; slot < P::slot_count; ++slot)
         {
-            const auto key{ classify_process_slot(process, id, index, slot) };
+            const auto key{ classify_process_slot(process, id, source, index, slot, source_key) };
             set_class_key(first + slot, key);
 
             if (key != RateClassKey{})
@@ -233,20 +234,33 @@ namespace kmc
     }
 
     template <class ModelT>
-    template <class P>
+    template <class P, class Site>
     RateClassKey RejectionTreeSimulation<ModelT>::classify_process_slot(
-        P const& process, ProcessId id, lattice::Index index, SlotId slot)
+        P const& process, ProcessId id, Site const& source, lattice::Index index, SlotId slot, RateClassKey& source_key)
     {
-        if (not kmc::has_slot(process, configuration_.site(index), slot))
+        if (not kmc::has_slot(process, source, slot))
             return {};
 
-        auto location{ kmc::make_location(process, index, slot, configuration_) };
+        auto location{ kmc::make_location_from_site(process, source, index, slot, configuration_) };
         assert(location.size() == P::cluster_size);
 
         if (not kmc::is_location_candidate(process, location, configuration_))
             return {};
 
-        return register_class(process, id, location);
+        auto& kinetics{ model_.kinetics() };
+        // Explicit opt-in: all valid slots of this process at this source share
+        // a descriptor. Still evaluate every slot's candidate predicate.
+        if constexpr (requires {
+            { kinetics.classify_source(process, source) } ->
+                std::same_as<decltype(kinetics.classify(process, location, configuration_))>;
+        })
+        {
+            if (source_key == RateClassKey{})
+                source_key = register_descriptor(id, kinetics.classify_source(process, source));
+            return source_key;
+        }
+        else
+            return register_descriptor(id, kinetics.classify(process, location, configuration_));
     }
 
     template <class ModelT>
@@ -301,13 +315,11 @@ namespace kmc
     }
 
     template <class ModelT>
-    template <class P>
-    RateClassKey RejectionTreeSimulation<ModelT>::register_class(
-        P const& process, ProcessId id,
-        event::Location const& location)
+    template <class Descriptor>
+    RateClassKey RejectionTreeSimulation<ModelT>::register_descriptor(
+        ProcessId id, Descriptor const& descriptor)
     {
         auto& kinetics{ model_.kinetics() };
-        const auto descriptor{ kinetics.classify(process, location, configuration_) };
         const auto key{ kinetics.key(descriptor) };
         const auto registered{ kinetics.register_class(key, id, [&] {
             return kinetics.rate(descriptor);

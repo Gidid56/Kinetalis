@@ -362,6 +362,35 @@ namespace
                 << "diffusion update path exercised";
         };
 
+        "source-only classification preserves the full per-location trajectory"_test = [] {
+            struct LocationKinetics : TestKinetics
+            {
+                // Disable the source-only fast path without changing the rate law.
+                void classify_source(SiteRule const&, Atomic::Site const&) const = delete;
+                void classify_source(ClusterRule const&, Atomic::Site const&) const = delete;
+            };
+
+            // The inherited classify() calls TestKinetics::classify_source().
+            using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
+            RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
+            TestSimulation optimized{ make_setup() };
+
+            AnalysisPlan<LocationModel> reference_plan;
+            reference_plan.add<control::StepLimit>(40);
+            reference_plan.add<control::RejectionLimit>(4096);
+            reference_plan.add<TrackClassCounts>();
+            AnalysisPlan<TestModel> optimized_plan;
+            optimized_plan.add<control::StepLimit>(40);
+            optimized_plan.add<control::RejectionLimit>(4096);
+            optimized_plan.add<TrackClassCounts>();
+
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(optimized.run(optimized_plan) == simulation::Status::analysed);
+            ut::expect(reference.step() == Step{40});
+            ut::expect(optimized.step() == Step{40});
+            expect_same_state(reference, optimized);
+        };
+
         "shared geometry preserves independent state and seeded trajectories"_test = [] {
             auto setup{ make_setup() };
             lattice::GeometryPool pool;

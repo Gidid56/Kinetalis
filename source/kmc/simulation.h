@@ -104,18 +104,18 @@ private:
     };
 
     Rate block_rate(lattice::Index);
-    template <class P>
-    RateClassKey register_class(P const&, ProcessId, event::Location const&);
+    template <class Descriptor>
+    RateClassKey register_descriptor(ProcessId, Descriptor const&);
     void set_class_key(std::size_t, RateClassKey);
     void configure_class_counts(bool);
 
     Rate update_site_classes(lattice::Index);
 
-    template <class P>
-    Rate update_process_slots(P const&, ProcessId, lattice::Index, std::size_t first, bool eligible);
+    template <class P, class Site>
+    Rate update_process_slots(P const&, ProcessId, Site const&, lattice::Index, std::size_t first, bool eligible);
 
-    template <class P>
-    RateClassKey classify_process_slot(P const&, ProcessId, lattice::Index, SlotId);
+    template <class P, class Site>
+    RateClassKey classify_process_slot(P const&, ProcessId, Site const&, lattice::Index, SlotId, RateClassKey& source_key);
 
     Selection select_event_slot(Rate total_rate);
 
