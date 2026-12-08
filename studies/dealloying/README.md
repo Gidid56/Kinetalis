@@ -1,24 +1,87 @@
-# Dealloying study
+# Electrochemical dealloying
 
-- `model.h` and `process.h`: model composition and elementary events.
-- `kinetics/`: physical rate laws and kinetic classification.
-- `configurations/`: initial lattice geometry and composition.
-- `setups/`: reusable model and lattice setup factories accepting explicit model potentials and dimensions.
-- `schematics/`: directly populated illustrations, independent of simulation setup and kinetics.
-- `analysis/`: reusable simulation observers, descriptor formatting and general analysis plans (`basic`, `statistics`).
-- `projects/`: independent research projects, including their campaigns, calibration, configurations, analysis protocols and postprocessing.
-- `postprocess/`: reusable campaign-level data reduction. Investigation-specific analysis plans and postprocessing live in the relevant campaign group.
+**Atomistic KMC models and research workflows for the formation and evolution of nanoporous metals.**
 
-The mechanism investigation lives in `projects/mechanism/`. Its critical-potential calibration, composition-dependent box-size presets, regime-based analysis plans and pore-growth/amplitude postprocessing are local to that investigation. The nanoparticle investigation lives in `projects/nanoparticle/` and begins with a spherical Ag-Au alloy particle size scan. The [film-detachment project](projects/film_detachment/README.md) combines the two thin-film publications and their composition profiles. [Nanorod](projects/nanorod/README.md) compares straight rods and junctions; [monolayer](projects/monolayer/README.md) compares dealloying and Au lattice-gas coarsening; [ternary](projects/ternary/README.md) reserves a future ideal Ag–Cu–Au example. Implemented projects provide concrete batch campaign factories in their own campaigns.h/.cpp.
+The dealloying study is Kinetalis's primary scientific application and a reference implementation of its extensible KMC architecture. It investigates how selective dissolution and atomic surface transport generate and evolve porous structures, using local event rules rather than prescribing a continuum morphology evolution law.
 
-Study namespaces follow the directory structure under `studies::dealloying`: `configurations`, `setups`, `kinetics` (including `kinetics::gtc`), `analysis` (including `analysis::plans`), `projects`, `schematics`, and `postprocess`. The root `model.h` defines the model aliases, `process.h` defines `process`, and descriptor-format specializations remain in `output`, the namespace of their primary template.
+The default model represents Ag–Au alloys on a fixed FCC lattice. Ag dissolves and both Ag and Au can undergo nearest-neighbor vacancy hops subject to kinetic constraints. Vacancies represent available lattice sites, including pore space. Explicit electrolyte transport, elastic relaxation and electron-transfer dynamics are not resolved.
 
-Non-template configuration and setup factories, analysis plans and campaign postprocessors are implemented in `.cpp` files. Their headers expose the public entry points, with default arguments on the declarations. `model.h` includes the selected kinetic model; alternative models must be included by their consumers. Investigation-specific constexpr calibration and sizing functions remain in headers.
+## Getting started
 
-`analysis::Regime` is reusable for internal-cavity studies, not a geometry-independent classifier: its passivation inventory and bifurcation metrics assume an internal pore in a binary alloy. `analysis::PoreExtent` measures directional support for a single-vacancy seed in an aligned, fully periodic FCC box and stops reporting valid geometry at boundary contact. Neither observer is part of the nanoparticle's basic analysis plan.
+~~~cpp
+#include "dealloying/setups/setups.h"
+#include "dealloying/analysis/plans.h"
+#include "kmc/simulation.h"
+#include "kmc/control.h"
 
-The spherical configuration `configurations::nanoparticle(composition, radius, padding, inverted, randomize_center)` uses fully periodic boundaries for both particles and cavities. Radius and padding must be strictly positive. The mechanism geometry scan retains its pure-Au composition, 0.5 nm padding and randomized sphere centers, with radii from 0.5 nm up to (but not including) 30 nm; the nanoparticle simulation uses a fixed center and 1 nm padding. Composition is limited to the lattice's configured active elements.
+using namespace physics::unit::literals;
+using namespace studies::dealloying;
 
-For a static passivation illustration, include `dealloying/schematics/schematics.h` and use `schematics::passivation(2)` to obtain an already populated lattice. The schematic retains its original fixed seed and requires no simulation. Use `viewer.load(lattice); viewer.exec();` to display it directly. Keep the externally owned lattice alive until the Viewer is destroyed or another lattice is loaded. Simulation controls are hidden in standalone mode.
+auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
+kmc::RejectionTreeSimulation<Model> simulation{ setup };
 
-Recovered geometries: `configurations::nanorod` and `nanorod_junction` construct fully periodic cylindrical alloys in a cube; the junction is the union of two equal perpendicular rods. The axial period is the rounded cube dimension, not a recovered historical setting. `configurations::monolayer` constructs a single configurable FCC adsorbate plane on Au with minimal supporting and vacuum planes (default (111)). The monolayer project restricts both dissolution and diffusion to that plane; do not pass the geometry to the unrestricted binary model.
+auto plan = analysis::plans::statistics("results");
+plan.add<control::StepLimit>(1000);
+simulation.run(plan);
+~~~
+
+This example studies an initially single-vacancy cavity in a small periodic alloy box. The potential is a parameter of the chosen kinetic convention, not a universally calibrated electrode potential.
+
+## Key components
+
+| Component | Purpose |
+| --- | --- |
+| [Processes](process.h) and [model](model.h) | Elementary events and compile-time model composition. |
+| [Kinetics](kinetics/README.md) | Electrochemical rate conventions, binding-energy models and geometry-dependent diffusion. |
+| [Configurations](configurations/README.md) | Internal cavities, films, particles, rods and monolayers. |
+| [Setups](setups/README.md) | Reusable simulation definitions with explicit physical parameters. |
+| [Analysis](analysis/README.md) | Regime detection, directional pore extent, charge transfer and analysis plans. |
+| [Schematics](schematics/README.md) | Directly populated scientific illustrations. |
+| [Postprocessing](postprocess/README.md) | Reusable campaign-level outcome summaries. |
+| [Projects](projects/README.md) | Research-specific campaigns, calibration and analysis protocols. |
+
+## 1. Physical processes and interchangeable kinetics
+
+The model is defined by combining the process collection and a kinetic law:
+
+~~~cpp
+using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
+using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+~~~
+
+The default linear bond-breaking model can be complemented by composition-dependent binding, nonlinear coordination energies or geometry-dependent transition-state coordination. These alternatives do not require a new KMC scheduler, but their setup parameters, class layouts and analysis assumptions must be reviewed.
+
+## 2. Reusable geometries and configurations
+
+~~~cpp
+auto cavity = setups::internal_cavity(0.10, 0.85_V);
+auto film = setups::thin_film(0.25, 0.90_V);
+auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 8_nm);
+~~~
+
+Geometry and kinetic configuration are separate. The setup factories bundle the lattice generator and model, while the configuration factories can also be used to construct geometry directly. The cavity and particle setup factories select the historical Erlebacher rate convention; the general film factory selects TST. Always check the convention before comparing potentials.
+
+## 3. Research projects
+
+| Project | Scientific question |
+| --- | --- |
+| [Mechanism](projects/mechanism/README.md) | Critical potential, passivation, pore growth, bifurcation and morphology selection. |
+| [Film detachment](projects/film_detachment/README.md) | Subsurface densification, interface decohesion and composition-profile mitigation. |
+| [Nanoparticle](projects/nanoparticle/README.md) | Size and composition effects in spherical particles. |
+| [Nanorod](projects/nanorod/README.md) | Effects of cylindrical and junction geometry. |
+| [Monolayer](projects/monolayer/README.md) | Lateral dealloying and lattice-gas coarsening. |
+| [Ternary](projects/ternary/README.md) | Planned Ag–Cu–Au extension; not implemented. |
+
+Each implemented project provides campaign factories for the [batch application](../../apps/batch/README.md). The [viewer](../../apps/viewer/README.md) can explore selected setups independently of those campaigns.
+
+## Design principles
+
+- Keep physical processes and kinetic laws separate from the stochastic scheduler.
+- Reuse geometry and measurement components across investigations.
+- Keep critical-potential calibration, size presets and scientific stopping criteria local to the research project.
+- Distinguish observable definitions from hypotheses about physical mechanisms.
+- Preserve seeds, model conventions and exact source revisions for publication workflows.
+
+The present study is not a general electrochemical reaction or transport solver. In particular, internal-pore regime criteria do not directly apply to external surfaces, and monolayer simulations require their restricted process collection.
+
+See the [technical reference](REFERENCE.md) for directory, namespace and geometry conventions.
