@@ -4,6 +4,7 @@
 #include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
 #include "output/surface.h"
+#include <boost/ut.hpp>
 #include <chrono>
 #include <filesystem>
 #include <format>

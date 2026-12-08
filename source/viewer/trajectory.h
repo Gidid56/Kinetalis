@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <atomic>
 #include <optional>
 #include <stop_token>
 #include <vector>
@@ -39,14 +40,14 @@ private:
 public:
     void replay_all(std::stop_token);
     void replay(std::stop_token);
-    auto playback_step() const { return playback_step_; }
+    auto playback_step() const { return playback_step_.load(std::memory_order_relaxed); }
 
 private:
     Atomic const& crystal_;
     std::optional<Atomic> replay_;
     Bridge* viewer_bridge_{};
 
-    kmc::Step playback_step_{};
+    std::atomic<kmc::Step> playback_step_{};
 
     struct SiteSnapshot
     {

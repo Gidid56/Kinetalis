@@ -2,6 +2,7 @@
 #include "lattice/geometry_pool.h"
 #include "simulation/random_engine.h"
 #include <functional>
+#include <stdexcept>
 
 namespace configuration
 {
@@ -14,7 +15,11 @@ namespace configuration
 
         C create(simulation::RandomEngine& rng, lattice::GeometryPool* pool = nullptr) const
         {
-            return initialize(pool ? pool->get(geometry) : lattice::make_geometry(geometry), rng);
+            auto shared{ pool ? pool->get(geometry) : lattice::make_geometry(geometry) };
+            auto state{ initialize(shared, rng) };
+            if (&state.geometry() != shared.get())
+                throw std::logic_error{ "Initialization must use the supplied geometry." };
+            return state;
         }
     };
 }

@@ -72,8 +72,6 @@ private:
     std::string_view name() const override { return "phases"; }
     std::string settings() const override;
 
-    Count phase_neighbor_count(lattice::Site const&, Phase) const;
-
     physics::quantity::Length calculate_correlation_length(Phase phase);
 
     Configuration const* crystal_{};

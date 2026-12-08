@@ -4,7 +4,7 @@
 
 Kinetalis brings together efficient atomistic simulation, strongly typed physical calculations, crystallographic modeling, scientific measurements and reproducible research workflows in a single modular framework.
 
-Originally developed to investigate electrochemical dealloying and the formation of nanoporous metals, Kinetalis separates the **physical model from the simulation machinery**. Its KMC engine is not tied to a particular alloy or rate law, and its foundational mathematics, physics and chemistry libraries are useful independently of KMC.
+Originally developed to investigate electrochemical dealloying and the formation of nanoporous metals, Kinetalis separates the **physical model from the simulation machinery**. Immutable lattice geometry can be shared across independent physical configurations and batch samples. Its KMC engine is not tied to a particular alloy or rate law, and its foundational mathematics, physics and chemistry libraries are useful independently of KMC.
 
 Write scientific code in physical units, define the elementary processes of interest, explore their dynamics interactively, and scale the same model to parallel simulation campaigns.
 
@@ -56,7 +56,7 @@ The [lattice library](source/lattice/README.md) combines crystallographic unit c
 The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies.
 
 ~~~cpp
-#include "lattice/lattice.h"
+#include "lattice/geometry.h"
 #include "chemistry/chemistry.h"
 
 using namespace lattice;
@@ -74,7 +74,7 @@ The [KMC engine](source/kmc/README.md) combines compile-time process definitions
 ~~~cpp
 // The default dealloying model:
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<configuration::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 
 New physical models can reuse the scheduler, analysis framework and batch infrastructure. Current event abstractions target one- and two-site occupancy changes on fixed lattice graphs; more general reactions may require extensions.
@@ -219,7 +219,8 @@ Every module has its own feature-oriented README, with examples and links to imp
 | [Math](source/math/README.md) | Generic, fixed-size vectors, matrices and numerical utilities |
 | [Physics](source/physics/README.md) | Physical quantities, unit conversion, formatting, constants and equations |
 | [Chemistry](source/chemistry/README.md) | Elements, atomic data and multicomponent compositions |
-| [Lattice](source/lattice/README.md) | Crystallography, geometric regions, atomic configurations and neighbor topology |
+| [Lattice](source/lattice/README.md) | Crystallography, geometric regions and immutable neighbor topology |
+| [Configuration](source/configuration/README.md) | Physical state, site views and atomic environment caches |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
 | [Output](source/output/README.md) | Scientific observables, diagnostics, snapshots and export |

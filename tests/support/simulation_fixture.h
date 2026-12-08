@@ -104,9 +104,7 @@ namespace test::simulation_fixture
 
         void execute(event::Location const& location, Atomic& lattice) const
         {
-            const auto element{ site.element() };
-            location.sites()[1]->set_element(lattice, element);
-            location.source().set_element(lattice, Element::none);
+            lattice.exchange(location.source(), location.sites()[1]);
         }
 
 

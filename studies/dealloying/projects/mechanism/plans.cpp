@@ -71,7 +71,8 @@ namespace studies::dealloying::projects::mechanism::plans
 
         // Group kinetic-class activity without scanning all environments at each event.
         plan.add<output::GroupedKineticActivity<Model>>(path);
-        plan.add<output::SitePopulation<>>(path);
+        plan.add<output::SitePopulation<>>(path,
+            std::vector{ chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;
     }

@@ -5,6 +5,7 @@
 #include "bridge.h"
 #include "kmc/event.h"
 #include "lattice/site.h"
+#include <thread>
 
 using namespace viewer;
 

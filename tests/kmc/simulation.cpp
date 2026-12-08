@@ -354,6 +354,33 @@ namespace
                 << "diffusion update path exercised";
         };
 
+        "shared geometry preserves independent state and seeded trajectories"_test = [] {
+            auto setup{ make_setup() };
+            lattice::GeometryPool pool;
+            TestSimulation independent{ setup };
+            TestSimulation pooled{ setup, &pool };
+            auto another_setup{ setup };
+            TestSimulation another{ another_setup, &pool };
+
+            ut::expect(&pooled.configuration().geometry() == &another.configuration().geometry());
+            ut::expect(&pooled.configuration().geometry() != &independent.configuration().geometry());
+            expect_same_state(independent, pooled);
+            expect_same_state(independent, another);
+
+            auto run = [&](TestSimulation& simulation) {
+                AnalysisPlan<TestModel> plan;
+                plan.add<CheckingObserver>(40, setup.model.processes());
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            };
+
+            run(pooled);
+            expect_same_state(independent, another);
+            run(independent);
+            run(another);
+            expect_same_state(independent, pooled);
+            expect_same_state(independent, another);
+        };
+
         "split and uninterrupted runs yield exactly the same final state"_test = [] {
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };
