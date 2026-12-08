@@ -1,25 +1,63 @@
-# Development and analysis tools
+# Tools
 
-## Critical-potential fitting
+**Optional development, scientific postprocessing and visualization helpers.**
 
-fit_critical_potential.py reads regimes.csv from the working directory, expands porous and arrested replicate counts into binary outcomes, and excludes unclassified runs. It fits Firth logistic regression separately by composition and temperature (and rate modulation, if present):
+These tools are not required for ordinary Kinetalis builds or simulations.
 
-$$\operatorname{logit} P_{\rm porous}=\beta_0+\beta_1\,1000(E-E_{\rm ref}),\quad E_{\rm crit}=E_{\rm ref}-\frac{\beta_0}{1000\beta_1}.$$
+| Tool | Purpose |
+| --- | --- |
+| [fit_critical_potential.py](fit_critical_potential.py) | Estimate the porous/arrested transition using Firth logistic regression. |
+| [literals_generator.cpp](literals_generator.cpp) | Regenerate physics unit literals from the C++ unit catalogue. |
+| [render_results.ps1](render_results.ps1), [render_script_ovito.py](render_script_ovito.py) | Render XYZ snapshot sequences using the saved [OVITO state](rendering.ovito). |
+| [make_movies.ps1](make_movies.ps1) | Assemble numbered PNG sequences into MP4 movies with FFmpeg. |
+| [setup_dependencies.ps1](setup_dependencies.ps1) | Alternative viewer dependency setup; prefer pinned Git submodules for reproducible builds. |
+| [git_version_release.ps1](git_version_release.ps1) | Create and push a version tag based on the CMake project version; optionally publish a GitHub release. |
 
-Potentials are in volts and the regression predictor is in millivolts. The reported width is $1/(1000\beta_1)$ V, the inverse logit slope rather than a confidence interval. Groups with only one outcome class are skipped. This estimates a 50% classified-outcome transition, conditional on the analysis thresholds and observation protocol; unclassified runs are not evidence for arrest.
+## Scientific analysis
 
-Requires NumPy, pandas and firthmodels. Output: critical_potential_fits.csv.
+Install NumPy, pandas and firthmodels in a suitable Python environment. Run the fitting script from a directory containing the mechanism project's `regimes.csv`:
 
-## Literal generation
+~~~sh
+python /path/to/Kinetalis/tools/fit_critical_potential.py
+~~~
 
-The CMake target generate_physics_literals regenerates source/physics/literals.generated.h from the unit definitions. With a configured tests build:
+The script writes `critical_potential_fits.csv`. It fits classified porous and arrested replicate counts separately by composition, temperature and rate modulation (when present):
 
-~~~text
+$$\operatorname{logit} P_{\rm porous}=\beta_0+\beta_1\,1000(E-E_{\rm ref}),\qquad E_{\rm crit}=E_{\rm ref}-\frac{\beta_0}{1000\beta_1}.$$
+
+Potentials are in volts; the regression predictor is in millivolts. The reported width is $1/(1000\beta_1)$ V (inverse slope, not a confidence interval). Groups with only one outcome class are skipped. Unclassified runs are excluded, not counted as arrested. The fitted transition is conditional on the classification and observation protocol.
+
+See the [mechanism project](../studies/dealloying/projects/mechanism/README.md) for the physical context.
+
+## Regenerate physics literals
+
+From the repository root, with a configured tests build:
+
+~~~sh
 cmake --build build/windows-tests-debug --target generate_physics_literals
 ~~~
 
-The target supplies the required working directory (source/). Do not hand-edit the generated header.
+The CMake target sets the required working directory and updates [literals.generated.h](../source/physics/literals.generated.h). Do not edit this generated header manually.
 
-## Other tools
+## Render and animate results
 
-render_script_ovito.py renders XYZ snapshots using a saved OVITO session. Use --help for its required state, input and output paths. render_results.ps1 and make_movies.ps1 support rendering and movie assembly with OVITO and FFmpeg. setup_dependencies.ps1 is a viewer dependency helper; prefer the pinned Git submodules. git_version_release.ps1 is for releases from a clean main branch.
+On Windows, from the repository root, with compatible OVITO Pro and FFmpeg installations:
+
+~~~powershell
+.\tools\render_results.ps1 -Threads 8
+.\tools\make_movies.ps1 -FrameRate 24
+~~~
+
+The scripts search the repository's `results/` directory, render each XYZ sequence into a sibling `rendered/` directory and assemble contiguous numbered PNG frames into `movies/`. Existing output is skipped unless overwrite is explicitly requested (`-Overwrite` for rendering, `-Force` for movies). Use the scripts' `-Ovitos` and `-Ffmpeg` parameters to specify interpreter paths. The Python renderer's `--help` describes standalone input/output arguments.
+
+## Release maintenance
+
+After release validation, on a clean, synchronized `main` branch:
+
+~~~powershell
+.\tools\git_version_release.ps1
+~~~
+
+This pushes main and an annotated version tag. The optional `-PublishRelease` switch also publishes a GitHub release using an authenticated GitHub CLI. Inspect the version and intended commit before running it; this is not a dry run.
+
+See the [root README](../README.md) for ordinary build and usage instructions.
