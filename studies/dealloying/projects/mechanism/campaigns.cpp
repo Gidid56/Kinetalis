@@ -19,11 +19,11 @@ namespace studies::dealloying::projects::mechanism
         {
             std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
 
-            for (lattice::Coordination coordination{ 7 }; coordination <= 10; ++coordination)
-                descriptors.emplace_back(kmc::event::Type::dissolution, chemistry::Element::Ag, coordination);
+            for (Coordination coordination{ 7 }; coordination <= 10; ++coordination)
+                descriptors.emplace_back(Event::dissolution, chemistry::Element::Ag, coordination);
 
-            for (lattice::Coordination coordination{ 5 }; coordination <= 7; ++coordination)
-                descriptors.emplace_back(kmc::event::Type::diffusion, chemistry::Element::Au, coordination);
+            for (Coordination coordination{ 5 }; coordination <= 7; ++coordination)
+                descriptors.emplace_back(Event::diffusion, chemistry::Element::Au, coordination);
 
             return descriptors;
         }

@@ -1,6 +1,5 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/configurations/configurations.h"
-#include "lattice/lattice.h"
 #include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
@@ -30,14 +29,12 @@ namespace
         constexpr auto box_height{ 6_nm };
         constexpr auto substrate{ 1_nm };
 
-        auto film{ configurations::thin_film(0.25, side, box_height, substrate, orientation) };
-        ut::expect(film.periodic_boundaries() == (math::Axis::x | math::Axis::y));
-        ut::expect(film.shape().parameters().z().value() >= box_height.value());
-
         simulation::RandomEngine rng{ test_seed };
-        film.apply_fill_function(rng);
+        auto film{ configurations::thin_film(0.25, side, box_height, substrate, orientation).create(rng) };
+        ut::expect(film.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
+        ut::expect(film.geometry().shape().parameters().z().value() >= box_height.value());
 
-        const double half_height{ film.shape().parameters().z().value() / 2 };
+        const double half_height{ film.geometry().shape().parameters().z().value() / 2 };
         const double thickness{ substrate.value() };
         constexpr double margin{ 1e-12 };
 
@@ -100,8 +97,9 @@ namespace
             ut::expect(setup.model.kinetics().potential() == 0.9492_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
-            auto film{ setup.make_lattice() };
-            ut::expect(film.periodic_boundaries() == (math::Axis::x | math::Axis::y));
+            simulation::RandomEngine rng{ setup.seed };
+            auto film{ setup.initialization->create(rng) };
+            ut::expect(film.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
         };
     };
 }

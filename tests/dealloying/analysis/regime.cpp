@@ -54,7 +54,7 @@ namespace
 
             AnalysisPlan<Model> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
-            auto& reference{ plan.add<output::Surface>(root / "reference") };
+            auto& reference{ plan.add<output::Surface<>>(root / "reference") };
             plan.add<control::StepLimit>(40);
 
             ut::expect(not plan.requires_class_counts());

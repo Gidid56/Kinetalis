@@ -11,7 +11,7 @@
 #include <vector>
 #include "lattice/types.h"
 
-using lattice::Lattice;
+using Atomic = configuration::Atomic<>;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -22,7 +22,7 @@ namespace
     using namespace studies::dealloying::projects;
     using enum chemistry::Element;
 
-    std::size_t count(Lattice const& lattice, chemistry::Element element)
+    std::size_t count(Atomic const& lattice, chemistry::Element element)
     {
         return std::ranges::count_if(lattice.sites(),
             [element](auto const& site) { return site.element() == element; });
@@ -52,7 +52,7 @@ namespace
                     monolayer::alloy(0.25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
-                auto const& crystal{sim.lattice()};
+                auto const& crystal{sim.configuration()};
                 auto const gold{count(crystal, Au)};
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;

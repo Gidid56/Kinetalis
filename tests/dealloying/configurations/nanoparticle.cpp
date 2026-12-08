@@ -32,11 +32,9 @@ namespace
     ut::suite<"dealloying.nanoparticle"> nanoparticle_tests = [] {
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
-            auto particle{ configurations::nanoparticle(make_alloy(), radius) };
-            ut::expect(particle.periodic_boundaries() == periodic);
-
             simulation::RandomEngine rng{ seed };
-            particle.apply_fill_function(rng);
+            auto particle{ configurations::nanoparticle(make_alloy(), radius).create(rng) };
+            ut::expect(particle.geometry().periodic_boundaries() == periodic);
 
             const auto sphere{ lattice::shape::sphere(radius) };
             std::size_t ag{}, au{}, exterior{};
@@ -65,25 +63,24 @@ namespace
             auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
-            auto particle{ setup.make_lattice() };
-            ut::expect(particle.periodic_boundaries() == periodic);
+            simulation::RandomEngine rng{ setup.seed };
+            auto particle{ setup.initialization->create(rng) };
+            ut::expect(particle.geometry().periodic_boundaries() == periodic);
         };
 
         "inversion produces complementary particle and pore geometries"_test = [] {
             constexpr auto radius{ 2_nm };
             const chemistry::Composition gold{ Au };
-            auto particle{ configurations::nanoparticle(gold, radius, 1_nm, false, true) };
-            auto pore{ configurations::nanoparticle(gold, radius, 1_nm, true, true) };
             simulation::RandomEngine particle_rng{ seed }, pore_rng{ seed };
-            particle.apply_fill_function(particle_rng);
-            pore.apply_fill_function(pore_rng);
-            ut::expect(particle.periodic_boundaries() == periodic);
-            ut::expect(pore.periodic_boundaries() == periodic);
+            auto particle{ configurations::nanoparticle(gold, radius, 1_nm, false, true).create(particle_rng) };
+            auto pore{ configurations::nanoparticle(gold, radius, 1_nm, true, true).create(pore_rng) };
+            ut::expect(particle.geometry().periodic_boundaries() == periodic);
+            ut::expect(pore.geometry().periodic_boundaries() == periodic);
             ut::expect(particle.sites().size() == pore.sites().size());
             if (particle.sites().size() != pore.sites().size())
                 return;
             for (std::size_t i{}; i < particle.sites().size(); ++i)
-                ut::expect(particle.sites()[i].is_occupied() != pore.sites()[i].is_occupied());
+                ut::expect(particle.site(static_cast<lattice::Index>(i)).is_occupied() != pore.site(static_cast<lattice::Index>(i)).is_occupied());
             ut::expect(particle.number_atoms() > 0u);
             ut::expect(pore.number_atoms() > 0u);
         };

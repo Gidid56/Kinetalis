@@ -20,15 +20,13 @@ namespace
             using enum chemistry::Element;
             const chemistry::Composition alloy{ { Ag, 0.75 }, { Au, 0.25 } };
             constexpr auto radius{ 1_nm };
-            auto rod{ configurations::nanorod(alloy, radius) };
-            auto junction{ configurations::nanorod_junction(alloy, radius) };
             simulation::RandomEngine rng1{ seed }, rng2{ seed };
-            rod.apply_fill_function(rng1);
-            junction.apply_fill_function(rng2);
+            auto rod{ configurations::nanorod(alloy, radius).create(rng1) };
+            auto junction{ configurations::nanorod_junction(alloy, radius).create(rng2) };
 
             constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
-            ut::expect(rod.periodic_boundaries() == periodic);
-            ut::expect(junction.periodic_boundaries() == periodic);
+            ut::expect(rod.geometry().periodic_boundaries() == periodic);
+            ut::expect(junction.geometry().periodic_boundaries() == periodic);
             ut::expect(rod.sites().size() == junction.sites().size());
             if (rod.sites().size() != junction.sites().size())
                 return;
@@ -36,14 +34,14 @@ namespace
             ut::expect(junction.number_atoms() > rod.number_atoms());
             ut::expect(junction.number_atoms() < junction.sites().size());
 
-            auto const axial_extent{ 2 * rod.shape().parameters().z() };
+            auto const axial_extent{ 2 * rod.geometry().shape().parameters().z() };
             auto const vertical{ lattice::shape::cylinder(radius, Length{ axial_extent.value() }) };
             auto transverse{ vertical };
             transverse.rotate(math::Axis::x, 90_deg);
             for (std::size_t i{}; i < rod.sites().size(); ++i)
             {
-                auto const& a{ rod.sites()[i] };
-                auto const& b{ junction.sites()[i] };
+                auto const& a{ rod.site(static_cast<lattice::Index>(i)) };
+                auto const& b{ junction.site(static_cast<lattice::Index>(i)) };
                 ut::expect(a.is_occupied() == vertical.contains(a.position()));
                 ut::expect(b.is_occupied() ==
                     (vertical.contains(b.position()) or transverse.contains(b.position())));

@@ -30,17 +30,15 @@ namespace
             for (std::size_t i{}; i < orientations.size(); ++i)
             {
                 auto const orientation{ orientations[i] };
-                auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation) };
-                auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation) };
                 simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-                full.apply_fill_function(rng);
-                empty.apply_fill_function(rng);
-                ut::expect(full.periodic_boundaries() == (math::Axis::x | math::Axis::y));
-                ut::expect(full.miller_indices() == orientation);
+                auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create(rng) };
+                auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation).create(rng) };
+                ut::expect(full.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
+                ut::expect(full.geometry().miller_indices() == orientation);
                 const auto spacing{configurations::monolayer_spacing(orientation)};
                 static_assert(std::same_as<std::remove_cvref_t<decltype(spacing)>, Length>);
                 const auto height{(2*supporting_planes[i]+1)*spacing};
-                ut::expect(physics::abs(full.shape().parameters().z() - height) <=
+                ut::expect(physics::abs(full.geometry().shape().parameters().z() - height) <=
                     lattice::epsilon::distance);
                 ut::expect(full.sites().size() == empty.sites().size());
                 if (full.sites().size() != empty.sites().size() or full.sites().empty())
@@ -50,7 +48,7 @@ namespace
                 std::optional<physics::quantity::Position> mobile_z;
                 for (std::size_t j{}; j < full.sites().size(); ++j)
                 {
-                    auto const& site{full.sites()[j]};
+                    auto const& site{full.site(static_cast<lattice::Index>(j))};
                     const bool mobile_site{configurations::is_monolayer_site(site, spacing)};
                     const auto z{ site.position().z() };
                     if (mobile_site)
@@ -61,7 +59,7 @@ namespace
                         else
                             mobile_z = z;
                         ut::expect(site.element() == Au);
-                        ut::expect(empty.sites()[j].element() == none);
+                        ut::expect(empty.site(static_cast<lattice::Index>(j)).element() == none);
                         ut::expect(site.max_neighbors() == 12u);
                         ut::expect(site.is_surface());
                         ut::expect(static_cast<int>(site.coordination()) == expected_coordination[i]);
@@ -70,13 +68,13 @@ namespace
                     {
                         ++support;
                         ut::expect(site.element() == Au);
-                        ut::expect(empty.sites()[j].element() == Au);
+                        ut::expect(empty.site(static_cast<lattice::Index>(j)).element() == Au);
                     }
                     else
                     {
                         ++vacuum;
                         ut::expect(site.element() == none);
-                        ut::expect(empty.sites()[j].element() == none);
+                        ut::expect(empty.site(static_cast<lattice::Index>(j)).element() == none);
                     }
                 }
                 ut::expect(mobile > 0u);
