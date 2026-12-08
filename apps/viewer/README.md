@@ -1,14 +1,18 @@
 # Viewer application
 
-main.cpp selects a setup and analysis plan before entering the viewer event loop. The current example uses an Ag–Au nanoparticle with 25 at.% Au, radius 30 Au display diameters, 1 nm nominal padding, 300 K and a model potential of 0.98 V.
+The viewer executable is a small entry point that selects the physical setup and analysis plan before entering the interactive event loop.
 
-For a static passivation illustration, include dealloying/schematics/schematics.h and construct an already populated lattice:
+The current [main.cpp](main.cpp) runs an Ag–Au internal-cavity simulation with 10 at.% Au, a model potential of 0.85 V and a temperature of 300 K. The remaining geometry parameters use the setup factory's defaults.
+
+To visualize a static passivation illustration instead:
 
 ~~~cpp
-auto lattice{ studies::dealloying::schematics::passivation(2) };
-Viewer viewer;
-viewer.load(lattice);
-return viewer.exec();
+auto crystal = studies::dealloying::schematics::passivation(2);
+viewer::Viewer window;
+window.load(crystal);
+return window.exec();
 ~~~
 
-The lattice must outlive the viewer. Do not create a dummy simulation to display static geometry. The [viewer module](../../source/viewer/README.md) describes synchronization and replay limitations; the [root README](../../README.md#interactive-viewer) covers build requirements.
+The lattice must outlive the viewer. No dummy simulation is needed.
+
+See the [viewer module](../../source/viewer/README.md) for interactive features and usage examples, the [technical reference](../../source/viewer/REFERENCE.md) for synchronization and replay constraints, and the [root README](../../README.md#interactive-viewer) for build instructions.
