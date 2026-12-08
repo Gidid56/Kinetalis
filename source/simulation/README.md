@@ -1,7 +1,112 @@
-# Simulation state and random numbers
+# Simulation
 
-Base owns the lattice, RNG, accepted-step count, simulation status and wall-clock timers. Construction creates the lattice, applies its fill function using the simulation RNG, then marks every site pristine. Physical time belongs to the KMC scheduler, not the wall-clock timer.
+**Reproducible random sampling and shared simulation-state infrastructure for scientific C++ software.**
 
-RandomEngine implements xoshiro256+ 1.0. Its seed is eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens; the all-zero state is invalid. A uniform binary64 fraction in [0, 1) is constructed from the upper 53 output bits. Bounded integers use rejection sampling of high bits, avoiding modulo bias.
+The simulation module provides the foundations needed by stochastic atomistic models: deterministic random-number generation, seed management, randomized initialization and consistent tracking of simulation state. It is separate from the KMC event-selection algorithm.
 
-A seed initializes an entire simulation, including random filling. Reproducing a trajectory also requires the same model, geometry, initialization and random-number consumption; identical seeds alone do not guarantee bitwise agreement across revisions or floating-point implementations. Batch seeds are assigned before worker execution (see [batch](../batch/README.md)).
+## Key features
+
+### 1. Reproducible random-number generation
+
+[`RandomEngine`](random_engine.h) implements xoshiro256+ 1.0 with an instance-owned 256-bit state. Each engine can be initialized from a recorded seed or from the system's random device.
+
+~~~cpp
+#include "simulation/random_engine.h"
+
+simulation::RandomEngine rng;
+
+auto probability = rng.probability(); // uniform on [0, 1)
+auto index = rng.integer(99u);         // uniform integer on [0, 99]
+auto coin = rng.coin_flip();
+~~~
+
+Probabilities are dimensionless, physically typed values. The generator constructs exactly representable binary64 fractions from its high 53 bits. Bounded integers use rejection sampling rather than modulo reduction, avoiding modulo bias.
+
+**Explore:** [random engine](random_engine.h) · [reference sequences and numerical tests](../../tests/simulation/random_engine.cpp).
+
+### 2. Seed serialization and hierarchical sampling
+
+Seeds are eight 32-bit words, conveniently serialized as hexadecimal groups. A recorded seed can initialize a new engine without relying on platform-specific standard-library distribution implementations.
+
+~~~cpp
+auto seed = simulation::RandomEngine::random_seed();
+auto text = simulation::RandomEngine::seed_to_string(seed);
+
+simulation::RandomEngine first{ seed };
+simulation::RandomEngine second{ text };
+
+auto a = first.probability();
+auto b = second.probability(); // same value
+~~~
+
+New seeds can be generated from a parent engine:
+
+~~~cpp
+simulation::RandomEngine campaign;
+
+simulation::RandomEngine setup{ campaign.generate_seed() };
+simulation::RandomEngine replicate{ setup.generate_seed() };
+~~~
+
+This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Separate instances own their own state; they need not share an RNG across concurrent workers. Generated seeds are deterministic for a given parent seed and draw sequence, not a mathematical guarantee of nonoverlapping streams.
+
+**Explore:** [seed types](types.h) · [serialization and seed generation](random_engine.cpp) · [reproducibility](REFERENCE.md).
+
+### 3. Random sampling in physical systems
+
+The engine also provides reusable sampling operations for atomic and geometric configurations, rather than requiring application code to implement its own transformations of uniform random numbers.
+
+~~~cpp
+#include "chemistry/chemistry.h"
+#include "lattice/shape.h"
+
+using enum chemistry::Element;
+using namespace physics::unit::literals;
+
+chemistry::Composition alloy{{ Ag, 0.75 }, { Au, 0.25 }};
+
+auto element = rng.element(alloy);
+auto direction = rng.direction(); // unit vector on the sphere
+auto position = rng.position(lattice::shape::sphere(5_nm));
+auto indices = rng.miller_indices(3);
+~~~
+
+Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape. Miller-index sampling generates bounded, nonzero primitive indices in the implementation's canonical ordering; it is not uniform over crystallographic orientations.
+
+**Explore:** [sampling algorithms](random_engine.cpp) · [chemistry](../chemistry/README.md) · [lattice geometry](../lattice/README.md).
+
+### 4. Shared simulation state
+
+[`simulation::Base`](base.h) owns the lattice, random engine, accepted-step counter and computational timers. A lattice generator defines geometry, and an optional fill function initializes occupancy using the simulation's own RNG. Sites are then marked pristine to establish the initial-state reference for later analysis.
+
+~~~cpp
+#include "kmc/simulation.h"
+
+// Given a configured kmc::Simulation const& sim:
+auto const& crystal = sim.lattice();
+auto const& seed = sim.rng().seed();
+auto accepted_steps = sim.step();
+auto runtime = sim.run_duration();
+auto physical_time = sim.time();
+~~~
+
+Physical time and computational runtime are distinct quantities. The former belongs to the KMC scheduler; the latter measures execution on the computer. The read-only public state interface helps keep lattice occupancy, cached rates and random-number consumption consistent.
+
+**Explore:** [base state](base.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
+
+## Design principles
+
+- **Reproducibility:** explicit seed representation and documented random-number transformations.
+- **Isolation:** each simulation owns its random state and lattice.
+- **Reusable sampling:** chemical and geometric distributions share a common numerical foundation.
+- **Consistent initialization:** random filling is part of the seeded simulation.
+- **Separation of concerns:** computational timing and state ownership are independent of the event-selection algorithm.
+
+A seed is necessary but not sufficient for bitwise reproduction. Retain the original source revision, model, geometry, initialization procedure and build environment. The current engine is intended for scientific simulation, not cryptographic use.
+
+## Further documentation
+
+- [Technical reference](REFERENCE.md) — state ownership and random-number conventions.
+- [Random-engine tests](../../tests/simulation/random_engine.cpp).
+- [Batch](../batch/README.md) — reproducible ensembles and seed hierarchies.
+- [KMC](../kmc/README.md) — event selection and physical time.
