@@ -1,12 +1,11 @@
 #pragma once
-#include <array>
 #include <atomic>
 #include <optional>
 #include <stop_token>
-#include <vector>
 #include "kmc/observer.h"
 #include "kmc/event.h"
 #include "types.h"
+#include "trajectory_record.h"
 
 class viewer::Trajectory : public kmc::Observer
 {
@@ -33,7 +32,7 @@ public:
 private:
     std::string_view name() const override { return "trajectory_recorder"; }
 
-    void apply_step(Direction);
+    void apply_step();
     void make_step(Direction);
     bool finished(Direction) const;
 
@@ -49,31 +48,6 @@ private:
 
     std::atomic<kmc::Step> playback_step_{};
 
-    struct SiteSnapshot
-    {
-        chemistry::Element element{};
-        bool pristine{};
-
-        static SiteSnapshot capture(Atomic::Site const& site)
-        {
-            return { site.element(), site.is_pristine() };
-        }
-
-        void restore(lattice::Index index, Atomic& crystal) const
-        {
-            crystal.set_element(index, element);
-            crystal.set_pristine(index, pristine);
-        }
-    };
-
-    using SiteSnapshots = std::array<SiteSnapshot, kmc::event::Location::capacity>;
-
-    struct RecordedEvent
-    {
-        kmc::event::Record record;
-        SiteSnapshots before;
-        SiteSnapshots after;
-    };
-
-    std::vector<RecordedEvent> records_;
+    detail::TrajectoryRecord pending_;
+    detail::TrajectoryHistory records_;
 };

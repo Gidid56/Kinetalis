@@ -11,38 +11,31 @@ using namespace viewer;
 
 void Trajectory::observe_selected(kmc::event::Record const& record)
 {
-    SiteSnapshots before{};
-    for (std::size_t i{}; i < record.sites().size(); ++i)
-        before[i] = SiteSnapshot::capture(crystal_.site(record.sites()[i]));
+    if (record.outcome != kmc::event::Outcome::accepted)
+        return;
 
-    records_.push_back({ record, before, before });
-    playback_step_ = records_.size();
+    records_.prepare_append();
+    pending_ = detail::TrajectoryRecord::capture(record.sites(), crystal_,
+        viewer_bridge_ and viewer_bridge_->moves_atom(record.process));
 }
 
 void Trajectory::observe_processed(kmc::event::Record const& record)
 {
-    assert(not records_.empty());
-    auto& after{ records_.back().after };
-    for (std::size_t i{}; i < record.sites().size(); ++i)
-        after[i] = SiteSnapshot::capture(crystal_.site(record.sites()[i]));
+    if (record.outcome != kmc::event::Outcome::accepted)
+        return;
+
+    pending_.finish(crystal_);
+    records_.append(pending_);
+    playback_step_ = records_.size();
 }
 
-void Trajectory::apply_step(Direction direction)
+void Trajectory::apply_step()
 {
-    auto& entry{ records_.at(playback_step_) };
-    auto& record{ entry.record };
+    auto const& entry{ records_[playback_step_] };
+    entry.apply(*replay_);
 
-    if (record.outcome == kmc::event::Outcome::accepted)
-    {
-        // Restore the recorded before/after states without interpreting the event type.
-        auto const& snapshots{ direction == Direction::forwards ? entry.after : entry.before };
-        auto const sites{ record.sites() };
-        for (std::size_t i{ sites.size() }; i-- > 0;)
-            snapshots[i].restore(sites[i], *replay_);
-
-        if (viewer_bridge_)
-            viewer_bridge_->publish_event(record, *replay_);
-    }
+    if (viewer_bridge_)
+        viewer_bridge_->publish_sites(entry.sites(), entry.moves_atom(), *replay_);
 }
 
 void Trajectory::make_step(Direction direction)
@@ -52,12 +45,12 @@ void Trajectory::make_step(Direction direction)
         switch (direction)
         {
             case Direction::forwards:
-                apply_step(Direction::forwards);
+                apply_step();
                 ++playback_step_;
                 break;
             case Direction::backwards:
                 --playback_step_;
-                apply_step(Direction::backwards);
+                apply_step();
                 break;
         }
     }

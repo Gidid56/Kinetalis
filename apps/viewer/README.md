@@ -51,7 +51,7 @@ Use the same setup definitions in the batch application when exploring a configu
 | Control | Purpose |
 | --- | --- |
 | Run / Pause | Execute new events or stop the simulation for inspection. |
-| Replay | Revisit recorded selections, forwards or backwards, at a configurable rate. |
+| Replay | Revisit accepted events, forwards or backwards, at a configurable rate. |
 | Elements / Coordination / ID / Pristine | Change the atomic representation. |
 | Bulk / Axes / Frame | Toggle bulk sites and geometric context. |
 | Double-click | Select a site and inspect its local atomic state. |
@@ -81,4 +81,4 @@ The external lattice must outlive the viewer. In standalone mode, the camera and
 
 ## Scope
 
-The executable currently selects configurations in C++, not through a runtime campaign menu. The executable supplies dealloying-specific analysis panels through the optional study extension; the viewer library itself is study-independent. Full trajectory recording grows with the number of selections. For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
+The executable currently selects configurations in C++, not through a runtime campaign menu. The executable supplies dealloying-specific analysis panels through the optional study extension; the viewer library itself is study-independent. Full trajectory recording grows with the number of accepted events (12 bytes per event, plus small block overhead). For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).

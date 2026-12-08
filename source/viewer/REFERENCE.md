@@ -10,9 +10,9 @@ Bridge publishes packed atomic site states and dirty-index bits. The renderer co
 
 ## Trajectory recording and replay
 
-Trajectory stores selected event records and the affected sites' before/after element identities and pristine flags. Accepted events restore the recorded site states through the lattice occupancy interface, which updates coordination; rejected selections do not change occupancy. Replay does not reverse the physical time, RNG, rate cache or measurement accumulators.
+Trajectory stores only accepted events. Each 12-byte record contains up to two site indices, two packed XOR changes in element identity and pristine state, the site count and the atom-highlight transfer flag. The same XOR change restores the previous or next state through the lattice occupancy interface, which updates coordination. Rejected selections do not allocate trajectory records. Replay does not reverse the physical time, RNG, rate cache or measurement accumulators.
 
-Before continuing KMC, the worker restores the latest recorded configuration. A completed analysis plan cannot be restarted: create a new session to continue a completed simulation. The full event history consumes memory proportional to the number of selections.
+Before continuing KMC, the worker restores the latest recorded configuration. A completed analysis plan cannot be restarted: create a new session to continue a completed simulation. The full accepted-event history is retained in independently allocated blocks of 65,536 records. There is no memory cap; storage grows with the number of accepted events, but no contiguous reallocation of the full history is required.
 
 The viewer creates its analysis plan using an empty output destination and overrides its snapshot resolution with a minimum step interval of 100 and scale factor of 1.05. It appends its trajectory and bridge observers to that plan.
 

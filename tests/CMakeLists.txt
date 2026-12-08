@@ -35,6 +35,9 @@ kinetalis_add_test_suite(lattice Kinetalis::core
 kinetalis_add_test_suite(configuration Kinetalis::core
     configuration/atomic.cpp
 )
+kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
+    viewer/trajectory.cpp
+)
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp

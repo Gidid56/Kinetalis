@@ -6,6 +6,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <vector>
 #include "kmc/observer.h"
 #include "sample.h"
@@ -23,6 +24,8 @@ public:
     void display(Atomic const& crystal) noexcept { displayed_ = &crystal; }
     Atomic const& displayed_configuration() const noexcept { return *displayed_; }
     void publish_event(kmc::event::Record const&, Atomic const&);
+    bool moves_atom(kmc::ProcessId) const;
+    void publish_sites(std::span<lattice::Index const>, bool moves_atom, Atomic const&);
 
     Subscription subscriptions() const override
     {

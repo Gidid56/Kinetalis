@@ -75,13 +75,13 @@ The interface provides three modes:
 | --- | --- |
 | Run | Execute new KMC events and display the evolving configuration. |
 | Pause | Stop the worker and inspect the current configuration. |
-| Replay | Move forwards or backwards through recorded selections at a configurable playback rate. |
+| Replay | Move forwards or backwards through accepted events at a configurable playback rate. |
 
-The trajectory observer records each selected event and captures the affected sites' element identities and pristine flags before and after accepted events. Replay restores these states on an independent physical configuration sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
+The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities and pristine flags, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical configuration sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
 
 When continuing an unfinished simulation, the worker returns playback to the latest recorded configuration and discards the replay copy before resuming KMC. The live simulation state is never modified by replay.
 
-Replay is a visualization of recorded configurations, not a reversal of physical time, RNG state, analysis accumulators or the complete kinetic state. The playback rate refers to recorded selections per computational second, not physical simulation time. Historical configurations must not be interpreted as corresponding historical values of the live analysis plots.
+Replay is a visualization of recorded configurations, not a reversal of physical time, RNG state, analysis accumulators or the complete kinetic state. The playback rate refers to accepted events per computational second, not physical simulation time. Historical configurations must not be interpreted as corresponding historical values of the live analysis plots.
 
 **Explore:** [trajectory recorder](trajectory.h) · [replay implementation](trajectory.cpp) · [worker control](viewer.cpp).
 
@@ -149,7 +149,7 @@ This architecture keeps visualization separate from the physical model and avoid
 - **Reversible configuration playback:** restore recorded physical site states without inventing inverse kinetic processes.
 - **Independent geometry exploration:** display static lattices without requiring a kinetic model.
 
-The reusable viewer supports `configuration::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static configuration. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of selected events; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
+The reusable viewer supports `configuration::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static configuration. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of accepted events, with no imposed memory cap; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
 
 ## Further documentation
 

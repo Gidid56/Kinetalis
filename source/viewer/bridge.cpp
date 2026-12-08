@@ -90,8 +90,17 @@ void Bridge::publish_event(kmc::event::Record const& record, Atomic const& cryst
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
 
-    auto sites{ record.sites() };
-    if (sites.size() == 2 and std::ranges::contains(moving_processes_, record.process))
+    publish_sites(record.sites(), moves_atom(record.process), crystal);
+}
+
+bool Bridge::moves_atom(kmc::ProcessId process) const
+{
+    return std::ranges::contains(moving_processes_, process);
+}
+
+void Bridge::publish_sites(std::span<lattice::Index const> sites, bool moves_atom, Atomic const& crystal)
+{
+    if (sites.size() == 2 and moves_atom and sites[0] != sites[1])
         swap_highlight(sites[0], sites[1]);
 
     for (auto index : sites)
