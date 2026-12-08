@@ -10,7 +10,7 @@ The framework is organized into three layers:
 
 The [dealloying study](studies/dealloying/) is the primary scientific application and a reference implementation for extending the framework. The core is not tied to a particular alloy or kinetic rate law and can be adapted to other lattice-based atomistic systems. The current event representation is designed around atomic occupancy changes involving one or two sites; more general reaction mechanisms may require extensions to these abstractions.
 
-Kinetalis is implemented in modern C++ using C++26 compiler mode. For architectural details and guidance on implementing new models, see the [framework overview](#framework-overview). Long-term development plans are tracked in [TODO.md](TODO.md), and supporting data and assets are organized under [`resources/`](resources/README.md).
+Kinetalis is implemented in modern C++ using C++26 compiler mode. For architectural details and guidance on implementing new models, see the [framework overview](#framework-overview).
 
 ## Requirements
 
