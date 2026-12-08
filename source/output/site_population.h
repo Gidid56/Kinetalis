@@ -27,8 +27,8 @@ namespace output
     {
     public:
         using ConfigurationType = C;
-        explicit SitePopulation(std::filesystem::path const& root = {}, std::vector<chemistry::Element> elements = {})
-            : Writer{ root }, elements_{ std::move(elements) } {}
+        explicit SitePopulation(std::filesystem::path const& root = {}, std::vector<chemistry::Element> selected_elements = {})
+            : Writer{ root }, elements_{ std::move(selected_elements) } {}
         using SiteKey = std::pair<chemistry::Element, configuration::atomic::Count>;
         using Counts = std::map<SiteKey, std::size_t>;
 

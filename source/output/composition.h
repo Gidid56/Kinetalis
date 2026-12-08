@@ -15,8 +15,8 @@ namespace output
         using Element = chemistry::Element;
 
         explicit Composition(std::filesystem::path const& root = {},
-            std::vector<Element> elements = {})
-            : Writer{ root }, elements_{ std::move(elements) } {}
+            std::vector<Element> selected_elements = {})
+            : Writer{ root }, elements_{ std::move(selected_elements) } {}
 
     private:
         std::string_view name() const override { return "composition"; }

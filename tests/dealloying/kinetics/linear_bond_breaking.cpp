@@ -219,7 +219,7 @@ namespace
 
         "settings report only configured event types"_test = [] {
             kinetics::LinearBondBreaking model;
-            auto const text{ model.settings(studies::dealloying::Processes::events) };
+            auto const text{ model.settings(studies::dealloying::Processes::categories()) };
             ut::expect(text.find("diffusion prefactor = ") != std::string::npos);
             ut::expect(text.find("dissolution prefactor = ") != std::string::npos);
             ut::expect(text.find("deposition prefactor = ") == std::string::npos);
@@ -234,7 +234,7 @@ namespace
             ut::expect(deposition_text.find("diffusion prefactor = ") == std::string::npos);
 
             model.set_modulation({ { studies::dealloying::Event::deposition, Ag, 0 }, 2 });
-            auto const filtered{ model.settings(studies::dealloying::Processes::events) };
+            auto const filtered{ model.settings(studies::dealloying::Processes::categories()) };
             ut::expect(filtered.find("Modulated kinetic class = ") == std::string::npos);
             auto const standalone{ model.settings() };
             ut::expect(standalone.find("deposition prefactor = ") != std::string::npos);

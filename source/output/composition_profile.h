@@ -33,7 +33,7 @@ public:
     };
 
     explicit CompositionProfile(std::filesystem::path const& root = {},
-        math::Axis axis = math::Axis::z, std::vector<Element> elements = {});
+        math::Axis axis = math::Axis::z, std::vector<Element> selected_elements = {});
 
     auto const& layers() const noexcept { return layers_; }
     bool uses_direct_indexing() const noexcept { return direct_; }
@@ -80,8 +80,8 @@ namespace output
 {
     using enum utility::file::Type;
     template <configuration::AtomicConfiguration C>
-    CompositionProfile<C>::CompositionProfile(std::filesystem::path const& root, math::Axis axis, std::vector<Element> elements)
-        : Writer{ root }, elements_{ std::move(elements) }, axis_{ axis }
+    CompositionProfile<C>::CompositionProfile(std::filesystem::path const& root, math::Axis axis, std::vector<Element> selected_elements)
+        : Writer{ root }, elements_{ std::move(selected_elements) }, axis_{ axis }
     {
         if (axis != math::Axis::x and axis != math::Axis::y and axis != math::Axis::z)
             throw std::invalid_argument{ "Composition profile requires a Cartesian axis." };
