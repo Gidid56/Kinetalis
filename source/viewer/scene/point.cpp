@@ -186,22 +186,22 @@ constexpr auto blue = [](lattice::Coordination coordination, auto max) -> Magnum
     return (coordination - surface(max)) * scale(max);
 };
 
-Magnum::Color3 colorNeighbors(lattice::Coordination coordination, auto max)
+Magnum::Color3 color_neighbors(lattice::Coordination coordination, auto max)
 {
     if (max == 0)
         return { 1.0f, 1.0f, 1.0f };
     return { red(coordination, max), green(coordination, max), blue(coordination, max) };
 }
 
-Magnum::Color3 colorElement(chemistry::Element element) { return toMagnum(color(element)); }
+Magnum::Color3 color_element(chemistry::Element element) { return to_magnum(color(element)); }
 
-Magnum::Color3 colorID(std::uint64_t id)
+Magnum::Color3 color_id(std::uint64_t id)
 {
     using utility::color::colors;
-    return toMagnum(colors.at(id % std::size(colors)));
+    return to_magnum(colors.at(id % std::size(colors)));
 }
 
-Magnum::Color3 toColor(lattice::Index index)
+Magnum::Color3 to_color(lattice::Index index)
 {
     return {
         (((index + 1) & 0x00FF0000) >> 16) / 255.0f,
@@ -210,60 +210,60 @@ Magnum::Color3 toColor(lattice::Index index)
     };
 }
 
-Magnum::Color3 colorPhase(output::Phases::Phase phase)
+Magnum::Color3 color_phase(output::Phases::Phase phase)
 {
     switch (phase)
     {
-        case output::Phases::Phase::solid: return toMagnum(utility::color::coral);
-        case output::Phases::Phase::pristine: return toMagnum(utility::color::indigo);
+        case output::Phases::Phase::solid: return to_magnum(utility::color::coral);
+        case output::Phases::Phase::pristine: return to_magnum(utility::color::indigo);
 
-        default: return toMagnum(utility::color::black);
+        default: return to_magnum(utility::color::black);
     }
 }
 
-constexpr auto hologramAlpha{ 0.75f };
+constexpr auto hologram_alpha{ 0.75f };
 
 Point::Point(lattice::Site const& site)
-    : position_{ toMagnum(site.position()) },
+    : position_{ to_magnum(site.position()) },
       index_{ static_cast<Magnum::Int>(site.index()) }
 { }
 
 Point::Point(lattice::Position const& position, State state)
-    : position_{ toMagnum(position) },
+    : position_{ to_magnum(position) },
       index_{ -1 }
 {
     switch (state)
     {
-        case State::Transition:
-            color_ = { toMagnum(utility::color::lightSalmon), hologramAlpha };
+        case State::transition:
+            color_ = { to_magnum(utility::color::lightSalmon), hologram_alpha };
             break;
-        case State::Final:
-            color_ = { toMagnum(utility::color::lightSteelBlue), hologramAlpha };
+        case State::final:
+            color_ = { to_magnum(utility::color::lightSteelBlue), hologram_alpha };
             break;
     }
-    setRadius(chemistry::Atom{ chemistry::Element::Au }.display_radius());
+    set_radius(chemistry::Atom{ chemistry::Element::Au }.display_radius());
 }
 
 void
-Point::setColor(lattice::Index index, SiteState const& site, ViewMode viewMode, bool highlighted)
+Point::set_color(lattice::Index index, SiteState const& site, ViewMode view_mode, bool highlighted)
 {
-    switch (viewMode)
+    switch (view_mode)
     {
-        case ViewMode::Elements: color_ = colorElement(site.element); break;
+        case ViewMode::elements: color_ = color_element(site.element); break;
 
-        case ViewMode::Coordination:
-            color_ = colorNeighbors(site.coordination, site.maxNeighbors);
+        case ViewMode::coordination:
+            color_ = color_neighbors(site.coordination, site.max_neighbors);
             break;
 
-        case ViewMode::ID:
-            color_ = toColor(index);
+        case ViewMode::id:
+            color_ = to_color(index);
             break;
 
             //case ViewMode::Type: color_ = colorID(site.type()); break;    // TODO
 
 
-        case ViewMode::Pristine:
-            color_ = colorPhase(
+        case ViewMode::pristine:
+            color_ = color_phase(
                 site.pristine ? output::Phases::Phase::pristine : output::Phases::Phase::solid);
             break;
 

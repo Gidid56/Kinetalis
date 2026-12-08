@@ -6,19 +6,19 @@ class viewer::atoms::Shaders : public Magnum::GL::AbstractShaderProgram
 public:
     explicit Shaders();
 
-    Shaders& setTransformationMatrix(Magnum::Matrix4 const&);
-    Shaders& setProjectionMatrix(Magnum::Matrix4 const&);
-    Shaders& setAmbientColor(Magnum::Color3 const&);
-    Shaders& setSpecularColor(Magnum::Color3 const&);
-    Shaders& setLightIntensity(Magnum::Float);
-    Shaders& setShininess(Magnum::Float);
-    Shaders& setScale(Magnum::Float);
+    Shaders& set_transformation_matrix(Magnum::Matrix4 const&);
+    Shaders& set_projection_matrix(Magnum::Matrix4 const&);
+    Shaders& set_ambient_color(Magnum::Color3 const&);
+    Shaders& set_specular_color(Magnum::Color3 const&);
+    Shaders& set_light_intensity(Magnum::Float);
+    Shaders& set_shininess(Magnum::Float);
+    Shaders& set_scale(Magnum::Float);
 
-    Shaders& setShowId(bool);
+    Shaders& set_show_id(bool);
 
 private:
-    Magnum::Int transformationMatrix_, projectionMatrix_, ambientColor_, specularColor_,
-        lightIntensity_, shininess_, scale_,
+    Magnum::Int transformation_matrix_, projection_matrix_, ambient_color_, specular_color_,
+        light_intensity_, shininess_, scale_,
 
-        showID_;
+        show_id_;
 };

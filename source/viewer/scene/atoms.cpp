@@ -17,11 +17,11 @@ using namespace Magnum::GL;
 
 Atoms::Atoms(Lattice& lattice, Bridge& bridge)
     : lattice_{ lattice },
-      visualBridge_{ bridge },
-      pointsMesh_{ MeshPrimitive::Points }
+      visual_bridge_{ bridge },
+      points_mesh_{ MeshPrimitive::Points }
 {
-    pointsMesh_.addVertexBuffer(
-        pointsBuffer_,
+    points_mesh_.addVertexBuffer(
+        points_buffer_,
         0,
         GenericGL3D::Position{},
         Attribute<1, Magnum::Float>{},
@@ -32,154 +32,154 @@ Atoms::Atoms(Lattice& lattice, Bridge& bridge)
 
     for (auto& site : lattice.sites())
         points_.emplace_back(site);
-    updateAll();
+    update_all();
 
-    pointsBuffer_.setData(points_, BufferUsage::StreamDraw);
-    pointsMesh_.setCount((Magnum::Int)points_.size());
+    points_buffer_.setData(points_, BufferUsage::StreamDraw);
+    points_mesh_.setCount((Magnum::Int)points_.size());
 
-    shaders_.setAmbientColor(Color3{ 0.15f })
-        .setSpecularColor(Color3{ 0.15f })
-        .setLightIntensity(0.75f)
-        .setShininess(10.0f);
+    shaders_.set_ambient_color(Color3{ 0.15f })
+        .set_specular_color(Color3{ 0.15f })
+        .set_light_intensity(0.75f)
+        .set_shininess(10.0f);
 }
 
 void Atoms::draw(Camera3D& camera, bool index)
 {
-    const auto task{ visualBridge_.task() };
+    const auto task{ visual_bridge_.task() };
 
     if (task != task_)
     {
         task_ = task;
 
-        if (task_ == Task::Pause)
+        if (task_ == Task::pause)
         {
-            hologramsDirty_ = true;
+            holograms_dirty_ = true;
         }
         else
         {
-            clearHolograms();
-            hologramsDirty_ = false;
+            clear_holograms();
+            holograms_dirty_ = false;
         }
     }
 
-    if (task_ == Task::Pause and hologramsDirty_)
-        rebuildHolograms();
+    if (task_ == Task::pause and holograms_dirty_)
+        rebuild_holograms();
 
-    if (pointsDirty_)
+    if (points_dirty_)
     {
-        pointsBuffer_.setData(points_, BufferUsage::StreamDraw);
-        pointsMesh_.setCount(static_cast<Magnum::Int>(points_.size()));
-        pointsDirty_ = false;
+        points_buffer_.setData(points_, BufferUsage::StreamDraw);
+        points_mesh_.setCount(static_cast<Magnum::Int>(points_.size()));
+        points_dirty_ = false;
     }
 
-    shaders_.setTransformationMatrix(camera.cameraMatrix())
-        .setProjectionMatrix(camera.projectionMatrix())
-        .setScale(
-            camera.viewport().y() * camera.projectionMatrix()[1][1] * (multiSampling_ ? 2 : 1))
-        .setShowId(index)
-        .draw(pointsMesh_);
+    shaders_.set_transformation_matrix(camera.cameraMatrix())
+        .set_projection_matrix(camera.projectionMatrix())
+        .set_scale(
+            camera.viewport().y() * camera.projectionMatrix()[1][1] * (multi_sampling_ ? 2 : 1))
+        .set_show_id(index)
+        .draw(points_mesh_);
 }
 
-void Atoms::set(ViewMode viewMode)
+void Atoms::set(ViewMode view_mode)
 {
-    std::swap(viewMode_, viewMode);
+    std::swap(view_mode_, view_mode);
 
-    if (viewMode_ != viewMode)
-        updateAll();
+    if (view_mode_ != view_mode)
+        update_all();
 }
 
-void Atoms::setShowBulk(bool showBulk)
+void Atoms::set_show_bulk(bool show_bulk)
 {
-    std::swap(showBulk_, showBulk);
+    std::swap(show_bulk_, show_bulk);
 
-    if (showBulk_ != showBulk)
-        updateAll();
+    if (show_bulk_ != show_bulk)
+        update_all();
 }
 
-void Atoms::updateAll()
+void Atoms::update_all()
 {
     for (lattice::Index index{}; index < lattice_.sites().size(); ++index)
     {
-        updatePoint(index, visualBridge_.state(index));
+        update_point(index, visual_bridge_.state(index));
     }
-    pointsDirty_ = true;
+    points_dirty_ = true;
 }
 
-void Atoms::updatePoint(lattice::Index index, SiteState const& site)
+void Atoms::update_point(lattice::Index index, SiteState const& site)
 {
-    const auto highlightChanged{ synchronizeHighlight(index, site.highlighted) };
+    const auto highlight_changed{ synchronize_highlight(index, site.highlighted) };
 
     auto& point{ points_.at(index) };
 
-    if (not showBulk_ and site.isBulk())
-        point.setRadius({});
+    if (not show_bulk_ and site.is_bulk())
+        point.set_radius({});
     else
-        point.setRadius(chemistry::Atom{ site.element }.display_radius());
+        point.set_radius(chemistry::Atom{ site.element }.display_radius());
 
-    point.setColor(index, site, viewMode_, site.highlighted);
+    point.set_color(index, site, view_mode_, site.highlighted);
 
-    if (highlightChanged and task_ == Task::Pause)
-        hologramsDirty_ = true;
+    if (highlight_changed and task_ == Task::pause)
+        holograms_dirty_ = true;
 
-    pointsDirty_ = true;
+    points_dirty_ = true;
 }
 
-bool Atoms::synchronizeHighlight(lattice::Index index, bool highlighted)
+bool Atoms::synchronize_highlight(lattice::Index index, bool highlighted)
 {
-    auto iterator{ std::ranges::find(highlightedSites_, index) };
+    auto iterator{ std::ranges::find(highlighted_sites_, index) };
 
     if (highlighted)
     {
-        if (iterator != highlightedSites_.end())
+        if (iterator != highlighted_sites_.end())
             return false;
 
-        highlightedSites_.emplace_back(index);
+        highlighted_sites_.emplace_back(index);
         return true;
     }
 
-    if (iterator == highlightedSites_.end())
+    if (iterator == highlighted_sites_.end())
         return false;
 
-    highlightedSites_.erase(iterator);
+    highlighted_sites_.erase(iterator);
     return true;
 }
 
-void Atoms::resetHighlights()
+void Atoms::reset_highlights()
 {
-    const auto highlighted{ highlightedSites_ };
+    const auto highlighted{ highlighted_sites_ };
 
     for (auto index : highlighted)
-        visualBridge_.setHighlighted(index, false);
+        visual_bridge_.set_highlighted(index, false);
 
     points_.resize(lattice_.sites().size());
-    pointsMesh_.setCount((Magnum::Int)points_.size());
-    hologramsDirty_ = false;
+    points_mesh_.setCount((Magnum::Int)points_.size());
+    holograms_dirty_ = false;
 }
 
-void Atoms::clearHolograms()
+void Atoms::clear_holograms()
 {
-    const auto siteCount{ lattice_.sites().size() };
+    const auto site_count{ lattice_.sites().size() };
 
-    if (points_.size() == siteCount)
+    if (points_.size() == site_count)
         return;
 
-    points_.resize(siteCount);
-    pointsDirty_ = true;
+    points_.resize(site_count);
+    points_dirty_ = true;
 }
 
-void Atoms::rebuildHolograms()
+void Atoms::rebuild_holograms()
 {
-    assert(task_ == Task::Pause);
+    assert(task_ == Task::pause);
 
-    clearHolograms();
-    hologramsDirty_ = false;
+    clear_holograms();
+    holograms_dirty_ = false;
 
     // Temporary study-specific hologram filter until event models expose
     // their own candidate visualization interfaces.
     studies::dealloying::process::Diffusion diffusion{};
 
     auto for_each_diffusion_cluster = [&](auto&& function) {
-        for (auto source_index : highlightedSites_)
+        for (auto source_index : highlighted_sites_)
         {
             auto& source{ lattice_.sites().at(source_index) };
             if (not diffusion.is_candidate(source))
@@ -199,15 +199,15 @@ void Atoms::rebuildHolograms()
     // Transition-state holograms first.
     for_each_diffusion_cluster([&](std::array<lattice::Site*, 2> const& cluster) {
         for (auto const& position : studies::dealloying::kinetics::gtc::candidate_positions(cluster, lattice_))
-            points_.emplace_back(position, scene::Point::State::Transition);
+            points_.emplace_back(position, scene::Point::State::transition);
     });
 
     // Final-site holograms follow.
     for_each_diffusion_cluster([&](std::array<lattice::Site*, 2> const& cluster) {
         const auto position{ cluster[0]->position() +
             lattice_.displacement(*cluster[0], *cluster[1]) };
-        points_.emplace_back(position, scene::Point::State::Final);
+        points_.emplace_back(position, scene::Point::State::final);
     });
 
-    pointsDirty_ = true;
+    points_dirty_ = true;
 }

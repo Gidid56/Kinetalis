@@ -17,21 +17,21 @@ namespace
 {
     constexpr PackedState mask8{ 0xFF };
 
-    constexpr unsigned elementShift{ 0 }, coordinationShift{ 8 }, maxNeighborsShift{ 16 },
-        flagsShift{ 24 };
+    constexpr unsigned element_shift{ 0 }, coordination_shift{ 8 }, max_neighbors_shift{ 16 },
+        flags_shift{ 24 };
 }
 
 static_assert(
     std::atomic<PackedState>::is_always_lock_free,
     "Viewer Bridge requires lock-free 64-bit atomics.");
 
-Bridge::Bridge(Lattice const& lattice, kmc::AnalysisPlan const& analysisPlan)
+Bridge::Bridge(Lattice const& lattice, kmc::AnalysisPlan const& analysis_plan)
     : lattice_{ lattice },
-      analysisPlan_{ analysisPlan },
+      analysis_plan_{ analysis_plan },
       size_{ lattice.sites().size() },
-      dirtyWordCount_{ (size_ + bitsPerWord - 1) / bitsPerWord },
+      dirty_word_count_{ (size_ + bits_per_word - 1) / bits_per_word },
       states_{ std::make_unique<std::atomic<PackedState>[]>(size_) },
-      dirty_{ std::make_unique<std::atomic<std::uint64_t>[]>(dirtyWordCount_) },
+      dirty_{ std::make_unique<std::atomic<std::uint64_t>[]>(dirty_word_count_) },
       highlighted_{ std::make_unique<std::atomic_bool[]>(size_) }
 {
     for (auto&& [index, site] : lattice.sites() | std::views::enumerate)
@@ -42,30 +42,30 @@ SiteState Bridge::capture(lattice::Site const& site) noexcept
 {
     return { .element = site.element(),
         .coordination = site.coordination(),
-        .maxNeighbors = site.max_neighbors(),
+        .max_neighbors = site.max_neighbors(),
         .pristine = site.is_pristine() };
 }
 
 PackedState Bridge::pack(SiteState state) noexcept
 {
-    return (static_cast<PackedState>(static_cast<std::uint8_t>(state.element)) << elementShift) |
-           (static_cast<PackedState>(state.coordination) << coordinationShift) |
-           (static_cast<PackedState>(state.maxNeighbors) << maxNeighborsShift) |
-           (static_cast<PackedState>(state.pristine) << flagsShift);
+    return (static_cast<PackedState>(static_cast<std::uint8_t>(state.element)) << element_shift) |
+           (static_cast<PackedState>(state.coordination) << coordination_shift) |
+           (static_cast<PackedState>(state.max_neighbors) << max_neighbors_shift) |
+           (static_cast<PackedState>(state.pristine) << flags_shift);
 }
 
 SiteState Bridge::unpack(PackedState packed) noexcept
 {
-    return { .element = static_cast<chemistry::Element>((packed >> elementShift) & mask8),
-        .coordination = static_cast<lattice::Coordination>((packed >> coordinationShift) & mask8),
-        .maxNeighbors = static_cast<lattice::Coordination>((packed >> maxNeighborsShift) & mask8),
-        .pristine = static_cast<bool>((packed >> flagsShift) & mask8) };
+    return { .element = static_cast<chemistry::Element>((packed >> element_shift) & mask8),
+        .coordination = static_cast<lattice::Coordination>((packed >> coordination_shift) & mask8),
+        .max_neighbors = static_cast<lattice::Coordination>((packed >> max_neighbors_shift) & mask8),
+        .pristine = static_cast<bool>((packed >> flags_shift) & mask8) };
 }
 
-void Bridge::signalUpdate(lattice::Index index) noexcept
+void Bridge::signal_update(lattice::Index index) noexcept
 {
-    dirty_[index / bitsPerWord].fetch_or(
-        std::uint64_t{ 1 } << (index % bitsPerWord),
+    dirty_[index / bits_per_word].fetch_or(
+        std::uint64_t{ 1 } << (index % bits_per_word),
         std::memory_order_release);
 }
 
@@ -77,10 +77,10 @@ void Bridge::publish(lattice::Site const& site) noexcept
 
     states_[index].store(pack(capture(site)), std::memory_order_relaxed);
 
-    signalUpdate(index);
+    signal_update(index);
 }
 
-void Bridge::publishNeighborhood(lattice::Site const& site) noexcept
+void Bridge::publish_neighborhood(lattice::Site const& site) noexcept
 {
     for (auto neighbor : lattice_.neighbors(site))
         publish(*neighbor);
@@ -97,13 +97,13 @@ void Bridge::observe_processed(kmc::event::Record const& record)
     if (record.type == kmc::event::Type::diffusion)
     {
         assert(sites.size() == 2);
-        swapHighlight(sites[0]->index(), sites[1]->index());
+        swap_highlight(sites[0]->index(), sites[1]->index());
     }
 
     for (auto const* site : sites)
     {
         publish(*site);
-        publishNeighborhood(*site);
+        publish_neighborhood(*site);
     }
 }
 
@@ -113,38 +113,38 @@ SiteState Bridge::state(lattice::Index index) const noexcept
 
     auto state{ unpack(states_[index].load(std::memory_order_acquire)) };
 
-    state.highlighted = isHighlighted(index);
+    state.highlighted = is_highlighted(index);
 
     return state;
 }
 
-void Bridge::setHighlighted(lattice::Index index, bool highlighted) noexcept
+void Bridge::set_highlighted(lattice::Index index, bool highlighted) noexcept
 {
     assert(index < size_);
 
     const auto previous{ highlighted_[index].exchange(highlighted, std::memory_order_acq_rel) };
 
     if (previous != highlighted)
-        signalUpdate(index);
+        signal_update(index);
 }
 
-bool Bridge::swapHighlight(lattice::Index first, lattice::Index second) noexcept
+bool Bridge::swap_highlight(lattice::Index first, lattice::Index second) noexcept
 {
     assert(first < size_);
     assert(second < size_);
     assert(first != second);
 
-    const auto firstHighlighted{ highlighted_[first].load(std::memory_order_acquire) };
-    const auto secondHighlighted{ highlighted_[second].load(std::memory_order_acquire) };
+    const auto first_highlighted{ highlighted_[first].load(std::memory_order_acquire) };
+    const auto second_highlighted{ highlighted_[second].load(std::memory_order_acquire) };
 
-    if (firstHighlighted == secondHighlighted)
+    if (first_highlighted == second_highlighted)
         return false;
 
-    highlighted_[first].store(secondHighlighted, std::memory_order_release);
-    highlighted_[second].store(firstHighlighted, std::memory_order_release);
+    highlighted_[first].store(second_highlighted, std::memory_order_release);
+    highlighted_[second].store(first_highlighted, std::memory_order_release);
 
-    signalUpdate(first);
-    signalUpdate(second);
+    signal_update(first);
+    signal_update(second);
 
     return true;
 }
@@ -153,18 +153,18 @@ gui::Status Bridge::capture(kmc::Simulation const& simulation) noexcept
 {
     return {
         .step = simulation.step(),
-        .rejectionFraction = simulation.rejection_fraction(),
-        .physicalTime = simulation.time(),
-        .runTime = simulation.run_duration(),
+        .rejection_fraction = simulation.rejection_fraction(),
+        .physical_time = simulation.time(),
+        .run_duration = simulation.run_duration(),
         .temperature = simulation.temperature(),
     };
 }
 
-void Bridge::take_snapshot(kmc::Simulation const& simulation) { updateGUI(simulation, true); }
+void Bridge::take_snapshot(kmc::Simulation const& simulation) { update_gui(simulation, true); }
 
-void Bridge::observe_completed(kmc::Simulation const& simulation) { updateGUI(simulation, false); }
+void Bridge::observe_completed(kmc::Simulation const& simulation) { update_gui(simulation, false); }
 
-void Bridge::updateGUI(kmc::Simulation const& simulation, bool appendSample)
+void Bridge::update_gui(kmc::Simulation const& simulation, bool append_sample)
 {
     auto status{ capture(simulation) };
 
@@ -173,35 +173,35 @@ void Bridge::updateGUI(kmc::Simulation const& simulation, bool appendSample)
                             .time = simulation.time(),
                         } };
 
-    for (auto& observer : analysisPlan_)
+    for (auto& observer : analysis_plan_)
     {
-        status.setData(*observer);
+        status.set_data(*observer);
 
-        if (appendSample)
-            sample.appendData(*observer);
+        if (append_sample)
+            sample.append_data(*observer);
     }
     {
-        std::scoped_lock lock{ guiMutex_ };
+        std::scoped_lock lock{ gui_mutex_ };
 
-        guiUpdateRequired_ = true;
-        guiStatus_ = std::move(status);
+        gui_update_required_ = true;
+        gui_status_ = std::move(status);
 
-        if (appendSample)
-            pendingSamples_.emplace_back(std::move(sample));
+        if (append_sample)
+            pending_samples_.emplace_back(std::move(sample));
     }
 }
 
-void Bridge::consumeGui(gui::Status& status, std::vector<gui::Sample>& samples)
+void Bridge::consume_gui(gui::Status& status, std::vector<gui::Sample>& samples)
 {
-    if (guiUpdateRequired_)
+    if (gui_update_required_)
     {
-        std::scoped_lock lock{ guiMutex_ };
+        std::scoped_lock lock{ gui_mutex_ };
 
-        status = std::move(guiStatus_);
+        status = std::move(gui_status_);
 
         samples.clear();
-        samples.swap(pendingSamples_);
+        samples.swap(pending_samples_);
 
-        guiUpdateRequired_ = false;
+        gui_update_required_ = false;
     }
 }

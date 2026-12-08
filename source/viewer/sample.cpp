@@ -8,38 +8,38 @@ using namespace viewer;
 
 using namespace studies::dealloying;
 
-void viewer::gui::Status::setData(kmc::Observer const& observer)
+void viewer::gui::Status::set_data(kmc::Observer const& observer)
 {
     if (auto const* regime{ dynamic_cast<analysis::Regime const*>(&observer) })
     {
-        reachedConditions = regime->reached_conditions();
+        reached_conditions = regime->reached_conditions();
     }
 
-    if (auto const* kineticStats{ dynamic_cast<output::KineticStatistics<Status::Model> const*>(&observer) })
+    if (auto const* kinetic_stats{ dynamic_cast<output::KineticStatistics<Status::Model> const*>(&observer) })
     {
-        kineticCounts = kineticStats->counts();
+        kinetic_counts = kinetic_stats->counts();
     }
 }
 
-void viewer::gui::Sample::appendData(kmc::Observer const& observer)
+void viewer::gui::Sample::append_data(kmc::Observer const& observer)
 {
     if (auto const* phases{ dynamic_cast<output::Phases const*>(&observer) })
     {
-        phasesData = phases->last_data();
+        phases_data = phases->last_data();
     }
 
     else if (auto const* regime{ dynamic_cast<analysis::Regime const*>(&observer) })
     {
-        phasesData = regime->phases().last_data();
+        phases_data = regime->phases().last_data();
     }
 
-    if (auto const* eventFlux{ dynamic_cast<output::EventFlux const*>(&observer) })
+    if (auto const* event_flux{ dynamic_cast<output::EventFlux const*>(&observer) })
     {
-        eventFluxData = eventFlux->last_data();
+        event_flux_data = event_flux->last_data();
     }
 
     else if (auto const* regime{ dynamic_cast<analysis::Regime const*>(&observer) })
     {
-        eventFluxData = regime->event_flux().last_data();
+        event_flux_data = regime->event_flux().last_data();
     }
 }

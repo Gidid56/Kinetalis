@@ -9,7 +9,7 @@ public:
     void draw(Camera3D&);
 
 private:
-    Mesh innerMesh_, outerMesh_;
-    Matrix4 innerTransform_, outerTransform_;
+    Mesh inner_mesh_, outer_mesh_;
+    Matrix4 inner_transform_, outer_transform_;
     FlatGL3D shader_{};
 };

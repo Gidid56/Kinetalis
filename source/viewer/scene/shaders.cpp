@@ -26,61 +26,61 @@ Shaders::Shaders()
     if (not link())
         throw std::runtime_error{ "Failed to link atom shader program." };
 
-    transformationMatrix_ = uniformLocation("transformationMatrix_");
-    projectionMatrix_ = uniformLocation("projectionMatrix_");
-    ambientColor_ = uniformLocation("ambientColor_");
-    specularColor_ = uniformLocation("specularColor_");
-    lightIntensity_ = uniformLocation("lightIntensity_");
+    transformation_matrix_ = uniformLocation("transformationMatrix_");
+    projection_matrix_ = uniformLocation("projectionMatrix_");
+    ambient_color_ = uniformLocation("ambientColor_");
+    specular_color_ = uniformLocation("specularColor_");
+    light_intensity_ = uniformLocation("lightIntensity_");
     shininess_ = uniformLocation("shininess_");
     scale_ = uniformLocation("scale_");
 
-    showID_ = uniformLocation("showID_");
+    show_id_ = uniformLocation("showID_");
 }
 
-Shaders& Shaders::setTransformationMatrix(Magnum::Matrix4 const& matrix)
+Shaders& Shaders::set_transformation_matrix(Magnum::Matrix4 const& matrix)
 {
-    setUniform(transformationMatrix_, matrix);
+    setUniform(transformation_matrix_, matrix);
     return *this;
 }
 
-Shaders& Shaders::setProjectionMatrix(Magnum::Matrix4 const& matrix)
+Shaders& Shaders::set_projection_matrix(Magnum::Matrix4 const& matrix)
 {
-    setUniform(projectionMatrix_, matrix);
+    setUniform(projection_matrix_, matrix);
     return *this;
 }
 
-Shaders& Shaders::setAmbientColor(Magnum::Color3 const& ambientColor)
+Shaders& Shaders::set_ambient_color(Magnum::Color3 const& ambient_color)
 {
-    setUniform(ambientColor_, ambientColor);
+    setUniform(ambient_color_, ambient_color);
     return *this;
 }
 
-Shaders& Shaders::setSpecularColor(Magnum::Color3 const& specularColor)
+Shaders& Shaders::set_specular_color(Magnum::Color3 const& specular_color)
 {
-    setUniform(specularColor_, specularColor);
+    setUniform(specular_color_, specular_color);
     return *this;
 }
 
-Shaders& Shaders::setLightIntensity(Magnum::Float lightIntensity)
+Shaders& Shaders::set_light_intensity(Magnum::Float light_intensity)
 {
-    setUniform(lightIntensity_, lightIntensity);
+    setUniform(light_intensity_, light_intensity);
     return *this;
 }
 
-Shaders& Shaders::setShininess(Magnum::Float shininess)
+Shaders& Shaders::set_shininess(Magnum::Float shininess)
 {
     setUniform(shininess_, shininess);
     return *this;
 }
 
-Shaders& Shaders::setScale(Magnum::Float scale)
+Shaders& Shaders::set_scale(Magnum::Float scale)
 {
     setUniform(scale_, scale);
     return *this;
 }
 
-Shaders& Shaders::setShowId(bool showID)
+Shaders& Shaders::set_show_id(bool show_id)
 {
-    setUniform(showID_, showID);
+    setUniform(show_id_, show_id);
     return *this;
 }

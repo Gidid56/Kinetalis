@@ -10,22 +10,22 @@ public:
 
     enum class State
     {
-        Initial,
-        Transition,
-        Final
+        initial,
+        transition,
+        final
     };
 
     explicit Point(lattice::Site const&);
     explicit Point(lattice::Position const&, State);
 
-    void setPosition(lattice::Position const& position) { position_ = toMagnum(position); }
-    void setRadius(chemistry::atom::Radius radius)
+    void set_position(lattice::Position const& position) { position_ = to_magnum(position); }
+    void set_radius(chemistry::atom::Radius radius)
     {
         using namespace physics::unit::literals;
 
         radius_ = static_cast<Magnum::Float>((radius / 1_nm).value());
     }
-    void setColor(lattice::Index, SiteState const&, ViewMode, bool highlighted);
+    void set_color(lattice::Index, SiteState const&, ViewMode, bool highlighted);
 
 private:
     Magnum::Vector3 position_{};

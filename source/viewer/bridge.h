@@ -25,7 +25,7 @@ public:
     void take_snapshot(kmc::Simulation const&) override;
     void observe_completed(kmc::Simulation const&) override;
 
-    int replayRate() const { return replayRate_.load(std::memory_order_relaxed); }
+    int replay_rate() const { return replay_rate_.load(std::memory_order_relaxed); }
 
     SiteState state(lattice::Index) const noexcept;
 
@@ -34,7 +34,7 @@ public:
     {
         bool changed{};
 
-        for (std::size_t word{}; word < dirtyWordCount_; ++word)
+        for (std::size_t word{}; word < dirty_word_count_; ++word)
         {
             if (dirty_[word].load(std::memory_order_acquire) == 0)
                 continue;
@@ -44,7 +44,7 @@ public:
             while (bits != 0)
             {
                 const auto bit{ static_cast<std::size_t>(std::countr_zero(bits)) };
-                const auto index{ word * bitsPerWord + bit };
+                const auto index{ word * bits_per_word + bit };
 
                 if (index < size_)
                     std::invoke(
@@ -60,69 +60,69 @@ public:
         return changed;
     }
 
-    void setHighlighted(lattice::Index index, bool highlighted) noexcept;
-    bool swapHighlight(lattice::Index first, lattice::Index second) noexcept;
+    void set_highlighted(lattice::Index index, bool highlighted) noexcept;
+    bool swap_highlight(lattice::Index first, lattice::Index second) noexcept;
 
-    void toggleHighlighted(lattice::Index index) noexcept
+    void toggle_highlighted(lattice::Index index) noexcept
     {
-        setHighlighted(index, not isHighlighted(index));
+        set_highlighted(index, not is_highlighted(index));
     }
-    void removeHighlight(lattice::Index index) noexcept { setHighlighted(index, false); }
-    bool isHighlighted(lattice::Index index) const noexcept
+    void remove_highlight(lattice::Index index) noexcept { set_highlighted(index, false); }
+    bool is_highlighted(lattice::Index index) const noexcept
     {
         return highlighted_[index].load(std::memory_order_acquire);
     }
 
-    void consumeGui(gui::Status& status, std::vector<gui::Sample>& samples);
+    void consume_gui(gui::Status& status, std::vector<gui::Sample>& samples);
 
-    void requestTask(Task task) noexcept { taskRequest_.store(task, std::memory_order_release); }
+    void request_task(Task task) noexcept { task_request_.store(task, std::memory_order_release); }
 
-    std::optional<Task> consumeTaskRequest() noexcept
+    std::optional<Task> consume_task_request() noexcept
     {
-        const auto request{ taskRequest_.exchange(Task::None, std::memory_order_acq_rel) };
-        if (request == Task::None)
+        const auto request{ task_request_.exchange(Task::none, std::memory_order_acq_rel) };
+        if (request == Task::none)
             return std::nullopt;
         else
             return request;
     }
 
-    void publishTask(Task task) noexcept { task_.store(task, std::memory_order_release); }
+    void publish_task(Task task) noexcept { task_.store(task, std::memory_order_release); }
 
     Task task() const noexcept { return task_.load(std::memory_order_acquire); }
 
-    void setReplayRate(int rate) noexcept { replayRate_.store(rate, std::memory_order_relaxed); }
+    void set_replay_rate(int rate) noexcept { replay_rate_.store(rate, std::memory_order_relaxed); }
 
 private:
     std::string_view name() const override { return "viewer_bridge"; }
 
-    void updateGUI(kmc::Simulation const&, bool appendSample);
-    void signalUpdate(lattice::Index index) noexcept;
+    void update_gui(kmc::Simulation const&, bool append_sample);
+    void signal_update(lattice::Index index) noexcept;
     void publish(lattice::Site const&) noexcept;
-    void publishNeighborhood(lattice::Site const&) noexcept;
+    void publish_neighborhood(lattice::Site const&) noexcept;
 
     static PackedState pack(SiteState) noexcept;
     static SiteState unpack(PackedState) noexcept;
     static SiteState capture(lattice::Site const&) noexcept;
     static gui::Status capture(kmc::Simulation const&) noexcept;
 
-    static constexpr std::size_t bitsPerWord{ std::numeric_limits<std::uint64_t>::digits };
+    static constexpr std::size_t bits_per_word{ std::numeric_limits<std::uint64_t>::digits };
 
     lattice::Lattice const& lattice_;
-    kmc::AnalysisPlan const& analysisPlan_;
+    kmc::AnalysisPlan const& analysis_plan_;
 
     std::size_t size_{};
-    std::size_t dirtyWordCount_{};
+    std::size_t dirty_word_count_{};
 
     std::unique_ptr<std::atomic<PackedState>[]> states_;
     std::unique_ptr<std::atomic<std::uint64_t>[]> dirty_;
 
     std::unique_ptr<std::atomic_bool[]> highlighted_;
 
-    mutable std::mutex guiMutex_;
-    gui::Status guiStatus_{};
-    std::vector<gui::Sample> pendingSamples_;
-    std::atomic<bool> guiUpdateRequired_{};
+    mutable std::mutex gui_mutex_;
+    gui::Status gui_status_{};
+    std::vector<gui::Sample> pending_samples_;
+    std::atomic<bool> gui_update_required_{};
 
-    std::atomic<Task> task_{ Task::Pause }, taskRequest_{ Task::None };
-    std::atomic<int> replayRate_{};
+    std::atomic<Task> task_{ Task::pause }, task_request_{ Task::none };
+    std::atomic<int> replay_rate_{};
 };

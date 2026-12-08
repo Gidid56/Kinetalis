@@ -9,14 +9,14 @@ class viewer::Trajectory : public kmc::Observer
 public:
     enum class Direction
     {
-        Backwards,
-        None,
-        Forwards
+        backwards,
+        none,
+        forwards
     };
 
     explicit Trajectory(Lattice& lattice) : lattice_{ lattice } { }
 
-    void setViewerBridge(Bridge* bridge) { viewerBridge_ = bridge; }
+    void set_viewer_bridge(Bridge* bridge) { viewer_bridge_ = bridge; }
 
     Subscription subscriptions() const override
     {
@@ -28,20 +28,20 @@ public:
 private:
     std::string_view name() const override { return "trajectory_recorder"; }
 
-    void applyStep(Direction);
-    void makeStep(Direction);
+    void apply_step(Direction);
+    void make_step(Direction);
     bool finished(Direction) const;
 
 public:
-    void replayAll(std::stop_token);
+    void replay_all(std::stop_token);
     void replay(std::stop_token);
-    auto playbackStep() const { return playbackStep_; }
+    auto playback_step() const { return playback_step_; }
 
 private:
     Lattice& lattice_;
-    Bridge* viewerBridge_{};
+    Bridge* viewer_bridge_{};
 
-    kmc::Step playbackStep_{};
+    kmc::Step playback_step_{};
 
     struct RecordedEvent
     {

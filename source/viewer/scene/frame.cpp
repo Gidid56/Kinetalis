@@ -55,12 +55,12 @@ MeshData mesh(lattice::Shape const& shape)
 
 Frame::Frame(lattice::Shape const& shape)
 {
-    innerMesh_ = compile(mesh(shape));
-    outerMesh_ = compile(cubeWireframe());
+    inner_mesh_ = compile(mesh(shape));
+    outer_mesh_ = compile(cubeWireframe());
 
-    innerTransform_ =
-        Matrix4::translation(toMagnum(shape.center())) * Matrix4{ toMagnum(shape.vectors() / 2) };
-    outerTransform_ = Matrix4{ toMagnum(math::Matrix<3>::identity() * shape.outer_cuboid() / 2) };
+    inner_transform_ =
+        Matrix4::translation(to_magnum(shape.center())) * Matrix4{ to_magnum(shape.vectors() / 2) };
+    outer_transform_ = Matrix4{ to_magnum(math::Matrix<3>::identity() * shape.outer_cuboid() / 2) };
 }
 
 void Frame::draw(Camera3D& camera)
@@ -69,7 +69,7 @@ void Frame::draw(Camera3D& camera)
 
     shader_
         .setTransformationProjectionMatrix(
-            camera.projectionMatrix() * camera.cameraMatrix() * innerTransform_)
+            camera.projectionMatrix() * camera.cameraMatrix() * inner_transform_)
         .setColor(Color4{ .5f, .5f })
-        .draw(innerMesh_);
+        .draw(inner_mesh_);
 }

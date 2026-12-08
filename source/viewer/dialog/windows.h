@@ -5,10 +5,10 @@
 
 namespace viewer::dialog
 {
-std::optional<std::wstring> ShowSaveFileDialog_Windows(
-    const wchar_t* dialogTitle,
-    const wchar_t* defaultFileName,
-    const wchar_t* defaultExtension,
+std::optional<std::wstring> show_save_file_dialog_windows(
+    const wchar_t* dialog_title,
+    const wchar_t* default_file_name,
+    const wchar_t* default_extension,
     const COMDLG_FILTERSPEC* filters,
-    UINT filterCount);
+    UINT filter_count);
 }

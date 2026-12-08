@@ -5,18 +5,18 @@
 // Windows headers
 #include <windows.h>
 
-std::optional<std::wstring> viewer::dialog::ShowSaveFileDialog_Windows(
-    const wchar_t* dialogTitle,
-    const wchar_t* defaultFileName,
-    const wchar_t* defaultExtension,
+std::optional<std::wstring> viewer::dialog::show_save_file_dialog_windows(
+    const wchar_t* dialog_title,
+    const wchar_t* default_file_name,
+    const wchar_t* default_extension,
     const COMDLG_FILTERSPEC* filters,
-    UINT filterCount)
+    UINT filter_count)
 {
     // Ensure COM is initialized on THIS thread.
     // If your app already initializes COM elsewhere, remove these two lines
     // (or keep them, but handle RPC_E_CHANGED_MODE gracefully).
-    HRESULT hrCo = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-    bool didInitCOM = SUCCEEDED(hrCo);
+    HRESULT hr_co = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    bool did_init_com = SUCCEEDED(hr_co);
 
     IFileSaveDialog* dialog = nullptr;
     HRESULT hr = CoCreateInstance(
@@ -26,33 +26,33 @@ std::optional<std::wstring> viewer::dialog::ShowSaveFileDialog_Windows(
         IID_PPV_ARGS(&dialog));
     if (FAILED(hr))
     {
-        if (didInitCOM)
+        if (did_init_com)
             CoUninitialize();
         return std::nullopt;
     }
 
     // Title
-    if (dialogTitle)
+    if (dialog_title)
     {
-        dialog->SetTitle(dialogTitle);
+        dialog->SetTitle(dialog_title);
     }
 
     // Suggested file name
-    if (defaultFileName)
+    if (default_file_name)
     {
-        dialog->SetFileName(defaultFileName);
+        dialog->SetFileName(default_file_name);
     }
 
     // Default extension (used if user doesn't type one)
-    if (defaultExtension)
+    if (default_extension)
     {
-        dialog->SetDefaultExtension(defaultExtension); // e.g. L"csv"
+        dialog->SetDefaultExtension(default_extension); // e.g. L"csv"
     }
 
     // Filters (file types)
-    if (filters and filterCount > 0)
+    if (filters and filter_count > 0)
     {
-        dialog->SetFileTypes(filterCount, filters);
+        dialog->SetFileTypes(filter_count, filters);
         dialog->SetFileTypeIndex(1);
     }
 
@@ -69,38 +69,38 @@ std::optional<std::wstring> viewer::dialog::ShowSaveFileDialog_Windows(
     if (FAILED(hr))
     {
         dialog->Release();
-        if (didInitCOM)
+        if (did_init_com)
             CoUninitialize();
         return std::nullopt; // user cancelled or error
     }
 
     // Retrieve result path
-    IShellItem* resultItem = nullptr;
-    hr = dialog->GetResult(&resultItem);
+    IShellItem* result_item = nullptr;
+    hr = dialog->GetResult(&result_item);
     if (FAILED(hr))
     {
         dialog->Release();
-        if (didInitCOM)
+        if (did_init_com)
             CoUninitialize();
         return std::nullopt;
     }
 
-    PWSTR filePath = nullptr;
-    hr = resultItem->GetDisplayName(SIGDN_FILESYSPATH, &filePath);
-    resultItem->Release();
+    PWSTR file_path = nullptr;
+    hr = result_item->GetDisplayName(SIGDN_FILESYSPATH, &file_path);
+    result_item->Release();
     dialog->Release();
 
-    if (FAILED(hr) or not filePath)
+    if (FAILED(hr) or not file_path)
     {
-        if (didInitCOM)
+        if (did_init_com)
             CoUninitialize();
         return std::nullopt;
     }
 
-    std::wstring path(filePath);
-    CoTaskMemFree(filePath);
+    std::wstring path(file_path);
+    CoTaskMemFree(file_path);
 
-    if (didInitCOM)
+    if (did_init_com)
         CoUninitialize();
     return path;
 }

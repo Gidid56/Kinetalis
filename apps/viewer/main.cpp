@@ -25,7 +25,7 @@ int run_viewer()
     );
     //setup.seed = simulation::RandomEngine::parse_seed();
 
-    viewer.createSimulation(setup, analysis::plans::basic);
+    viewer.create_simulation(setup, analysis::plans::basic);
 
     return viewer.run().exec();
 }

@@ -78,14 +78,14 @@ namespace viewer
     using Magnum::Vector2i;
     using Magnum::Vector3;
 
-    constexpr Magnum::Color3 toMagnum(utility::Color const& color)
+    constexpr Magnum::Color3 to_magnum(utility::Color const& color)
     {
         auto scaled{ color / 255.f };
         return { scaled.x(), scaled.y(), scaled.z() };
     }
 
     template <physics::Reference reference, physics::Domain domain, std::floating_point Value>
-    constexpr Magnum::Vector3 toMagnum(
+    constexpr Magnum::Vector3 to_magnum(
         math::Vector<3, physics::Quantity<physics::dimension::Length, reference, domain, Value>> const& length)
     {
         using namespace physics::unit::literals;
@@ -95,7 +95,7 @@ namespace viewer
         return { vector.x(), vector.y(), vector.z() };
     }
 
-    constexpr Magnum::Vector3 toMagnum(math::Vector<3> const& direction)
+    constexpr Magnum::Vector3 to_magnum(math::Vector<3> const& direction)
     {
         auto vector{ direction.to<float>() };
 
@@ -103,8 +103,8 @@ namespace viewer
     }
 
     template <typename T>
-    constexpr Magnum::Matrix3 toMagnum(math::Matrix<3, 3, T> const& matrix)
+    constexpr Magnum::Matrix3 to_magnum(math::Matrix<3, 3, T> const& matrix)
     {
-        return { toMagnum(matrix.x()), toMagnum(matrix.y()), toMagnum(matrix.z()) };
+        return { to_magnum(matrix.x()), to_magnum(matrix.y()), to_magnum(matrix.z()) };
     }
 }
