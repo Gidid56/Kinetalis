@@ -1,10 +1,21 @@
 # Utilities
 
-This module contains shared implementation helpers rather than physical models. Notable contracts:
+Shared, nonphysical implementation helpers used throughout Kinetalis. The module keeps routine infrastructure separate from numerical algorithms and scientific models.
 
-- csv::Writer streams wide tables whose column identities can grow only by appending columns. Finalization pads earlier rows according to the chosen missing-value policy. CSV table parsing is separate from statistical interpretation.
-- File helpers create output directories, retry file opening with a bounded timeout and distinguish failed writes from successful ones.
-- Timer uses a steady clock; Guard starts/stops timing only if it owns the run. These measurements are wall-clock durations, not simulated physical time.
-- Storage and ArrayStorage provide compile-time optional fields. Disabled storage deliberately discards writes and returns default values; consumers must not interpret those defaults as measured data.
+| Component | Purpose |
+| --- | --- |
+| [CSV](csv.h) | Table parsing, serialization, numeric field conversion and streaming tables with append-only column growth and configurable final padding. |
+| [Files](file.h) | Directory creation, file operations, bounded open retries and write-error handling. |
+| [Timers](timer.h) | Steady-clock timing and scoped guards that stop only the timing interval they own. |
+| [Storage](storage.h) | Compile-time optional scalar and array storage; disabled fields discard writes and return defaults, not measurements. |
+| [Sequences](sequence.h) | Linear and exponential sequences with checked increments and progression. |
+| [Enums](enums.h), [ranges](ranges.h) and [formatting](format.h) | Reusable enum-indexed arrays, flag iteration, range operations and formatting helpers. |
 
-Sequence construction rejects invalid step sizes and nonprogressing sequences. Enum helpers adapt magic_enum for indexed arrays and flag iteration.
+~~~cpp
+auto steps = sequence::exponential(100, 10000, 2.0);
+auto temperatures = sequence::linear(300, 600, 50);
+~~~
+
+Include [`utility/sequence.h`](sequence.h) for these examples. CSV parsing is independent of statistical interpretation, and timers measure computational rather than simulated physical time.
+
+See the [utility tests](../../tests/utility/) for usage and regression checks.
