@@ -13,6 +13,7 @@ function(kinetalis_add_test_suite suite library)
     kinetalis_target_defaults(${executable})
 
     add_test(NAME ${suite} COMMAND ${executable})
+    set_tests_properties(${suite} PROPERTIES TIMEOUT 180)
     set_property(GLOBAL APPEND PROPERTY KINETALIS_TEST_OBJECTS ${objects})
     set_property(GLOBAL APPEND PROPERTY KINETALIS_TEST_EXECUTABLES ${executable})
 endfunction()

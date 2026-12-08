@@ -16,6 +16,16 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
+    // These tests exercise dispatch, seeds and output, not physical kinetics.
+    auto make_batch_setup()
+    {
+        auto setup{ make_setup() };
+        setup.initialization->geometry.scale = lattice::Parameters::all(800_pm);
+        setup.model.processes().get<SiteRule>().enabled = false;
+        setup.model.processes().get<ClusterRule>().enabled = false;
+        return setup;
+    }
+
     ut::suite<"batch.runner"> tests = [] {
         "hierarchical seeds are fresh at every level"_test = [] {
             auto const root{ utility::file::create_unique_directory(
@@ -39,7 +49,7 @@ namespace
                 campaign.seed = std::string{seed};
                 campaign.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
-                    campaign.setups.push_back(make_setup());
+                    campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     AnalysisPlan<TestModel> plan;
                     plan.add<output::Config<TestModel>>(path);
@@ -92,7 +102,7 @@ namespace
                 campaign.replicate_count = 3;
                 for (int i{}; i < 2; ++i)
                 {
-                    auto setup{ make_setup() };
+                    auto setup{ make_batch_setup() };
                     auto initialize{ setup.initialization->initialize };
                     setup.initialization->initialize =
                         [&, i, initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
@@ -142,7 +152,7 @@ namespace
                     batch::Campaign<TestModel> campaign;
                     campaign.name = fail ? "failure" : "success";
                     campaign.replicate_count = 1;
-                    campaign.setups.push_back(make_setup());
+                    campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
                         AnalysisPlan<TestModel> plan;
                         if (fail and path.filename() == "0")

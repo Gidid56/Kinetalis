@@ -1,3 +1,4 @@
+#include "../../support/rejection_guard.h"
 #include "../../support/simulation_fixture.h"
 #include "kmc/control.h"
 #include "dealloying/kinetics/composition_dependent.h"
@@ -38,6 +39,7 @@ namespace
             AnalysisPlan<CompositionModel> plan;
             auto& site_population{ plan.add<output::SitePopulation<C>>() };
             plan.add<control::StepLimit>(25);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             std::map<output::SitePopulation<C>::SiteKey, std::size_t> expected_sites;

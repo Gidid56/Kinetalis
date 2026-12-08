@@ -1,3 +1,4 @@
+#include "../support/rejection_guard.h"
 #include "../support/simulation_fixture.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
@@ -43,6 +44,7 @@ namespace
 
             AnalysisPlan<TestModel> plan;
             plan.add<control::StepLimit>(1);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(not plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
@@ -104,6 +106,7 @@ namespace
             AnalysisPlan<TestModel> plan;
             auto& probe{ plan.add<Probe>(stop) };
             plan.add<control::StepLimit>(8);
+            plan.add<test::RejectionGuard>();
             using Status = AnalysisPlan<TestModel>::Status;
             ut::expect(plan.status() == Status::created);
             ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
@@ -129,10 +132,12 @@ namespace
             stop.request_stop();
             AnalysisPlan<TestModel> paused;
             paused.add<control::StepLimit>(10);
+            paused.add<test::RejectionGuard>();
             ut::expect(simulation.run(paused, stop.get_token()) == simulation::Status::paused);
 
             AnalysisPlan<TestModel> intervening;
             intervening.add<control::StepLimit>(2);
+            intervening.add<test::RejectionGuard>();
             ut::expect(simulation.run(intervening) == simulation::Status::analysed);
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
             ut::expect(simulation.step() == Step{ 2 });
@@ -188,6 +193,7 @@ namespace
             disabled.active_ = false;
             fast.active_ = true;
             plan.add<control::StepLimit>(5);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 5 }));

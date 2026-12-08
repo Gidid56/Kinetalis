@@ -1,3 +1,4 @@
+#include "../support/rejection_guard.h"
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
@@ -460,6 +461,7 @@ namespace
             AnalysisPlan<ProbeModel> plan;
             auto& selected{ plan.add<SelectedSlots>() };
             plan.add<control::StepLimit>(320);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 320 }));

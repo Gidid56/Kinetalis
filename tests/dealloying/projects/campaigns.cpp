@@ -1,3 +1,4 @@
+#include "../../support/rejection_guard.h"
 #include "dealloying/projects/film_detachment/campaigns.h"
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
@@ -69,6 +70,7 @@ namespace
 
                 kmc::AnalysisPlan<monolayer::Model> plan;
                 plan.add<control::StepLimit>(100);
+                plan.add<test::RejectionGuard>();
                 sim.run(plan);
                 ut::expect(sim.step() > 0u);
                 ut::expect(count(crystal, Au) == gold);

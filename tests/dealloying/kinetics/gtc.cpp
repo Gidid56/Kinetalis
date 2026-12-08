@@ -1,3 +1,4 @@
+#include "../../support/rejection_guard.h"
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
@@ -476,6 +477,7 @@ namespace
             GtcSimulation simulation{gtc_setup()};
             kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(12);
+            plan.add<test::RejectionGuard>();
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
             ut::expect(simulation.step()==12u);
         };
@@ -484,6 +486,7 @@ namespace
             GtcSimulation simulation{gtc_setup()};
             kmc::AnalysisPlan<GtcModel> plan;
             plan.add<GtcReferenceObserver>(8);
+            plan.add<test::RejectionGuard>();
             auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};
             auto& detailed{plan.add<output::KineticActivity<GtcModel>>()};
             grouped.set_resolution({1,1.0});

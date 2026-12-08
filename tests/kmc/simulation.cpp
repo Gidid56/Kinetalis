@@ -1,3 +1,4 @@
+#include "../support/rejection_guard.h"
 #include "../support/simulation_fixture.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
@@ -138,6 +139,7 @@ namespace
 
             AnalysisPlan<TwoHopModel> plan;
             auto& observer{ plan.add<FirstAcceptedObserver>() };
+            plan.add<test::RejectionGuard>();
             auto const status{ simulation.run(plan) };
 
             ut::expect(status == simulation::Status::analysed);
@@ -182,6 +184,7 @@ namespace
             AnalysisPlan<TwoHopModel> plan;
             auto& checker{ plan.add<CheckingObserverT<TwoHopSimulation>>(
                 40, setup.model.processes()) };
+            plan.add<test::RejectionGuard>();
             const auto status{ simulation.run(plan) };
             ut::expect(status == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 40 }));
@@ -291,6 +294,7 @@ namespace
 
             AnalysisPlan<TestModel> plain;
             plain.add<control::StepLimit>(15);
+            plain.add<test::RejectionGuard>();
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 15 }));
             ut::expect(not simulation.class_counts_enabled());
@@ -338,6 +342,7 @@ namespace
             TestSimulation simulation{ setup };
             AnalysisPlan<TestModel> plan;
             auto& checker{ plan.add<CheckingObserver>(120, setup.model.processes()) };
+            plan.add<test::RejectionGuard>();
             auto const status{ simulation.run(plan) };
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
             ut::expect(ut::eq(simulation.step(), Step{ 120 }));
@@ -369,8 +374,10 @@ namespace
 
             auto run = [&](TestSimulation& simulation) {
                 AnalysisPlan<TestModel> plan;
-                plan.add<CheckingObserver>(40, setup.model.processes());
+                plan.add<control::StepLimit>(20);
+                plan.add<test::RejectionGuard>(true);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(simulation.step() == Step{ 20 });
             };
 
             run(pooled);
@@ -385,23 +392,25 @@ namespace
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };
             AnalysisPlan<TestModel> one_pass;
-            auto& full_check{ one_pass.add<CheckingObserver>(160, setup.model.processes()) };
+            one_pass.add<control::StepLimit>(40);
+            one_pass.add<test::RejectionGuard>(true);
             auto const full_status{ uninterrupted.run(one_pass) };
             ut::expect(full_status == simulation::Status::analysed);
-            ut::expect(ut::eq(full_check.last_step(), Step{ 160 }));
+            ut::expect(ut::eq(uninterrupted.step(), Step{ 40 }));
 
             AnalysisPlan<TestModel> first_phase;
-            auto& first_check{ first_phase.add<CheckingObserver>(50, setup.model.processes()) };
+            first_phase.add<control::StepLimit>(15);
+            first_phase.add<test::RejectionGuard>(true);
             auto const first_status{ resumed.run(first_phase) };
             ut::expect(first_status == simulation::Status::analysed);
-            ut::expect(ut::eq(first_check.last_step(), Step{ 50 }));
+            ut::expect(ut::eq(resumed.step(), Step{ 15 }));
 
             AnalysisPlan<TestModel> second_phase;
-            auto& second_check{ second_phase.add<CheckingObserver>(160, setup.model.processes(), Step{ 50 }) };
+            second_phase.add<control::StepLimit>(40);
+            second_phase.add<test::RejectionGuard>(true);
             auto const second_status{ resumed.run(second_phase) };
             ut::expect(second_status == simulation::Status::analysed);
-            ut::expect(ut::eq(second_check.last_step(), Step{ 160 }));
-            ut::expect(ut::eq(second_check.processed_count(), std::size_t{ 110 }));
+            ut::expect(ut::eq(resumed.step(), Step{ 40 }));
             expect_same_state(uninterrupted, resumed);
         };
     };

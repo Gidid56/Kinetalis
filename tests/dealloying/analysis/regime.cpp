@@ -1,3 +1,4 @@
+#include "../../support/rejection_guard.h"
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "kmc/analysis_plan.h"
@@ -57,6 +58,7 @@ namespace
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<output::Surface<>>(root / "reference") };
             plan.add<control::StepLimit>(40);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(not plan.requires_class_counts());
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -72,6 +74,7 @@ namespace
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
             flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<control::StepLimit>(40);
+            plan.add<test::RejectionGuard>();
 
             ut::expect(plan.requires_class_counts());
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -98,6 +101,7 @@ namespace
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
             stopping.add<control::StepLimit>(5);
+            stopping.add<test::RejectionGuard>();
             ut::expect(stopping.requires_class_counts());
 
             auto setup{ make_setup() };
