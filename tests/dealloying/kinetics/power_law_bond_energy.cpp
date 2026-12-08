@@ -74,23 +74,23 @@ namespace
                 physics::equations::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
         };
 
-        "electrochemical constants setter targets the electrochemical base"_test = [] {
+        "electrochemical parameters are independent of bond parameters"_test = [] {
             kinetics::PowerLawBondEnergy power_law;
-            auto parameters{ power_law.ElectrochemicalInterface::constants() };
+            auto parameters{ power_law.electrochemical_parameters() };
             parameters.solvation_energy = 0.80_eV;
-            power_law.set_constants(parameters);
+            power_law.set_electrochemical_parameters(parameters);
 
             ut::expect(
-                power_law.ElectrochemicalInterface::constants().solvation_energy == Energy{ 0.80_eV });
-            ut::expect(power_law.constants().bond_energy == Energy{ 0.15_eV })
-                << "LinearBondBreaking's separate constants must not be overwritten";
+                power_law.electrochemical_parameters().solvation_energy == Energy{ 0.80_eV });
+            ut::expect(power_law.bond_parameters().bond_energy == Energy{ 0.15_eV })
+                << "LinearBondBreaking's separate bond parameters must not be overwritten";
 
             kinetics::LinearBondBreaking linear;
-            auto linear_parameters{ linear.ElectrochemicalInterface::constants() };
+            auto linear_parameters{ linear.electrochemical_parameters() };
             linear_parameters.solvation_energy = 0.90_eV;
-            linear.set_constants(linear_parameters);
+            linear.set_electrochemical_parameters(linear_parameters);
             ut::expect(
-                linear.ElectrochemicalInterface::constants().solvation_energy == Energy{ 0.90_eV });
+                linear.electrochemical_parameters().solvation_energy == Energy{ 0.90_eV });
         };
 
         "Ag9 dissolution matches the original model at equal E and T"_test = [] {
@@ -98,7 +98,7 @@ namespace
             kinetics::PowerLawBondEnergy new_model;
 
             const auto reference_potential{
-                new_model.ElectrochemicalInterface::constants().reference_potential
+                new_model.electrochemical_parameters().reference_potential
             };
             ut::expect(std::abs(
                 ((reference_potential -
@@ -113,7 +113,7 @@ namespace
                         old_model.rate({ event::Type::dissolution, Ag, 9 }));
                 }
 
-            ut::expect(new_model.output_text().find("Diffusion TS coordination = 2") !=
+            ut::expect(new_model.settings().find("Diffusion TS coordination = 2") !=
                 std::string::npos);
         };
     };

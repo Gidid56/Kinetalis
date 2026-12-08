@@ -38,7 +38,7 @@ namespace studies::dealloying::kinetics::gtc
         std::size_t number_keys() const noexcept { return descriptors_.size(); }
         Descriptor const& descriptor(kmc::RateClassKey key) const { return descriptors_.at(key); }
         kmc::Rate rate(Descriptor const&) const;
-        std::string output_text(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
 
     private:
         std::map<Descriptor, kmc::RateClassKey> keys_;

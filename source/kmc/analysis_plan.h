@@ -116,7 +116,7 @@ public:
         };
     }
 
-    std::string output_settings() const
+    std::string settings() const
     {
         std::string text;
 

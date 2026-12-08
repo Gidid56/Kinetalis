@@ -134,7 +134,7 @@ namespace batch
         file::write<file::Type::csv>(
             campaign_path_ / "observer_resolution",
             analysis_plan.output_resolution());
-        file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.output_settings());
+        file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.settings());
     }
 
     template <class ModelT>

@@ -175,7 +175,7 @@ namespace test::simulation_fixture
         }
 
         void refresh_rates() {}
-        std::string output_text() const { return "Test kinetics"; }
+        std::string settings() const { return "Test kinetics"; }
 
     private:
         static constexpr std::array events{ event::Type::diffusion, event::Type::dissolution,

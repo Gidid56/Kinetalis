@@ -53,10 +53,10 @@ public:
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string kinetics_settings() const override
     {
-        if constexpr (requires { model_.kinetics().output_text(model_.processes().events); })
-            return model_.kinetics().output_text(model_.processes().events);
+        if constexpr (requires { model_.kinetics().settings(model_.processes().events); })
+            return model_.kinetics().settings(model_.processes().events);
         else
-            return model_.kinetics().output_text();
+            return model_.kinetics().settings();
     }
     Temperature temperature() const override { return model_.kinetics().temperature(); }
     Kinetics const& kinetics() const noexcept override { return model_.kinetics(); }

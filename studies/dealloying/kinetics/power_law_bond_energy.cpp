@@ -64,14 +64,14 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     using physics::constant::symbols::e;
     constexpr lattice::Coordination reference_coordination{ 9 };
 
-    auto parameters{ ElectrochemicalInterface::constants() };
+    auto parameters{ electrochemical_parameters() };
     const Energy old_barrier{ reference_coordination * 0.15_eV };
     const Energy new_barrier{ lattice_energy_barrier(
         { event::Type::dissolution, Element::Ag, reference_coordination }) };
 
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
-    set_constants(parameters);
+    set_electrochemical_parameters(parameters);
     set_potential(parameters.reference_potential);
 }
 
@@ -98,7 +98,7 @@ Rate PowerLawBondEnergy::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc), modulation_ratio(desc));
 }
 
-std::string PowerLawBondEnergy::binding_parameters_text()
+std::string PowerLawBondEnergy::binding_settings()
 {
     std::string text;
     for (auto const element : lattice::active_elements)
@@ -108,9 +108,9 @@ std::string PowerLawBondEnergy::binding_parameters_text()
     return text;
 }
 
-std::string PowerLawBondEnergy::output_text(std::span<const event::Type> events) const
+std::string PowerLawBondEnergy::settings(std::span<const event::Type> events) const
 {
     return std::format("Model = Power law bond energy\nDiffusion TS coordination = {}\n{}{}",
-        diffusion_transition_state_coordination, binding_parameters_text(),
-        ElectrochemicalInterface::output_text(events));
+        diffusion_transition_state_coordination, binding_settings(),
+        ElectrochemicalInterface::settings(events));
 }

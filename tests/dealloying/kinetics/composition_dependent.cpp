@@ -58,7 +58,7 @@ namespace
         "EMT tangent barriers use bond slopes and z=0 species offsets"_test = [] {
             kinetics::CompositionDependent model;
             model.set_temperature(300_K);
-            model.set_potential(model.constants().reference_potential);
+            model.set_potential(model.electrochemical_parameters().reference_potential);
 
             using physics::equations::kinetics::tst_rate;
             auto const ag6{ make_descriptor(event::Type::diffusion, Ag, 6, 0) };
@@ -83,7 +83,7 @@ namespace
             kinetics::LinearBondBreaking old_model;
             kinetics::CompositionDependent new_model;
             ut::expect(std::abs(
-                ((new_model.constants().reference_potential -
+                ((new_model.electrochemical_parameters().reference_potential -
                     (-0.934262136009015_V).as<ElectricPotential>()) / 1_V).value()
             ) < 1e-12);
 

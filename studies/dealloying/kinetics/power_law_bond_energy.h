@@ -12,10 +12,10 @@ namespace studies::dealloying::kinetics
         PowerLawBondEnergy();
         Energy lattice_energy_barrier(Descriptor const&) const;
         kmc::Rate rate(Descriptor const&) const;
-        std::string output_text(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
 
     protected:
-        static std::string binding_parameters_text();
+        static std::string binding_settings();
         static Energy binding_energy(chemistry::Element, double coordination);
     };
 }

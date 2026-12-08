@@ -35,7 +35,7 @@ namespace studies::dealloying::setups
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
             .set_temperature(temperature)
-            .set_constants(kinetics::rate_laws::erlebacher);
+            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher);
 
         if (modulation)
             apply_modulation(kinetics, *modulation);
@@ -65,7 +65,7 @@ namespace studies::dealloying::setups
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)
-            .set_constants(kinetics::rate_laws::tst);
+            .set_electrochemical_parameters(kinetics::rate_laws::tst);
         setup.name = std::format(
             "thin film; x_Au = {:.15g}; side = {:nm}; box height = {:nm}; "
             "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",
@@ -94,7 +94,7 @@ namespace studies::dealloying::setups
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)
-            .set_constants(kinetics::rate_laws::erlebacher);
+            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher);
 
         setup.name = std::format(
             "nanoparticle; r = {:nm}; x_Au = {:.15g}; T = {:K}; E = {:V}",

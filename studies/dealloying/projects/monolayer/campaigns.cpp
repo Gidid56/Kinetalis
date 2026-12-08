@@ -27,7 +27,7 @@ namespace studies::dealloying::projects::monolayer
                     : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
                 return configurations::monolayer(composition, side, surface_orientation);
             };
-            setup.model.kinetics().set_constants(kinetics::rate_laws::tst)
+            setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ configurations::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };

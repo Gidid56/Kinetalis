@@ -20,12 +20,12 @@ namespace studies::dealloying::kinetics
         };
 
         struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
-        struct Constants { Energy bond_energy{ 0.15_eV }; };
+        struct BondParameters { Energy bond_energy{ 0.15_eV }; };
 
         auto& set_bond_energy(this auto& self, Energy bond_energy)
         {
             bond_energy.validate();
-            self.constants_.bond_energy = bond_energy;
+            self.bond_parameters_.bond_energy = bond_energy;
             return self;
         }
 
@@ -35,12 +35,12 @@ namespace studies::dealloying::kinetics
             return self;
         }
 
-        auto constants() const { return constants_; }
+        auto bond_parameters() const { return bond_parameters_; }
 
         Descriptor classify(kmc::event::Type, kmc::event::Location const&, lattice::Lattice const&) const;
         kmc::RateClassKey key(Descriptor const& desc) const { return static_key(desc); }
         std::size_t number_keys() const noexcept;
-        std::string output_text(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
         kmc::Rate rate(Descriptor const&) const;
         static kmc::RateClassKey static_key(Descriptor const&);
         Descriptor descriptor(kmc::RateClassKey key) const;
@@ -54,6 +54,6 @@ namespace studies::dealloying::kinetics
             1 + 3 * lattice::max_coordination * std::size(lattice::active_elements)
         };
         std::optional<Modulation> modulation_{};
-        Constants constants_{};
+        BondParameters bond_parameters_{};
     };
 }

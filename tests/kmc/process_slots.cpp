@@ -141,7 +141,7 @@ namespace
             return key(descriptor) * rate_per_key;
         }
         void refresh_rates() {}
-        std::string output_text() const { return "slot-layout probe"; }
+        std::string settings() const { return "slot-layout probe"; }
     };
 
     using ProbeModel = Model<ProbeKinetics, Probes>;

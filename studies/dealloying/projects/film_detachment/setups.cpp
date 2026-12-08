@@ -69,7 +69,7 @@ namespace studies::dealloying::projects::film_detachment
         };
 
         setup.model.kinetics()
-            .set_constants(kinetics::rate_laws::erlebacher)
+            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
             .set_bond_energy(0.15_eV)
             .set_temperature(300_K)
             .set_potential(1.1_V);

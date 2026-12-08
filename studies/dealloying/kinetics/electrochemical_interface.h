@@ -19,7 +19,7 @@ namespace studies::dealloying::kinetics
 
     public:
         static constexpr auto standard_concentration{ 1_mol / 1_l };
-        struct Constants
+        struct Parameters
         {
             ElectricPotential reference_potential{ 0.535737863990985_V };
             Energy solvation_energy{ 0.75_eV };
@@ -30,7 +30,7 @@ namespace studies::dealloying::kinetics
             enums::array<event::Type, std::optional<Rate>> prefactors{};
         };
 
-        static void validate(Constants const&);
+        static void validate(Parameters const&);
 
         auto& set_potential(this auto& self, ElectricPotential potential)
         {
@@ -46,19 +46,19 @@ namespace studies::dealloying::kinetics
             return self;
         }
 
-        auto& set_constants(this auto& self, Constants constants)
+        auto& set_electrochemical_parameters(this auto& self, Parameters parameters)
         {
-            validate(constants);
-            self.ElectrochemicalInterface::constants_ = constants;
+            validate(parameters);
+            self.ElectrochemicalInterface::electrochemical_parameters_ = parameters;
             return self;
         }
 
         void refresh_rates() {}
-        std::string output_text(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
 
         auto potential() const { return potential_; }
         auto concentration() const { return concentration_; }
-        auto& constants() const { return constants_; }
+        auto& electrochemical_parameters() const { return electrochemical_parameters_; }
 
     protected:
         kmc::Rate rate(kmc::event::Type, chemistry::Element, Energy, Ratio = 1) const;
@@ -67,23 +67,23 @@ namespace studies::dealloying::kinetics
         Fraction transmission_coefficient(kmc::event::Type, chemistry::Element) const;
         Energy activation_gibbs_energy(kmc::event::Type, Energy) const;
 
-        ElectricPotential potential_{ Constants{}.reference_potential };
+        ElectricPotential potential_{ Parameters{}.reference_potential };
         MolarConcentration concentration_{ standard_concentration };
-        Constants constants_{};
+        Parameters electrochemical_parameters_{};
     };
 
     namespace rate_laws
     {
-        inline constexpr ElectrochemicalInterface::Constants tst{};
+        inline constexpr ElectrochemicalInterface::Parameters tst{};
 
         inline constexpr auto erlebacher = [] {
-            auto constants{ tst };
-            constants.reference_potential = 0_V;
-            constants.clamp_activation_energy = false;
-            constants.prefactors[event::Type::diffusion] = 1e13_Hz;
-            constants.prefactors[event::Type::dissolution] = 1e4_Hz;
+            auto parameters{ tst };
+            parameters.reference_potential = 0_V;
+            parameters.clamp_activation_energy = false;
+            parameters.prefactors[event::Type::diffusion] = 1e13_Hz;
+            parameters.prefactors[event::Type::dissolution] = 1e4_Hz;
             // No historical deposition law is specified by this preset.
-            return constants;
+            return parameters;
         }();
     }
 }

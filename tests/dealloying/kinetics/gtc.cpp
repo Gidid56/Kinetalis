@@ -193,7 +193,7 @@ namespace
                     ut::expect(model.rate({ event::Type::diffusion, element, n, std::nullopt }) <
                         baseline.rate({ event::Type::diffusion, element, n }));
                 }
-            ut::expect(model.output_text().find("direct hop") != std::string::npos);
+            ut::expect(model.settings().find("direct hop") != std::string::npos);
         };
 
         "an explicitly specified saddle changes the diffusion rate only"_test = [] {
