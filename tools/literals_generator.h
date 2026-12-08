@@ -56,7 +56,7 @@ namespace physics
                 if (not generated.emplace(literal).second)
                     throw std::runtime_error{ "Duplicate literal '_" + literal + "'." };
 
-                constexpr auto operator_expression{ "constexpr auto operator\"\"_" };
+                constexpr auto operator_expression{ "consteval auto operator\"\"_" };
 
                 const auto expression{ std::format(
                     "detail::literal<"

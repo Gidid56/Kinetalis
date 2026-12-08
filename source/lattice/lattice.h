@@ -1,7 +1,16 @@
 #pragma once
+#include <format>
+#include <ranges>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 #include "shape.h"
 #include "site.h"
 #include "unit_cell.h"
+#include <functional>
+#include <map>
+#include <cstddef>
 // Owns the lattice sites, neighbor indices and periodic simulation-cell geometry.
 // Construct sites and neighbors before applying a fill function or starting KMC.
 class lattice::Lattice
@@ -24,7 +33,9 @@ public:
     void fill(simulation::RandomEngine&, chemistry::Composition const&);
     void fill(chemistry::Element, Shape const&, bool place_inside = true);
     void fill(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
-    void fill_exact(simulation::RandomEngine&, chemistry::Composition const&, Shape const&, bool place_inside = true);
+    // Exact integer inventories; unassigned selected sites are vacant.
+    void fill_exact(simulation::RandomEngine&, std::map<chemistry::Element, std::size_t> const&,
+        Shape const&, bool place_inside = true);
 
     void set_fill_function(FillFunction&& function) { fill_function_ = std::move(function); }
     void apply_fill_function(simulation::RandomEngine& rng)
@@ -40,7 +51,7 @@ public:
         Displacement,
         chemistry::Composition const& top,
         Displacement,
-        std::function<double(double)> function = math::identity<double>,
+        std::function<double(double)> function = std::identity{},
         math::Axis axis = math::Axis::z);
 
     math::Vector<3, Displacement> displacement(Site const& from, Site const& to) const;
@@ -60,9 +71,9 @@ public:
         periodic_boundaries_ = axis;
         return *this;
     }
-    auto& set_max_path_length(Length length)
+    auto& set_neighbor_cutoff(Distance distance)
     {
-        max_path_length_ = length;
+        neighbor_cutoff_ = distance;
         return *this;
     }
 
@@ -81,8 +92,10 @@ public:
     Site& center_site();
 
     std::size_t number_atoms() const;
-    double solid_fraction() const;
-    double fraction(chemistry::Element) const;
+    // Fractions are relative to all lattice sites, including vacancies.
+    // An empty lattice retains the zero-fraction convention.
+    physics::Fraction solid_fraction() const;
+    physics::Fraction fraction(chemistry::Element) const;
     std::size_t broken_bonds() const;
     std::size_t surface_atoms(Coordination vacancies = 1) const;
 
@@ -93,7 +106,7 @@ public:
     auto& shape() const { return shape_; }
 
     auto periodic_boundaries() const { return periodic_boundaries_; }
-    auto max_path_length() const { return max_path_length_; }
+    auto neighbor_cutoff() const { return neighbor_cutoff_; }
 
     auto& sites() { return sites_; }
     auto& sites() const { return sites_; }
@@ -107,7 +120,7 @@ private:
     Indices miller_indices_;
     shape::Parallelepiped shape_;
 
-    Distance max_path_length_{};
+    Distance neighbor_cutoff_{};
     math::Axis periodic_boundaries_{};
 
     Sites sites_;
@@ -119,7 +132,7 @@ private:
 };
 
 template <>
-struct std::formatter<Lattice> : public std::formatter<std::string_view>
+struct std::formatter<lattice::Lattice> : public std::formatter<std::string_view>
 {
-    std::format_context::iterator format(Lattice const&, std::format_context&) const;
+    std::format_context::iterator format(lattice::Lattice const&, std::format_context&) const;
 };

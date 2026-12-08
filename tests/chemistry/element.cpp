@@ -55,7 +55,7 @@ namespace
         };
 
         "database coverage"_test = [] {
-            for (auto element : enum_values<Element>())
+            for (auto element : magic_enum::enum_values<Element>())
             {
                 if (element == none)
                     continue;

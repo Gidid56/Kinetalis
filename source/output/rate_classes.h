@@ -1,4 +1,9 @@
 #pragma once
+#include <cstddef>
+#include <format>
+#include <iterator>
+#include <string>
+#include <string_view>
 #include "writer.h"
 #include "types.h"
 #include "kmc/simulation.h"

@@ -18,6 +18,14 @@ Site::set_element updates adjacent coordination counts and clears the changed si
 
 Periodic displacement is computed in fractional box coordinates, wrapping periodic components by subtracting their nearest integers. This is the minimum-image convention for orthogonal boxes; it is not a general closest-image search for arbitrary skew cells.
 
-Random filling samples integer composition weights independently. fill_exact instead samples without replacement from a specified inventory whose total must equal the number of selected sites. Regional fills do not redefine the master alloy. A gradient interpolates composition weights between two specified positions; the master alloy remains the reference for later analysis.
+Random filling samples physical site fractions independently, with implicit vacancies. `fill_exact` samples without replacement from integer elemental counts; unassigned selected sites are vacant. Regional fills do not redefine the master alloy. A gradient interpolates site fractions, including vacancies, between two specified positions; the master alloy remains the reference for later analysis.
+
+Exact filling validates whole-number counts and uses an integer remaining inventory. Gradient filling interpolates normalized floating-point compositions directly, without integer quantization.
 
 See [chemistry](../chemistry/README.md) for composition semantics and [dealloying](../../studies/dealloying/README.md) for geometry factories.
+
+## Constant evaluation
+
+Bravais basis construction, shape transformations and geometric properties, and unit-cell geometric queries support constant evaluation. A temporary unit cell can allocate and release its site vector within a constant expression; a persistent unit cell retains runtime storage so arbitrary basis sizes remain supported. Lattice construction and actual neighbor lists remain runtime operations.
+
+Cartesian `Position` stores zero-reference coordinates; `DisplacementVector` stores signed position differences. Fractional `Coordinate` vectors and `CoordinateBasis` matrices use ordinary doubles; these calculations are already nondimensionalized. The transition to fractional coordinates explicitly extracts numerical values. The basis and reciprocal basis represent signed displacements. Translation accepts a displacement, not a position. `Length` is the reference-independent nonnegative extent; `lattice::Distance`, `lattice::Radius` and `lattice::Parameter` provide local geometric vocabulary without introducing distinct physical types. No conversion is needed between them. Use signed displacements for translations and zero-reference positions for coordinates.

@@ -1,4 +1,7 @@
 #pragma once
+#include <cstddef>
+#include <string>
+#include <string_view>
 #include "writer.h"
 #include "lattice/types.h"
 

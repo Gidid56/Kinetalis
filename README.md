@@ -1,6 +1,6 @@
 # Kinetalis
 
-**Kinetalis** is a C++23 framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
+**Kinetalis** is a C++26-mode framework for lattice-based kinetic Monte Carlo (KMC) simulations. It models how atoms move or dissolve through stochastic events whose rates are determined by physical models. The framework was developed to study electrochemical dealloying, but its lattice, simulation, and numerical components can also be used for other atomistic problems.
 
 Kinetalis provides three [applications](apps/README.md):
 
@@ -14,9 +14,15 @@ Long-term development plans are tracked in [TODO.md](TODO.md).
 
 Supporting reference data and viewer assets are organized under [`resources/`](resources/README.md).
 
+## Reproducibility baseline (0.7.0)
+
+Version 0.7.0 intentionally does not preserve bitwise trajectories from earlier implementations. The numerical event selection is bounded, composition weights are continuous, and hierarchical seed generation no longer reuses parent RNG states. Physical rate laws are unchanged. For published results, retain the original tagged revision and recorded sample seeds.
+
+Build provenance is embedded in the executable and written to provenance.txt at campaign level and by the configuration observer. Use `kinetalis_batch --version` to inspect it. Git revision and dirty status are refreshed during builds with `KINETALIS_BUILD_BATCH=ON`, not when simulations run. Viewer, test and benchmark-only builds generate compiler/version metadata without invoking Git and report the revision and modification status as unknown. The metadata includes CMake compiler, configuration, target and global C++ flags plus core compile options; it is not a complete reconstruction of the toolchain or all per-target options. Builds outside a Git checkout report unknown revision and modification status. Use clean committed builds for publication runs; a dirty flag does not preserve uncommitted source changes. Identical seeds and versions alone do not guarantee bitwise identity across different toolchains, build options or physical models.
+
 ## Requirements
 
-- A **C++23 compiler and standard library** (MSVC in Visual Studio 2026 or GCC 14+), including support for `<format>`, `<print>`, and ranges.
+- A **compiler and standard library supporting C++26 mode** (MSVC Build Tools 14.52+ in Visual Studio 2026, or GCC 14+), including support for `<format>`, `<print>`, and ranges. Kinetalis uses the common supported subset, not full C++26 conformance. MSVC builds enable the experimental `/Zc:cmath` option and `/std:c++latest`; GCC builds use `-std=c++26`. The MSVC option also changes the runtime math implementation, so numerical reproducibility across toolchains or older builds is not guaranteed.
 - **CMake 3.25+**, **Ninja**, and **Git**.
 - No separately installed C++ libraries for the core or batch application.
 
@@ -61,10 +67,10 @@ The preset expects GCC 14 at `/usr/bin/gcc-14` and `/usr/bin/g++-14`. For other 
 
 A **campaign** specifies the starting configurations, the number of independent replicates, the measurements to record, and any conditions for stopping the simulations.
 
-Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `batch.run(...)` call with:
+Choose a campaign in [`apps/batch/main.cpp`](apps/batch/main.cpp). For example, replace the existing `run_campaign(...)` call with:
 
 ~~~cpp
-auto const successful = batch.run(dealloying::projects::mechanism::critical_potential_vs_composition);
+auto const successful = run_campaign(dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
 Rebuild and run `kinetalis_batch`. The campaign is selected **at compile time**, not through a command-line option. To find the available studies, see [`studies/dealloying/projects/mechanism/campaigns.h`](studies/dealloying/projects/mechanism/campaigns.h).
@@ -211,7 +217,7 @@ Kinetalis separates **which events can occur and how fast** from **how events ar
 | [`kmc::Model<KineticsT, ProcessesT>`](source/kmc/model.h) | Compose a concrete kinetic model and a statically typed collection of event processes |
 | [`kmc::Setup<ModelT>`](source/kmc/setup.h) | Hold the lattice generator, model configuration, and optional random seed |
 | [`kmc::RejectionTreeSimulation<ModelT>`](source/kmc/simulation.h) | Sample events, advance physical time, execute accepted events, and update cached rates |
-| [`kmc::Simulation`](source/kmc/simulation.h), [`kmc::AnalysisPlan`](source/kmc/analysis_plan.h), and [observers](source/output/) | Provide a non-templated simulation interface, measurements, snapshots, and stopping conditions |
+| [`kmc::Simulation`](source/kmc/simulation.h), [`kmc::AnalysisPlan`](source/kmc/analysis_plan.h), [observers](source/output/), and [stopping criteria](source/kmc/control.h) | Provide a non-templated simulation interface, measurements, snapshots, and stopping conditions |
 | [`batch::Campaign<ModelT>`](source/batch/campaign.h) and [`batch::Runner<ModelT>`](source/batch/runner.h) | Execute parameter studies and independent replicates, then aggregate results |
 
 ### Event lifecycle
@@ -229,7 +235,7 @@ Physical quantity domain annotations (such as nonnegative or unit interval) are 
 Most studies can be implemented under `studies/` without modifying the KMC scheduler. The [dealloying study](studies/dealloying/) provides a complete reference. The elementary process definitions are grouped in [`process.h`](studies/dealloying/process.h), while kinetic models live under [`kinetics/`](studies/dealloying/kinetics/):
 
 1. Define elementary processes implementing the [`kmc::Process` concept](source/kmc/process.h): `event`, `cluster_size`, `slot_count`, `is_candidate(Site const&)`, `execute(...)`, and `settings()`. Multi-site processes must provide `location(...)`; single-site processes get a default location. Optional `has_slot(...)`, `is_candidate(Location const&)`, and `is_rejected(...)` refine geometrical availability, candidate eligibility, and postselection rejection respectively.
-2. Implement a kinetic model deriving from [`kmc::Kinetics`](source/kmc/kinetics.h). Define `Descriptor`, `classify(event, location, lattice) -> Descriptor`, `key(descriptor) -> RateClassKey`, `descriptor(key) -> Descriptor`, `rate(descriptor) -> Rate`, `number_keys()`, `refresh_rates()`, and `output_text()`. The base caches rates and event types; derived models supply the physical calculations. Ensure the static `invalidation_hops` constant covers every source-site rate affected by an accepted lattice change (measured in nearest-neighbor hops).
+2. Implement a kinetic model deriving from [`kmc::Kinetics`](source/kmc/kinetics.h). Define `Descriptor`, `classify(event, location, lattice) -> Descriptor`, `key(descriptor) -> RateClassKey`, `descriptor(key) -> Descriptor`, `rate(descriptor) -> Rate`, `number_keys()`, `refresh_rates()`, and `settings()` (optionally accepting the enabled event types). The base caches rates and event types; derived models supply the physical calculations. Ensure the static `invalidation_hops` constant covers every source-site rate affected by an accepted lattice change (measured in nearest-neighbor hops).
 3. Combine the types into a `Model` and configure them in [setup factories](studies/dealloying/setups/setups.h). The current study uses these aliases in [`model.h`](studies/dealloying/model.h):
 
 ~~~cpp
@@ -241,7 +247,7 @@ using Campaign = batch::Campaign<Model>;
 
 4. Configure observers and stopping conditions in an [analysis plan](studies/dealloying/analysis/plans.h). Combine setups, replicates, and optional postprocessing in a [campaign](studies/dealloying/projects/mechanism/campaigns.h), and execute it with `batch::Runner<Model>` or construct `kmc::RejectionTreeSimulation<Model>` directly.
 
-For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `output/diagnostics.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
+For a small end-to-end smoke test, include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `kmc/control.h`, then replace `batch.run(...)` in [`apps/batch/main.cpp`](apps/batch/main.cpp) with a single-sample campaign capped at 100 accepted KMC events (or ending earlier if no selectable events remain):
 
 ~~~cpp
 auto const successful = batch.run([] {
@@ -251,7 +257,7 @@ auto const successful = batch.run([] {
         .name = "quick-test",
         .seed = "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008",
         .replicate_count = 1,
-        .setups = { dealloying::setups::internal_cavity(10, 0.85_V, 300_K, 5_nm) },
+        .setups = { dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm) },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
             plan.add<control::StepLimit>(100);
@@ -317,3 +323,7 @@ GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff). The publ
 ## License
 
 Kinetalis is released under the [MIT License](LICENSE). Third-party components retain their respective licenses.
+
+### Header independence
+
+Public headers must be self-contained and must not export library names into the global namespace. Module-scoped aliases and literal imports are permitted; implementation files may import names locally. The precompiled header remains a compilation optimization, not a public-header dependency. With tests configured, run `cmake --build <build-directory> --target kinetalis_header_checks` to compile each public header independently without PCH or unity builds. The Linux CI test job disables PCH and builds this target; the normal PCH-enabled presets remain available. Viewer headers are checked when the optional viewer is enabled.

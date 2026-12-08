@@ -39,7 +39,7 @@ namespace studies::dealloying::kinetics::gtc
         using Slots = std::array<std::uint8_t, directions>;
         using Mapping = std::array<SiteReference, site_count>;
 
-        std::uint8_t direction_of(lattice::Position const& displacement) const;
+        std::uint8_t direction_of(lattice::DisplacementVector const& displacement) const;
 
         lattice::Lattice const* lattice_{};
         double nearest_neighbor_distance_{};
@@ -48,6 +48,6 @@ namespace studies::dealloying::kinetics::gtc
         // One 12-byte neighbor-list permutation per lattice site.
         std::vector<Slots> neighbor_slots_;
         // Map each canonical bit to an endpoint and a crystallographic direction.
-        std::array<Mapping, directions> hop_mappings_{};
+        static const std::array<Mapping, directions> hop_mappings_;
     };
 }

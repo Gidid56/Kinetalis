@@ -7,51 +7,28 @@
 namespace physics::equations
 {
     using namespace physics::quantity;
-
     using math::functions::cube;
     using math::functions::square;
-
-    using physics::constant::symbols::pi;
+    using physics::constant::pi;
 
     namespace sphere
     {
-        // Volume from radius.
-        constexpr auto volume(Like<Radius> auto radius) { return (4.0 / 3.0) * pi * cube(radius); }
-
-        // Surface area from radius.
-        constexpr auto area(Like<Radius> auto radius) { return 4 * pi * square(radius); }
-
-        // Radius from volume.
-        auto radius(Like<Volume> auto volume) { return physics::cbrt(3 * volume / (4 * pi)); }
-
-        // Radius from surface area.
-        auto radius(Like<Area> auto area) { return physics::sqrt(area / (4 * pi)); }
+        constexpr Volume volume(Length radius) { return Ratio{ 4.0 / 3.0 } * pi * cube(radius); }
+        constexpr Area area(Length radius) { return 4u * pi * square(radius); }
+        constexpr Length radius(Volume volume) { return physics::cbrt(3u * volume / (4u * pi)); }
+        constexpr Length radius(Area area) { return physics::sqrt(area / (4u * pi)); }
     }
 
     namespace circle
     {
-        // Area from radius.
-        constexpr auto area(Like<Radius> auto radius) { return pi * square(radius); }
-
-        // Circumference from radius.
-        constexpr auto circumference(Like<Radius> auto radius) { return 2 * pi * radius; }
-
-        // Radius from area.
-        auto radius(Like<Area> auto area) { return physics::sqrt(area / pi); }
+        constexpr Area area(Length radius) { return pi * square(radius); }
+        constexpr Length circumference(Length radius) { return 2u * pi * radius; }
+        constexpr Length radius(Area area) { return physics::sqrt(area / pi); }
     }
 
     namespace cylinder
     {
-        // Volume from radius and height.
-        constexpr auto volume(Like<Radius> auto radius, Like<Length> auto height)
-        {
-            return pi * square(radius) * height;
-        }
-
-        // Total surface area from radius and height.
-        constexpr auto area(Like<Radius> auto radius, Like<Length> auto height)
-        {
-            return 2 * pi * radius * (radius + height);
-        }
+        constexpr Volume volume(Length radius, Length height) { return pi * square(radius) * height; }
+        constexpr Area area(Length radius, Length height) { return 2u * pi * radius * (radius + height); }
     }
 }

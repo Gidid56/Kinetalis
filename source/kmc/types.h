@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include "chemistry/element.h"
 #include "physics/physics.h"
 
@@ -46,4 +47,10 @@ namespace kmc
     class AnalysisPlan;
 
     using PlanFactory = std::function<kmc::AnalysisPlan(std::filesystem::path const&)>;
+}
+
+namespace control
+{
+    class StepLimit;
+    class WallTimeLimit;
 }

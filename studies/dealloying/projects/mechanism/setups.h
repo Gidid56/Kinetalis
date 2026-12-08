@@ -7,10 +7,10 @@ namespace studies::dealloying::projects::mechanism
 {
     Setup internal_cavity(
         BoxSizePreset box_size_preset,
-        chemistry::Composition::Quantity x0 = 10,
-        ElectricPotential overpotential = 0_V,
+        physics::Fraction x0 = 0.10,
+        physics::quantity::Voltage overpotential = 0_V,
         kmc::Temperature temperature = 300_K,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
 
-    Setup spherical_geometry(physics::quantity::Radius radius, bool inverted);
+    Setup spherical_geometry(lattice::Radius radius, bool inverted);
 }

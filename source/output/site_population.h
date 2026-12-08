@@ -1,4 +1,12 @@
 #pragma once
+#include <cstddef>
+#include <format>
+#include <iterator>
+#include <ranges>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <utility>
 #include "writer.h"
 #include "kmc/simulation.h"
 #include "lattice/lattice.h"
@@ -145,7 +153,7 @@ namespace output
                 for (lattice::Coordination coordination{}; coordination < lattice::max_coordination;
                      ++coordination)
                     std::format_to(std::back_inserter(header), ",{}_{}",
-                        enum_name(element), static_cast<unsigned>(coordination));
+                        magic_enum::enum_name(element), static_cast<unsigned>(coordination));
             header += '\n';
 
             for (auto const* file : { "site_count", "population",

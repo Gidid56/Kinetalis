@@ -1,6 +1,16 @@
 #pragma once
+#include <cmath>
+#include <format>
+#include <ranges>
+#include <stdexcept>
 #include "bravais.h"
 #include "shape.h"
+#include "chemistry/atom.h"
+#include "utility/ranges.h"
+
+#include <numeric>
+#include <optional>
+#include <vector>
 // Crystal unit cell with fractional site coordinates and conventional or primitive
 // constructors for supported Bravais lattices.
 class lattice::UnitCell : public shape::Parallelepiped
@@ -133,7 +143,7 @@ public:
     static constexpr UnitCell conventional(chemistry::Atom atom)
     {
         return conventional<bravais>(
-            parameters::smallest(centering(bravais)) * 2 * atom.display_radius())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
             .fill(atom);
     }
 
@@ -142,13 +152,13 @@ public:
     static constexpr UnitCell primitive(chemistry::Atom atom)
     {
         return primitive<bravais>(
-            parameters::smallest(centering(bravais)) * 2 * atom.display_radius())
+            (physics::Ratio{ parameters::smallest(centering(bravais)) } * 2u * atom.display_radius()))
             .fill(atom);
     }
 
     static constexpr UnitCell hcp(chemistry::Atom atom)
     {
-        return hcp(2 * atom.display_radius()).fill(atom);
+        return hcp((2u * atom.display_radius())).fill(atom);
     }
 
     static constexpr Sites sites(Centering centering)
@@ -194,15 +204,15 @@ public:
         return reciprocal_basis_.transpose_dot(miller_indices);
     }
 
-    shape::Parallelepiped oriented_periodic_supercell(
+    constexpr shape::Parallelepiped oriented_periodic_supercell(
         Indices const& new_z,
         Indices const& old_z = Indices::unit_z()) const;
 
     // Calculates the minimum number of unit cell multiples
     // needed to fully cover a given shape.
-    Coordinate multiples_to_cover(Shape const& shape) const;
+    constexpr Coordinate multiples_to_cover(Shape const& shape) const;
 
-    Distance next_neighbor_distance() const;
+    constexpr Distance next_neighbor_distance() const;
 
     constexpr auto metric() const { return vectors_.dot(vectors_.transposed()); }
 
@@ -235,6 +245,93 @@ public:
     constexpr auto system() const { return lattice::system(bravais_); }
     constexpr auto& sites() const { return sites_; }
 };
+
+namespace lattice
+{
+    /**
+     * Return the parallelepiped shape of the unit cell when its x-y-plane is rotated to
+     * be parallel to the miller plane defined by the given miller indices.
+     * Calculation is analogous to a look-at matrix.
+     * Works only for rectangular unit vectors (at least orthorombic crystal system),
+     * because the unit vectors need to be parallel to reciprocal vectors (wave vectors)
+     * 
+     * @param newZ The miller indices of the plane that will become the new z-axis of the rotated
+     *             parallelepiped.
+     *
+     * @throws std::runtime_error If the unit cell vectors are not rectangular.
+     *
+     * @returns A parallelepiped shape for the unit cell with the rotated x-y-plane.
+     */
+    constexpr shape::Parallelepiped
+    UnitCell::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
+    {
+        if (new_z.is_zero())
+            throw std::invalid_argument{ "Miller indices must not all be zero." };
+
+        const auto divisor{
+            std::gcd(std::gcd(std::abs(new_z.x()), std::abs(new_z.y())), std::abs(new_z.z()))
+        };
+        const Indices direction{ new_z / divisor };
+        const Indices new_x{ old_z.cross(direction) };
+
+        if (new_x.is_zero())
+            return shape();
+
+        if (system() != System::cubic)
+            throw std::domain_error{
+                "Rotated periodic Miller supercells currently require a cubic unit cell."
+            };
+
+        Indices new_y{ direction.cross(new_x) };
+        math::Matrix<3, 3, int> new_vectors{ new_x, new_y, direction };
+
+        // The lattice parameters are nonnegative magnitudes; the oriented basis
+        // contains signed Cartesian displacements.
+        return shape::Parallelepiped{ new_vectors * parameters() };
+    }
+
+    // The shape is first expanded into an outer cuboid using the shape's bounding box.
+    // The outer cuboid is then transformed into reciprocal space by multiplying it
+    // with the inverse of the wave vectors. Finally, the magnitudes
+    // of the reciprocal space vectors are taken and rounded up to the nearest integer.
+    // These integer values give the minimum number of unit cell multiples
+    // in each reciprocal lattice direction that are required to fully cover the given shape.
+    constexpr Coordinate UnitCell::multiples_to_cover(Shape const& shape) const
+    {
+        auto outer_cuboid{ reciprocal_basis_.transposed() * shape.outer_cuboid() };
+
+        return ceil(abs(outer_cuboid)).sum_columns().values();
+    }
+
+    constexpr Distance UnitCell::next_neighbor_distance() const
+    {
+        if (sites_.empty())
+            throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };
+
+        constexpr auto shifts{ Coordinate{ -1, 0, 1 }.cartesian_product() };
+        std::optional<Distance> min_distance;
+
+        for (auto& left : sites_)
+            for (auto& right : sites_)
+                for (auto const& shift : shifts)
+                {
+                    if (&left == &right and shift.is_zero())
+                        continue;
+
+                    const auto displacement{ vectors_.transpose_dot(
+                        right.coordinate - left.coordinate + shift) };
+                    const auto distance{ displacement.norm() };
+
+                    if (not min_distance or distance < *min_distance)
+                        min_distance = distance;
+                }
+
+        if (not min_distance)
+            throw std::logic_error{ "Cannot determine a neighbor distance." };
+
+        return *min_distance;
+    }
+}
 
 template <>
 struct std::formatter<lattice::UnitCell> : public std::formatter<lattice::Basis>

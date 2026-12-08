@@ -19,12 +19,14 @@ Rates are constant between events in the current scheduler. Changing potential o
 - [rate_tree.h](rate_tree.h): binary rate-sum tree over blocks of 16 consecutive sites. A draw descends the tree, then scans site rates and finally slot rates by subtraction. Storage does not require a separate tree leaf per event.
 - [simulation_impl.hpp](simulation_impl.hpp): local reclassification after an accepted event. Affected source sites are collected within the kinetic model's invalidation radius (neighbor hops); changed block sums and their ancestors are recomputed. The radius must cover all sites whose eligibility or rate can change. Formerly eligible sources must also be updated so stale rates are removed.
 
-Class populations are maintained only when requested by an observer. They count candidate slots, not distinct atoms or accepted transitions. Global parameter changes require refreshing cached classes and rebuilding site/block rates with update_all_rates().
+Class populations are maintained only when requested by an observer. They count candidate slots, not distinct atoms or accepted transitions. Configure the model in `Setup::model` before constructing a simulation. The live model, lattice, RNG and rate tree are exposed for read-only inspection; changing them independently would invalidate cached rates or reproducibility. The viewer has restricted internal lattice access for trajectory replay and must restore the live state before resuming KMC. Controlled model reconfiguration is not supported.
 
 ## Observer contract
 
-observe_selected sees the pre-event configuration and the advanced clock; observe_processed sees the accepted change after rate updates. Snapshots are scheduled by accepted step. See [output](../output/README.md) for measurement semantics.
+observe_selected sees the pre-event configuration and the advanced clock; observe_processed sees the accepted change after rate updates. An analysis plan represents a single measurement session. Its first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Reaching a stopping criterion or exhausting events finalizes the plan; use a fresh plan to continue the simulation. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
 
-## Numerical limitation
+## Numerical event selection
 
-Rate sums and residuals use binary64. Sequential subtraction need not invert rounded addition exactly, so an upper-endpoint residual can leave its selected interval. Bounded searches and saturation to the rightmost positive-rate interval are a deferred robustness fix, not part of the current implementation. See the [roadmap](../../TODO.md).
+Rate sums and residuals use binary64. The tree bounds residuals to positive child intervals, and both site and event-slot scans are bounded to their actual arrays. A rounded upper endpoint saturates to the rightmost positive interval; an empty selected interval is an error. This prevents out-of-range traversal without changing the physical rate law. Extreme rate ratios remain limited by binary64 sampling resolution.
+
+Stopping criteria (`control::StepLimit` and `control::WallTimeLimit`) are defined in [`control.h`](control.h). They subscribe only to stopping checks; the wall-time criterion uses computational runtime, not the physical time coordinate.

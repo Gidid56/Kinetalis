@@ -1,11 +1,28 @@
 #pragma once
+#include <atomic>
+#include <cstddef>
+#include <filesystem>
+#include <functional>
+#include <iterator>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "simulation/random_engine.h"
 #include "utility/csv.h"
 #include "utility/file.h"
+#include "utility/build_info.h"
 #include "utility/format.h"
+
+#include <algorithm>
+#include <exception>
+#include <format>
+#include <thread>
 
 namespace batch
 {
@@ -70,18 +87,14 @@ namespace batch
 
         for (std::size_t setup_index{}; setup_index < setup_count; ++setup_index)
         {
-            auto const first_seed{ setup_index == 0 ? campaign_engine.seed()
-                                                    : campaign_engine.generate_seed() };
-
-            simulation::RandomEngine replicate_engine{ first_seed };
+            simulation::RandomEngine replicate_engine{ campaign_engine.generate_seed() };
 
             for (std::size_t replicate_index{}; replicate_index < campaign_.replicate_count;
                 ++replicate_index)
             {
                 auto const sample_index{ replicate_index * setup_count + setup_index };
 
-                seeds_[sample_index] = replicate_index == 0 ? replicate_engine.seed()
-                                                            : replicate_engine.generate_seed();
+                seeds_[sample_index] = replicate_engine.generate_seed();
             }
         }
     }
@@ -116,11 +129,12 @@ namespace batch
     void Runner<ModelT>::write_campaign() const
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
+        file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, campaign_path_) };
         file::write<file::Type::csv>(
             campaign_path_ / "observer_resolution",
             analysis_plan.output_resolution());
-        file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.output_settings());
+        file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.settings());
     }
 
     template <class ModelT>

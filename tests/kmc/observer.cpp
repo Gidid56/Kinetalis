@@ -1,11 +1,13 @@
 #include "../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <limits>
 #include <stdexcept>
+#include <stop_token>
 #include <utility>
 #include <vector>
 
@@ -17,6 +19,9 @@ namespace
 {
     using namespace kmc;
     using namespace test::simulation_fixture;
+
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan&>().back()), Observer&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan const&>().back()), Observer const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
@@ -46,6 +51,102 @@ namespace
             ut::expect(ut::eq(first.step(), Step{ 1 }));
             ut::expect(plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
+        };
+
+        "wall time limit uses runtime rather than physical simulation time"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            control::WallTimeLimit limit{ 0_s };
+            ut::expect(limit.stop_requested(simulation));
+            limit.set_cap(1_h);
+            ut::expect(not limit.stop_requested(simulation));
+            ut::expect(limit.subscriptions() == Observer::Subscription::stopping);
+        };
+
+        "direct observer scheduling captures only due snapshots"_test = [] {
+            struct Probe final : Observer
+            {
+                std::size_t count{};
+                std::string_view name() const override { return "schedule-probe"; }
+                void take_snapshot(Simulation const&) override { ++count; }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            Probe probe;
+            probe.set_resolution({ 3, 1.0 });
+            probe.observe_step(simulation, 0);
+            probe.observe_step(simulation, 1);
+            probe.observe_step(simulation, 2);
+            ut::expect(ut::eq(probe.count, std::size_t{ 1 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 3 }));
+            probe.observe_step(simulation, 3);
+            ut::expect(ut::eq(probe.count, std::size_t{ 2 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 6 }));
+        };
+
+        "a paused session resumes exactly once and completed plans cannot restart"_test = [] {
+            struct Probe final : Observer
+            {
+                explicit Probe(std::stop_source& stop) : stop_{ stop } { }
+                std::string_view name() const override { return "lifecycle-probe"; }
+                void observe_started(Simulation const&) override { ++starts; }
+                void observe_processed(event::Record const&) override
+                {
+                    if (++processed == 3)
+                        stop_.request_stop();
+                }
+                void observe_completed(Simulation const&) override { ++completions; }
+                std::stop_source& stop_;
+                std::size_t starts{}, processed{}, completions{};
+            };
+
+            TestSimulation simulation{ make_setup() }, other{ make_setup() };
+            std::stop_source stop;
+            AnalysisPlan plan;
+            auto& probe{ plan.add<Probe>(stop) };
+            plan.add<control::StepLimit>(8);
+            using Status = AnalysisPlan::Status;
+            ut::expect(plan.status() == Status::created);
+            ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(plan.status() == Status::active);
+            ut::expect(simulation.step() == Step{ 3 });
+            ut::expect(probe.starts == 1u and probe.completions == 0u);
+            ut::expect(ut::throws<std::logic_error>([&] { other.run(plan); }));
+            ut::expect(other.step() == Step{});
+            ut::expect(ut::throws<std::logic_error>([&] { plan.add<control::StepLimit>(9); }));
+            ut::expect(ut::throws<std::logic_error>([&] { plan.set_resolution({ 1, 1.0 }); }));
+
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(plan.status() == Status::completed);
+            ut::expect(probe.starts == 1u and probe.completions == 1u);
+            ut::expect(probe.processed == 8u);
+            ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
+            ut::expect(probe.completions == 1u);
+        };
+
+        "paused sessions cannot resume after an intervening analysis advances the simulation"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            std::stop_source stop;
+            stop.request_stop();
+            AnalysisPlan paused;
+            paused.add<control::StepLimit>(10);
+            ut::expect(simulation.run(paused, stop.get_token()) == simulation::Status::paused);
+
+            AnalysisPlan intervening;
+            intervening.add<control::StepLimit>(2);
+            ut::expect(simulation.run(intervening) == simulation::Status::analysed);
+            ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
+            ut::expect(simulation.step() == Step{ 2 });
+        };
+
+        "exhausted sessions finalize once"_test = [] {
+            auto setup{ make_setup() };
+            setup.model.processes().get<SiteRule>().enabled = false;
+            setup.model.processes().get<ClusterRule>().enabled = false;
+            TestSimulation simulation{ setup };
+            AnalysisPlan plan;
+            ut::expect(simulation.run(plan) == simulation::Status::exhausted);
+            ut::expect(plan.status() == AnalysisPlan::Status::completed);
+            ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
         };
 
         "observer dispatch respects subscriptions and independent snapshot deadlines"_test = [] {

@@ -7,6 +7,8 @@
 #include "physics/equations/geometry.h"
 #include "utility/file.h"
 
+using physics::Fraction;
+
 using namespace utility::file;
 using enum utility::file::Type;
 
@@ -18,8 +20,8 @@ using enum output::Phases::Phase;
 std::string Regime::settings() const
 {
     auto format_conditions = [](Condition conditions) {
-        return conditions == Condition::none ? std::string{ enum_name(conditions) }
-                                             : enum_flags_name(conditions);
+        return conditions == Condition::none ? std::string{ magic_enum::enum_name(conditions) }
+                                             : magic_enum::enum_flags_name(conditions);
     };
     auto text = std::format(
         "stop_conditions = {}\n"
@@ -29,7 +31,7 @@ std::string Regime::settings() const
 
     auto append_parameters = [&](std::string_view name, auto const& parameters) {
         bool first{ true };
-        for (auto condition : enum_values<Condition>())
+        for (auto condition : magic_enum::enum_values<Condition>())
             if (auto const& value{ parameters[condition] })
             {
                 if (first)
@@ -84,7 +86,7 @@ void Regime::observe_processed(kmc::event::Record const& record)
 
 auto Regime::lookback_start_step(Condition condition) const
 {
-    auto const fraction{ lookback_periods_.at(condition).value() };
+    auto const fraction{ lookback_periods_.at(condition).value().value() };
 
     return (1.0 - fraction) * phases_.last_data().step;
 }
@@ -113,9 +115,9 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
         sphere::radius(pore_volume) / phases_.correlation_length(pore) * 4. / 3. - 1.0
     };
     if (surface_excess > max_surface_excess_)
-        max_surface_excess_ = surface_excess;
+        max_surface_excess_ = surface_excess.value();
 
-    for (auto const condition : enum_values<Condition>())
+    for (auto const condition : magic_enum::enum_values<Condition>())
         if ((marker_conditions_ & condition) != Condition::none)
             if (not has_reached(condition) and meets(condition))
                 record(condition);
@@ -130,7 +132,7 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
 
     history_.emplace_back(phases_.last_data());
 
-    while (history_.front().step < (1 - *max_lookback) * history_.back().step)
+    while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
 }
 
@@ -189,9 +191,9 @@ bool Regime::is_coarsening() const
 
 bool Regime::is_passivated() const
 {
-    auto const x0{ master_alloy_fraction_ };
-    auto const pore_sites{ static_cast<Number>(phases_.count(pore)) };
-    auto const surface_sites{ static_cast<Number>(surface_.sites()) };
+    auto const x0{ master_alloy_fraction_.value() };
+    auto const pore_sites{ static_cast<double>(phases_.count(pore)) };
+    auto const surface_sites{ static_cast<double>(surface_.sites()) };
 
     auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
 
@@ -216,7 +218,7 @@ void Regime::record(Condition condition)
 
     if (save_lattice_)
         write<xyz>(
-            root_path() / "lattice" / enum_name(condition),
+            root_path() / "lattice" / magic_enum::enum_name(condition),
             phases_.lattice().to_xyz_file(false));
 }
 
@@ -247,7 +249,7 @@ void Regime::write_final(kmc::Simulation const& kmc)
 
     text += '\n';
 
-    for (auto condition : enum_values<Condition>())
+    for (auto condition : magic_enum::enum_values<Condition>())
     {
         auto const& snapshot{ snapshots_[condition] };
         if (not snapshot)
@@ -257,7 +259,7 @@ void Regime::write_final(kmc::Simulation const& kmc)
         std::format_to(
             std::back_inserter(text),
             "{},{},{:v:}",
-            enum_name(condition),
+            magic_enum::enum_name(condition),
             data.step,
             data.time);
 

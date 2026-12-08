@@ -1,4 +1,13 @@
 #pragma once
+#include <cmath>
+#include <concepts>
+#include <cstddef>
+#include <format>
+#include <functional>
+#include <limits>
+#include <stdexcept>
+#include <type_traits>
+#include <utility>
 #include "vector.h"
 
 #include <ranges>
@@ -35,7 +44,7 @@ namespace math
         { }
 
         template <typename Other>
-        requires std::constructible_from<T, Other const&>
+        requires std::convertible_to<Other const&, T>
         constexpr Matrix(Matrix<N, M, Other> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -80,24 +89,61 @@ namespace math
         [[nodiscard]] static constexpr std::size_t elements() noexcept { return N * M; }
 
         template <typename To>
+        requires detail::ElementCastable<To, T>
         constexpr auto to() const
         {
-            Matrix<N, M, To> casted;
+            return transform_rows([](Row const& row) { return row.template to<To>(); });
+        }
+
+        constexpr auto values() const requires detail::ScalarValued<T>
+        {
+            return transform_rows([](Row const& row) { return row.values(); });
+        }
+
+        template <auto... Options>
+        requires (sizeof...(Options) > 0) and requires(T const& value) {
+            value.template as<Options...>();
+        }
+        constexpr auto to() const
+        {
+            using Result = decltype(T{}.template as<Options...>());
+            Matrix<N, M, Result> result;
             for (std::size_t i{}; i < N; ++i)
-                casted[i] = data_[i].template to<To>();
-            return casted;
+                result[i] = data_[i].template to<Options...>();
+            return result;
+        }
+
+        template <typename Operation>
+        constexpr auto transform_rows(Operation operation) const
+        {
+            using ResultRow = std::remove_cvref_t<std::invoke_result_t<Operation&, Row const&>>;
+            Matrix<N, M, typename ResultRow::Type> result;
+            for (std::size_t i{}; i < N; ++i)
+                result[i] = std::invoke(operation, data_[i]);
+            return result;
+        }
+
+        template <typename U, typename Operation>
+        constexpr auto transform_rows(Matrix<N, M, U> const& other, Operation operation) const
+        {
+            using ResultRow = std::remove_cvref_t<std::invoke_result_t<
+                Operation&, Row const&, Vector<M, U> const&>>;
+            Matrix<N, M, typename ResultRow::Type> result;
+            for (std::size_t i{}; i < N; ++i)
+                result[i] = std::invoke(operation, data_[i], other[i]);
+            return result;
         }
 
         constexpr auto sum_rows() const
         {
-            Column sum;
+            Vector<N, decltype(Row{}.sum())> sum;
             for (std::size_t i{}; i < N; ++i)
                 sum[i] = row(i).sum();
             return sum;
         }
         constexpr auto sum_columns() const
         {
-            Row sum;
+            Vector<M, decltype(Column{}.sum())> sum;
             for (std::size_t i{}; i < M; ++i)
                 sum[i] = column(i).sum();
             return sum;
@@ -165,7 +211,7 @@ namespace math
 
         constexpr auto trace() const requires(N == M)
         {
-            T trace{};
+            detail::SumType<T> trace{};
             for (std::size_t i{}; i < N; ++i)
                 trace += data_[i][i];
             return trace;
@@ -235,7 +281,8 @@ namespace math
                     return j % 2 == 0 ? 1 : -1;
                 };
                 auto bottom{ this->remove_row(0) };
-                decltype(Row{}.product()) determinant{};
+                using Term = decltype(1 * T{} * bottom.remove_column(0).determinant());
+                detail::SumType<Term> determinant{};
                 for (std::size_t j{}; j < M; ++j)
                     determinant += sign(j) * data_[0][j] * bottom.remove_column(j).determinant();
                 return determinant;
@@ -245,32 +292,36 @@ namespace math
         constexpr auto transpose_invert() const requires(N == M and N <= 3)
         {
             const auto determinant{ this->determinant() };
-            if (determinant == decltype(determinant){})
-                throw std::domain_error{ "Matrix is not invertible." };
+            if (determinant == decltype(determinant){} or not detail::finite_if_supported(determinant))
+                throw std::domain_error{ "Matrix determinant is zero or nonfinite." };
 
             const auto inv_determinant{ 1.0 / determinant };
 
-            using InverseType = decltype(1.0 / T{});
-            Matrix<N, M, InverseType> inverse;
-
             if constexpr (N == 1)
             {
+                Matrix<N, M, std::remove_cvref_t<decltype(inv_determinant)>> inverse;
                 inverse[0][0] = inv_determinant;
+                return inverse;
             }
-            if constexpr (N == 2)
+            else if constexpr (N == 2)
             {
+                using Result = decltype(-T{} * inv_determinant + T{} * inv_determinant);
+                Matrix<N, M, Result> inverse;
                 inverse[0][0] = data_[1][1] * inv_determinant;
                 inverse[0][1] = -data_[1][0] * inv_determinant;
                 inverse[1][0] = -data_[0][1] * inv_determinant;
                 inverse[1][1] = data_[0][0] * inv_determinant;
+                return inverse;
             }
-            if constexpr (N == 3)
+            else
             {
+                using Result = typename decltype(data_[1].cross(data_[2]) * inv_determinant)::Type;
+                Matrix<N, M, Result> inverse;
                 inverse[0] = data_[1].cross(data_[2]) * inv_determinant;
                 inverse[1] = data_[2].cross(data_[0]) * inv_determinant;
                 inverse[2] = data_[0].cross(data_[1]) * inv_determinant;
+                return inverse;
             }
-            return inverse;
         }
         constexpr auto inverse() const requires(N == M and N <= 3)
         {
@@ -302,13 +353,13 @@ namespace math
         constexpr bool is_invertible() const requires(N == M)
         {
             const auto determinant{ this->determinant() };
-            return determinant != decltype(determinant){};
+            return determinant != decltype(determinant){} and detail::finite_if_supported(determinant);
         }
 
         template <std::size_t O, typename U>
         constexpr auto dot(Matrix<M, O, U> const& other) const
         {
-            Matrix<N, O, decltype(T{} * U{})> dot_product{};
+            Matrix<N, O, detail::SumType<decltype(T{} * U{})>> dot_product{};
             for (std::size_t i{}; i < N; ++i)
                 for (std::size_t j{}; j < M; ++j)
                     for (std::size_t k{}; k < O; k++)
@@ -319,7 +370,7 @@ namespace math
         template <typename U>
         constexpr auto dot(Vector<M, U> const& other) const
         {
-            Vector<N, decltype(T{} * U{})> dot_product;
+            Vector<N, detail::SumType<decltype(T{} * U{})>> dot_product;
             for (std::size_t i{}; i < N; ++i)
                 dot_product[i] = data_[i].dot(other);
             return dot_product;
@@ -328,69 +379,81 @@ namespace math
         template <typename U>
         constexpr auto transpose_dot(Vector<N, U> const& other) const
         {
-            Vector<M, decltype(T{} * U{})> dot_product;
+            Vector<M, detail::SumType<decltype(T{} * U{})>> dot_product;
             for (std::size_t j{}; j < M; ++j)
                 for (std::size_t i{}; i < N; ++i)
                     dot_product[j] += data_[i][j] * other[i];
             return dot_product;
         }
 
-        constexpr auto approx_equal(Matrix const& other, T epsilon) const
+        template <typename U, typename... Tolerances>
+        requires requires(Row a, Vector<M, U> b, Tolerances... tolerances) {
+            a.is_close(b, tolerances...);
+        }
+        constexpr bool is_close(Matrix<N, M, U> const& other, Tolerances const&... tolerances) const
         {
             for (std::size_t i{}; i < N; ++i)
-                if (not data_[i].approx_equal(other[i], epsilon))
+                if (not data_[i].is_close(other[i], tolerances...))
                     return false;
             return true;
         }
 
-        constexpr auto& operator+=(Arithmetic auto other)
+        template <typename U>
+        requires requires(Row& row, U const& other) { row += other; }
+        constexpr auto& operator+=(U const& other)
         {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] += other;
-            return *this;
-        }
-
-        constexpr auto& operator-=(Arithmetic auto other)
-        {
-            for (std::size_t i{}; i < N; ++i)
-                data_[i] -= other;
-            return *this;
-        }
-
-        constexpr auto& operator+=(Matrix const& other)
-        {
-            data_ += other.data_;
-            return *this;
-        }
-        constexpr auto& operator-=(Matrix const& other)
-        {
-            data_ -= other.data_;
-            return *this;
-        }
-
-        constexpr auto& operator+=(Vector<M, T> const& other)
-        {
-            data_ += other;
-            return *this;
-        }
-        constexpr auto& operator-=(Vector<M, T> const& other)
-        {
-            data_ -= other;
-            return *this;
-        }
-
-        constexpr auto& operator*=(Arithmetic auto other)
-        {
-            data_ *= other;
-            return *this;
-        }
-        constexpr auto& operator/=(Arithmetic auto other)
-        {
-            data_ /= other;
+            for (auto& row : data_)
+                row += other;
             return *this;
         }
 
         template <typename U>
+        requires requires(Row& row, U const& other) { row -= other; }
+        constexpr auto& operator-=(U const& other)
+        {
+            for (auto& row : data_)
+                row -= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a += b; }
+        constexpr auto& operator+=(Matrix<N, M, U> const& other)
+        {
+            for (std::size_t i{}; i < N; ++i)
+                data_[i] += other[i];
+            return *this;
+        }
+
+        template <typename U>
+        requires requires(T& a, U const& b) { a -= b; }
+        constexpr auto& operator-=(Matrix<N, M, U> const& other)
+        {
+            for (std::size_t i{}; i < N; ++i)
+                data_[i] -= other[i];
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T& a, U const& b) { a *= b; }
+        constexpr auto& operator*=(U const& other)
+        {
+            for (auto& row : data_)
+                row *= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T& a, U const& b) { a /= b; }
+        constexpr auto& operator/=(U const& other)
+        {
+            for (auto& row : data_)
+                row /= other;
+            return *this;
+        }
+
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T a, U b) { a * b; }
         constexpr auto operator*(U other) const
         {
             Matrix<N, M, decltype(T{} * U{})> product;
@@ -399,6 +462,7 @@ namespace math
             return product;
         }
         template <typename U>
+        requires (not requires { typename U::Data; }) and requires(T a, U b) { a / b; }
         constexpr auto operator/(U other) const
         {
             Matrix<N, M, decltype(T{} / U{})> quotient;
@@ -425,7 +489,8 @@ namespace math
             return quotient;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
         constexpr Matrix& operator*=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -433,7 +498,8 @@ namespace math
             return *this;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
         constexpr Matrix& operator/=(Vector<N, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -459,7 +525,8 @@ namespace math
             return quotient;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a *= b; }
         constexpr Matrix& operator*=(Matrix<N, M, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -467,7 +534,8 @@ namespace math
             return *this;
         }
 
-        template <Arithmetic U>
+        template <typename U>
+        requires requires(T& a, U const& b) { a /= b; }
         constexpr Matrix& operator/=(Matrix<N, M, U> const& other)
         {
             for (std::size_t i{}; i < N; ++i)
@@ -475,44 +543,74 @@ namespace math
             return *this;
         }
 
-        constexpr auto operator+(auto const& other) const
+        template <typename U>
+        requires requires(T a, U b) { a + b; }
+        constexpr auto operator+(Matrix<N, M, U> const& other) const
         {
-            auto sum{ *this };
-            sum += other;
-            return sum;
-        }
-        constexpr auto operator-(auto const& other) const
-        {
-            auto diff{ *this };
-            diff -= other;
-            return diff;
+            return transform_rows(other, std::plus{});
         }
 
-        friend constexpr auto operator*(Arithmetic auto left, Matrix const& right)
+        template <typename U>
+        requires requires(T a, U b) { a - b; }
+        constexpr auto operator-(Matrix<N, M, U> const& other) const
         {
-            return right * left;
+            return transform_rows(other, std::minus{});
         }
 
-        constexpr Matrix operator-() const { return Matrix{ -data_ }; }
+        template <typename U>
+        requires requires(Row row, U const& b) { row + b; }
+        constexpr auto operator+(U const& other) const
+        {
+            return transform_rows([&](Row const& row) { return row + other; });
+        }
 
-        constexpr bool operator==(Matrix const&) const = default;
-        constexpr bool operator!=(Matrix const&) const = default;
+        template <typename U>
+        requires requires(Row row, U const& b) { row - b; }
+        constexpr auto operator-(U const& other) const
+        {
+            return transform_rows([&](Row const& row) { return row - other; });
+        }
 
-        inline friend constexpr Matrix abs(Matrix const& matrix)
+        template <typename U>
+        requires (not requires { typename U::Data; }) and requires(U a, T b) { a * b; }
+        friend constexpr auto operator*(U const& left, Matrix const& right)
         {
-            return Matrix{ abs(matrix.data_) };
+            return right.transform_rows([&](Row const& row) { return left * row; });
         }
-        inline friend constexpr Matrix floor(Matrix const& matrix)
+
+        constexpr auto operator-() const
         {
-            return Matrix{ floor(matrix.data_) };
+            return transform_rows([](Row const& row) { return -row; });
         }
-        inline friend constexpr Matrix ceil(Matrix const& matrix)
+
+        template <typename U>
+        requires requires(T a, U b) { { a == b } -> std::convertible_to<bool>; }
+        constexpr bool operator==(Matrix<N, M, U> const& other) const
         {
-            return Matrix{ ceil(matrix.data_) };
+            for (std::size_t i{}; i < N; ++i)
+                if (not (data_[i] == other[i]))
+                    return false;
+            return true;
         }
-        inline friend constexpr Matrix round(Matrix const& matrix)
+
+        inline friend constexpr auto abs(Matrix const& matrix)
         {
-            return Matrix{ round(matrix.data_) };
+            return matrix.transform_rows([](Row const& row) { return abs(row); });
+        }
+
+        inline friend constexpr auto floor(Matrix const& matrix)
+        {
+            return matrix.transform_rows([](Row const& row) { return floor(row); });
+        }
+
+        inline friend constexpr auto ceil(Matrix const& matrix)
+        {
+            return matrix.transform_rows([](Row const& row) { return ceil(row); });
+        }
+
+        inline friend constexpr auto round(Matrix const& matrix)
+        {
+            return matrix.transform_rows([](Row const& row) { return round(row); });
         }
 
         static constexpr Matrix look_at(Row new_up, Row reference_up = Row::unit_z())

@@ -13,8 +13,11 @@
 #include "scene/frame.h"
 #include "trajectory.h"
 
-int Viewer::argc{ 0 };
-char** Viewer::argv{ nullptr };
+using lattice::Lattice;
+using namespace physics::unit::literals;
+
+int viewer::Viewer::argc{ 0 };
+char** viewer::Viewer::argv{ nullptr };
 
 using namespace viewer;
 using namespace kmc;
@@ -31,7 +34,7 @@ Viewer::Viewer(const Arguments& arguments)
           GLConfiguration{}.addFlags(GLConfiguration::Flag::QuietLog)
           //.setSampleCount(16)
       },
-      indexBuffer_{ defaultFramebuffer.viewport() },
+      index_buffer_{ defaultFramebuffer.viewport() },
       frame_{ nullptr }
 {
     ImGui::CreateContext();
@@ -39,15 +42,15 @@ Viewer::Viewer(const Arguments& arguments)
     ImPlot::CreateContext();
     ImPlot::StyleColorsDark();
 
-    constexpr auto fontFile{ "resources/fonts/Inter Regular.ttf" };
-    ImGui::GetIO().Fonts->AddFontFromFileTTF(fontFile, 18.0f);
+    constexpr auto font_file{ "resources/fonts/Inter Regular.ttf" };
+    ImGui::GetIO().Fonts->AddFontFromFileTTF(font_file, 18.0f);
 
     auto size{ defaultFramebuffer.viewport().size() };
-    colorBuffer_.setStorage(RenderbufferFormat::RGBA8, size);
-    depthBuffer_.setStorage(RenderbufferFormat::DepthComponent, size);
+    color_buffer_.setStorage(RenderbufferFormat::RGBA8, size);
+    depth_buffer_.setStorage(RenderbufferFormat::DepthComponent, size);
 
-    indexBuffer_.attachRenderbuffer(Framebuffer::ColorAttachment{ 0 }, colorBuffer_)
-        .attachRenderbuffer(Framebuffer::BufferAttachment::Depth, depthBuffer_)
+    index_buffer_.attachRenderbuffer(Framebuffer::ColorAttachment{ 0 }, color_buffer_)
+        .attachRenderbuffer(Framebuffer::BufferAttachment::Depth, depth_buffer_)
         .mapForDraw({ { GenericGL3D::ColorOutput, Framebuffer::ColorAttachment{ 0 } } })
         .mapForRead(Framebuffer::ColorAttachment{ 0 });
 
@@ -79,7 +82,7 @@ Viewer::Viewer(const Arguments& arguments)
 
 Viewer::~Viewer()
 {
-    resetScene();
+    reset_scene();
     simulation_.reset();
     gui_.reset();
 
@@ -87,24 +90,24 @@ Viewer::~Viewer()
     ImGui::DestroyContext();
 }
 
-void viewer::Viewer::createAnalysisPlan(kmc::PlanFactory planFactory)
+void viewer::Viewer::create_analysis_plan(kmc::PlanFactory plan_factory)
 {
     if (not simulation_)
         throw std::logic_error{ "Cannot create a simulation analysis plan without a simulation." };
 
-    resetScene();
-    analysisPlan_ = planFactory({});
+    reset_scene();
+    analysis_plan_ = plan_factory({});
 
     auto& lattice{ simulation_->mutable_lattice() };
 
-    trajectory_ = &analysisPlan_.add<Trajectory>(lattice);
-    visualBridge_ = &analysisPlan_.add<Bridge>(lattice, analysisPlan_);
+    trajectory_ = &analysis_plan_.add<Trajectory>(lattice);
+    visual_bridge_ = &analysis_plan_.add<Bridge>(lattice, analysis_plan_);
 
-    trajectory_->setViewerBridge(visualBridge_);
+    trajectory_->set_viewer_bridge(visual_bridge_);
 
-    analysisPlan_.set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
+    analysis_plan_.set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
 
-    displayLattice(lattice);
+    display_lattice(lattice);
 
     std::print(
         "\nCreated KMC simulation.\n\n{}\n{}\n{}\n",
@@ -115,104 +118,111 @@ void viewer::Viewer::createAnalysisPlan(kmc::PlanFactory planFactory)
 
 Viewer& Viewer::load(Lattice& lattice)
 {
-    if (simulation_ and &lattice == &simulation_->mutable_lattice())
+    if (simulation_ and &lattice == &simulation_->lattice())
         throw std::invalid_argument{ "Standalone loading requires an externally owned lattice." };
 
-    resetScene();
+    reset_scene();
     simulation_.reset();
-    visualBridge_ = &analysisPlan_.add<Bridge>(lattice, analysisPlan_);
-    displayLattice(lattice);
+    visual_bridge_ = &analysis_plan_.add<Bridge>(lattice, analysis_plan_);
+    display_lattice(lattice);
     return *this;
 }
 
-void Viewer::resetScene()
+void Viewer::reset_scene()
 {
-    stopWorker();
+    stop_worker();
 
     // Destroy scene objects before releasing their lattice and bridge references.
     atoms_.reset();
     frame_.reset();
     lattice_ = nullptr;
-    visualBridge_ = nullptr;
+    visual_bridge_ = nullptr;
     trajectory_ = nullptr;
-    analysisPlan_ = {};
-    lastMouseReleaseTime_ = {};
-    lastMouseClickPosition_ = {};
+    analysis_plan_ = {};
+    last_mouse_release_time_ = {};
+    last_mouse_click_position_ = {};
     gui_->reset();
 }
 
-void Viewer::displayLattice(Lattice& lattice)
+void Viewer::display_lattice(Lattice& lattice)
 {
     lattice_ = &lattice;
 
-    alignCameraTo(math::Vector<3>::unit_x());
+    align_camera_to(math::Vector<3>::unit_x());
 
-    atoms_ = std::make_unique<scene::Atoms>(lattice, *visualBridge_);
+    atoms_ = std::make_unique<scene::Atoms>(lattice, *visual_bridge_);
     frame_ = std::make_unique<scene::Frame>(lattice.shape());
 
     gui_->reset();
 }
 
-Viewer& Viewer::setTask(Task task)
+Viewer& Viewer::set_task(Task task)
 {
-    if (not simulation_ or not visualBridge_)
+    if (not simulation_ or not visual_bridge_)
         return *this;
 
-    if (task == Task::Pause)
+    if (task == Task::pause)
     {
-        stopWorker();
-        visualBridge_->publishTask(Task::Pause);
+        stop_worker();
+        visual_bridge_->publish_task(Task::pause);
         return *this;
     }
 
-    if (task == visualBridge_->task() and worker_.joinable())
+    if (task == visual_bridge_->task() and worker_.joinable())
     {
         return *this;
     }
 
-    stopWorker();
+    stop_worker();
+
+    // A completed analysis session cannot be restarted; replay remains available.
+    if (task == Task::run and analysis_plan_.status() == kmc::AnalysisPlan::Status::completed)
+    {
+        visual_bridge_->publish_task(Task::pause);
+        return *this;
+    }
 
     switch (task)
     {
-        case Task::Run: {
+        case Task::run: {
             auto* simulation{ simulation_.get() };
 
-            visualBridge_->publishTask(Task::Run);
+            visual_bridge_->publish_task(Task::run);
 
             worker_ = std::jthread{ [this, simulation](std::stop_token token) {
                 try
                 {
-                    trajectory_->replayAll(token);
+                    trajectory_->replay_all(token);
 
                     if (not token.stop_requested())
-                        simulation->run(analysisPlan_, token);
+                        simulation->run(analysis_plan_, token);
                 }
                 catch (const std::exception& exception)
                 {
                     std::print("\nError: {}\n\n", exception.what());
                 }
-                visualBridge_->publishTask(Task::Pause);
+                visual_bridge_->publish_task(Task::pause);
             } };
             break;
         }
 
-        case Task::Replay: {
-            visualBridge_->publishTask(Task::Replay);
+        case Task::replay: {
+            visual_bridge_->publish_task(Task::replay);
 
             worker_ = std::jthread{ [this](std::stop_token token) {
                 trajectory_->replay(token);
-                visualBridge_->publishTask(Task::Pause);
+                visual_bridge_->publish_task(Task::pause);
             } };
             break;
         }
 
-        case Task::Pause: break;
+        case Task::pause: break;
     }
 
     return *this;
 }
 
-void Viewer::stopWorker()
+void Viewer::stop_worker()
 {
     if (not worker_.joinable())
         return;
@@ -221,54 +231,54 @@ void Viewer::stopWorker()
     worker_.join();
 }
 
-void Viewer::consumeControlRequest()
+void Viewer::consume_control_request()
 {
-    if (not visualBridge_)
+    if (not visual_bridge_)
         return;
 
-    if (const auto task{ visualBridge_->consumeTaskRequest() })
+    if (const auto task{ visual_bridge_->consume_task_request() })
     {
-        setTask(*task);
+        set_task(*task);
     }
 }
 
-Viewer& Viewer::alignCameraTo(math::Vector<3> axis)
+Viewer& Viewer::align_camera_to(math::Vector<3> axis)
 {
     if (not lattice_)
         return *this;
 
-    auto upAxis{ axis.cross(math::Vector<3>::unit_z()) == math::Vector<3>{}
+    auto up_axis{ axis.cross(math::Vector<3>::unit_z()) == math::Vector<3>{}
                      ? math::Vector<3>::unit_y()
                      : math::Vector<3>::unit_z() };
-    auto topSurface{ lattice_->shape().vectors().dot(axis).normalized() *
-                     lattice_->shape().vectors().dot(upAxis).norm() /
-                     Magnum::Math::tan(camera_->fieldOfView() / 2) };
-    const auto center{ toMagnum(lattice_->shape().center()) };
+    auto top_surface{ lattice_->shape().vectors().dot(axis).normalized() *
+                     lattice_->shape().vectors().dot(up_axis).norm() /
+                     Magnum::Math::tan(camera_->field_of_view() / 2) };
+    const auto center{ to_magnum(lattice_->shape().center()) };
 
-    camera_->setViewParameters(center + toMagnum(topSurface), center, toMagnum(upAxis));
+    camera_->set_view_parameters(center + to_magnum(top_surface), center, to_magnum(up_axis));
 
     return *this;
 }
 
 void Viewer::drawEvent()
 {
-    if (visualBridge_ and atoms_)
+    if (visual_bridge_ and atoms_)
     {
-        const auto changed{ visualBridge_->consume(
-            [this](lattice::Index index, SiteState state) { atoms_->updatePoint(index, state); }) };
+        const auto changed{ visual_bridge_->consume(
+            [this](lattice::Index index, SiteState state) { atoms_->update_point(index, state); }) };
         if (changed)
-            atoms_->markDirty();
+            atoms_->mark_dirty();
     }
     camera_->update();
 
     defaultFramebuffer.clear(FramebufferClear::Color | FramebufferClear::Depth).bind();
     Renderer::enable(Renderer::Feature::Blending);
 
-    if (gui_->showAtoms() and atoms_)
+    if (gui_->show_atoms() and atoms_)
         atoms_->draw(camera_->camera());
-    if (gui_->showFrame() and frame_)
+    if (gui_->show_frame() and frame_)
         frame_->draw(camera_->camera());
-    if (gui_->showAxes() and axes_)
+    if (gui_->show_axes() and axes_)
         axes_->draw(camera_->camera());
 
     Renderer::disable(Renderer::Feature::DepthTest);
@@ -276,7 +286,7 @@ void Viewer::drawEvent()
 
     gui_->draw();
 
-    consumeControlRequest();
+    consume_control_request();
 
     //Renderer::disable(Renderer::Feature::ScissorTest);
     Renderer::enable(Renderer::Feature::DepthTest);
@@ -288,9 +298,9 @@ void Viewer::drawEvent()
 void Viewer::viewportEvent(ViewportEvent& event)
 {
     defaultFramebuffer.setViewport({ {}, event.framebufferSize() });
-    indexBuffer_.setViewport({ {}, event.framebufferSize() });
-    colorBuffer_.setStorage(RenderbufferFormat::RGBA8, event.framebufferSize());
-    depthBuffer_.setStorage(RenderbufferFormat::DepthComponent, event.framebufferSize());
+    index_buffer_.setViewport({ {}, event.framebufferSize() });
+    color_buffer_.setStorage(RenderbufferFormat::RGBA8, event.framebufferSize());
+    depth_buffer_.setStorage(RenderbufferFormat::DepthComponent, event.framebufferSize());
 
     gui_->relayout(
         Vector2{ event.windowSize() } / event.dpiScaling(),
@@ -310,7 +320,7 @@ void Viewer::pointerPressEvent(PointerEvent& event)
     if (event.pointer() != Pointer::MouseLeft)
         return;
 
-    camera_->initTransformation(event.position());
+    camera_->init_transformation(event.position());
 }
 
 void Viewer::pointerMoveEvent(PointerMoveEvent& event)
@@ -334,49 +344,49 @@ void Viewer::pointerReleaseEvent(PointerEvent& event)
 
     if (event.pointer() == Pointer::MouseRight and atoms_)
     {
-        atoms_->resetHighlights();
-        gui_->clearHighlight();
+        atoms_->reset_highlights();
+        gui_->clear_highlight();
     }
     else if (event.pointer() == Pointer::MouseLeft)
     {
         auto time{ std::chrono::steady_clock::now() };
 
-        if (time - lastMouseReleaseTime_ <= std::chrono::milliseconds{ 500 } and
-            (event.position() - lastMouseClickPosition_).length() <= 10)
+        if (time - last_mouse_release_time_ <= std::chrono::milliseconds{ 500 } and
+            (event.position() - last_mouse_click_position_).length() <= 10)
         {
-            doubleClickEvent(event);
+            double_click_event(event);
 
-            lastMouseReleaseTime_ = {};
-            lastMouseClickPosition_ = {};
+            last_mouse_release_time_ = {};
+            last_mouse_click_position_ = {};
         }
         else
         {
-            lastMouseReleaseTime_ = time;
-            lastMouseClickPosition_ = event.position();
+            last_mouse_release_time_ = time;
+            last_mouse_click_position_ = event.position();
         }
     }
 }
 
-void Viewer::doubleClickEvent(PointerEvent& event)
+void Viewer::double_click_event(PointerEvent& event)
 {
-    if (not atoms_ or not visualBridge_ or not lattice_)
+    if (not atoms_ or not visual_bridge_ or not lattice_)
         return;
 
-    indexBuffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth).bind();
+    index_buffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth).bind();
     atoms_->draw(camera_->camera(), true);
 
-    Vector2 const framebufferPosition =
+    Vector2 const framebuffer_position =
         event.position() * Vector2{ framebufferSize() } / Vector2{ windowSize() };
 
     /* Rundung auf Pixelkoordinate */
-    Vector2i roundedPosition = Vector2i{ Magnum::Math::round(framebufferPosition) };
+    Vector2i rounded_position = Vector2i{ Magnum::Math::round(framebuffer_position) };
 
     /* Y-Achse flippen (Framebuffer origin unten) */
-    roundedPosition.y() = indexBuffer_.viewport().sizeY() - roundedPosition.y() - 1;
+    rounded_position.y() = index_buffer_.viewport().sizeY() - rounded_position.y() - 1;
 
-    auto color{ indexBuffer_
+    auto color{ index_buffer_
             .read(
-                Magnum::Range2Di::fromSize(roundedPosition, { 1, 1 }),
+                Magnum::Range2Di::fromSize(rounded_position, { 1, 1 }),
                 { Magnum::PixelFormat::RGBA8Unorm })
             .pixels<Magnum::Color4ub>()[0][0]
             .rgb() };
@@ -384,9 +394,9 @@ void Viewer::doubleClickEvent(PointerEvent& event)
 
     if (index >= 0 and index < lattice_->sites().size())
     {
-        auto const siteIndex{ static_cast<lattice::Index>(index) };
-        visualBridge_->toggleHighlighted(siteIndex);
-        gui_->highlight(siteIndex);
+        auto const site_index{ static_cast<lattice::Index>(index) };
+        visual_bridge_->toggle_highlighted(site_index);
+        gui_->highlight(site_index);
     }
 }
 
@@ -399,9 +409,9 @@ void Viewer::keyPressEvent(KeyEvent& event)
     {
         break;
         case KeyEvent::Key::Home: camera_->reset(); break;
-        case KeyEvent::Key::X: alignCameraTo(math::Vector<3>::unit_x()); break;
-        case KeyEvent::Key::Y: alignCameraTo(math::Vector<3>::unit_y()); break;
-        case KeyEvent::Key::Z: alignCameraTo(math::Vector<3>::unit_z());
+        case KeyEvent::Key::X: align_camera_to(math::Vector<3>::unit_x()); break;
+        case KeyEvent::Key::Y: align_camera_to(math::Vector<3>::unit_y()); break;
+        case KeyEvent::Key::Z: align_camera_to(math::Vector<3>::unit_z());
     }
 }
 

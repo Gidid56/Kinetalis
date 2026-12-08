@@ -1,4 +1,8 @@
 #pragma once
+#include <cmath>
+#include "types.h"
+
+#include <numbers>
 
 /*
    This header file defines a namespace 'lattice' that encapsulates various enums,
@@ -118,37 +122,63 @@ namespace lattice
 
     namespace unit
     {
-        constexpr Coordinate x{ 1., 0., 0. };
-        constexpr Coordinate y{ 0., 1., 0. };
-        constexpr Coordinate z{ 0., 0., 1. };
+        inline constexpr Coordinate x{ 1., 0., 0. };
+        inline constexpr Coordinate y{ 0., 1., 0. };
+        inline constexpr Coordinate z{ 0., 0., 1. };
     }
 
     namespace site
     {
-        constexpr Coordinate origin{ .0, .0, .0 };
-        constexpr Coordinate side{ .0, .5, .5 };
-        constexpr Coordinate front{ .5, .0, .5 };
-        constexpr Coordinate base{ .5, .5, .0 };
-        constexpr Coordinate center{ .5, .5, .5 };
-        constexpr Coordinate hcp{ 1. / 3., 2. / 3., .5 };
+        inline constexpr Coordinate origin{ .0, .0, .0 };
+        inline constexpr Coordinate side{ .0, .5, .5 };
+        inline constexpr Coordinate front{ .5, .0, .5 };
+        inline constexpr Coordinate base{ .5, .5, .0 };
+        inline constexpr Coordinate center{ .5, .5, .5 };
+        inline constexpr Coordinate hcp{ 1. / 3., 2. / 3., .5 };
     }
 
     namespace vectors
     {
-        constexpr CoordinateBasis basis{ unit::x, unit::y, unit::z };
+        inline constexpr CoordinateBasis basis{ unit::x, unit::y, unit::z };
 
         namespace conventional
         {
-            //template<Bravais bravais, Angles const&>
-            CoordinateBasis triclinic(Angles const&);
+            constexpr CoordinateBasis triclinic(Angles const& angles)
+            {
+                const auto bx = cos(angles.z()).value();
+                const auto by = sin(angles.z()).value();
 
-            //template<Bravais bravais, Angle>
-            CoordinateBasis monoclinic(Angle);
+                const auto cx = cos(angles.y()).value();
+                const auto cy = (cos(angles.x()).value() - cx * bx) / by;
+                const auto cz = std::sqrt(1 - math::square(cx) - math::square(cy));
 
-            //template<Bravais bravais, Angle>
-            CoordinateBasis rhombohedral(Angle);
+                return { unit::x, Coordinate{ bx, by, .0 }, Coordinate{ cx, cy, cz } };
+            }
 
-            constexpr CoordinateBasis hexagonal{
+            constexpr CoordinateBasis monoclinic(Angle angle)
+            {
+                const auto cy = cos(angle).value();
+                const auto cz = sin(angle).value();
+
+                return { unit::x, unit::y, Coordinate{ cy, .0, cz } };
+            }
+
+            constexpr CoordinateBasis rhombohedral(Angle angle)
+            {
+                const auto bx = cos(angle / 2).value();
+                const auto by = sin(angle / 2).value();
+
+                const auto cx = (2 * math::square(bx) - 1) / bx;
+                const auto cz = std::sqrt(1 - math::square(cx));
+
+                return {
+                    Coordinate{ bx, -by, .0 },
+                    Coordinate{ bx, by, .0 },
+                    Coordinate{ cx, .0, cz },
+                };
+            }
+
+            inline constexpr CoordinateBasis hexagonal{
                 Coordinate{ .5, -.5 * std::numbers::sqrt3, .0 },
                 Coordinate{ .5, .5 * std::numbers::sqrt3, .0 },
                 unit::z,
@@ -199,6 +229,6 @@ namespace lattice
             }
         }
 
-        constexpr Coordinate hcp{ 1., 1., 2 * std::numbers::sqrt2* std::numbers::inv_sqrt3 };
+        inline constexpr Coordinate hcp{ 1., 1., 2 * std::numbers::sqrt2* std::numbers::inv_sqrt3 };
     }
 }

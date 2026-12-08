@@ -1,12 +1,15 @@
 #include "lattice/lattice.h"
+#include "simulation/random_engine.h"
 
 #include <algorithm>
 #include <array>
 #include <boost/ut.hpp>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <numbers>
 #include <ranges>
 #include <vector>
 
@@ -18,6 +21,48 @@ namespace
 {
     using namespace lattice;
     using chemistry::Element;
+
+    static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
+    static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
+    static_assert(std::same_as<decltype(Coordinate{} - Coordinate{}), Coordinate>);
+    static_assert(std::same_as<CoordinateBasis::Row::Type, double>);
+
+    constexpr bool check_cuboid_geometry()
+    {
+        auto box = shape::cuboid(2_m, 3_m, 4_m);
+        constexpr physics::quantity::Volume expected_volume{ 24.0 };
+        constexpr physics::quantity::Area expected_area{ 52.0 };
+        constexpr Coordinate fractional_position{ 0.25, 0.5, 0.75 };
+        constexpr Coordinate boundary_position{ 1.0, 0.5, 0.5 };
+
+        if (!physics::is_close(box.volume(), expected_volume) ||
+            !physics::is_close(box.surface_area(), expected_area))
+            return false;
+        if (!box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0))
+            return false;
+        if (!box.contains(fractional_position) || box.contains(boundary_position))
+            return false;
+
+        box.move_by(DisplacementVector{ 1_m, 2_m, 3_m });
+        box.rotate(math::Axis::z, 90_deg);
+        return box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0)
+            && physics::is_close(box.volume(), expected_volume);
+    }
+    static_assert(check_cuboid_geometry());
+
+    constexpr bool check_curved_geometry()
+    {
+        const auto sphere = shape::sphere(2_m);
+        const auto cylinder = shape::cylinder(2_m, 3_m);
+        const auto cone = shape::cone(2_m, 3_m);
+        using physics::quantity::Area;
+        using physics::quantity::Volume;
+        return physics::is_close(sphere.volume(), Volume{ 32.0 * std::numbers::pi / 3 }) &&
+            physics::is_close(sphere.surface_area(), Area{ 16.0 * std::numbers::pi }, Area{}, 1E-12) &&
+            physics::is_close(cylinder.volume(), Volume{ 12.0 * std::numbers::pi }) &&
+            physics::is_close(cone.volume(), Volume{ 4.0 * std::numbers::pi });
+    }
+    static_assert(check_curved_geometry());
 
     template <Bravais bravais>
     Lattice make_lattice(math::Axis periodic = math::Axis::none,
@@ -107,6 +152,27 @@ namespace
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))
                 << "4x4x4 conventional fcc cells";
             check_neighbor_graph(lattice);
+        };
+
+        "exact filling preserves discrete inventories and rejects excess counts"_test = [] {
+            auto crystal{ make_lattice<Bravais::cF>() };
+            using enum chemistry::Element;
+            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
+            const auto sites{ crystal.sites().size() };
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                crystal.fill_exact(rng,
+                    {{Au,sites},{Ag,1}},
+                    crystal.shape());
+            }));
+            crystal.fill_exact(rng, {{Au,64},{Ag,96}},
+                crystal.shape());
+            const auto count = [&](chemistry::Element element) {
+                return std::ranges::count_if(crystal.sites(),
+                    [element](auto const& site) { return site.element() == element; });
+            };
+            ut::expect(count(Au) == 64);
+            ut::expect(count(Ag) == 96);
+            ut::expect(static_cast<std::size_t>(count(none)) == sites-160);
         };
 
         "fully periodic fcc bcc and simple cubic have 12 8 and 6 neighbors"_test = [] {

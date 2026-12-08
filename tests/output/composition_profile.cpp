@@ -1,9 +1,12 @@
 #include "../support/simulation_fixture.h"
 #include "output/composition_profile.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using namespace physics::unit::literals;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -16,13 +19,14 @@ namespace
         kmc::Simulation const& simulation, math::Axis axis)
     {
         using Element = chemistry::Element;
+        static_assert(std::same_as<decltype(output::CompositionProfile::Layer::position), physics::quantity::Position>);
         std::size_t total{};
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
             for (auto const& site : simulation.lattice().sites())
-                if (std::abs(site.position()[axis].value() - layer.position.value()) <=
-                    lattice::epsilon::length.value())
+                if (physics::abs(site.position()[axis] - layer.position) <=
+                    lattice::epsilon::distance)
                 {
                     ++sites;
                     if (site.element() == Element::Ag) ++ag;
@@ -64,9 +68,9 @@ namespace
                 for (auto& site : lattice.sites())
                 {
                     auto position{ site.position() };
-                    if (position.z().value() > lattice::epsilon::length.value())
+                    if (position.z().value() > lattice::epsilon::distance.value())
                     {
-                        position.z() = lattice::Displacement{ position.z().value() + 30e-12 };
+                        position.z() += lattice::Displacement{ 30_pm };
                         site.set_position(position);
                     }
                 }

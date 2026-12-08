@@ -1,4 +1,6 @@
 #pragma once
+#include <optional>
+#include <string_view>
 #include "kmc/event.h"
 #include "writer.h"
 #include "utility/enums.h"
@@ -8,7 +10,7 @@ class output::EventFlux : public output::Writer
 public:
     struct FluxData
     {
-        double integral{};
+        physics::SignedNumber integral{}; // Integrated expected event count.
         std::optional<kmc::Rate> value;
         kmc::Rate maximum{};
     };

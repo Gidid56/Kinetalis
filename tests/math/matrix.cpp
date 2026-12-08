@@ -5,6 +5,7 @@
 #include <cmath>
 #include <format>
 #include <iterator>
+#include <limits>
 #include <ranges>
 #include <string_view>
 #include <type_traits>
@@ -75,6 +76,24 @@ namespace
             << ", absolute error " << error
             << ", tolerance " << tolerance;
     }
+
+    static_assert(Matrix{ { 1.0, 0.0 }, { 1E20, 4.0 } }.is_close(
+        Matrix{ { 1.0, 1E-12 }, { 1.001E20, 4.0 } }, 1E-11, 0.002));
+    static_assert(not Matrix{ { 1.0, 0.0 }, { 1E20, 4.0 } }.is_close(
+        Matrix{ { 1.0, 1E-12 }, { 1.001E20, 4.0 } }, 0.0, 0.002));
+    constexpr Matrix<2> constexpr_matrix{ { 3.0, 4.0 }, { 0.0, 5.0 } };
+    static_assert(constexpr_matrix.norms() == Vector{ 5.0, 5.0 });
+    static_assert(std::abs(constexpr_matrix.normalized_rows()[0].norm() - 1.0) < 1E-12);
+    constexpr auto basis = Matrix<3>::look_at(Vector{ 1.0, 2.0, 3.0 });
+    static_assert(std::abs(basis.x().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.y().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.z().norm() - 1.0) < 1E-12);
+    static_assert(std::abs(basis.x().dot(basis.y())) < 1E-12);
+    static_assert(Matrix<3>::look_at(Vector{ 0.0, 0.0, 1.0 }) == Matrix<3>::identity());
+    constexpr Matrix<2> fractional_matrix{ { 1.2, -1.2 }, { 1.5, -1.5 } };
+    static_assert(floor(fractional_matrix) == Matrix<2>{ { 1.0, -2.0 }, { 1.0, -2.0 } });
+    static_assert(ceil(fractional_matrix) == Matrix<2>{ { 2.0, -1.0 }, { 2.0, -1.0 } });
+    static_assert(round(fractional_matrix) == Matrix<2>{ { 1.0, -1.0 }, { 2.0, -2.0 } });
 
     ut::suite<"math.matrix"> matrix_tests = [] {
         "matrices construct from rows and deduce their element type"_test = [] {
@@ -323,6 +342,20 @@ namespace
             static_assert(not Matrix<3, 3, int>{}.is_invertible());
         };
 
+        "nonfinite determinants are not invertible"_test = [] {
+            for (double value : { std::numeric_limits<double>::infinity(),
+                 std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::max() })
+            {
+                const Matrix matrix{ { value, 0.0 }, { 0.0, 2.0 } };
+                ut::expect(ut::that % (not matrix.is_invertible()));
+                ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.inverse(); }));
+                ut::expect(ut::throws<std::domain_error>([&] { (void)matrix.transpose_invert(); }));
+            }
+            // No dimensionful determinant tolerance: a tiny valid SI basis is invertible.
+            constexpr Matrix tiny{ { 1E-10, 0.0 }, { 0.0, 1E-10 } };
+            static_assert(tiny.is_invertible());
+        };
+
         "inverse reconstructs the identity matrix"_test = [] {
             const Matrix matrix{
                 { 4.0, 7.0 },
@@ -422,7 +455,7 @@ namespace
                 Vector{ 14, 19, 24 });
         };
 
-        "approx_equal applies the supplied element tolerance"_test = [] {
+        "is_close applies the supplied element tolerance"_test = [] {
             const Matrix left{
                 { 1.0, 2.0 },
                 { 3.0, 4.0 },
@@ -433,8 +466,8 @@ namespace
                 { 3.0, 3.999 },
             };
 
-            const auto loose{ left.approx_equal(right, 0.002) };
-            const auto tight{ left.approx_equal(right, 0.0001) };
+            const auto loose{ left.is_close(right, 0.002, 0.0) };
+            const auto tight{ left.is_close(right, 0.0001, 0.0) };
 
             ut::expect(ut::that % loose == true)
                 << "left=" << std::format("{}", left)
@@ -535,26 +568,26 @@ namespace
                 1E-12,
                 "look_at along +z");
 
-            const auto basis{
+            const auto look_at_basis{
                 Matrix<3>::look_at(Vector{ 1.0, 2.0, 3.0 })
             };
 
-            expect_close(basis.x().norm(), 1.0, 1E-12, "look_at x-axis norm");
-            expect_close(basis.y().norm(), 1.0, 1E-12, "look_at y-axis norm");
-            expect_close(basis.z().norm(), 1.0, 1E-12, "look_at z-axis norm");
+            expect_close(look_at_basis.x().norm(), 1.0, 1E-12, "look_at x-axis norm");
+            expect_close(look_at_basis.y().norm(), 1.0, 1E-12, "look_at y-axis norm");
+            expect_close(look_at_basis.z().norm(), 1.0, 1E-12, "look_at z-axis norm");
 
             expect_close(
-                basis.x().dot(basis.y()),
+                look_at_basis.x().dot(look_at_basis.y()),
                 0.0,
                 1E-12,
                 "look_at x dot y");
             expect_close(
-                basis.x().dot(basis.z()),
+                look_at_basis.x().dot(look_at_basis.z()),
                 0.0,
                 1E-12,
                 "look_at x dot z");
             expect_close(
-                basis.y().dot(basis.z()),
+                look_at_basis.y().dot(look_at_basis.z()),
                 0.0,
                 1E-12,
                 "look_at y dot z");
@@ -563,11 +596,11 @@ namespace
                 Vector{ 1.0, 2.0, 3.0 }.normalized()
             };
             const auto matches_up{
-                basis.z().approx_equal(expected_up, 1E-12)
+                look_at_basis.z().is_close(expected_up, 1E-12, 0.0)
             };
 
             ut::expect(ut::that % matches_up == true)
-                << "look_at z axis=" << std::format("{}", basis.z())
+                << "look_at z axis=" << std::format("{}", look_at_basis.z())
                 << ", expected normalized up="
                 << std::format("{}", expected_up);
         };

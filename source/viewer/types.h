@@ -1,9 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include "lattice/types.h"
 
 namespace viewer
 {
+    using lattice::Lattice;
+    using lattice::UnitCell;
     class Viewer;
 
     namespace scene
@@ -32,4 +35,3 @@ namespace viewer
     namespace atoms { class Shaders; }
     namespace camera { class ArcBall; }
 }
-using viewer::Viewer;

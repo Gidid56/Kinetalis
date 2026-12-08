@@ -19,6 +19,40 @@ namespace
     template <class T>
     using RemoveCVRef = std::remove_cvref_t<T>;
 
+    static_assert(std::same_as<RemoveCVRef<decltype(nu_Cs)>, Frequency>);
+    static_assert(std::same_as<RemoveCVRef<decltype(c)>, Speed>);
+    static_assert(std::same_as<RemoveCVRef<decltype(h)>, Quantity<dimension::Action, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(e)>, Quantity<dimension::ElectricCharge, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(k_B)>, Quantity<dimension::Entropy, Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(N_A)>, Quantity<decltype(-dimension::AmountOfSubstance{}), Reference::none, Domain::non_negative>>);
+    static_assert(std::same_as<RemoveCVRef<decltype(K_cd)>, LuminousEfficacy>);
+    static_assert(std::same_as<RemoveCVRef<decltype(m_e)>, Mass>);
+    static_assert(std::same_as<RemoveCVRef<decltype(constant::full_turn)>, AngleMagnitude>);
+    static_assert(decltype(c)::reference_value == Reference::none);
+    static_assert(decltype(h)::reference_value == Reference::none);
+    static_assert(decltype(k_B)::reference_value == Reference::none);
+    static_assert(decltype(e)::reference_value == Reference::none);
+    static_assert(decltype(N_A)::reference_value == Reference::none);
+    static_assert(alpha == 7.297'352'564'3E-3_ratio);
+    static_assert(g_e == -2.002'319'304'360'92_factor);
+    static_assert(decltype(c)::domain_value == Domain::non_negative);
+    static_assert(decltype(h)::domain_value == Domain::non_negative);
+    static_assert(decltype(e)::domain_value == Domain::non_negative);
+    static_assert(decltype(k_B)::domain_value == Domain::non_negative);
+    static_assert(decltype(N_A)::domain_value == Domain::non_negative);
+    static_assert(decltype(G)::domain_value == Domain::non_negative);
+    static_assert(decltype(G)::reference_value == Reference::none);
+    static_assert(dimension::Same<typename decltype(G)::dimension_type,
+        decltype(dimension::Volume{} - dimension::Mass{} - dimension::Time{}.power<2>())>);
+    static_assert(decltype(epsilon_0)::domain_value == Domain::non_negative);
+    static_assert(decltype(mu_0)::domain_value == Domain::non_negative);
+    static_assert(decltype(sigma)::domain_value == Domain::non_negative);
+    static_assert(c.value() > 0.0 and h.value() > 0.0 and e.value() > 0.0);
+    static_assert(k_B.value() > 0.0 and N_A.value() > 0.0 and G.value() > 0.0);
+    static_assert(epsilon_0.value() > 0.0 and mu_0.value() > 0.0 and sigma.value() > 0.0);
+    static_assert(std::same_as<std::remove_cvref_t<decltype(pi)>, Ratio>);
+    static_assert(g_e.value() < 0.0);
+
     ut::suite<"physics.constants"> constant_tests = [] {
         "SI defining constants expose useful quantity types"_test = [] {
             static_assert(Like<decltype(c), Velocity >,
@@ -43,8 +77,14 @@ namespace
                 Like<decltype(hbar), AngularMomentum>);
             static_assert(
                 Like<decltype(mu_B), MagneticMoment>);
+            static_assert(dimension::Same<typename decltype(F)::dimension_type,
+                decltype(dimension::ElectricCharge{} - dimension::AmountOfSubstance{})>);
+            static_assert(dimension::Same<typename decltype(k_J)::dimension_type,
+                decltype(dimension::Frequency{} - dimension::ElectricPotential{})>);
+            static_assert(dimension::Same<typename decltype(k_e)::dimension_type,
+                decltype(-dimension::Permittivity{})>);
             static_assert(
-                Like<decltype(sigma), StefanBoltzmannConstant>);
+                dimension::Same<typename decltype(sigma)::dimension_type, decltype(dimension::Intensity{} - dimension::Temperature{}.power<4>())>);
 
             ut::expect(ut::eq(h.value(), (hbar * constant::full_turn).value()))
                 << "hbar * full turn should recover h";

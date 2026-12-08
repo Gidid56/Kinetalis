@@ -8,37 +8,31 @@
 #include <concepts>
 #include <cstdint>
 #include <format>
+#include <limits>
 #include <stdexcept>
 #include <type_traits>
 
 namespace physics
 {
+    namespace detail
+    {
+        // Implicit conversions may not reduce precision or exponent range.
+        template <std::floating_point From, std::floating_point To>
+        inline constexpr bool representation_widens =
+            std::numeric_limits<From>::radix == std::numeric_limits<To>::radix and
+            std::numeric_limits<From>::digits <= std::numeric_limits<To>::digits and
+            std::numeric_limits<From>::max_exponent <= std::numeric_limits<To>::max_exponent and
+            std::numeric_limits<From>::min_exponent >= std::numeric_limits<To>::min_exponent;
+    }
+
     template <
         IsDimension Dimension = Dimensionless,
-        Reference reference = Reference::zero,
+        Reference reference = Reference::none,
         Domain domain = Domain::unrestricted,
         std::floating_point Value = double>
     class Quantity
     {
-        Value value_;
-
-        static constexpr void validate_value(Value value)
-        {
-            if constexpr (satisfies(domain, Domain::non_negative))
-                if (not(value >= 0))
-                    throw std::domain_error{ std::format("{} must be nonnegative.", value) };
-
-            if constexpr (domain == Domain::unit_interval)
-                if (not(value >= 0 and value <= 1))
-                    throw std::domain_error{ std::format("{} must be within [0, 1].", value) };
-        }
-
-        template <typename Other>
-        constexpr void assign_value(Other value) noexcept
-        {
-            const auto converted{ static_cast<Value>(value) };
-            value_ = converted;
-        }
+        Value value_{};
 
     public:
         using quantity_type = void;
@@ -48,8 +42,11 @@ namespace physics
         static constexpr Reference reference_value{ reference };
         static constexpr Domain domain_value{ domain };
 
-        constexpr Quantity() noexcept : value_{ reference == Reference::ratio ? 1.0 : 0.0 } { }
+        // Default construction is the additive zero, independent of reference semantics.
+        constexpr Quantity() noexcept = default;
 
+        // Bare numbers have no physical units; a dimensionless destination
+        // supplies their reference and domain. Dimensional construction remains explicit.
         // Domains describe the intended range but are not validated implicitly.
         explicit(not IsDimensionless<Dimension>) constexpr Quantity(Value value) noexcept
             : value_{ value }
@@ -61,9 +58,8 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
-                 //(other_reference == reference) and
-                 //(satisfies(other_domain, domain)) and
-                 std::convertible_to<Other, Value>
+                 (reference_convertible(other_reference, reference)) and (satisfies(other_domain, domain)) and
+                 detail::representation_widens<Other, Value>
         constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
             : Quantity{ static_cast<Value>(other.value()) }
         { }
@@ -74,24 +70,88 @@ namespace physics
             Domain other_domain,
             std::floating_point Other>
         requires dimension::Convertible<OtherDimension, Dimension> and
-                 //(other_reference == reference) and
-                 //(satisfies(other_domain, domain)) and
-                 std::convertible_to<Other, Value>
+                 (reference_convertible(other_reference, reference)) and (satisfies(other_domain, domain)) and
+                 detail::representation_widens<Other, Value>
         constexpr Quantity& operator=(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
         {
-            assign_value(other.value());
+            value_ = static_cast<Value>(other.value());
             return *this;
         }
 
-        // Explicitly enforce the declared domain at validation boundaries.
-        constexpr void validate() const { validate_value(value_); }
+        // Incompatible quantity conversions require an explicit reinterpretation.
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Convertible<OtherDimension, Dimension> or
+            not reference_convertible(other_reference, reference) or not satisfies(other_domain, domain) or
+            not detail::representation_widens<Other, Value>)
+        constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
+
+        template <IsDimension OtherDimension, Reference other_reference,
+            Domain other_domain, std::floating_point Other>
+        requires (not dimension::Convertible<OtherDimension, Dimension> or
+            not reference_convertible(other_reference, reference) or not satisfies(other_domain, domain) or
+            not detail::representation_widens<Other, Value>)
+        constexpr Quantity& operator=(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
+
+        // Additional validation never relaxes the declared domain.
+        template <Domain required = domain, NumericalRange range = NumericalRange::finite>
+        constexpr void validate() const
+        {
+            if constexpr (satisfies(required, domain))
+                physics::validate<required, range>(value_);
+            else if constexpr (satisfies(domain, required))
+                physics::validate<domain, range>(value_);
+            else
+            {
+                physics::validate<domain, range>(value_);
+                physics::validate<required, range>(value_);
+            }
+        }
+
+        template <Reference R, Domain D = domain>
+        constexpr auto as() const noexcept
+        {
+            return Quantity<Dimension, R, D, Value>{ value_ };
+        }
+
+        template <Domain D>
+        constexpr auto as() const noexcept
+        {
+            return as<reference, D>();
+        }
+
+        // A named target may change reference, domain or representation.
+        // Dimensions must match; angle decay follows the configured policy.
+        template <typename To>
+        requires requires { typename To::quantity_type; typename To::dimension_type; typename To::value_type; } and
+            dimension::Convertible<Dimension, typename To::dimension_type>
+        constexpr To as() const noexcept
+        {
+            return To{ static_cast<typename To::value_type>(value_) };
+        }
 
         constexpr Value value() const noexcept { return value_; }
 
-        constexpr operator Value() const noexcept requires IsDimensionless<Dimension>
+        template <math::Arithmetic To>
+        requires IsDimensionless<Dimension> and (not std::same_as<To, bool>)
+        explicit constexpr operator To() const noexcept
         {
-            return value_;
+            return static_cast<To>(value_);
+        }
+
+        // Bare numbers in comparisons are interpreted in the same reference.
+        constexpr bool operator==(math::Arithmetic auto other) const noexcept
+            requires IsDimensionless<Dimension>
+        {
+            return value_ == other;
+        }
+
+        constexpr auto operator<=>(math::Arithmetic auto other) const noexcept
+            requires IsDimensionless<Dimension>
+        {
+            using Common = std::common_type_t<Value, decltype(other)>;
+            return static_cast<Common>(value_) <=> static_cast<Common>(other);
         }
 
         template <
@@ -99,7 +159,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and (reference == other_reference)
+        requires dimension::Equivalent<Dimension, OtherDimension> and (reference_compatible(reference, other_reference))
         constexpr bool operator==(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -111,7 +171,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and (reference == other_reference)
+        requires dimension::Equivalent<Dimension, OtherDimension> and (reference_compatible(reference, other_reference))
         constexpr auto operator<=>(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -119,14 +179,26 @@ namespace physics
         }
 
         template <std::floating_point To>
-        constexpr auto to() const noexcept
+        constexpr auto as() const noexcept
         {
             return Quantity<Dimension, reference, domain, To>{ static_cast<To>(value_) };
         }
 
-        constexpr auto operator-() const noexcept requires(summable(reference))
+        static constexpr auto multiplicative_identity() noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(-value_)>{
+            return Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Value>{ Value{ 1 } };
+        }
+
+        constexpr auto square() const noexcept
+        {
+            constexpr auto result_domain = satisfies(domain, Domain::signed_unit_interval)
+                ? Domain::unit_interval : Domain::non_negative;
+            return (*this * *this).template as<result_domain>();
+        }
+
+        constexpr auto operator-() const noexcept
+        {
+            return Quantity<Dimension, reference, negate_map(domain), decltype(-value_)>{
                 -value_
             };
         }
@@ -136,38 +208,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Convertible<OtherDimension, Dimension> and
-                 (summable(reference) and summable(other_reference)) and
-                 (add(reference, other_reference) == reference)
-        constexpr Quantity& operator+=(
-            Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ + other.value());
-            return *this;
-        }
-
-        template <
-            IsDimension OtherDimension,
-            Reference other_reference,
-            Domain other_domain,
-            std::floating_point Other>
-        requires dimension::Convertible<OtherDimension, Dimension> and
-                 (summable(reference) and summable(other_reference))
-        //and (subtract(reference, other_reference) == reference)
-        constexpr Quantity& operator-=(
-            Quantity<OtherDimension, other_reference, other_domain, Other> other) noexcept
-        {
-            assign_value(value_ - other.value());
-            return *this;
-        }
-
-        template <
-            IsDimension OtherDimension,
-            Reference other_reference,
-            Domain other_domain,
-            std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and
-                 (summable(reference) and summable(other_reference))
+        requires dimension::Equivalent<Dimension, OtherDimension> and (can_add(reference, other_reference))
         constexpr auto operator+(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -179,7 +220,7 @@ namespace physics
             return Quantity<
                 ResultDimension,
                 add(reference, other_reference),
-                Domain::unrestricted,
+                add_map(domain, other_domain),
                 decltype(value_ + other.value())>{ value_ + other.value() };
         }
 
@@ -188,8 +229,7 @@ namespace physics
             Reference other_reference,
             Domain other_domain,
             std::floating_point Other>
-        requires dimension::Equivalent<Dimension, OtherDimension> and
-                 (summable(reference) and summable(other_reference))
+        requires dimension::Equivalent<Dimension, OtherDimension> and (can_subtract(reference, other_reference))
         constexpr auto operator-(
             Quantity<OtherDimension, other_reference, other_domain, Other> other) const noexcept
         {
@@ -201,48 +241,36 @@ namespace physics
             return Quantity<
                 ResultDimension,
                 subtract(reference, other_reference),
-                Domain::unrestricted,
+                subtract_map(domain, other_domain),
                 decltype(value_ - other.value())>{ value_ - other.value() };
-        }
-
-        constexpr Quantity& operator*=(math::Arithmetic auto other) noexcept
-        {
-            assign_value(value_ * other);
-            return *this;
-        }
-
-        constexpr Quantity& operator/=(math::Arithmetic auto other) noexcept
-        {
-            assign_value(value_ / other);
-            return *this;
         }
 
         constexpr auto operator*(math::Arithmetic auto other) const noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ * other)>{
+            return Quantity<Dimension, reference, multiply_map(domain, scalar_domain<decltype(other)>), decltype(value_ * other)>{
                 value_ * other
             };
         }
 
         constexpr auto operator/(math::Arithmetic auto other) const noexcept
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ / other)>{
+            return Quantity<Dimension, reference, divide_map(domain, scalar_domain<decltype(other)>), decltype(value_ / other)>{
                 value_ / other
             };
         }
 
         constexpr auto operator+(math::Arithmetic auto other) const noexcept
-            requires IsDimensionless<Dimension> and (summable(reference))
+            requires IsDimensionless<Dimension>
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ + other)>{
+            return Quantity<Dimension, reference, add_map(domain, scalar_domain<decltype(other)>), decltype(value_ + other)>{
                 value_ + other
             };
         }
 
         constexpr auto operator-(math::Arithmetic auto other) const noexcept
-            requires IsDimensionless<Dimension> and (summable(reference))
+            requires IsDimensionless<Dimension>
         {
-            return Quantity<Dimension, reference, Domain::unrestricted, decltype(value_ - other)>{
+            return Quantity<Dimension, subtract(reference, reference), subtract_map(domain, scalar_domain<decltype(other)>), decltype(value_ - other)>{
                 value_ - other
             };
         }
@@ -257,8 +285,8 @@ namespace physics
         {
             return Quantity<
                 decltype(Dimension{} + OtherDimension{}),
-                multiply(reference, other_reference),
-                Domain::unrestricted,
+                multiply(reference, other_reference, IsDimensionless<Dimension>, IsDimensionless<OtherDimension>),
+                multiply_map(domain, other_domain),
                 decltype(value_ * other.value())>{ value_ * other.value() };
         }
 
@@ -272,9 +300,51 @@ namespace physics
         {
             return Quantity<
                 decltype(Dimension{} - OtherDimension{}),
-                divide(reference, other_reference, dimension::Same<Dimension, OtherDimension>),
-                Domain::unrestricted,
+                divide(reference, other_reference, IsDimensionless<Dimension>,
+                    IsDimensionless<OtherDimension>, dimension::Same<Dimension, OtherDimension>),
+                divide_map(domain, other_domain),
                 decltype(value_ / other.value())>{ value_ / other.value() };
+        }
+
+        // In-place arithmetic must preserve the destination's reference and domain.
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs + rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator+=(Other const& other) noexcept
+        {
+            return *this = *this + other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs - rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator-=(Other const& other) noexcept
+        {
+            return *this = *this - other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs * rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator*=(Other const& other) noexcept
+        {
+            return *this = *this * other;
+        }
+
+        template <typename Other>
+        requires (math::Arithmetic<Other> or requires { typename Other::quantity_type; }) and
+            requires(Quantity const& lhs, Other const& rhs) {
+                { lhs / rhs } -> std::convertible_to<Quantity>;
+            }
+        constexpr Quantity& operator/=(Other const& other) noexcept
+        {
+            return *this = *this / other;
         }
     };
 
@@ -284,7 +354,6 @@ namespace physics
         Domain domain,
         std::floating_point Value>
     constexpr auto operator+(Scalar left, Quantity<Dimensionless, reference, domain, Value> right) noexcept
-        requires(summable(reference))
     {
         return right + left;
     }
@@ -295,12 +364,11 @@ namespace physics
         Domain domain,
         std::floating_point Value>
     constexpr auto operator-(Scalar left, Quantity<Dimensionless, reference, domain, Value> right) noexcept
-        requires(summable(reference))
     {
         return Quantity<
             Dimensionless,
-            Reference::difference,
-            Domain::unrestricted,
+            subtract(reference, reference),
+            subtract_map(scalar_domain<Scalar>, domain),
             decltype(left - right.value())>{ left - right.value() };
     }
 
@@ -312,7 +380,7 @@ namespace physics
         std::floating_point Value>
     constexpr auto operator*(Scalar left, Quantity<Dimension, reference, domain, Value> right) noexcept
     {
-        return Quantity<Dimension, reference, Domain::unrestricted, decltype(left * right.value())>{
+        return Quantity<Dimension, reference, multiply_map(scalar_domain<Scalar>, domain), decltype(left * right.value())>{
             left * right.value()
         };
     }
@@ -327,8 +395,8 @@ namespace physics
     {
         return Quantity<
             decltype(-Dimension{}),
-            divide(Reference::ratio, reference, false),
-            Domain::unrestricted,
+            IsDimensionless<Dimension> ? reference : Reference::none,
+            divide_map(scalar_domain<Scalar>, domain),
             decltype(left / right.value())>{ left / right.value() };
     }
 
@@ -351,10 +419,7 @@ namespace physics
         template <typename T, typename... References>
         concept Like = (detail::SameReference<T, References, References::reference_value> or ...);
 
-        //template <typename T, typename... References>
-        //concept Difference = (detail::SameReference<T, References, Reference::difference> or ...);
 
-        //template <typename T, typename... References>
-        //concept Absolute = (detail::SameReference<T, References, Reference::zero> or ...);
     }
 }
+

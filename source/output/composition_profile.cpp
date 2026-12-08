@@ -41,20 +41,20 @@ void CompositionProfile::capture_init(kmc::Simulation const& simulation)
 {
     layers_.clear();
     pending_count_ = 0;
-    origin_ = inverse_spacing_ = 0;
+    origin_ = {};
+    inverse_spacing_ = {};
     direct_ = false;
 
-    constexpr auto tolerance{ lattice::epsilon::length.value() };
-    std::set<double> positions;
+    constexpr auto tolerance{ lattice::epsilon::distance };
+    std::set<Position> positions;
     for (auto const& site : simulation.lattice().sites())
     {
-        const double z{ site.position()[axis_].value() };
-        if (not std::isfinite(z))
-            throw std::invalid_argument{ "Nonfinite composition-profile coordinate." };
+        const auto z{ site.position()[axis_] };
+        z.validate();
         const auto upper{ positions.lower_bound(z) };
-        if (upper != positions.end() and std::abs(*upper - z) <= tolerance)
+        if (upper != positions.end() and physics::abs(*upper - z) <= tolerance)
             continue;
-        if (upper != positions.begin() and std::abs(*std::prev(upper) - z) <= tolerance)
+        if (upper != positions.begin() and physics::abs(*std::prev(upper) - z) <= tolerance)
             continue;
         positions.emplace_hint(upper, z);
     }
@@ -63,19 +63,19 @@ void CompositionProfile::capture_init(kmc::Simulation const& simulation)
         return;
 
     layers_.reserve(positions.size());
-    for (double z : positions)
-        layers_.push_back({ lattice::Displacement{ z } });
+    for (auto z : positions)
+        layers_.push_back({ z });
 
     origin_ = *positions.begin();
     direct_ = layers_.size() == 1;
     if (layers_.size() > 1)
     {
-        const double spacing{ (*positions.rbegin() - origin_) / (layers_.size() - 1) };
-        if (spacing > 4 * tolerance)
+        const auto spacing{ (*positions.rbegin() - origin_) / (layers_.size() - 1) };
+        if (spacing > 4u * tolerance)
         {
             direct_ = true;
             for (std::size_t i{}; i < layers_.size(); ++i)
-                if (std::abs(layers_[i].position.value() - (origin_ + i * spacing)) > tolerance)
+                if (physics::abs(layers_[i].position - (origin_ + i * spacing)) > tolerance)
                 {
                     direct_ = false;
                     break;
@@ -88,13 +88,13 @@ void CompositionProfile::capture_init(kmc::Simulation const& simulation)
     // Assign against the final plane positions, not the order of discovery.
     for (auto const& site : simulation.lattice().sites())
     {
-        auto& layer{ layers_[layer_index(site.position()[axis_].value())] };
+        auto& layer{ layers_[layer_index(site.position()[axis_])] };
         ++layer.site_count;
         ++layer.populations[element_index(site.element())];
     }
 }
 
-std::size_t CompositionProfile::layer_index(double coordinate) const
+std::size_t CompositionProfile::layer_index(Position coordinate) const
 {
     assert(not layers_.empty());
     if (direct_)
@@ -102,19 +102,19 @@ std::size_t CompositionProfile::layer_index(double coordinate) const
         if (layers_.size() == 1)
             return 0;
         const auto index{ static_cast<std::size_t>(
-            (coordinate - origin_) * inverse_spacing_ + 0.5) };
+            ((coordinate - origin_) * inverse_spacing_ + 0.5).value()) };
         assert(index < layers_.size());
         return index;
     }
 
     auto const upper{ std::lower_bound(layers_.begin(), layers_.end(), coordinate,
-        [](Layer const& layer, double z) { return layer.position.value() < z; }) };
+        [](Layer const& layer, Position z) { return layer.position < z; }) };
     if (upper == layers_.begin())
         return 0;
     if (upper == layers_.end())
         return layers_.size() - 1;
     const auto lower{ std::prev(upper) };
-    const auto closest{ coordinate - lower->position.value() <= upper->position.value() - coordinate
+    const auto closest{ coordinate - lower->position <= upper->position - coordinate
         ? lower : upper };
     return static_cast<std::size_t>(closest - layers_.begin());
 }
@@ -126,7 +126,7 @@ void CompositionProfile::observe_selected(kmc::event::Record const& record)
         return;
 
     for (auto const* site : record.sites())
-        pending_[pending_count_++] = { layer_index(site->position()[axis_].value()), site->element() };
+        pending_[pending_count_++] = { layer_index(site->position()[axis_]), site->element() };
 
     // A diffusion hop within one plane only exchanges its occupancies.
     if (record.type == kmc::event::Type::diffusion and pending_count_ == 2 and
@@ -156,7 +156,7 @@ void CompositionProfile::observe_processed(kmc::event::Record const& record)
 
 std::string CompositionProfile::settings() const
 {
-    return std::format("axis = {}\n", enum_flags_name(axis_));
+    return std::format("axis = {}\n", magic_enum::enum_flags_name(axis_));
 }
 
 void CompositionProfile::write_init(kmc::Simulation const&)

@@ -71,27 +71,28 @@ math::Vector<3> RandomEngine::direction()
 
 chemistry::Element RandomEngine::element(chemistry::Composition const& composition)
 {
-    const auto total_quantity{ composition.total_quantity() };
-    if (total_quantity == 0)
-        throw std::logic_error{ "Cannot select an element from an empty composition" };
+    using enum chemistry::Element;
+    if (composition.empty())
+        return none;
+    if (composition.size() == 1 and composition.solid_fraction().value() == 1.0)
+        return composition.begin()->first;
 
-    const auto random_quantity{ integer(static_cast<std::uint64_t>(total_quantity) - 1) };
-
-    for (chemistry::Composition::Quantity sum{}; auto& [element, quantity] : composition)
+    const double draw{ probability().value() };
+    double sum{};
+    for (auto const& [element, fraction] : composition)
     {
-        sum += quantity;
-        if (random_quantity < static_cast<std::uint64_t>(sum))
+        sum += fraction.value();
+        if (draw < sum)
             return element;
     }
-
-    throw std::logic_error{ "No element found in composition" };
+    return none;
 }
 
 lattice::Position RandomEngine::position(lattice::Shape const& shape)
 {
     lattice::Position position;
     do
-        position = shape.position({ probability(), probability(), probability() });
+        position = shape.position({ probability().value(), probability().value(), probability().value() });
     while (not shape.contains(position));
     return position;
 }
@@ -111,9 +112,9 @@ lattice::Indices RandomEngine::miller_indices(int max_index)
             return static_cast<int>(static_cast<std::int64_t>(integer(span)) - max_index);
         });
     }
-    while (std::ranges::all_of(indices, math::is_zero<int>));
+    while (std::ranges::all_of(indices, [](int index) { return index == 0; }));
 
-    std::ranges::sort(indices, std::ranges::greater{}, math::abs<int>);
+    std::ranges::sort(indices, std::ranges::greater{}, [](int index) { return std::abs(index); });
 
     if (indices.front() < 0)
         for (auto& index : indices)

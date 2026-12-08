@@ -2,9 +2,12 @@
 #include "campaigns.h"
 #include "dealloying/configurations/configurations.h"
 #include "dealloying/analysis/plans.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include "output/surface.h"
 #include <array>
+
+using namespace physics::unit::literals;
 
 namespace studies::dealloying::projects::nanorod
 {
@@ -12,7 +15,7 @@ namespace studies::dealloying::projects::nanorod
     {
         Campaign scan(bool junction)
         {
-            const auto diameter{ 2 * chemistry::Atom{chemistry::Element::Au}.display_radius() };
+            const auto diameter{ 2u * chemistry::Atom{chemistry::Element::Au}.display_radius() };
             Campaign campaign{
                 .name = junction ? "nanorod junction size scan" : "nanorod size scan",
                 .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
@@ -22,25 +25,25 @@ namespace studies::dealloying::projects::nanorod
                     plan.add<output::Time>(path);
                     plan.add<output::Surface>(path);
                     plan.add<output::Lattice>(path).set_resolution({1000,2.0});
-                    plan.add<control::DurationLimit>(1_min);
+                    plan.add<control::WallTimeLimit>(1_min);
                     return plan;
                 },
             };
-            for (auto x0 : {15,25,35})
-                for (auto r : {8,11,18,30})
+            for (physics::Fraction x0 : {0.15,0.25,0.35})
+                for (auto r : {8u,11u,18u,30u})
                 {
                     Setup setup;
-                    const physics::quantity::Radius radius{r * diameter};
+                    const lattice::Radius radius{r * diameter};
                     setup.make_lattice = [=] {
                         using enum chemistry::Element;
-                        chemistry::Composition alloy{{Ag,static_cast<chemistry::Composition::Quantity>(100-x0)},
-                            {Au,static_cast<chemistry::Composition::Quantity>(x0)}};
+                        chemistry::Composition alloy{{Ag,physics::complement(x0)},
+                            {Au,x0}};
                         return junction ? configurations::nanorod_junction(alloy,radius) :
                             configurations::nanorod(alloy,radius);
                     };
-                    setup.model.kinetics().set_constants(kinetics::rate_laws::erlebacher)
+                    setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                         .set_potential(0.98_V).set_temperature(300_K);
-                    setup.name = std::format("r = {:nm}; x_Au = {}; T = 300 K; E = 0.98 V",radius,x0);
+                    setup.name = std::format("r = {:nm}; x_Au = {:.15g}; T = 300 K; E = 0.98 V",radius,x0.value() * 100.0);
                     campaign.setups.push_back(std::move(setup));
                 }
             return campaign;

@@ -7,6 +7,9 @@
 
 #include <cstdint>
 
+using physics::Fraction;
+using namespace physics::unit::literals;
+
 using namespace lattice;
 using chemistry::Element;
 using chemistry::Composition;
@@ -15,7 +18,7 @@ Lattice::Lattice(UnitCell const& unit_cell, Indices miller_indices)
     : unit_cell_{ unit_cell },
       miller_indices_{ miller_indices },
       shape_{ unit_cell.oriented_periodic_supercell(miller_indices) },
-      max_path_length_{ unit_cell.next_neighbor_distance() }
+      neighbor_cutoff_{ unit_cell.next_neighbor_distance() }
 { }
 
 // Enumerate unit-cell sites covering the box, retain those inside its shape,
@@ -55,10 +58,10 @@ void Lattice::rotate_up()
     if (not shape_.is_rectangular())
         return;
 
-    auto transform{ shape_.reciprocal_basis().normalized_rows() };
+    auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
 
     for (auto& site : sites_)
-        site.set_position(shape_.center() + transform.dot(site.position()));
+        site.set_position(shape_.center() + transform.dot(site.position().to<Displacement>()));
 
     shape_.set_vectors(math::Matrix<3>::identity() * shape_.parameters());
 }
@@ -165,7 +168,7 @@ void Lattice::make_periodic()
     for (auto axis :
         enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
     {
-        if (shape_.parameters()[axis] <= 2 * max_path_length_)
+        if (shape_.parameters()[axis] <= 2 * neighbor_cutoff_)
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
         // For each site in the lattice, the function computes the periodicityFraction,
@@ -180,12 +183,12 @@ void Lattice::make_periodic()
 
         for (auto& site : sites_)
         {
-            auto periodicity_fraction{ max_path_length_ / shape_.parameters()[axis] };
+            auto periodicity_fraction{ (neighbor_cutoff_ / shape_.parameters()[axis]).value() };
             const auto coordinate{ (shape_.coordinate(site.position()) - site::center)[axis] };
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
             // for floating-point roundoff in the rotated supercell coordinates.
-            if (abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
+            if (std::abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
             {
                 translated.emplace_back(
                     site,
@@ -216,7 +219,7 @@ void Lattice::construct_neighbor_list()
         // Cell bins must cover the same tolerance-expanded cutoff as the
         // distance filter. Otherwise neighbors on rotated cell boundaries
         // can fall two bins apart through floating-point roundoff.
-        const auto cutoff{ max_path_length_ + epsilon::length };
+        const auto cutoff{ neighbor_cutoff_ + epsilon::distance };
         Cells const cells{ sites_, cutoff };
 
         auto const distance_squared{ math::square(cutoff) };
@@ -295,26 +298,39 @@ void Lattice::fill(
 
 void Lattice::fill_exact(
     simulation::RandomEngine& rng,
-    Composition const& composition,
+    std::map<Element, std::size_t> const& counts,
     Shape const& shape,
     bool place_inside)
 {
-    const auto selected = std::ranges::count_if(sites_, [&](auto const& site) {
+    const auto selected{ static_cast<std::size_t>(std::ranges::count_if(sites_, [&](auto const& site) {
         return place_inside == shape.contains(site.position());
-    });
-    if (composition.total_quantity() != selected)
-        throw std::invalid_argument{
-            "Composition total quantity does not match the number of sites in the specified shape."
-        };
+    })) };
+    auto remaining{ counts };
+    std::size_t unassigned{ selected };
+    for (auto const& [element, count] : counts)
+    {
+        if (count > unassigned)
+            throw std::invalid_argument{ "Exact inventory exceeds the number of selected sites." };
+        unassigned -= count;
+    }
+    remaining[Element::none] += unassigned;
+    auto total{ selected };
 
-    auto remaining{ composition };
     for (auto& site : sites_)
     {
-        if (place_inside == shape.contains(site.position()))
+        if (place_inside != shape.contains(site.position()))
+            continue;
+        auto draw{ rng.integer(total - 1) };
+        for (auto& [element, count] : remaining)
         {
-            const auto element{ rng.element(remaining) };
-            site.set_element(*this, element);
-            remaining -= element;
+            if (draw < count)
+            {
+                site.set_element(*this, element);
+                --count;
+                --total;
+                break;
+            }
+            draw -= count;
         }
     }
 }
@@ -329,38 +345,25 @@ void Lattice::gradient_fill(
     math::Axis axis)
 {
     auto direction{ shape_.vectors()[axis].normalized() };
-    constexpr auto resolution{ 1'000 };
+    if (not (bottom_pos < top_pos))
+        throw std::invalid_argument{ "Gradient requires increasing bounds." };
 
     for (auto& site : sites_)
     {
-        auto distance{ direction.dot(site.position()) };
+        auto distance{ direction.dot(site.position()).as<Displacement>() };
 
         if (distance < bottom_pos or distance >= top_pos)
             continue;
 
-        double fraction{ function((distance - bottom_pos) / (top_pos - bottom_pos)) };
-
-        Composition composition;
-
-        for (auto&& [element, quantity] : bottom)
-        {
-            composition += { element,
-                math::round<std::size_t>(
-                    (1 - fraction) * quantity * top.total_quantity() * resolution) };
-        }
-        for (auto&& [element, quantity] : top)
-        {
-            composition += { element,
-                math::round<std::size_t>(
-                    fraction * quantity * bottom.total_quantity() * resolution) };
-        }
-        site.set_element(*this, rng.element(composition));
+        const physics::Fraction fraction{ function(((distance - bottom_pos) / (top_pos - bottom_pos)).value()) };
+        fraction.validate();
+        site.set_element(*this, rng.element(Composition::interpolate(bottom, top, fraction)));
     }
 }
 
 math::Vector<3, Displacement> Lattice::displacement(Site const& from, Site const& to) const
 {
-    auto coordinate{ shape_.reciprocal_basis().dot(to.position() - from.position()) };
+    auto coordinate{ shape_.reciprocal_basis().dot(to.position() - from.position()).values() };
 
     for (auto axis :
         enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
@@ -385,14 +388,14 @@ std::size_t Lattice::number_atoms() const
     return std::ranges::count_if(sites_, &Site::is_occupied);
 }
 
-double Lattice::solid_fraction() const
+Fraction Lattice::solid_fraction() const
 {
     if (sites_.empty())
         return 0.;
     return number_atoms() / static_cast<double>(sites_.size());
 }
 
-double Lattice::fraction(Element element) const
+Fraction Lattice::fraction(Element element) const
 {
     if (sites_.empty())
         return 0.;
@@ -428,7 +431,7 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
         return site.is_occupied() and (bulk or site.is_surface());
     };
     auto const periodic = [this](math::Axis const axis) {
-        return enum_flags_test(periodic_boundaries_, axis) ? 'T' : 'F';
+        return magic_enum::enum_flags_test(periodic_boundaries_, axis) ? 'T' : 'F';
     };
 
     auto const site_count{ std::ranges::count_if(sites_, include) };
@@ -443,13 +446,13 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
 
     std::format_to(output, "{}\nLattice=\"", site_count);
 
-    for (auto const& vector : vectors / unit)
+    for (auto const& vector : (vectors / unit).values())
         for (const double coordinate : vector)
             append_number(coordinate);
 
     std::format_to(output, "\" Origin=\"");
 
-    for (const double coordinate : origin / unit)
+    for (const double coordinate : (origin / unit).values())
         append_number(coordinate);
 
     std::format_to(
@@ -471,7 +474,7 @@ std::string Lattice::to_xyz_file(bool const bulk, std::size_t const precision) c
 
         std::format_to(output, "{}\t", symbol(site.element()));
 
-        for (const double coordinate : site.position() / unit)
+        for (const double coordinate : (site.position() / unit).values())
             append_number(coordinate);
 
         text += '\n';
@@ -497,14 +500,14 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         lattice.sites().size(),
         lattice.number_atoms(),
         lattice.miller_indices(),
-        enum_flags_name(lattice.periodic_boundaries()),
-        lattice.max_path_length());
+        magic_enum::enum_flags_name(lattice.periodic_boundaries()),
+        lattice.neighbor_cutoff());
 
     out = std::format_to(out, "\nSite composition\n");
 
     for (auto& element : active_elements)
     {
-        out = std::format_to(out, "{} {:%;.3}\n", element, Fraction{ lattice.fraction(element) });
+        out = std::format_to(out, "{} {:%;.3}\n", element, lattice.fraction(element));
     }
 
     std::map<Coordination, std::size_t> distribution;
@@ -519,10 +522,10 @@ std::formatter<Lattice>::format(Lattice const& lattice, std::format_context& con
         out,
         "\nLattice Settings\n"
         "element_specific_neighbors = {}\n"
-        "epsilon::length = {:fm}\n"
+        "epsilon::distance = {:fm}\n"
         "epsilon::coordinate = {}\n",
         lattice::element_specific_neighbors,
-        lattice::epsilon::length,
+        lattice::epsilon::distance,
         lattice::epsilon::coordinate);
 
     return out;

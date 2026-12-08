@@ -6,8 +6,11 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "output/composition_profile.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include <cmath>
+
+using namespace physics::unit::literals;
 
 namespace studies::dealloying::projects::film_detachment
 {
@@ -20,33 +23,35 @@ namespace studies::dealloying::projects::film_detachment
             Setup setup;
             setup.make_lattice = [=] {
                 // Bounds use the rounded cell dimensions, not nominal dimensions.
-                return configurations::thin_film(25, side, height, base, {1,1,1},
+                return configurations::thin_film(0.25, side, height, base, {1,1,1},
                     [=](Lattice& lattice, simulation::RandomEngine& rng) {
-                        const lattice::Displacement bottom{ (-lattice.shape().parameters().z()/2 + base).value() };
-                        const lattice::Displacement top{ (lattice.shape().parameters().z()/2 - base).value() };
-                        const lattice::Displacement midpoint{ (bottom + (top-bottom)/2).value() };
+                        const auto half_height{ lattice.shape().parameters().z() / 2u };
+                        const auto substrate{ base };
+                        const auto bottom{ substrate - half_height };
+                        const auto top{ half_height - substrate };
+                        const auto midpoint{ bottom + (top - bottom) / 2u };
                         switch (profile)
                         {
                             case Profile::uniform: break;
                             case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
-                            case Profile::linear: linear(25, bottom, midpoint)(lattice, rng); break;
+                            case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
                             case Profile::exponential:
                                 lattice.gradient_fill(rng,
-                                    chemistry::Composition{{chemistry::Element::Ag,50},{chemistry::Element::Au,50}},
+                                    chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
                                     bottom,
-                                    chemistry::Composition{{chemistry::Element::Ag,75},{chemistry::Element::Au,25}},
+                                    chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
                                     top, [=](double x) {
-                                        return 1-std::exp(-x*(top-bottom).value()/decay.value());
+                                        return 1 - std::exp(-x * (top - bottom).value() / decay.value());
                                     });
                                 break;
                         }
                     });
             };
-            setup.model.kinetics().set_constants(kinetics::rate_laws::erlebacher)
+            setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;
             setup.name = std::format("film; side = {:nm}; height = {:nm}; substrate = {:nm}; profile = {}",
-                side, height, base, enum_name(profile));
+                side, height, base, magic_enum::enum_name(profile));
             if (profile == Profile::exponential)
                 setup.name += std::format("; decay = {:nm}", decay);
             return setup;

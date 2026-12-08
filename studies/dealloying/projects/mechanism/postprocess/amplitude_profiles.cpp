@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "physics/constraints.h"
 #include "amplitude_profiles.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "utility/csv.h"
@@ -158,8 +159,9 @@ namespace studies::dealloying::projects::mechanism::postprocess
             auto const au_percent = get_regex_double(
                 lattice_text, std::regex(R"(\bAu\s+([\d.]+)\s+%)"), "Au composition");
             auto const x0 = au_percent / 100.0;
-            if (x0 <= 0 or x0 >= 1)
-                throw std::runtime_error("Invalid Au composition in lattice.txt");
+            physics::validate<physics::Domain::positive>(x0);
+            if (x0 >= 1)
+                throw std::domain_error{ "Expected Au fraction < 1." };
             // Inventory-based infinite-radius estimate. d ~= 0.91 d_nn.
             r_pas_nm = 3.0 * (0.91 * lattice.dnn_nm) * (1 - x0) / x0;
 
@@ -189,8 +191,7 @@ namespace studies::dealloying::projects::mechanism::postprocess
     void generate_amplitude_profiles(std::filesystem::path const& campaign_path,
                                             double bin_width)
     {
-        if (bin_width <= 0 or not std::isfinite(bin_width))
-            throw std::invalid_argument("Reduced-radius bin width must be positive");
+        physics::validate<physics::Domain::positive>(bin_width);
 
         auto const output_path = campaign_path / "amplitude_profiles";
         std::filesystem::create_directories(output_path);

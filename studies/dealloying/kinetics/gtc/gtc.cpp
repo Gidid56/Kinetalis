@@ -3,6 +3,8 @@
 #include "path_cache.h"
 #include <memory>
 
+using physics::quantity::Energy;
+
 using namespace kmc;
 using namespace studies::dealloying::kinetics;
 using namespace studies::dealloying::kinetics::gtc;
@@ -31,10 +33,8 @@ GTC::Descriptor GTC::classify(
 
 RateClassKey GTC::key(Descriptor const& desc)
 {
-    if (desc.transition_state_coordination and
-        (not std::isfinite(*desc.transition_state_coordination) or
-         *desc.transition_state_coordination < 0.0))
-        throw std::invalid_argument{"GTC saddle coordination must be finite and nonnegative."};
+    if (desc.transition_state_coordination)
+        physics::validate<physics::Domain::non_negative>(*desc.transition_state_coordination);
 
     if (auto it{keys_.find(desc)}; it != keys_.end())
         return it->second;
@@ -64,10 +64,9 @@ Rate GTC::rate(Descriptor const& desc) const
         ? std::min(*desc.transition_state_coordination,
             static_cast<double>(final_coordination(desc.environment)))
         : saddle_coordination(desc.environment)};
-    if (not std::isfinite(n_TS) or n_TS < 0.0)
-        throw std::invalid_argument{"GTC saddle coordination must be finite and nonnegative."};
+    physics::validate<physics::Domain::non_negative>(n_TS);
 
-    const Energy barrier{std::max<Energy>(0_eV,
+    const Energy barrier{std::max<Energy>(Energy{},
         binding_energy(desc.element, static_cast<double>(desc.coordination)) -
         binding_energy(desc.element, n_TS))};
 
@@ -75,7 +74,7 @@ Rate GTC::rate(Descriptor const& desc) const
         desc.event, desc.element, barrier, modulation_ratio(baseline));
 }
 
-std::string GTC::output_text(std::span<const event::Type> events) const
+std::string GTC::settings(std::span<const event::Type> events) const
 {
     return std::format(
         "Model = GTC (FCC NN-shell transition-state geometry)\n"
@@ -85,5 +84,5 @@ std::string GTC::output_text(std::span<const event::Type> events) const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        binding_parameters_text(), ElectrochemicalInterface::output_text(events));
+        binding_settings(), ElectrochemicalInterface::settings(events));
 }

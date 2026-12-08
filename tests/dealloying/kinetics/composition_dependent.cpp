@@ -8,6 +8,10 @@
 
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::quantity::ElectricPotential;
+using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -26,8 +30,8 @@ namespace
                                lattice::Coordination ag, lattice::Coordination au)
     {
         Descriptor result{ type, element, static_cast<lattice::Coordination>(ag + au), {} };
-        result.element_neighbors[lattice::elementKey(Ag)] = ag;
-        result.element_neighbors[lattice::elementKey(Au)] = au;
+        result.element_neighbors[lattice::element_key(Ag)] = ag;
+        result.element_neighbors[lattice::element_key(Au)] = au;
         return result;
     }
 
@@ -54,32 +58,33 @@ namespace
         "EMT tangent barriers use bond slopes and z=0 species offsets"_test = [] {
             kinetics::CompositionDependent model;
             model.set_temperature(300_K);
-            model.set_potential(model.constants().reference_potential);
+            model.set_potential(model.electrochemical_parameters().reference_potential);
 
             using physics::equations::kinetics::tst_rate;
             auto const ag6{ make_descriptor(event::Type::diffusion, Ag, 6, 0) };
             auto const au6{ make_descriptor(event::Type::diffusion, Au, 0, 6) };
             auto const mixed{ make_descriptor(event::Type::diffusion, Ag, 5, 1) };
 
-            expect_rate(model.rate(ag6), tst_rate(0.72_eV, 300_K));
-            expect_rate(model.rate(au6), tst_rate(0.90_eV, 300_K));
-            expect_rate(model.rate(mixed), tst_rate(0.751_eV, 300_K));
+            expect_rate(model.rate(ag6), tst_rate(Energy{ 0.72_eV }, 300_K));
+            expect_rate(model.rate(au6), tst_rate(Energy{ 0.90_eV }, 300_K));
+            expect_rate(model.rate(mixed), tst_rate(Energy{ 0.751_eV }, 300_K));
 
             auto const ag6_dissolution{ make_descriptor(event::Type::dissolution, Ag, 6, 0) };
             auto const au6_dissolution{ make_descriptor(event::Type::dissolution, Au, 0, 6) };
             auto const mixed_dissolution{ make_descriptor(event::Type::dissolution, Ag, 5, 1) };
-            expect_rate(model.rate(ag6_dissolution), tst_rate(2.46_eV, 300_K));
-            expect_rate(model.rate(au6_dissolution), tst_rate(3.21_eV, 300_K));
-            expect_rate(model.rate(mixed_dissolution), tst_rate(2.491_eV, 300_K));
+            expect_rate(model.rate(ag6_dissolution), tst_rate(Energy{ 2.46_eV }, 300_K));
+            expect_rate(model.rate(au6_dissolution), tst_rate(Energy{ 3.21_eV }, 300_K));
+            expect_rate(model.rate(mixed_dissolution), tst_rate(Energy{ 2.491_eV }, 300_K));
             expect_rate(model.rate(make_descriptor(event::Type::dissolution, Ag, 0, 0)),
-                tst_rate(1.74_eV, 300_K));
+                tst_rate(Energy{ 1.74_eV }, 300_K));
         };
 
         "pure Ag9 dissolution matches v0.6.1 reference at every temperature"_test = [] {
             kinetics::LinearBondBreaking old_model;
             kinetics::CompositionDependent new_model;
             ut::expect(std::abs(
-                (new_model.constants().reference_potential - (-0.934262136009015_V)) / 1_V
+                ((new_model.electrochemical_parameters().reference_potential -
+                    (-0.934262136009015_V).as<ElectricPotential>()) / 1_V).value()
             ) < 1e-12);
 
             auto const ag9{ make_descriptor(event::Type::dissolution, Ag, 9, 0) };
@@ -124,8 +129,8 @@ namespace
 
             // Must also pass when lattice::element_specific_neighbors is disabled:
             // classification then reconstructs the same counts on demand.
-            ut::expect(first_composition.element_neighbors[lattice::elementKey(Ag)] == 0);
-            ut::expect(first_composition.element_neighbors[lattice::elementKey(Au)] ==
+            ut::expect(first_composition.element_neighbors[lattice::element_key(Ag)] == 0);
+            ut::expect(first_composition.element_neighbors[lattice::element_key(Au)] ==
                 original_coordination);
 
             neighbor->set_element(lattice, Ag);
@@ -136,8 +141,8 @@ namespace
             auto const second_linear{ linear.classify(
                 kmc::event::Type::diffusion, location, lattice) };
 
-            ut::expect(second_composition.element_neighbors[lattice::elementKey(Ag)] == 1);
-            ut::expect(second_composition.element_neighbors[lattice::elementKey(Au)] ==
+            ut::expect(second_composition.element_neighbors[lattice::element_key(Ag)] == 1);
+            ut::expect(second_composition.element_neighbors[lattice::element_key(Au)] ==
                 original_coordination - 1);
             ut::expect(first_composition != second_composition)
                 << "composition descriptor distinguishes changed neighbor chemistry";

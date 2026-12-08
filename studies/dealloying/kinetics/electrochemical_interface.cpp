@@ -4,59 +4,74 @@
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
+#include <array>
+#include <optional>
+#include <utility>
+
+using physics::Fraction;
+using physics::Ratio;
+using physics::quantity::Energy;
 
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
-void ElectrochemicalInterface::ensure_range(MolarConcentration concentration)
+void ElectrochemicalInterface::validate(Parameters const& parameters)
 {
-    if (concentration < MolarConcentration{} or not isfinite(concentration))
-        throw std::invalid_argument{ "Concentration must be non-negative and finite." };
-}
-
-void ElectrochemicalInterface::ensure_range(Constants const& constants)
-{
-    if (constants.solvation_energy <= Energy{} or not isfinite(constants.solvation_energy))
-        throw std::invalid_argument{ "Solvation energy must be positive and finite." };
-    if (not std::isfinite(constants.charge_transfer_coefficient) or
-        constants.charge_transfer_coefficient < 0 or constants.charge_transfer_coefficient > 1)
-        throw std::invalid_argument{
-            "Charge transfer coefficient must be finite and between 0 and 1."
-        };
-    for (auto const& prefactor : constants.prefactors)
-        if (prefactor and (*prefactor < Rate{} or not isfinite(*prefactor)))
-            throw std::invalid_argument{ "Rate prefactor must be finite and non-negative." };
+    parameters.solvation_energy.validate<physics::Domain::positive>();
+    parameters.charge_transfer_coefficient.validate();
+    for (auto const& prefactor : parameters.prefactors)
+        if (prefactor)
+            prefactor->validate();
 }
 
 namespace
 {
-    constexpr auto fcc_molar_volume(Element element)
+    constexpr physics::quantity::MolarVolume fcc_molar_volume_from_radius(chemistry::atom::Radius radius)
     {
-        auto atomic_radius{ chemistry::Atom{ element }.metallic_radius() };
-        auto lattice_constant{ *atomic_radius * 2 * std::numbers::sqrt2 };
-        auto atomic_volume{ math::cube(lattice_constant) / 4 };
+        auto lattice_constant{ radius * 2u * physics::constant::sqrt2 };
+        auto atomic_volume{ math::cube(lattice_constant) / 4u };
         return atomic_volume * physics::constant::avogadro;
     }
+
+    constexpr auto fcc_molar_volumes = [] {
+        using Value = physics::quantity::MolarVolume;
+        std::array<std::optional<Value>, std::to_underlying(Element::Og) + 1> values{};
+        for (std::size_t i{1}; i < values.size(); ++i)
+            if (const auto radius = chemistry::Atom{ static_cast<Element>(i) }.metallic_radius())
+                values[i] = fcc_molar_volume_from_radius(*radius);
+        return values;
+    }();
+
+    constexpr auto fcc_molar_volume(Element element)
+    {
+        const auto index{ std::to_underlying(element) };
+        if (index >= fcc_molar_volumes.size() or not fcc_molar_volumes[index])
+            throw std::invalid_argument{ "FCC molar volume requires a known metallic radius." };
+        return *fcc_molar_volumes[index];
+    }
+
+    static_assert(fcc_molar_volume(Element::Ag).value() > 0);
+    static_assert(fcc_molar_volume(Element::Au).value() > 0);
 }
 
-Ratio ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const
+Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const
 {
     switch (type)
     {
         case event::Type::diffusion:
         case event::Type::dissolution: return 1;
         case event::Type::deposition:
-            return physics::ensure_unit_interval(fcc_molar_volume(element) * concentration_);
-        default: return {};
+            return physics::ensure<physics::Domain::unit_interval>((fcc_molar_volume(element) * concentration_).as<physics::Reference::ratio>());
+        default: return 1;
     }
 }
 
 Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energy lattice_barrier) const
 {
     using physics::constant::symbols::e;
-    const auto alpha{ constants_.charge_transfer_coefficient };
-    const auto E_0{ constants_.reference_potential };
+    const auto alpha{ electrochemical_parameters_.charge_transfer_coefficient };
+    const auto E_0{ electrochemical_parameters_.reference_potential };
     const auto E{ potential_ };
     switch (type)
     {
@@ -64,7 +79,7 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energ
         case event::Type::dissolution:
             return lattice_barrier - alpha * e * (E - E_0);
         case event::Type::deposition:
-            return constants_.solvation_energy + (1 - alpha) * e * (E - E_0);
+            return electrochemical_parameters_.solvation_energy + physics::complement(alpha) * e * (E - E_0);
         default: throw std::logic_error{ "Activation Gibbs energy is not defined for event." };
     }
 }
@@ -75,10 +90,10 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy ba
     using namespace physics::equations::kinetics;
 
     auto activation_energy{ activation_gibbs_energy(type, barrier) };
-    if (constants_.clamp_activation_energy)
-        activation_energy = std::max<Energy>(0_eV, activation_energy);
+    if (electrochemical_parameters_.clamp_activation_energy)
+        activation_energy = std::max<Energy>(Energy{}, activation_energy);
 
-    const auto prefactor{ constants_.prefactors.at(type).value_or(
+    const auto prefactor{ electrochemical_parameters_.prefactors.at(type).value_or(
         tst_attempt_frequency(temperature())) };
     if (prefactor == Rate{})
         return {};
@@ -87,7 +102,7 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy ba
            (prefactor * boltzmann_factor(activation_energy, temperature())) * modulation;
 }
 
-std::string ElectrochemicalInterface::output_text(std::span<const event::Type> events) const
+std::string ElectrochemicalInterface::settings(std::span<const event::Type> events) const
 {
     const bool deposition_enabled{
         std::ranges::find(events, event::Type::deposition) != events.end() };
@@ -98,19 +113,19 @@ std::string ElectrochemicalInterface::output_text(std::span<const event::Type> e
         std::format_to(std::back_inserter(text), "Concentration = {:mol/l}\n", concentration_);
     std::format_to(std::back_inserter(text),
         "Symmetry factor = {}\nReference potential = {:V}\n",
-        constants_.charge_transfer_coefficient, constants_.reference_potential);
+        electrochemical_parameters_.charge_transfer_coefficient, electrochemical_parameters_.reference_potential);
     if (deposition_enabled)
         std::format_to(std::back_inserter(text),
-            "Solvation energy = {:meV}\n", constants_.solvation_energy);
+            "Solvation energy = {:meV}\n", electrochemical_parameters_.solvation_energy);
     std::format_to(std::back_inserter(text),
-        "Clamp activation energy = {}\n", constants_.clamp_activation_energy);
-    for (auto const type : enum_values<event::Type>())
+        "Clamp activation energy = {}\n", electrochemical_parameters_.clamp_activation_energy);
+    for (auto const type : magic_enum::enum_values<event::Type>())
     {
         if (type == event::Type::none or std::ranges::find(events, type) == events.end())
             continue;
 
-        std::format_to(std::back_inserter(text), "{} prefactor = ", enum_name(type));
-        if (auto const prefactor{ constants_.prefactors.at(type) })
+        std::format_to(std::back_inserter(text), "{} prefactor = ", magic_enum::enum_name(type));
+        if (auto const prefactor{ electrochemical_parameters_.prefactors.at(type) })
             std::format_to(std::back_inserter(text), "{:Hz;.3g}\n", *prefactor);
         else
             text += "k_B T / h\n";

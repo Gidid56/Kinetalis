@@ -5,6 +5,9 @@
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
+using physics::Fraction;
+using physics::quantity::Length;
+
 using namespace utility;
 using enum file::Type;
 
@@ -29,7 +32,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
     last_data_ = {};
 
     lattice_ = &kmc.lattice();
-    next_neighbor_distance_ = kmc.lattice().max_path_length();
+    next_neighbor_distance_ = kmc.lattice().neighbor_cutoff();
     outer_surface_area_ = kmc.lattice().shape().surface_area();
     site_count_ = kmc.lattice().sites().size();
 
@@ -55,7 +58,7 @@ void Phases::capture_snapshot(kmc::Simulation const& kmc)
 
     for (auto phase : active_phases)
     {
-        last_data_.fractions[phase] = static_cast<double>(counts_[phase]) / site_count_;
+        last_data_.fractions[phase] = Fraction{ static_cast<double>(counts_[phase]) / site_count_ };
         last_data_.correlation_lengths[phase] = calculate_correlation_length(phase);
     }
 }
@@ -131,9 +134,9 @@ Length Phases::calculate_correlation_length(Phase phase)
     if (counts_[phase] == 0)
         return Length{};
 
-    const auto auto_correlation{ static_cast<double>(correlation_[phase]) /
-                                 (max_coordination * counts_[phase]) };
-    return next_neighbor_distance_ / (1 - auto_correlation);
+    const Fraction auto_correlation{ static_cast<double>(correlation_[phase]) /
+                                         (max_coordination * counts_[phase]) };
+    return next_neighbor_distance_ / physics::complement(auto_correlation);
 }
 
 void Phases::write_init(kmc::Simulation const&)

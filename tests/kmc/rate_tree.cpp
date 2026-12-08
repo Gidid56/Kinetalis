@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <random>
+#include <cmath>
+#include <stdexcept>
 #include <ranges>
 #include <span>
 #include <vector>
@@ -252,6 +254,40 @@ namespace
                 prefix += amount;
             }
             ut::expect(ut::eq(prefix, tree->rate_sum().value())) << "sampling total";
+        };
+
+        "endpoint residual never selects zero or unallocated blocks"_test = [] {
+            auto tree{ kmc::rate_tree::make_entry(4097) };
+            tree->update_rate(0, Rate{1.0});
+            for (double draw : {0.0, std::nextafter(1.0, 0.0), 1.0})
+            {
+                Rate residual{draw};
+                ut::expect(tree->index(residual) == 0u);
+                ut::expect(residual < Rate{1.0});
+            }
+            tree->update_rate(0, Rate{});
+            tree->update_rate(4096, Rate{1e-200});
+            Rate residual{1e-200};
+            ut::expect(tree->index(residual) == 4096u);
+            ut::expect(residual < Rate{1e-200});
+            tree->update_rate(4096, Rate{});
+            ut::expect(ut::throws<std::domain_error>([&] { (void)tree->index(residual); }));
+        };
+
+        "bounded scans skip zero rates and saturate endpoint residuals"_test = [] {
+            const std::array rates{Rate{}, Rate{0.1}, Rate{}, Rate{0.2}, Rate{}};
+            auto at = [&](std::size_t i) { return rates.at(i); };
+            Rate residual{};
+            ut::expect(kmc::rate_tree::select_interval(residual, rates.size(), at) == 1u);
+            residual = Rate{0.1};
+            ut::expect(kmc::rate_tree::select_interval(residual, rates.size(), at) == 3u);
+            residual = Rate{0.1 + 0.2};
+            ut::expect(kmc::rate_tree::select_interval(residual, rates.size(), at) == 3u);
+            ut::expect(residual < Rate{0.2});
+            residual = Rate{};
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)kmc::rate_tree::select_interval(residual, 3, [](std::size_t) { return Rate{}; });
+            }));
         };
 
         "high dynamic range and zero-rate transitions preserve tree sums"_test = [] {

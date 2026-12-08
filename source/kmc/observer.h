@@ -1,9 +1,12 @@
 #pragma once
+#include <cstdint>
+#include <string>
 #include "types.h"
 #include <magic_enum/magic_enum_bitwise.hpp>
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 
@@ -68,15 +71,24 @@ public:
 
     virtual void observe_started(Simulation const&) { }
 
-    virtual void observe_step(Simulation const& simulation, Step step) final
+    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
+    void observe_step(Simulation const& simulation, Step step)
     {
         if (step >= next_snapshot_step_)
         {
             take_snapshot(simulation);
 
-            next_snapshot_step_ = std::max(
-                next_snapshot_step_ + resolution_.min_snapshot_step,
-                math::round<Step>(next_snapshot_step_ * resolution_.snapshot_scale_factor));
+            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
+            constexpr auto maximum{ std::numeric_limits<Step>::max() };
+            if (resolution_.min_snapshot_step > maximum - relative_step)
+                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
+
+            const auto next_relative{ std::max(
+                relative_step + resolution_.min_snapshot_step,
+                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
+            if (next_relative > maximum - session_start_step_)
+                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
+            next_snapshot_step_ = session_start_step_ + next_relative;
         }
     }
 
@@ -88,7 +100,8 @@ public:
 
     virtual bool stop_requested(Simulation const&) const { return false; }
 
-    // Opt-out metadata only; all callbacks remain enabled for existing observers.
+    // Event, snapshot and stopping callbacks are dispatched by subscription.
+    // Lifecycle callbacks are delivered to all observers.
     virtual Subscription subscriptions() const { return Subscription::all; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
@@ -108,6 +121,15 @@ protected:
     Resolution resolution_{};
 
 private:
+    friend class kmc::AnalysisPlan;
+
+    void initialize_schedule(Step start) noexcept
+    {
+        session_start_step_ = start;
+        next_snapshot_step_ = start;
+    }
+
+    Step session_start_step_{};
     Step next_snapshot_step_{};
 };
 

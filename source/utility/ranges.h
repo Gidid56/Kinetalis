@@ -1,12 +1,18 @@
 #pragma once
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <functional>
 #include <ranges>
+#include <stdexcept>
+#include <utility>
 
 namespace utility
 {
     template <std::ranges::input_range Range, typename Init = std::ranges::range_value_t<Range>>
     constexpr auto sum(Range&& range, Init init = Init{})
     {
-        return std::ranges::fold_left(range, std::move(init), std::plus<Init>());
+        return std::ranges::fold_left(range, std::move(init), std::plus<>{});
     }
 
     template <class Type, std::size_t size>

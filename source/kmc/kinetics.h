@@ -27,6 +27,7 @@ namespace kmc
 
         auto& set_temperature(this auto& self, Temperature temperature)
         {
+            temperature.validate<physics::Domain::positive>();
             self.temperature_ = temperature;
             return self;
         }
@@ -68,8 +69,7 @@ namespace kmc
     private:
         static Rate checked_rate(Rate rate)
         {
-            if (not std::isfinite(rate.value()) or rate < Rate{})
-                throw std::domain_error{ "Kinetic rate must be finite and non-negative." };
+            rate.validate();
 
             return rate;
         }

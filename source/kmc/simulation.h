@@ -1,4 +1,9 @@
 #pragma once
+#include <cstddef>
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 #include "simulation/base.h"
 #include "model.h"
 #include "event.h"
@@ -19,7 +24,8 @@ public:
     virtual Temperature temperature() const = 0;
     virtual simulation::Status run(AnalysisPlan&, std::stop_token = {}) = 0;
 
-    double rejection_fraction() const
+    // Before the first selection there are no recorded rejections.
+    physics::Fraction rejection_fraction() const
     {
         auto const selections{ step_ + rejections_ };
         return selections == 0 ? 0.0 : static_cast<double>(rejections_) / selections;
@@ -48,16 +54,17 @@ public:
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string kinetics_settings() const override
     {
-        if constexpr (requires { model_.kinetics().output_text(model_.processes().events); })
-            return model_.kinetics().output_text(model_.processes().events);
+        if constexpr (requires { model_.kinetics().settings(model_.processes().events); })
+            return model_.kinetics().settings(model_.processes().events);
         else
-            return model_.kinetics().output_text();
+            return model_.kinetics().settings();
     }
     Temperature temperature() const override { return model_.kinetics().temperature(); }
     Kinetics const& kinetics() const noexcept override { return model_.kinetics(); }
 
-    auto& model(this auto& self) noexcept { return self.model_; }
-    auto& rate_tree() const { return rate_tree_; }
+    // The model and rate tree are coupled to the cached site and class rates.
+    ModelT const& model() const noexcept { return model_; }
+    kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     auto const& slot_class_keys() const noexcept { return slot_class_keys_; }
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.

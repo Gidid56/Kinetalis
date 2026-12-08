@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <boost/ut.hpp>
 #include <cstddef>
+#include <concepts>
 #include <ranges>
 
 namespace ut = boost::ut;
@@ -47,6 +48,28 @@ namespace
     }
 
     ut::suite<"lattice.site"> site_tests = [] {
+        "lattice fractions retain occupancy and empty-lattice semantics"_test = [] {
+            auto lattice{ make_fcc() };
+            static_assert(std::same_as<decltype(lattice.solid_fraction()), physics::Fraction>);
+            static_assert(std::same_as<decltype(lattice.fraction(Element::Au)), physics::Fraction>);
+
+            ut::expect(lattice.solid_fraction() == 1.0);
+            ut::expect(lattice.fraction(Element::Au) == 1.0);
+            ut::expect(lattice.fraction(Element::Ag) == 0.0);
+
+            lattice.sites().front().set_element(lattice, Element::none);
+            const auto vacancy_fraction{ 1.0 / static_cast<double>(lattice.sites().size()) };
+            ut::expect(lattice.fraction(Element::none) == vacancy_fraction);
+            ut::expect(physics::is_close(lattice.solid_fraction(), physics::Fraction{ 1.0 - vacancy_fraction }));
+
+            auto cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
+                chemistry::Atom{ Element::Au }) };
+            Lattice empty{ cell };
+            ut::expect(empty.sites().empty());
+            ut::expect(empty.solid_fraction() == 0.0);
+            ut::expect(empty.fraction(Element::Au) == 0.0);
+        };
+
         "site occupancy updates neighbor coordination correctly"_test = [] {
             auto lattice{ make_fcc() };
             auto& site{ lattice.sites()[lattice.sites().size() / 2] };

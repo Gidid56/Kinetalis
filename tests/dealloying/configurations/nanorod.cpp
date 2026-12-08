@@ -2,6 +2,9 @@
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::quantity::Length;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -15,7 +18,7 @@ namespace
     ut::suite<"dealloying.nanorod"> rod_tests = [] {
         "rod and junction retain one alloy realization on the union of cylinders"_test = [] {
             using enum chemistry::Element;
-            const chemistry::Composition alloy{ { Ag, 75 }, { Au, 25 } };
+            const chemistry::Composition alloy{ { Ag, 0.75 }, { Au, 0.25 } };
             constexpr auto radius{ 1_nm };
             auto rod{ configurations::nanorod(alloy, radius) };
             auto junction{ configurations::nanorod_junction(alloy, radius) };
@@ -53,10 +56,10 @@ namespace
 
         "nonpositive rod dimensions are rejected"_test = [] {
             const chemistry::Composition gold{ chemistry::Element::Au };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
+            ut::expect(ut::throws<std::domain_error>([&] {
                 (void)configurations::nanorod(gold, 0_nm);
             }));
-            ut::expect(ut::throws<std::invalid_argument>([&] {
+            ut::expect(ut::throws<std::domain_error>([&] {
                 (void)configurations::nanorod_junction(gold, 1_nm, 0_nm);
             }));
         };

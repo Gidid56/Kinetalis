@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include "exponent.h"
 #include "math/functions.h"
 #include "prefixed_unit.h"
@@ -99,13 +100,13 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
     {
         using namespace physics;
 
-        Candidates candidates = prefixed_unit::base();
+        Candidates candidates(prefixed_unit::base_units.begin(), prefixed_unit::base_units.end());
 
         auto it{ unit_specification.begin() };
         bool has_dimensionless_unit{};
 
-        const auto separator = [](char c) {
-            return c == '/' or c == '*' or c == ' ';
+        const auto separator = [](char character) {
+            return character == '/' or character == '*' or character == ' ';
         };
 
         while (it != unit_specification.end())
@@ -125,15 +126,17 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
 
             if (unit::is_dimensionless(prefixed.unit))
             {
-                if constexpr (not std::same_as<Dimension, Dimensionless>)
+                if constexpr (std::same_as<Dimension, Dimensionless>)
+                {
+                    if (has_dimensionless_unit)
+                        throw std::format_error{ "Only one dimensionless unit may be specified." };
+
+                    has_dimensionless_unit = true;
+                }
+                else
                     throw std::format_error{
                         "Dimensionless unit requires a dimensionless quantity."
                     };
-
-                if (has_dimensionless_unit)
-                    throw std::format_error{ "Only one dimensionless unit may be specified." };
-
-                has_dimensionless_unit = true;
             }
 
             candidates.emplace_back(prefixed);
@@ -149,7 +152,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
 
         FormatPlan plan;
 
-        constexpr auto default_size{ unit::index::last_base - unit::index::first + 1 };
+        constexpr auto default_size{ prefixed_unit::base_units.size() };
 
         std::ranges::sort(candidates.begin() + default_size, candidates.end());
 
@@ -212,10 +215,12 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
             if (exponent != 0 and unit::is_logarithmic(unit))
                 plan.logarithmic = true;
 
-            plan.factor *= math::power(prefix::factor(prefix) * unit::factor(unit), -exponent);
+            // Preserve the formatter's representation while making narrowing explicit.
+            plan.factor = static_cast<Value>(
+                plan.factor * math::power(prefix::factor(prefix) * unit::factor(unit), -exponent));
 
             if (exponent != 0)
-                plan.offset -= unit::offset(unit);
+                plan.offset = static_cast<Value>(plan.offset - unit::offset(unit));
         }
         if (remaining_dimensions != Dimensionless::representation())
             throw std::format_error{
@@ -297,7 +302,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
                     write(prefix::symbol(term.prefix));
                     write(unit::symbol(term.unit));
 
-                    const auto exponent{ use_fraction_slash ? math::abs(term.exponent)
+                    const auto exponent{ use_fraction_slash ? std::abs(term.exponent)
                                                             : term.exponent };
                     if (exponent != 1)
                         write(exponent::to_superscript(exponent));

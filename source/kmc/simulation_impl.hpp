@@ -1,4 +1,11 @@
 #pragma once
+#include <algorithm>
+#include <cstddef>
+#include <functional>
+#include <ranges>
+#include <span>
+#include <stdexcept>
+#include <stop_token>
 #include "analysis_plan.h"
 #include "lattice/lattice.h"
 #include "utility/utility.h"
@@ -25,32 +32,35 @@ namespace kmc
     simulation::Status
     RejectionTreeSimulation<ModelT>::run(AnalysisPlan& analysis_plan, std::stop_token token)
     {
+        analysis_plan.validate_session(*this);
         utility::Guard guard{ timer_ };
 
         analysis_plan.refresh_subscriptions();
         configure_class_counts(analysis_plan.requires_class_counts());
 
-        if (status_ == simulation::Status::created)
-            analysis_plan.observe_started(*this);
+        analysis_plan.observe_started(*this);
 
         status_ = simulation::Status::running;
 
         while (not analysis_plan.stop_requested(*this))
         {
             if (token.stop_requested())
+            {
+                analysis_plan.observe_paused(*this);
                 return status_ = simulation::Status::paused;
+            }
 
             const auto total_rate{ rate_tree_->rate_sum() };
-            if (not std::isfinite(total_rate.value()) or total_rate < Rate{})
-                throw std::domain_error{ "Total kinetic rate must be finite and non-negative." };
+            total_rate.validate();
             if (total_rate == Rate{})
             {
                 analysis_plan.observe_completed(*this);
                 return status_ = simulation::Status::exhausted;
             }
 
-            const auto escape_time{ 1.0 / total_rate };
-            time_ += -std::log1p(-rng_.probability()) * escape_time;
+            const auto escape_time{ 1u / total_rate };
+            const auto increment{ -physics::log1p(-rng_.probability()) * escape_time };
+            time_ += increment;
 
             auto const selection{ select_event_slot(total_rate) };
             auto record{ model_.processes().make_record(
@@ -88,20 +98,20 @@ namespace kmc
     RejectionTreeSimulation<ModelT>::select_event_slot(Rate total_rate)
     {
         Rate selected_rate{ total_rate * rng_.probability() };
-        auto site_index{ rate_tree_->index(selected_rate) };
-
-        while (selected_rate >= site_rates_[site_index])
-            selected_rate -= site_rates_[site_index++];
+        const auto block{ rate_tree_->index(selected_rate) };
+        constexpr auto block_size{ std::size_t{1} << rate_tree::baseLevel };
+        if (block >= site_rates_.size())
+            throw std::logic_error{ "Selected block is outside the lattice." };
+        const auto count{ std::min(block_size, site_rates_.size() - block) };
+        const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
+            selected_rate, count, [&](std::size_t i) { return site_rates_[block + i]; })) };
 
         const auto first{ static_cast<std::size_t>(site_index) * ModelT::slots_per_site };
-        auto offset{ first };
-        while (selected_rate >= model_.kinetics().kinetic_classes()[slot_class_keys_[offset]].rate)
-            selected_rate -= model_.kinetics().kinetic_classes()[slot_class_keys_[offset++]].rate;
-
-        if (offset >= first + ModelT::slots_per_site)
-            throw std::runtime_error{ "Selected event slot is outside source-site layout." };
-
-        return { site_index, offset - first, slot_class_keys_[offset] };
+        const auto slot{ rate_tree::select_interval(selected_rate, ModelT::slots_per_site,
+            [&](std::size_t i) {
+                return model_.kinetics().kinetic_classes()[slot_class_keys_[first + i]].rate;
+            }) };
+        return { site_index, slot, slot_class_keys_[first + slot] };
     }
 
     template <class ModelT>

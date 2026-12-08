@@ -2,19 +2,22 @@
 #include "campaigns.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
+#include "kmc/control.h"
 #include "output/diagnostics.h"
 #include "output/surface.h"
 
 #include <array>
+
+using namespace physics::unit::literals;
 
 namespace studies::dealloying::projects::nanoparticle
 {
     Campaign size_scan()
     {
         // McCue et al., PRL 108, 225503 (2012): nominal radii in atom diameters.
-        const auto atom_diameter{ 2 * chemistry::Atom{ chemistry::Element::Au }.display_radius() };
-        constexpr std::array radii{ 8, 11, 18, 30 };
-        constexpr std::array compositions{ 15, 25, 35 };
+        const auto atom_diameter{ 2u * chemistry::Atom{ chemistry::Element::Au }.display_radius() };
+        constexpr std::array radii{ 8u, 11u, 18u, 30u };
+        constexpr std::array<physics::Fraction, 3> compositions{ 0.15, 0.25, 0.35 };
 
         Campaign campaign{
             .name = "nanoparticle size scan",
@@ -24,7 +27,7 @@ namespace studies::dealloying::projects::nanoparticle
                 auto plan = analysis::plans::basic(path);
                 plan.add<output::Time>(path);
                 plan.add<output::Surface>(path);
-                plan.add<control::DurationLimit>(1_min);
+                plan.add<control::WallTimeLimit>(1_min);
                 return plan;
             },
         };

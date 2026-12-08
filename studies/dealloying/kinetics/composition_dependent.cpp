@@ -5,6 +5,8 @@
 
 #include <algorithm>
 
+using namespace physics::unit::literals;
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
@@ -78,14 +80,14 @@ CompositionDependent::CompositionDependent()
     // The z=0 offset only changes the dissolution reference, not diffusion.
     using physics::constant::symbols::e;
     constexpr int coordination{ 9 };
-    auto constants{ ElectrochemicalInterface::constants() };
+    auto parameters{ electrochemical_parameters() };
     const auto old_barrier{ coordination * 0.15_eV };
     const auto new_barrier{ coordination * composition_dependent::bond_energy(Element::Ag) -
         composition_dependent::zero_bond_energy(Element::Ag) };
-    constants.reference_potential +=
-        (old_barrier - new_barrier) / (constants.charge_transfer_coefficient * e);
-    set_constants(constants);
-    set_potential(constants.reference_potential);
+    parameters.reference_potential +=
+        (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
+    set_electrochemical_parameters(parameters);
+    set_potential(parameters.reference_potential);
 }
 
 CompositionDependent::Descriptor CompositionDependent::classify(
@@ -101,7 +103,7 @@ CompositionDependent::Descriptor CompositionDependent::classify(
     else
         for (auto const* neighbor : lattice.neighbors(source))
             if (neighbor->is_occupied())
-                ++desc.element_neighbors[lattice::elementKey(neighbor->element())];
+                ++desc.element_neighbors[lattice::element_key(neighbor->element())];
 
     return desc;
 }
@@ -119,7 +121,7 @@ RateClassKey CompositionDependent::key(Descriptor const& desc)
     return key;
 }
 
-Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
+physics::quantity::Energy CompositionDependent::lattice_energy_barrier(Descriptor const& desc) const
 {
     // All bonds are broken at the transition state. For diffusion the
     // lattice-bound z=0 offset cancels; dissolution leaves the lattice and
@@ -141,8 +143,8 @@ Rate CompositionDependent::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc));
 }
 
-std::string CompositionDependent::output_text(std::span<const event::Type> events) const
+std::string CompositionDependent::settings(std::span<const event::Type> events) const
 {
     return std::format("Model = Composition-dependent linear EMT tangent (z = 6)\n{}",
-        ElectrochemicalInterface::output_text(events));
+        ElectrochemicalInterface::settings(events));
 }

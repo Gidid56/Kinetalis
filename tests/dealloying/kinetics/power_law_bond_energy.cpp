@@ -5,6 +5,10 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <string>
+#include "physics/physics.h"
+
+using physics::quantity::ElectricPotential;
+using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -20,7 +24,7 @@ namespace
 
     void expect_energy(Energy actual, Energy expected)
     {
-        ut::expect(std::abs((actual - expected) / 1_eV) < 1e-12);
+        ut::expect(std::abs(((actual - expected) / 1_eV).value()) < 1e-12);
     }
 
     void expect_rate(Rate actual, Rate expected)
@@ -34,30 +38,30 @@ namespace
             static_assert(kinetics::PowerLawBondEnergy::diffusion_transition_state_coordination == 2.0);
 
             for (auto element : { Ag, Au, Cu })
-                for (lattice::Coordination n : { 0, 1, 2 })
+                for (auto n : { lattice::Coordination{0}, lattice::Coordination{1}, lattice::Coordination{2} })
                     expect_energy(model.lattice_energy_barrier(
-                        { event::Type::diffusion, element, n }), 0_eV);
+                        { event::Type::diffusion, element, n }), Energy{ 0_eV });
 
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 6 }), 0.7362505481644082_eV);
+                { event::Type::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 9 }), 1.0803778230589547_eV);
+                { event::Type::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 6 }), 0.6795864568475839_eV);
+                { event::Type::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 9 }), 0.9814613961596104_eV);
+                { event::Type::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Cu, 6 }), 0.6895234201021916_eV);
+                { event::Type::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
         };
 
         "dissolution retains the full lattice binding energy"_test = [] {
             kinetics::PowerLawBondEnergy model;
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 0 }), 0_eV);
+                { event::Type::dissolution, Ag, 0 }), Energy{ 0_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 9 }), 2.8280405915212112_eV);
+                { event::Type::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Au, 9 }), 3.13154786008453_eV);
+                { event::Type::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
         };
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
@@ -65,28 +69,28 @@ namespace
             model.set_temperature(300_K).set_potential(0.85_V);
 
             expect_rate(model.rate({ event::Type::diffusion, Au, 6 }),
-                physics::equations::kinetics::tst_rate(0.6795864568475839_eV, 300_K));
+                physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
             expect_rate(model.rate({ event::Type::diffusion, Ag, 1 }),
-                physics::equations::kinetics::tst_rate(0_eV, 300_K));
+                physics::equations::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
         };
 
-        "electrochemical constants setter targets the electrochemical base"_test = [] {
+        "electrochemical parameters are independent of bond parameters"_test = [] {
             kinetics::PowerLawBondEnergy power_law;
-            auto parameters{ power_law.ElectrochemicalInterface::constants() };
+            auto parameters{ power_law.electrochemical_parameters() };
             parameters.solvation_energy = 0.80_eV;
-            power_law.set_constants(parameters);
+            power_law.set_electrochemical_parameters(parameters);
 
             ut::expect(
-                power_law.ElectrochemicalInterface::constants().solvation_energy == 0.80_eV);
-            ut::expect(power_law.constants().bond_energy == 0.15_eV)
-                << "LinearBondBreaking's separate constants must not be overwritten";
+                power_law.electrochemical_parameters().solvation_energy == Energy{ 0.80_eV });
+            ut::expect(power_law.bond_parameters().bond_energy == Energy{ 0.15_eV })
+                << "LinearBondBreaking's separate bond parameters must not be overwritten";
 
             kinetics::LinearBondBreaking linear;
-            auto linear_parameters{ linear.ElectrochemicalInterface::constants() };
+            auto linear_parameters{ linear.electrochemical_parameters() };
             linear_parameters.solvation_energy = 0.90_eV;
-            linear.set_constants(linear_parameters);
+            linear.set_electrochemical_parameters(linear_parameters);
             ut::expect(
-                linear.ElectrochemicalInterface::constants().solvation_energy == 0.90_eV);
+                linear.electrochemical_parameters().solvation_energy == Energy{ 0.90_eV });
         };
 
         "Ag9 dissolution matches the original model at equal E and T"_test = [] {
@@ -94,10 +98,11 @@ namespace
             kinetics::PowerLawBondEnergy new_model;
 
             const auto reference_potential{
-                new_model.ElectrochemicalInterface::constants().reference_potential
+                new_model.electrochemical_parameters().reference_potential
             };
             ut::expect(std::abs(
-                (reference_potential - (-0.942302727530226_V)) / 1_V) < 1e-12);
+                ((reference_potential -
+                    (-0.942302727530226_V).as<ElectricPotential>()) / 1_V).value()) < 1e-12);
 
             for (auto temperature : { 250_K, 300_K, 350_K })
                 for (auto potential : { 0.80_V, 0.85_V, 0.95_V })
@@ -108,7 +113,7 @@ namespace
                         old_model.rate({ event::Type::dissolution, Ag, 9 }));
                 }
 
-            ut::expect(new_model.output_text().find("Diffusion TS coordination = 2") !=
+            ut::expect(new_model.settings().find("Diffusion TS coordination = 2") !=
                 std::string::npos);
         };
     };

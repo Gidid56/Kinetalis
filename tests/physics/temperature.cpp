@@ -26,17 +26,20 @@ namespace
 
     constexpr auto kelvin_difference(double value)
     {
-        return quantity_cast<Unit::kelvin, Prefix::none, Reference::difference>(value);
+        return quantity_cast<Unit::kelvin, Prefix::none, Reference::none>(value);
     }
 
     ut::suite<"physics.temperature"> temperature_tests = [] {
-        "Kelvin literals denote absolute temperature"_test = [] {
+        "Kelvin literals permit contextual temperature references"_test = [] {
             const auto temperature{ 300_K };
 
             static_assert(
-                std::same_as<std::remove_cvref_t<decltype(temperature)>, AbsoluteTemperature>,
-                "a Kelvin literal should create an absolute thermodynamic temperature");
+                std::remove_cvref_t<decltype(temperature)>::reference_value == Reference::undefined,
+                "Kelvin literals do not select a temperature reference");
 
+            constexpr AbsoluteTemperature absolute = 300_K;
+            constexpr TemperatureDifference difference = 300_K;
+            static_assert(absolute.value() == 300.0 and difference.value() == 300.0);
             ut::expect(ut::eq(300.0, temperature.value()));
         };
 
@@ -44,6 +47,10 @@ namespace
             const AbsoluteTemperature freezing{ 0_degC };
             const AbsoluteTemperature room{ 20_degC };
             const AbsoluteTemperature below_zero{ -20_degC };
+            auto deferred = -20_degC;
+            const TemperatureDifference negative_change = deferred;
+            ut::expect(ut::eq(negative_change.value(), -20.0));
+            ut::expect(ut::throws<std::domain_error>([] { const AbsoluteTemperature invalid = -300_degC; (void)invalid; }));
 
             ut::expect(ut::that % std::abs(freezing.value() - 273.15) < 1E-12)
                 << "0 degC: expected 273.15 K, actual " << freezing.value();
@@ -85,10 +92,10 @@ namespace
             const auto also_warmer{ change + room };
             const auto colder{ room - change };
 
-            //static_assert(std::same_as<std::remove_cvref_t<decltype(warmer)>, AbsoluteTemperature>);
-            //static_assert(
-            //    std::same_as<std::remove_cvref_t<decltype(also_warmer)>, AbsoluteTemperature>);
-            //static_assert(std::same_as<std::remove_cvref_t<decltype(colder)>, AbsoluteTemperature>);
+            using UnrestrictedTemperature = Quantity<dimension::Temperature, Reference::zero>;
+            static_assert(std::same_as<std::remove_cvref_t<decltype(warmer)>, UnrestrictedTemperature>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(also_warmer)>, UnrestrictedTemperature>);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(colder)>, UnrestrictedTemperature>);
 
             ut::expect(ut::eq(std::string{ "25 °C" }, std::format("{:degC}", warmer)));
             ut::expect(ut::eq(std::string{ "25 °C" }, std::format("{:degC}", also_warmer)));
@@ -97,25 +104,23 @@ namespace
 
         "absolute and difference states do not silently convert"_test = [] {
             static_assert(
-                not std::convertible_to<decltype(20_degC), TemperatureDifference>,
-                "the Celsius wrapper must not discard the absolute property");
-            //static_assert(
-            //    not std::convertible_to<AbsoluteTemperature, TemperatureDifference>,
-            //    "absolute temperature must not silently become a temperature difference");
-            //static_assert(
-            //    not std::convertible_to<TemperatureDifference, AbsoluteTemperature>,
-            //    "a temperature difference must not silently acquire an absolute reference");
-            //static_assert(not CanAssign<TemperatureDifference, AbsoluteTemperature>);
-            //static_assert(not CanAssign<AbsoluteTemperature, TemperatureDifference>);
+                std::convertible_to<decltype(20_degC), TemperatureDifference>,
+                "Celsius literals apply the offset only in an absolute context");
+            constexpr TemperatureDifference change = -20_degC;
+            static_assert(change.value() == -20.0);
+            static_assert(not std::convertible_to<AbsoluteTemperature, TemperatureDifference>);
+            static_assert(not std::convertible_to<TemperatureDifference, AbsoluteTemperature>);
+            static_assert(not CanAssign<TemperatureDifference, AbsoluteTemperature>);
+            static_assert(not CanAssign<AbsoluteTemperature, TemperatureDifference>);
         };
 
         "ambiguous affine arithmetic is rejected"_test = [] {
             static_assert(
                 CanAdd<AbsoluteTemperature, AbsoluteTemperature>,
                 "adding two absolute temperatures should be allowed");
-            //static_assert(
-            //    not CanSubtract<TemperatureDifference, AbsoluteTemperature>,
-            //    "difference - absolute temperature should be rejected");
+            static_assert(
+                not CanSubtract<TemperatureDifference, AbsoluteTemperature>,
+                "difference - absolute temperature should be rejected");
             static_assert(
                 CanSubtract<AbsoluteTemperature, AbsoluteTemperature>,
                 "absolute - absolute should be allowed");
@@ -132,9 +137,9 @@ namespace
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::domain_value == Domain::unrestricted,
                 "scalar scaling must not inherit a restricted value domain");
-            //static_assert(
-            //    std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::difference,
-            //    "dimensional multiplication should remove the reference property");
+            static_assert(
+                std::remove_cvref_t<decltype(dimensional_product)>::reference_value == Reference::none,
+                "a product of dimensional quantities does not retain an additive reference");
 
             ut::expect(ut::that % std::abs(doubled.value() - 586.3) < 1E-12)
                 << "2 * 20 degC scales the canonical 293.15 K value; actual " << doubled.value();

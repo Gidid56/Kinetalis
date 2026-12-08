@@ -7,6 +7,10 @@
 #include <cstddef>
 #include <numbers>
 #include <ranges>
+#include "physics/physics.h"
+
+using physics::Factor;
+using physics::quantity::Volume;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -17,6 +21,34 @@ namespace
     using namespace lattice;
     using chemistry::Atom;
     using enum chemistry::Element;
+
+    // Evaluate the existing geometry with runtime-independent inputs.
+    constexpr auto monoclinic_basis = vectors::conventional::monoclinic(110_deg);
+    constexpr auto rhombohedral_basis = vectors::conventional::rhombohedral(60_deg);
+    constexpr auto triclinic_basis = vectors::conventional::triclinic(Angles{ 80_deg, 100_deg, 110_deg });
+    static_assert(std::abs(monoclinic_basis[0].dot(monoclinic_basis[2]) - cos(110_deg).value()) < 1E-12);
+    static_assert(std::abs(rhombohedral_basis[0].dot(rhombohedral_basis[1]) - 0.5) < 1E-12);
+    static_assert(std::abs(triclinic_basis[1].dot(triclinic_basis[2]) - cos(80_deg).value()) < 1E-12);
+    static_assert(std::abs(triclinic_basis[2].norm() - 1.0) < 1E-12);
+    static_assert([] {
+        const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
+        return cell.size() == 4 and
+            physics::is_close(cell.volume(), Volume{ 64E-30 }) and
+            physics::is_close(cell.next_neighbor_distance(), 400_pm / std::numbers::sqrt2);
+    }());
+    static_assert([] {
+        const auto cell = UnitCell::conventional<Bravais::cI>(400_pm);
+        return physics::is_close(cell.next_neighbor_distance(), 200_pm * std::numbers::sqrt3);
+    }());
+    static_assert([] {
+        const auto cell = UnitCell::conventional<Bravais::cF>(Atom{ Au });
+        return physics::is_close(cell.packing_fraction(), Factor{ std::numbers::pi / (3 * std::numbers::sqrt2) });
+    }());
+    static_assert([] {
+        const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
+        const auto oriented = cell.oriented_periodic_supercell(Indices{ 1, 1, 1 });
+        return physics::is_close(oriented.volume(), cell.volume() * 6);
+    }());
 
     ut::suite<"lattice.unit_cell"> unit_cell_tests = [] {
         "cubic centerings contain the expected basis sites"_test = [] {

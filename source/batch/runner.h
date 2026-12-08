@@ -1,8 +1,18 @@
 #pragma once
+#include <cstddef>
+#include <filesystem>
+#include <utility>
 #include "batch/campaign.h"
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "kmc/types.h"
+
+#include <atomic>
+#include <memory>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 template <class ModelT>
 class batch::Runner

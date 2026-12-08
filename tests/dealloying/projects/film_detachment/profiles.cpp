@@ -3,6 +3,9 @@
 #include "simulation/random_engine.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
+#include "physics/physics.h"
+
+using physics::Fraction;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -54,8 +57,8 @@ namespace
         };
 
         "invalid gradient parameters are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)gradient::linear(101, -1_nm, 1_nm);
+            ut::expect(ut::throws<std::domain_error>([] {
+                (void)gradient::linear(Fraction{1.01}, -1_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 (void)gradient::stepped(1_nm, 1_nm);

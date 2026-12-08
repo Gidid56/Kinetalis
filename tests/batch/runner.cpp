@@ -2,6 +2,8 @@
 #include "output/diagnostics.h"
 #include "batch/runner.h"
 #include "utility/file.h"
+#include "utility/csv.h"
+#include <set>
 #include <filesystem>
 #include <stdexcept>
 
@@ -15,6 +17,65 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"batch.runner"> tests = [] {
+        "hierarchical seeds are fresh at every level"_test = [] {
+            auto const root{ utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_batch_seed_test") };
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup()
+                {
+                    std::error_code ec;
+                    std::filesystem::remove_all(path, ec);
+                }
+            } cleanup{ root };
+            constexpr std::string_view seed{
+                "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"
+            };
+            batch::Runner<TestModel> runner{ root, 1 };
+            const auto success{ runner.run([&] {
+                batch::Campaign<TestModel> campaign;
+                campaign.name = "seeds";
+                campaign.seed = std::string{seed};
+                campaign.replicate_count = 4;
+                for (int i{}; i < 3; ++i)
+                    campaign.setups.push_back(make_setup());
+                campaign.analysis_plan = [](std::filesystem::path const& path) {
+                    AnalysisPlan plan;
+                    plan.add<output::Config>(path);
+                    plan.add<output::Time>(path);
+                    plan.add<StopWithoutStepping>(false);
+                    return plan;
+                };
+                return campaign;
+            }) };
+            ut::expect(success);
+            ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
+            ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
+            ut::expect(std::filesystem::exists(root / "seeds" / "setups" / "0" / "samples" / "0" / "provenance.txt"));
+            const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
+            ut::expect(table.size() == 13u);
+            if (table.size() != 13u)
+                return;
+
+            simulation::RandomEngine campaign_engine{seed};
+            std::set<std::string> seen{std::string{seed}};
+            for (std::size_t setup{}; setup < 3; ++setup)
+            {
+                simulation::RandomEngine replicate_engine{campaign_engine.generate_seed()};
+                ut::expect(seen.insert(simulation::RandomEngine::seed_to_string(
+                    replicate_engine.seed())).second);
+                for (std::size_t replicate{}; replicate < 4; ++replicate)
+                {
+                    const auto expected{simulation::RandomEngine::seed_to_string(
+                        replicate_engine.generate_seed())};
+                    const auto& actual{table[1 + replicate*3 + setup][3]};
+                    ut::expect(actual == expected);
+                    ut::expect(seen.insert(std::string{actual}).second);
+                }
+            }
+        };
+
         "batch skips postprocessing when a sample fails"_test = [] {
             struct FailingObserver final : Observer
             {

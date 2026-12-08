@@ -1,4 +1,6 @@
 #pragma once
+#include "types.h"
+#include <optional>
 
 #include "dealloying/analysis/regime.h"
 #include "dealloying/model.h"
@@ -14,27 +16,27 @@ namespace viewer::gui
     struct Status
     {
         kmc::Step step{};
-        double rejectionFraction{};
-        kmc::Time physicalTime{};
-        kmc::Time runTime{};
+        physics::Fraction rejection_fraction{};
+        kmc::Time physical_time{};
+        physics::quantity::Duration run_duration{};
         kmc::Temperature temperature{};
-        ElectricPotential potential{};
-        studies::dealloying::analysis::Regime::Condition reachedConditions{};
+        physics::quantity::ElectricPotential potential{};
+        studies::dealloying::analysis::Regime::Condition reached_conditions{};
 
         using Model = studies::dealloying::Model;
         using KineticCounts = output::KineticStatistics<Model>::CountMap;
-        output::KineticStatistics<Model>::Counts kineticCounts{};
+        output::KineticStatistics<Model>::Counts kinetic_counts{};
 
-        void setData(kmc::Observer const&);
+        void set_data(kmc::Observer const&);
     };
 
     struct Sample
     {
         kmc::Observer::Snapshot snapshot{};
 
-        std::optional<output::Phases::Data> phasesData;
-        std::optional<output::EventFlux::Data> eventFluxData;
+        std::optional<output::Phases::Data> phases_data;
+        std::optional<output::EventFlux::Data> event_flux_data;
 
-        void appendData(kmc::Observer const&);
+        void append_data(kmc::Observer const&);
     };
 }

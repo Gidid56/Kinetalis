@@ -1,4 +1,6 @@
 #pragma once
+#include "viewer/state.h"
+#include "viewer/core.h"
 #include "point.h"
 #include "shaders.h"
 
@@ -9,40 +11,40 @@ public:
 
     void draw(Camera3D&, bool index = false);
 
-    void set(ViewMode viewMode);
-    void setShowBulk(bool showBulk);
+    void set(ViewMode view_mode);
+    void set_show_bulk(bool show_bulk);
 
-    void updateAll();
-    void updatePoint(lattice::Index, SiteState const&);
+    void update_all();
+    void update_point(lattice::Index, SiteState const&);
 
-    bool synchronizeHighlight(lattice::Index index, bool highlighted);
+    bool synchronize_highlight(lattice::Index index, bool highlighted);
 
-    void resetHighlights();
-    void clearHolograms();
-    void rebuildHolograms();
+    void reset_highlights();
+    void clear_holograms();
+    void rebuild_holograms();
 
-    void markDirty() noexcept { pointsDirty_ = true; }
+    void mark_dirty() noexcept { points_dirty_ = true; }
 
-    auto& lattice() const { return lattice_; }
-    auto viewMode() const { return viewMode_; }
-    auto multiSampling() const { return multiSampling_; }
-    auto showBulk() const { return showBulk_; }
-    auto& showBulk() { return showBulk_; }
+    Lattice const& lattice() const noexcept { return lattice_; }
+    auto view_mode() const { return view_mode_; }
+    auto multi_sampling() const { return multi_sampling_; }
+    auto show_bulk() const { return show_bulk_; }
+    auto& show_bulk() { return show_bulk_; }
     auto& points() { return points_; }
 
 private:
-    Task task_{ Task::Pause };
-    ViewMode viewMode_{ ViewMode::Coordination };
-    bool showBulk_{ false }, multiSampling_{ false };
-    bool pointsDirty_{ true }, hologramsDirty_{ true };
+    Task task_{ Task::pause };
+    ViewMode view_mode_{ ViewMode::coordination };
+    bool show_bulk_{ false }, multi_sampling_{ false };
+    bool points_dirty_{ true }, holograms_dirty_{ true };
 
     Lattice& lattice_;
-    Bridge& visualBridge_;
+    Bridge& visual_bridge_;
 
     std::vector<scene::Point> points_;
-    std::vector<lattice::Index> highlightedSites_;
+    std::vector<lattice::Index> highlighted_sites_;
 
     atoms::Shaders shaders_;
-    Mesh pointsMesh_;
-    Buffer pointsBuffer_;
+    Mesh points_mesh_;
+    Buffer points_buffer_;
 };

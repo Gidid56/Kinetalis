@@ -1,8 +1,20 @@
 #pragma once
+#include <array>
+#include <bit>
+#include <concepts>
+#include <cstddef>
+#include <cstdint>
+#include <format>
+#include <limits>
+#include <ranges>
+#include <stdexcept>
 #include "types.h"
 #include "lattice/types.h"
 
+#include <optional>
 #include <random>
+#include <string>
+#include <string_view>
 
 class simulation::RandomEngine
 {
@@ -33,7 +45,7 @@ public:
             std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
 
         // Use the upper 53 bits to construct an exactly representable binary64 fraction.
-        return static_cast<double>(next() >> 11) * 0x1.0p-53;
+        return physics::Probability{ static_cast<double>(next() >> 11) * 0x1.0p-53 };
     }
 
     // Generates a random Boolean value from the most significant output bit.
@@ -57,7 +69,7 @@ public:
     // Generates a normalized 3D vector pointing into a random direction.
     math::Vector<3> direction();
 
-    // Selects a random element from the given composition, according to its fractional content.
+    // Samples site occupation fractions; unassigned probability selects Element::none.
     chemistry::Element element(chemistry::Composition const&);
 
     // Selects a random position inside the given shape.

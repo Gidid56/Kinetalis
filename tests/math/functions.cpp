@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -37,6 +38,22 @@ namespace
             << ", tolerance " << tolerance;
     }
 
+    // Verify compiler support directly; GCC may not advertise every extension
+    // through the C++26 constexpr-cmath feature-test macro.
+    static_assert(std::abs(std::sqrt(2.0) - std::numbers::sqrt2) < 1E-12);
+    static_assert(std::abs(std::cbrt(8.0) - 2.0) < 1E-12);
+    static_assert(std::abs(std::exp(1.0) - std::numbers::e) < 1E-12);
+    static_assert(std::abs(std::log(2.0) - std::numbers::ln2) < 1E-12);
+    static_assert(std::abs(std::pow(2.0, 1.5) - 2.0 * std::numbers::sqrt2) < 1E-12);
+    static_assert(std::abs(std::sin(1.0) - 0.8414709848078965) < 1E-12);
+    static_assert(std::isnan(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(not std::isnan(1.0));
+    static_assert(std::isfinite(1.0));
+    static_assert(not std::isfinite(std::numeric_limits<double>::infinity()));
+    static_assert(not std::isfinite(std::numeric_limits<double>::quiet_NaN()));
+    static_assert(round<int>(-1.5) == -2);
+    static_assert(std::abs(round_to<2>(1.234) - 1.23) < 1E-12);
+
     ut::suite<"math.functions"> function_tests = [] {
         "Arithmetic identifies built-in arithmetic values"_test = [] {
             static_assert(Arithmetic<bool>);
@@ -51,13 +68,7 @@ namespace
                 "text should not satisfy the Arithmetic concept");
         };
 
-        "zero parity and sign helpers behave naturally"_test = [] {
-            static_assert(is_zero(0));
-            static_assert(is_zero(0.0));
-            static_assert(not is_zero(1));
-            static_assert(is_nonzero(-1));
-            static_assert(not is_nonzero(0));
-
+        "parity and sign helpers behave naturally"_test = [] {
             static_assert(is_odd(-3));
             static_assert(is_odd(3));
             static_assert(not is_odd(2));
@@ -74,13 +85,12 @@ namespace
             static_assert(sign(0) == 0);
             static_assert(sign(3) == 1);
 
-            static_assert(math::abs(-3) == 3);
-            static_assert(math::abs(0) == 0);
-            static_assert(math::abs(3) == 3);
+            static_assert(std::abs(-3) == 3);
+            static_assert(std::abs(0) == 0);
+            static_assert(std::abs(3) == 3);
         };
 
-        "identity square and cube preserve useful result types"_test = [] {
-            static_assert(identity(42) == 42);
+        "square and cube preserve useful result types"_test = [] {
             static_assert(square(-3) == 9);
             static_assert(cube(-3) == -27);
 
@@ -101,6 +111,11 @@ namespace
             static_assert(power(-2, 4) == 16);
             static_assert(power(2.0, -2) == 0.25);
             static_assert(power(4.0F, -1) == 0.25F);
+            static_assert(power(1.0, std::numeric_limits<int>::min()) == 1.0);
+            static_assert(power(-1.0, std::numeric_limits<int>::min()) == 1.0);
+            static_assert(power(1.0, std::numeric_limits<signed char>::min()) == 1.0);
+            static_assert(power(10.0, -310) > 0.0);
+            ut::expect(ut::throws<std::domain_error>([] { (void)power(2, -3); }));
         };
 
         "compile-time power changes the result type only when necessary"_test = [] {
@@ -108,19 +123,59 @@ namespace
             static_assert(power<1>(2.0) == 2.0);
             static_assert(power<3>(2.0) == 8.0);
             static_assert(power<-2>(2.0) == 0.25);
+            static_assert(power<-3>(2) == 0.125);
+            static_assert(power<std::numeric_limits<int>::min()>(-1.0) == 1.0);
+            static_assert(power<-310>(10.0) > 0.0);
 
             static_assert(
-                std::same_as<decltype(power<0>(2.0F)), int>,
-                "x^0 is the integer multiplicative identity");
+                std::same_as<decltype(power<0>(2.0F)), float>,
+                "zero powers preserve arithmetic base types");
             static_assert(
                 std::same_as<decltype(power<2>(2.0F)), float>,
                 "positive powers should preserve the base type");
             static_assert(
-                std::same_as<decltype(power<-1>(2.0F)), double>,
-                "negative compile-time powers use a floating reciprocal");
+                std::same_as<decltype(power<-1>(2.0F)), float>,
+                "negative compile-time powers preserve floating-point base types");
+        };
+
+        "combined absolute and relative tolerance"_test = [] {
+            static_assert(math::is_close(1.0, 1.0 + std::numeric_limits<double>::epsilon()));
+            static_assert(math::is_close(1.0F, 1.0 + 1E-7));
+            static_assert(not math::is_close(0.0, 1E-30));
+            static_assert(math::is_close(0.0, 1E-30, 1E-29, 0.0));
+            static_assert(math::is_close(1E20, 1.001E20, 0.0, 0.002));
+            static_assert(not math::is_close(1E20, 1.001E20, 0.0, 0.0001));
+            static_assert(math::is_close(-0.5, 0.5, 1.0, 0.0));
+            static_assert(not math::is_close(-0.5, 0.5, 0.99, 0.0));
+            constexpr auto maximum = std::numeric_limits<double>::max();
+            static_assert(not math::is_close(-maximum, maximum, maximum, 1.5));
+            static_assert(math::is_close(-maximum, maximum, 0.0, 2.0));
+            constexpr auto infinity = std::numeric_limits<double>::infinity();
+            constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
+            static_assert(math::is_close(infinity, infinity));
+            static_assert(not math::is_close(infinity, -infinity));
+            static_assert(not math::is_close(infinity, maximum));
+            static_assert(not math::is_close(nan, nan));
+            ut::expect(ut::throws<std::invalid_argument>([] { (void)math::is_close(1.0, 1.0, -1.0); }));
+            ut::expect(ut::throws<std::invalid_argument>([] { (void)math::is_close(1.0, 1.0, 0.0, -1.0); }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)math::is_close(1.0, 1.0, std::numeric_limits<double>::infinity());
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)math::is_close(1.0, 1.0, 0.0, std::numeric_limits<double>::quiet_NaN());
+            }));
         };
 
         "round converts finite floating values to integers"_test = [] {
+            static_assert(round<std::int32_t>(-0x1p31) == std::numeric_limits<std::int32_t>::min());
+            static_assert(round<std::int32_t>(0x1p31 - 1) == std::numeric_limits<std::int32_t>::max());
+            static_assert(round<std::int64_t>(-0x1p63) == std::numeric_limits<std::int64_t>::min());
+            static_assert(round<std::int64_t>(0x1p63 - 1024) == 9223372036854774784LL);
+            static_assert(round<std::uint64_t>(0x1p64 - 2048) == 18446744073709549568ULL);
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::int32_t>(0x1p31); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::int64_t>(0x1p63); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::uint64_t>(0x1p64); }));
+            ut::expect(ut::throws<std::out_of_range>([] { (void)round<std::uint64_t>(-1.0); }));
             const auto one{ round<int>(1.4) };
             const auto two{ round<int>(1.5) };
             const auto minus_two{ round<int>(-1.5) };
@@ -206,6 +261,8 @@ namespace
             static_assert(ordinal_suffix(23) == "rd");
             static_assert(ordinal_suffix(111) == "th");
             static_assert(ordinal_suffix(-22) == "nd");
+            static_assert(ordinal_suffix(22u) == "nd");
+            static_assert(ordinal_suffix(std::numeric_limits<int>::min()) == "th");
 
             const auto first{ ordinal(1) };
             const auto twelfth{ ordinal(12) };

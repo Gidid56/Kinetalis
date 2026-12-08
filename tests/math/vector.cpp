@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <limits>
 #include <ranges>
 #include <span>
 #include <string_view>
@@ -46,6 +47,22 @@ namespace
             << ", absolute error " << error
             << ", tolerance " << tolerance;
     }
+
+    static_assert(Vector{ 0.0, 1E20 }.is_close(Vector{ 1E-12, 1.001E20 }, 1E-11, 0.002));
+    static_assert(not Vector{ 0.0, 1E20 }.is_close(Vector{ 1E-12, 1.001E20 }, 0.0, 0.002));
+    static_assert(Vector{ 1.0F }.is_close(Vector{ 1.0 + 1E-7 }));
+    constexpr Vector constexpr_vector{ 3.0, 4.0, 0.0 };
+    static_assert(constexpr_vector.norm() == 5.0);
+    static_assert(std::abs(constexpr_vector.normalized().norm() - 1.0) < 1E-12);
+    static_assert([] {
+        auto vector{ constexpr_vector };
+        vector.normalize();
+        return std::abs(vector.norm() - 1.0) < 1E-12;
+    }());
+    static_assert(floor(Vector{ 1.2, -1.2 }) == Vector{ 1.0, -2.0 });
+    static_assert(ceil(Vector{ 1.2, -1.2 }) == Vector{ 2.0, -1.0 });
+    static_assert(round(Vector{ 1.5, -1.5 }) == Vector{ 2.0, -2.0 });
+    static_assert(abs(Vector{ 1u, 2u }) == Vector{ 1u, 2u });
 
     ut::suite<"math.vector"> vector_tests = [] {
         "vectors construct naturally and deduce a common element type"_test = [] {
@@ -187,6 +204,18 @@ namespace
             })) << "in-place normalization of a zero vector should fail";
         };
 
+        "normalization rejects nonfinite norms"_test = [] {
+            for (double value : { std::numeric_limits<double>::infinity(),
+                 std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::max() })
+            {
+                Vector vector{ value, 1.0 };
+                ut::expect(ut::throws<std::domain_error>([&] { (void)vector.normalized(); }));
+                ut::expect(ut::throws<std::domain_error>([&] { vector.normalize(); }));
+                ut::expect(ut::that % (vector[0] == value or std::isnan(vector[0])));
+                ut::expect(ut::that % (vector[1] == 1.0));
+            }
+        };
+
         "dot and cross products follow standard 3D geometry"_test = [] {
             constexpr Vector a{ 4, 5, 6 };
             constexpr Vector b{ -7, 8, 9 };
@@ -214,12 +243,12 @@ namespace
             static_assert(product[7] == Vector{ 2, 2, 2 });
         };
 
-        "approx_equal applies the supplied absolute tolerance"_test = [] {
+        "is_close applies the supplied absolute tolerance"_test = [] {
             const Vector left{ 1.0, 2.0, 3.0 };
             const Vector right{ 1.001, 1.999, 3.0005 };
 
-            const auto loose{ left.approx_equal(right, 0.002) };
-            const auto tight{ left.approx_equal(right, 0.0001) };
+            const auto loose{ left.is_close(right, 0.002, 0.0) };
+            const auto tight{ left.is_close(right, 0.0001, 0.0) };
 
             ut::expect(ut::that % loose == true)
                 << "left=" << std::format("{}", left)
@@ -231,7 +260,7 @@ namespace
                 << ", epsilon=0.0001";
 
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)left.approx_equal(right, -1.0);
+                (void)left.is_close(right, -1.0, 0.0);
             })) << "negative approximation tolerance should fail";
         };
 

@@ -31,9 +31,12 @@ namespace
                 std::remove_cvref_t<decltype(gain)>::reference_value == Reference::ratio,
                 "a dB value should retain logarithmic algebraic state");
             static_assert(
-                not std::convertible_to<decltype(20_dB), Factor>,
-                "the wrapper must not discard the logarithmic property");
+                std::convertible_to<decltype(20_dB), Factor>,
+                "ratio-domain widening preserves the reference");
 
+            static_assert(not std::convertible_to<decltype(20_dB), SignedNumber>);
+            const Ratio direct = -20_dB;
+            ut::expect(ut::that % std::abs(direct.value() - 0.1) < 1E-12);
             ut::expect(ut::that % std::abs(gain.value() - 10.0) < 1E-12)
                 << "20 dB: expected stored field ratio 10, actual " << gain.value();
             ut::expect(ut::that % std::abs(attenuation.value() - 0.1) < 1E-12)
@@ -60,9 +63,8 @@ namespace
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::reference_value ==
                 Reference::ratio);
-            //static_assert(
-            //    std::remove_cvref_t<decltype(halved)>::constraints_value.reference ==
-            //    Reference::ratio);
+            static_assert(
+                std::remove_cvref_t<decltype(halved)>::reference_value == Reference::ratio);
 
             ut::expect(ut::that % std::abs(doubled.value() - 20.0) < 1E-12)
                 << "doubling the stored ratio 10: actual " << doubled.value();
@@ -91,8 +93,8 @@ namespace
             const auto result{ (+20_dB) * 2_m };
 
             static_assert(
-                Like<decltype(result), Length>,
-                "a logarithmic factor times a length should become an ordinary length");
+                decltype(result)::reference_value == Reference::undefined,
+                "multiplication by a ratio preserves the undefined reference of the length literal");
 
             ut::expect(ut::that % std::abs(result.value() - 20.0) < 1E-12)
                 << "ratio 10 * 2 m: actual " << result.value();

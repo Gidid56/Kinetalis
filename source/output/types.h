@@ -3,12 +3,6 @@
 #include <cstddef>
 #include <map>
 
-namespace control
-{
-    class StepLimit;
-    class DurationLimit;
-}
-
 namespace output
 {
 	class Writer;

@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+#include <string>
 #include "dealloying/model.h"
 #include "dealloying/configurations/configurations.h"
 
@@ -6,7 +8,7 @@ namespace studies::dealloying::projects::monolayer
 {
     struct Dissolution : process::Dissolution
     {
-        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
@@ -16,13 +18,13 @@ namespace studies::dealloying::projects::monolayer
 
         std::string settings() const
         {
-            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
+            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
     struct Diffusion : process::Diffusion
     {
-        double spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(lattice::Site const& site) const
         {
@@ -38,7 +40,7 @@ namespace studies::dealloying::projects::monolayer
 
         std::string settings() const
         {
-            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing);
+            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
@@ -46,9 +48,9 @@ namespace studies::dealloying::projects::monolayer
     using Setup = kmc::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 
-    Setup alloy(chemistry::Composition::Quantity x0, ElectricPotential potential, Length side = 30_nm,
+    Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side = 30_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });
-    Setup gas(chemistry::Composition::Quantity coverage, Length side = 30_nm,
+    Setup gas(physics::Fraction coverage, Length side = 30_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });
     Campaign dealloying();
     Campaign coarsening();

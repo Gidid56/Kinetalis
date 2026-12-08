@@ -1,4 +1,10 @@
 #pragma once
+#include <algorithm>
+#include <cstddef>
+#include <limits>
+#include <span>
+#include <stdexcept>
+#include <vector>
 #include "site.h"
 
 class lattice::Cells
@@ -78,7 +84,7 @@ private:
 public:
     Indices indices(Site const& site) const
     {
-        return (site.position() / cell_size_).to<int>();
+        return (site.position() / cell_size_).values().to<int>();
     }
 
     std::span<Index const> sites(Indices const& cell) const

@@ -4,21 +4,12 @@
 
 #include "kmc/simulation.h"
 #include "utility/file.h"
+#include "utility/build_info.h"
 
 using namespace utility;
 using enum file::Type;
 
 using namespace output;
-
-bool control::StepLimit::stop_requested(kmc::Simulation const& simulation) const
-{
-    return simulation.step() >= limit_;
-}
-
-bool control::DurationLimit::stop_requested(kmc::Simulation const& simulation) const
-{
-    return simulation.run_duration() >= limit_;
-}
 
 void output::Config::write_init(kmc::Simulation const& kmc)
 {
@@ -26,6 +17,7 @@ void output::Config::write_init(kmc::Simulation const& kmc)
     file::write<txt>(root_path() / "lattice", std::format("{}", kmc.lattice()));
     file::write<txt>(root_path() / "seed", std::format("{}", kmc.rng()));
     file::write<txt>(root_path() / "processes", kmc.process_settings());
+    file::write<txt>(root_path() / "provenance", kinetalis::build_info());
 }
 
 void output::Time::write_init(kmc::Simulation const&)

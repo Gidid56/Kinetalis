@@ -25,6 +25,12 @@ namespace test::simulation_fixture
     using namespace physics::unit::literals;
     using chemistry::Element;
     using lattice::Site;
+    using lattice::Lattice;
+    using lattice::UnitCell;
+    using physics::quantity::Energy;
+    using physics::quantity::Length;
+    using physics::Ratio;
+    using physics::Fraction;
 
     struct SiteRule
     {
@@ -165,11 +171,11 @@ namespace test::simulation_fixture
         {
             const auto base{ kinetic_class.event == event::Type::dissolution ? 0.24_eV : 0.30_eV };
             const auto barrier{ base + 0.005_eV * static_cast<double>(kinetic_class.coordination) };
-            return physics::equations::kinetics::tst_rate(Ratio{ 1 }, barrier, temperature());
+            return physics::equations::kinetics::tst_rate(Fraction{ 1 }, Energy{ barrier }, temperature());
         }
 
         void refresh_rates() {}
-        std::string output_text() const { return "Test kinetics"; }
+        std::string settings() const { return "Test kinetics"; }
 
     private:
         static constexpr std::array events{ event::Type::diffusion, event::Type::dissolution,
@@ -300,7 +306,7 @@ namespace test::simulation_fixture
                 ut::expect(ut::eq(counts[key], std::size_t{}))
                     << "disabled class counts remain zero, key " << key;
 
-        auto const& tree{ *simulation.rate_tree() };
+        auto const& tree{ simulation.rate_tree() };
         for (std::size_t i{}; i < block_sums.size(); ++i)
             ut::expect(ut::eq(tree.block_rate(static_cast<lattice::Index>(i * block_size)).value(),
                 block_sums[i].value()))
@@ -452,9 +458,9 @@ namespace test::simulation_fixture
         ut::expect(ut::eq(a.step(), b.step())) << "step after resume";
         ut::expect(ut::eq(a.time().value(), b.time().value())) << "time after resume";
         ut::expect(a.rng().state() == b.rng().state()) << "RNG state after resume";
-        ut::expect(ut::eq(a.rejection_fraction(), b.rejection_fraction()))
+        ut::expect(ut::eq(a.rejection_fraction().value(), b.rejection_fraction().value()))
             << "rejection fraction after resume";
-        ut::expect(ut::eq(a.rate_tree()->rate_sum().value(), b.rate_tree()->rate_sum().value()))
+        ut::expect(ut::eq(a.rate_tree().rate_sum().value(), b.rate_tree().rate_sum().value()))
             << "total rate after resume";
         ut::expect(a.kinetics().kinetic_classes() == b.kinetics().kinetic_classes())
             << "kinetic class rates after resume";

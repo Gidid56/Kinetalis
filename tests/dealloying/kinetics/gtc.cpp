@@ -138,7 +138,7 @@ namespace
         ut::expect(simulation.class_counts()==counts)
             << "all GTC class populations after step " << simulation.step();
         for (std::size_t i{};i<blocks.size();++i)
-            ut::expect(ut::eq(simulation.rate_tree()->block_rate(
+            ut::expect(ut::eq(simulation.rate_tree().block_rate(
                 static_cast<lattice::Index>(i*block_size)).value(),blocks[i].value()))
                 << "incremental block rate after step " << simulation.step();
 
@@ -147,7 +147,7 @@ namespace
         for (auto count{levels.size()};count>1;count/=2)
             for (std::size_t i{};i<count/2;++i)
                 levels[i]=levels[2*i]+levels[2*i+1];
-        ut::expect(ut::eq(simulation.rate_tree()->rate_sum().value(),levels.front().value()))
+        ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(),levels.front().value()))
             << "full GTC rate-tree reconstruction after step " << simulation.step();
     }
 
@@ -183,7 +183,7 @@ namespace
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })
-                for (lattice::Coordination n : { 3, 6, 9 })
+                for (auto n : { lattice::Coordination{3}, lattice::Coordination{6}, lattice::Coordination{9} })
                 {
                     expect_rate(model.rate({ event::Type::dissolution, element, n, std::nullopt }),
                         baseline.rate({ event::Type::dissolution, element, n }));
@@ -193,7 +193,7 @@ namespace
                     ut::expect(model.rate({ event::Type::diffusion, element, n, std::nullopt }) <
                         baseline.rate({ event::Type::diffusion, element, n }));
                 }
-            ut::expect(model.output_text().find("direct hop") != std::string::npos);
+            ut::expect(model.settings().find("direct hop") != std::string::npos);
         };
 
         "an explicitly specified saddle changes the diffusion rate only"_test = [] {
@@ -358,9 +358,9 @@ namespace
         "Gaussian support weight uses the distance descriptor of Eq. 1.44"_test = [] {
             using kinetics::gtc::distance_weight;
             ut::expect(std::abs(distance_weight(1_nm, 1_nm) - 1.0) < 1e-12);
-            ut::expect(std::abs(distance_weight(1_nm + 1_nm / 6, 1_nm) -
+            ut::expect(std::abs(distance_weight(1_nm + 1_nm / 6u, 1_nm) -
                 std::exp(-1.0)) < 1e-12);
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 (void)distance_weight(1_nm, 1_nm, 0.0);
             }));
         };
@@ -544,7 +544,7 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::gtc::GTC::Descriptor desc{event::Type::diffusion, Au, 6,
                 std::numeric_limits<double>::quiet_NaN()};
-            ut::expect(ut::throws<std::invalid_argument>([&] {(void)model.key(desc);}));
+            ut::expect(ut::throws<std::domain_error>([&] {(void)model.key(desc);}));
         };
     };
 }

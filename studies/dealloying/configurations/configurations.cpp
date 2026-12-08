@@ -1,10 +1,13 @@
 #include "pch.h"
+#include <limits>
 #include "configurations.h"
 #include "simulation/random_engine.h"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
 #include <stdexcept>
+
+using namespace physics::unit::literals;
 
 namespace studies::dealloying::configurations
 {
@@ -14,8 +17,8 @@ namespace studies::dealloying::configurations
     {
         void validate_solid_composition(chemistry::Composition const& composition)
         {
-            if (composition.total_quantity() == 0)
-                throw std::invalid_argument{ "Solid composition must not be empty." };
+            if (std::abs(composition.solid_fraction().value() - 1.0) > 16 * std::numeric_limits<double>::epsilon())
+                throw std::invalid_argument{ "Solid composition must be fully occupied." };
             for (auto const& [element, quantity] : composition)
                 if (quantity > 0 and std::ranges::find(active_elements, element) == active_elements.end())
                     throw std::invalid_argument{ "Solid composition contains an inactive element." };
@@ -26,7 +29,7 @@ namespace studies::dealloying::configurations
         {
             using enum math::Axis;
             UnitCell unit_cell{ UnitCell::conventional<bravais>(chemistry::Atom{ element }) };
-            Parameters min_dimensions{ side, side, side };
+            Parameters min_dimensions = Parameters::all(side);
 
             Lattice lattice{ unit_cell, surface_orientation };
             lattice.scale_shape(min_dimensions);
@@ -38,17 +41,15 @@ namespace studies::dealloying::configurations
     }
 
     Lattice
-    internal_cavity(chemistry::Composition::Quantity x0, Length side)
+    internal_cavity(physics::Fraction x0, Length side)
     {
-        if (x0 > 100)
-            throw std::invalid_argument{ "Internal-cavity Au content must be between 0 and 100." };
-        if (side <= 0_nm)
-            throw std::invalid_argument{ "Internal-cavity box side must be positive." };
+        x0.validate();
+        side.validate<physics::Domain::positive>();
 
         Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, side) };
         lattice.set_fill_function([x0](Lattice& lattice, simulation::RandomEngine& rng) {
             using enum chemistry::Element;
-            chemistry::Composition composition{ { Ag, 100 - x0 }, { Au, x0 } };
+            chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
             lattice.set_label("bulk with vacancy");
             lattice.fill(rng, composition);
             lattice.center_site().set_element(lattice, none);
@@ -63,20 +64,19 @@ namespace studies::dealloying::configurations
     // to whole supercell periods by Lattice::scale_shape(), so the layer
     // positions are calculated from the actual resulting box height.
     Lattice thin_film(
-        chemistry::Composition::Quantity x0,
+        physics::Fraction x0,
         Length side,
         Length box_height,
         Length substrate_thickness,
         Indices surface_orientation,
         lattice::FillFunction composition_profile)
     {
-        if (x0 > 100)
-            throw std::invalid_argument{ "Thin-film Au content must be between 0 and 100." };
-        if (side <= 0_nm or box_height <= 0_nm or substrate_thickness <= 0_nm or
-            2 * substrate_thickness >= box_height)
-            throw std::invalid_argument{
-                "Thin-film dimensions must be positive, with two surface layers "
-                "fitting inside the box height." };
+        x0.validate();
+        side.validate<physics::Domain::positive>();
+        box_height.validate<physics::Domain::positive>();
+        substrate_thickness.validate<physics::Domain::positive>();
+        if (2 * substrate_thickness >= box_height)
+            throw std::invalid_argument{ "Two surface layers must fit inside the box height." };
 
         using enum chemistry::Element;
 
@@ -91,7 +91,7 @@ namespace studies::dealloying::configurations
 
         lattice.set_fill_function([x0, substrate_thickness, composition_profile](
             Lattice& lattice, simulation::RandomEngine& rng) {
-            chemistry::Composition alloy{ { Ag, 100 - x0 }, { Au, x0 } };
+            chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
             lattice.set_label("Ag-Au thin film on Au substrate");
             lattice.fill(rng, alloy);
             if (composition_profile)
@@ -100,25 +100,25 @@ namespace studies::dealloying::configurations
             // At +/-half_height each sheet extends one substrate thickness
             // into the simulation box, reproducing the archived layout.
             const auto half_height{ lattice.shape().parameters().z() / 2 };
-            lattice.fill(none, shape::sheet(2 * substrate_thickness).move_by(math::Axis::z, half_height));
-            lattice.fill(Au, shape::sheet(2 * substrate_thickness).move_by(math::Axis::z, -half_height));
+            lattice.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
+            lattice.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
         });
         return lattice;
     }
 
     Lattice nanoparticle(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        lattice::Radius radius,
         Length padding,
         bool inverted,
         bool randomize_center)
     {
         using enum chemistry::Element;
         validate_solid_composition(composition);
-        if (radius <= 0_nm or padding <= 0_nm)
-            throw std::invalid_argument{ "Nanoparticle radius and padding must be positive." };
+        radius.validate<physics::Domain::positive>();
+        padding.validate<physics::Domain::positive>();
 
-        Lattice lattice{ cube<Bravais::cF>(Au, 2 * (radius + padding)) };
+        Lattice lattice{ cube<Bravais::cF>(Au, 2u * (radius + padding)) };
         lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
             lattice.set_label(inverted ? "nanopore" : "nanoparticle");
 
@@ -131,7 +131,7 @@ namespace studies::dealloying::configurations
 
             auto sphere{ shape::sphere(radius) };
             if (randomize_center)
-                sphere.move_by(rng.position(lattice.unit_cell()));
+                sphere.move_by(rng.position(lattice.unit_cell()).to<Displacement>());
 
             // Remove the material inside the sphere for a pore, outside for a particle.
             lattice.fill(none, sphere, inverted);
@@ -142,13 +142,13 @@ namespace studies::dealloying::configurations
     namespace
     {
         Lattice cylindrical_geometry(chemistry::Composition composition,
-            physics::quantity::Radius radius, Length padding, bool junction)
+            lattice::Radius radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
-            if (radius <= 0_nm or padding <= 0_nm)
-                throw std::invalid_argument{ "Rod radius and padding must be positive." };
+            radius.validate<physics::Domain::positive>();
+            padding.validate<physics::Domain::positive>();
 
-            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2 * (radius + padding)) };
+            Lattice lattice{ cube<Bravais::cF>(chemistry::Element::Au, 2u * (radius + padding)) };
             lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine& rng) {
                 lattice.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
@@ -157,8 +157,8 @@ namespace studies::dealloying::configurations
                     lattice.fill(rng, composition);
 
                 // Use the actual box size rather than the archived metre-long cylinders.
-                const auto axial_extent{ 2 * lattice.shape().parameters().z() };
-                const auto rod{ shape::cylinder(radius, Length{ axial_extent.value() }) };
+                const auto axial_extent{ 2u * lattice.shape().parameters().z() };
+                const auto rod{ shape::cylinder(radius, axial_extent) };
                 if (not junction)
                 {
                     lattice.fill(chemistry::Element::none, rod, false);
@@ -176,13 +176,13 @@ namespace studies::dealloying::configurations
     }
 
     Lattice nanorod(chemistry::Composition composition,
-        physics::quantity::Radius radius, Length padding)
+        lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, false);
     }
 
     Lattice nanorod_junction(chemistry::Composition composition,
-        physics::quantity::Radius radius, Length padding)
+        lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, true);
     }
@@ -191,8 +191,8 @@ namespace studies::dealloying::configurations
     {
         struct MonolayerDimensions
         {
-            double spacing;
-            double height;
+            Length spacing;
+            Length height;
         };
 
         MonolayerDimensions monolayer_dimensions(Indices orientation)
@@ -209,22 +209,22 @@ namespace studies::dealloying::configurations
             const auto [h,k,l]{ components };
             const double norm{ std::sqrt(h*h + k*k + l*l) };
             const auto cell{ UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
-            const double a{ cell.parameters().x().value() };
+            const auto a{ cell.parameters().x() };
 
             // FCC basis: all-odd reduced Miller indices have full interplanar
             // spacing; otherwise the atomic planes are half-spaced.
             const bool all_odd{ hkl.x()%2 != 0 and hkl.y()%2 != 0 and hkl.z()%2 != 0 };
-            const double spacing{ a / (all_odd ? norm : 2*norm) };
+            const Length spacing{ a / Ratio{ all_odd ? norm : 2*norm } };
 
             // The largest normal projection of an FCC nearest-neighbor bond
             // is a(h_max + h_mid)/(2 |hkl|). Retain exactly that many planes
             // on either side of the mobile plane.
             const double supporting_planes{ (k+l) / (all_odd ? 2.0 : 1.0) };
-            return { spacing, (2*supporting_planes + 1)*spacing };
+            return { spacing, Ratio{ 2*supporting_planes + 1 } * spacing };
         }
     }
 
-    double monolayer_spacing(Indices surface_orientation)
+    Length monolayer_spacing(Indices surface_orientation)
     {
         return monolayer_dimensions(surface_orientation).spacing;
     }
@@ -232,8 +232,7 @@ namespace studies::dealloying::configurations
     Lattice monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
-        if (composition.total_quantity() == 0 or side <= 0_nm)
-            throw std::invalid_argument{ "Invalid monolayer composition or dimensions." };
+        side.validate<physics::Domain::positive>();
         for (auto const& [element, quantity] : composition)
             if (quantity > 0 and element != Ag and element != Au and element != none)
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
@@ -244,9 +243,9 @@ namespace studies::dealloying::configurations
         const auto dimensions{ lattice.shape().parameters() };
         // Only lateral dimensions must remain integer supercell multiples.
         lattice.scale_shape(math::Vector<3>{
-            std::ceil(side.value()/dimensions.x().value()),
-            std::ceil(side.value()/dimensions.y().value()),
-            height/dimensions.z().value()
+            physics::ceil(side / dimensions.x()).value(),
+            physics::ceil(side / dimensions.y()).value(),
+            (height / dimensions.z()).value()
         });
         lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
         lattice.construct_sites();
@@ -259,7 +258,7 @@ namespace studies::dealloying::configurations
             {
                 if (is_monolayer_site(site, spacing))
                     site.set_element(lattice, rng.element(composition));
-                else if (site.position().z().value() > spacing/2 + epsilon::length.value())
+                else if (site.position().z() - physics::quantity::Position{} > spacing / 2u + epsilon::distance)
                     site.set_element(lattice, none);
             }
         });

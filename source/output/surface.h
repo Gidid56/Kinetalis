@@ -1,5 +1,8 @@
 #pragma once
+#include <cstddef>
+#include <string_view>
 #include "writer.h"
+#include "lattice/types.h"
 
 class output::Surface : public output::Writer
 {

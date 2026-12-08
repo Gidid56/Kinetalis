@@ -1,5 +1,15 @@
 #pragma once
 
+#include <charconv>
+#include <cstddef>
+#include <cstdlib>
+#include <filesystem>
+#include <format>
+#include <span>
+#include <stdexcept>
+#include <string_view>
+#include <memory>
+
 namespace batch
 {
     struct Options
@@ -7,6 +17,7 @@ namespace batch
         std::filesystem::path results_directory{ "results" };
         std::size_t concurrency_count{ 16 };
         bool show_help{};
+        bool show_version{};
     };
 
     int run(Options const&);
@@ -14,7 +25,7 @@ namespace batch
 
 namespace batch::options
 {
-    [[nodiscard]] std::string_view next_value(
+    [[nodiscard]] inline std::string_view next_value(
         std::span<char* const> const arguments,
         std::size_t& index,
         std::string_view const option)
@@ -25,7 +36,7 @@ namespace batch::options
         return arguments[index];
     }
 
-    [[nodiscard]] std::size_t
+    [[nodiscard]] inline std::size_t
     parse_positive_integer(std::string_view const value, std::string_view const option)
     {
         std::size_t result{};
@@ -40,7 +51,31 @@ namespace batch::options
         return result;
     }
 
-    [[nodiscard]] batch::Options parse(std::span<char* const> const arguments)
+    [[nodiscard]] inline std::filesystem::path home_directory()
+    {
+#ifdef _MSC_VER
+        char* buffer{};
+        const auto error{ _dupenv_s(&buffer, nullptr, "HOME") };
+        const std::unique_ptr<char, decltype(&std::free)> home{ buffer, &std::free };
+
+        if (error != 0)
+            throw std::runtime_error{ "Could not read HOME environment variable." };
+
+        if (not home)
+            throw std::runtime_error{ "HOME environment variable is not set." };
+
+        return std::filesystem::path{ home.get() };
+#else
+        const auto home{ std::getenv("HOME") };
+
+        if (not home)
+            throw std::runtime_error{ "HOME environment variable is not set." };
+
+        return std::filesystem::path{ home };
+#endif
+    }
+
+    [[nodiscard]] inline batch::Options parse(std::span<char* const> const arguments)
     {
         batch::Options options;
 
@@ -50,15 +85,12 @@ namespace batch::options
 
             if (argument == "--results-dir")
             {
-                const auto home{ std::getenv("HOME") };
-
-                if (not home)
-                    throw std::runtime_error{ "HOME environment variable is not set." };
+                const auto home{ home_directory() };
 
                 auto path{ std::filesystem::path{ next_value(arguments, i, argument) } };
 
                 if (path.is_relative())
-                    path = std::filesystem::path{ home } / path;
+                    path = home / path;
 
                 options.results_directory = path.lexically_normal();
 
@@ -67,6 +99,9 @@ namespace batch::options
             else if (argument == "--concurrency")
                 options.concurrency_count =
                     parse_positive_integer(next_value(arguments, i, argument), argument);
+
+            else if (argument == "--version")
+                options.show_version = true;
 
             else if (argument == "--help" or argument == "-h")
                 options.show_help = true;
@@ -84,6 +119,7 @@ namespace batch::options
         "Options:\n"
         "  --results-dir <path>   Results directory; default: {}\n"
         "  --concurrency <count>  Concurrent simulations; default: {}\n"
+        "  --version              Show embedded build provenance\n"
         "  -h, --help             Show this help"
     };
 }

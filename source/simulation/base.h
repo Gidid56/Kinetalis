@@ -1,11 +1,18 @@
 #pragma once
+#include <chrono>
+#include <cstdint>
+#include <format>
+#include <optional>
 #include "types.h"
 #include "random_engine.h"
 #include "lattice/lattice.h"
+#include "physics/functions.h"
 
 #include "utility/timer.h"
 
 #include <atomic>
+
+namespace viewer { class Viewer; }
 
 class simulation::Base
 {
@@ -17,14 +24,14 @@ public:
 
     virtual ~Base() = default;
 
-    Duration run_duration() const
+    physics::quantity::Duration run_duration() const
     {
-        return Duration{ std::chrono::duration<double>{ timer_.duration() }.count() };
+        return physics::from_chrono(timer_.duration());
     }
 
-    Duration tracked_time() const
+    physics::quantity::Duration tracked_duration() const
     {
-        return Duration{ std::chrono::duration<double>{ tracked_.duration() }.count() };
+        return physics::from_chrono(tracked_.duration());
     }
 
     double tracked_fraction() const
@@ -32,13 +39,11 @@ public:
         return static_cast<double>(tracked_.duration().count()) / timer_.duration().count();
     }
 
-    auto& mutable_lattice() { return lattice_; }
-    auto& lattice() const { return lattice_; }
+    lattice::Lattice const& lattice() const noexcept { return lattice_; }
 
     auto step() const { return step_; }
 
-    auto& rng() { return rng_; }
-    auto& rng() const { return rng_; }
+    RandomEngine const& rng() const noexcept { return rng_; }
 
 protected:
     Base(lattice::Generator const& make_lattice, std::optional<Seed> seed)
@@ -58,6 +63,12 @@ protected:
     std::atomic<Status> status_{};
 
     utility::Timer timer_{}, tracked_{};
+
+private:
+    // The viewer temporarily replays occupancy on the simulation lattice.
+    // It must restore the live state before resuming KMC event selection.
+    friend class viewer::Viewer;
+    lattice::Lattice& mutable_lattice() noexcept { return lattice_; }
 };
 
 template <>
@@ -65,11 +76,7 @@ struct std::formatter<utility::Timer> : public std::formatter<physics::quantity:
 {
     auto format(utility::Timer const& timer, std::format_context& context) const
     {
-        using namespace physics::unit::literals;
-
-        physics::quantity::Duration const elapsed{
-            1_ns * std::chrono::duration_cast<std::chrono::nanoseconds>(timer.duration()).count()
-        };
+        const auto elapsed{ physics::from_chrono(timer.duration()) };
 
         return std::formatter<physics::quantity::Duration>::format(elapsed, context);
     }

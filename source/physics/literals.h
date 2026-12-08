@@ -1,4 +1,5 @@
 #pragma once
+#include <concepts>
 #include "prefix.h"
 #include "quantity.h"
 #include "quantities.h"
@@ -8,44 +9,57 @@
 
 namespace physics::inline literals
 {
-    constexpr auto operator""_number(long double value)
+    namespace literal_detail
     {
-        return Number{ static_cast<Number::value_type>(value) };
+        template <typename Q>
+        consteval Q dimensionless_literal(math::Arithmetic auto value)
+        {
+            // Check the source as well as its stored representation.
+            physics::validate<Q::domain_value>(value);
+            const Q result{ static_cast<typename Q::value_type>(value) };
+            result.validate();
+            return result;
+        }
     }
 
-    constexpr auto operator""_number(unsigned long long value)
+    consteval auto operator""_number(long double value)
     {
-        return Number{ static_cast<Number::value_type>(value) };
+        return literal_detail::dimensionless_literal<Number>(value);
     }
 
-    constexpr auto operator""_factor(long double value)
+    consteval auto operator""_number(unsigned long long value)
     {
-        return Factor{ static_cast<Factor::value_type>(value) };
+        return literal_detail::dimensionless_literal<Number>(value);
     }
 
-    constexpr auto operator""_factor(unsigned long long value)
+    consteval auto operator""_factor(long double value)
     {
-        return Factor{ static_cast<Factor::value_type>(value) };
+        return literal_detail::dimensionless_literal<Factor>(value);
     }
 
-    constexpr auto operator""_ratio(long double value)
+    consteval auto operator""_factor(unsigned long long value)
     {
-        return Ratio{ static_cast<Ratio::value_type>(value) };
+        return literal_detail::dimensionless_literal<Factor>(value);
     }
 
-    constexpr auto operator""_ratio(unsigned long long value)
+    consteval auto operator""_ratio(long double value)
     {
-        return Ratio{ static_cast<Ratio::value_type>(value) };
+        return literal_detail::dimensionless_literal<Ratio>(value);
     }
 
-    constexpr auto operator""_fraction(long double value)
+    consteval auto operator""_ratio(unsigned long long value)
     {
-        return Fraction{ static_cast<Fraction::value_type>(value) };
+        return literal_detail::dimensionless_literal<Ratio>(value);
     }
 
-    constexpr auto operator""_fraction(unsigned long long value)
+    consteval auto operator""_fraction(long double value)
     {
-        return Fraction{ static_cast<Fraction::value_type>(value) };
+        return literal_detail::dimensionless_literal<Fraction>(value);
+    }
+
+    consteval auto operator""_fraction(unsigned long long value)
+    {
+        return literal_detail::dimensionless_literal<Fraction>(value);
     }
 }
 
@@ -71,17 +85,21 @@ namespace physics
         {
             case neper:
             case bel: return Reference::ratio;
+            case kelvin:
+            case degree_celsius: return Reference::zero;
 
-            default: return Reference::zero;
+            default: return Reference::none;
         }
     }
     template <
         Unit unit,
         Prefix prefix = Prefix::none,
         Reference reference = default_reference(unit),
-        Domain domain = default_domain(unit),
+        Domain domain = reference == Reference::none and (unit == Unit::kelvin or unit::has_affine_scale(unit))
+            ? Domain::unrestricted : default_domain(unit),
         std::floating_point Value = Quantity<>::value_type>
-    requires(not unit::is_logarithmic(unit) or reference == Reference::ratio)
+    requires((not unit::is_logarithmic(unit) or reference == Reference::ratio) and
+        (not unit::has_affine_scale(unit) or reference == Reference::zero or reference == Reference::none))
     constexpr auto quantity_cast(math::Arithmetic auto value)
     {
         using Dimension = decltype(unit::dimensions::get<unit>());
@@ -97,7 +115,7 @@ namespace physics
         else
         {
             return Quantity<Dimension, reference, domain, Value>{
-                linear_value + static_cast<Value>(unit::offset(unit))
+                linear_value + static_cast<Value>(reference == Reference::zero ? unit::offset(unit) : 0)
             };
         }
     }
@@ -120,30 +138,51 @@ namespace physics::unit::inline literals::detail
             : value_{ static_cast<long double>(value) }
         { }
 
-        template <std::floating_point To>
-        constexpr operator Quantity<Dimension, reference, domain, To>() const
+        template <Reference R, Domain D, std::floating_point To>
+        requires ((unit::is_logarithmic(unit) and R == Reference::ratio and
+                   satisfies(domain, D)) or
+                  (unit::has_affine_scale(unit) and
+                   (R == Reference::zero or R == Reference::none)))
+        constexpr operator Quantity<Dimension, R, D, To>() const
         {
-            return quantity_cast<unit, prefix, reference, domain, To>(value_);
+            const auto result{ quantity_cast<unit, prefix, R, D, To>(value_) };
+            // Affine conversion has a context-dependent domain. Check the
+            // absolute-temperature invariant even for an unrestricted target.
+            if constexpr (unit::has_affine_scale(unit) and R == Reference::zero)
+                physics::validate<Domain::non_negative>(result.value());
+            result.validate();
+            return result;
         }
 
         constexpr auto operator+() const
         {
-            return quantity_cast<unit, prefix, reference, domain, Quantity<>::value_type>(value_);
+            return static_cast<Quantity<Dimension, reference, domain>>(*this);
         }
 
         constexpr auto operator-() const
         {
-            return quantity_cast<unit, prefix, reference, domain, Quantity<>::value_type>(-value_);
+            if constexpr (unit::has_affine_scale(unit))
+                return Wrapper{ -value_ };
+            else
+                return +Wrapper{ -value_ };
         }
     };
 
     template <Unit unit, Prefix prefix>
-    constexpr auto literal(math::Arithmetic auto value)
+    consteval auto literal(math::Arithmetic auto value)
     {
         if constexpr (unit::is_logarithmic(unit) or unit::has_affine_scale(unit))
+        {
+            // The sign is applied before materializing an affine or logarithmic literal.
+            physics::validate<Domain::unrestricted>(value);
             return Wrapper<unit, prefix>{ value };
+        }
         else
-            return quantity_cast<unit, prefix, Reference::zero, Domain::non_negative>(value);
+        {
+            const auto result{ quantity_cast<unit, prefix, Reference::undefined, Domain::non_negative>(value) };
+            result.validate();
+            return result;
+        }
     }
 }
 

@@ -1,9 +1,8 @@
 #pragma once
 #include "config.h"
-#include "math/functions.h"
 
 #include <array>
-#include <concepts>
+#include <stdexcept>
 #include <string_view>
 #include <utility>
 
@@ -42,7 +41,36 @@ namespace physics
     {
         constexpr long double factor(Prefix prefix)
         {
-            return math::power<long double>(10.0, std::to_underlying(prefix));
+            switch (prefix)
+            {
+                using enum Prefix;
+                case quetta: return 1E30L;
+                case ronna: return 1E27L;
+                case yotta: return 1E24L;
+                case zetta: return 1E21L;
+                case exa: return 1E18L;
+                case peta: return 1E15L;
+                case tera: return 1E12L;
+                case giga: return 1E9L;
+                case mega: return 1E6L;
+                case kilo: return 1E3L;
+                case hecto: return 1E2L;
+                case deca: return 1E1L;
+                case none: return 1E0L;
+                case deci: return 1E-1L;
+                case centi: return 1E-2L;
+                case milli: return 1E-3L;
+                case micro: return 1E-6L;
+                case nano: return 1E-9L;
+                case pico: return 1E-12L;
+                case femto: return 1E-15L;
+                case atto: return 1E-18L;
+                case zepto: return 1E-21L;
+                case yocto: return 1E-24L;
+                case ronto: return 1E-27L;
+                case quecto: return 1E-30L;
+            }
+            throw std::invalid_argument{ "Invalid SI prefix." };
         }
 
         using enum Prefix;
@@ -90,7 +118,7 @@ namespace physics
             }
         }
 
-        constexpr std::array values = {
+        inline constexpr std::array values = {
             quetta,
             ronna,
             yotta,

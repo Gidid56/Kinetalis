@@ -8,9 +8,9 @@ using namespace lattice;
 
 double studies::dealloying::kinetics::gtc::distance_weight(Distance separation, Distance d_nn, double width)
 {
-    if (not (width > 0.0) or not std::isfinite(width) or not (d_nn > Distance{}))
-        throw std::invalid_argument{"GTC weight requires positive width and d_nn."};
-    const double scaled{(separation - d_nn) / (width * d_nn)};
+    physics::validate<physics::Domain::positive>(width);
+    d_nn.validate<physics::Domain::positive>();
+    const double scaled{ ((separation - d_nn) / (width * d_nn)).value() };
     return std::exp(-scaled * scaled);
 }
 
@@ -19,7 +19,7 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
 {
     double result{};
     for (auto const& support : supports)
-        result += distance_weight(Distance{(position - support).norm()}, d_nn, width);
+        result += distance_weight((position - support).norm(), d_nn, width);
     return result;
 }
 
@@ -38,17 +38,16 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
 
     constexpr std::size_t samples_per_arc{ 64 };
     constexpr double coordinate_tolerance{ 8 * epsilon::coordinate };
-    const Length length_tolerance{ 8 * epsilon::length };
-    const Area area_tolerance{ math::square(length_tolerance) };
-    using SignedArea = physics::Quantity<physics::dimension::Area,
-        physics::Reference::zero, physics::Domain::unrestricted>;
+    const Distance length_tolerance{ 8u * epsilon::distance };
+    const auto area_tolerance{ math::square(length_tolerance) };
+    using SignedArea = physics::Quantity<physics::dimension::Area>;
 
-    const Position initial{};
+    const DisplacementVector initial{};
     const auto final{ lattice.displacement(*cluster[0], *cluster[1]) };
-    const Length nearest_neighbor_distance{ final.norm() };
+    const Distance nearest_neighbor_distance{ final.norm() };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        Length{ math::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) } >
+        physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) >
             length_tolerance)
         return {};
 
@@ -57,7 +56,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     struct LocalNeighbor
     {
         Site const* site{};
-        Position position{};
+        DisplacementVector position{};
         bool initial_neighbor{};
         bool final_neighbor{};
     };
@@ -66,12 +65,12 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     local_neighbors.reserve(2 * max_coordination);
 
     auto contact_residual =
-        [&](Position const& position, bool initial_neighbor, bool final_neighbor) {
-            Length residual{};
+        [&](DisplacementVector const& position, bool initial_neighbor, bool final_neighbor) {
+            Distance residual{};
             if (initial_neighbor)
-                residual += math::abs(position.norm() - nearest_neighbor_distance);
+                residual += physics::abs(position.norm() - nearest_neighbor_distance);
             if (final_neighbor)
-                residual += math::abs((position - final).norm() - nearest_neighbor_distance);
+                residual += physics::abs((position - final).norm() - nearest_neighbor_distance);
             return residual;
         };
 
@@ -81,7 +80,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             if (neighbor == cluster[0] or neighbor == cluster[1])
                 continue;
 
-            const Position candidate_position{
+            const DisplacementVector candidate_position{
                 initial_endpoint ? lattice.displacement(*cluster[0], *neighbor)
                                  : final + lattice.displacement(*cluster[1], *neighbor)
             };
@@ -120,11 +119,11 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         return neighbor.site->is_occupied();
     };
 
-    auto is_contact = [&](Position const& point, Position const& support) {
-        return Length{ math::abs((point - support).norm() - nearest_neighbor_distance) } <= length_tolerance;
+    auto is_contact = [&](DisplacementVector const& point, DisplacementVector const& support) {
+        return physics::abs((point - support).norm() - nearest_neighbor_distance) <= length_tolerance;
     };
 
-    auto overlaps_occupied_neighbor = [&](Position const& point) {
+    auto overlaps_occupied_neighbor = [&](DisplacementVector const& point) {
         for (auto const& neighbor : local_neighbors)
         {
             if (not occupied(neighbor))
@@ -136,23 +135,23 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         return false;
     };
 
-    auto projected_coordinate = [&](Position const& point) {
-        return point.dot(final) / nearest_neighbor_distance_squared;
+    auto projected_coordinate = [&](DisplacementVector const& point) {
+        return (point.dot(final) / nearest_neighbor_distance_squared).value();
     };
 
-    auto ends_closer_to_final = [&](Position const& begin, Position const& end) {
-        return Length{ (end - final).norm() } + length_tolerance < Length{ (begin - final).norm() };
+    auto ends_closer_to_final = [&](DisplacementVector const& begin, DisplacementVector const& end) {
+        return (end - final).norm() + length_tolerance < (begin - final).norm();
     };
 
     struct Arc
     {
-        Position midpoint{};
+        DisplacementVector midpoint{};
     };
 
-    auto admissible_arcs = [&](Position const& begin,
-                               Position const& end,
-                               Position const& support_a,
-                               Position const& support_b) {
+    auto admissible_arcs = [&](DisplacementVector const& begin,
+                               DisplacementVector const& end,
+                               DisplacementVector const& support_a,
+                               DisplacementVector const& support_b) {
         std::vector<Arc> arcs;
         arcs.reserve(2);
 
@@ -161,24 +160,24 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             not is_contact(end, support_b))
             return arcs;
 
-        const Position support_vector{ support_b - support_a };
-        const Length support_distance{ support_vector.norm() };
+        const DisplacementVector support_vector{ support_b - support_a };
+        const Distance support_distance{ support_vector.norm() };
         if (support_distance <= length_tolerance or
             support_distance + length_tolerance >= 2 * nearest_neighbor_distance)
             return arcs;
 
-        const Position center{ (support_a + support_b) / 2 };
-        const Position radial_begin{ begin - center };
-        const Position radial_end{ end - center };
-        const Length radius{ radial_begin.norm() };
+        const DisplacementVector center{ (support_a + support_b) / 2 };
+        const DisplacementVector radial_begin{ begin - center };
+        const DisplacementVector radial_end{ end - center };
+        const lattice::Radius radius{ radial_begin.norm() };
 
-        if (radius <= length_tolerance or Length{ math::abs(radial_end.norm() - radius) } > length_tolerance)
+        if (radius <= length_tolerance or physics::abs(radial_end.norm() - radius) > length_tolerance)
             return arcs;
 
-        const Position tangent_begin{ support_vector.cross(radial_begin) / support_distance };
-        double cosine{ radial_begin.dot(radial_end) / math::square(radius) };
-        double sine{ support_vector.dot(radial_begin.cross(radial_end)) /
-                     (support_distance * math::square(radius)) };
+        const DisplacementVector tangent_begin{ support_vector.cross(radial_begin) / support_distance };
+        double cosine{ (radial_begin.dot(radial_end) / math::square(radius)).value() };
+        double sine{ (support_vector.dot(radial_begin.cross(radial_end)) /
+                     (support_distance * math::square(radius))).value() };
         cosine = std::clamp(cosine, -1., 1.);
         sine = std::clamp(sine, -1., 1.);
 
@@ -211,7 +210,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             for (std::size_t sample{ 1 }; sample <= samples_per_arc; ++sample)
             {
                 const double fraction{ static_cast<double>(sample) / samples_per_arc };
-                const Position point{ point_on_arc(angle, fraction) };
+                const DisplacementVector point{ point_on_arc(angle, fraction) };
                 const double coordinate{ projected_coordinate(point) };
 
                 if (coordinate <= previous_coordinate + coordinate_tolerance or
@@ -230,21 +229,21 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     };
 
     auto three_sphere_intersections =
-        [&](Position const& center_a, Position const& center_b, Position const& center_c) {
-            std::vector<Position> intersections;
+        [&](DisplacementVector const& center_a, DisplacementVector const& center_b, DisplacementVector const& center_c) {
+            std::vector<DisplacementVector> intersections;
             intersections.reserve(2);
 
-            const Position ab{ center_b - center_a };
-            const Length ab_length{ ab.norm() };
+            const DisplacementVector ab{ center_b - center_a };
+            const Distance ab_length{ ab.norm() };
             if (ab_length <= length_tolerance)
                 return intersections;
 
             const auto axis_x{ ab / ab_length };
-            const Position ac{ center_c - center_a };
+            const DisplacementVector ac{ center_c - center_a };
             const Displacement projection{ axis_x.dot(ac) };
-            const Position normal_component{ ac - axis_x * projection };
-            const Displacement normal_length{ normal_component.norm() };
-            if (Length{ normal_length } <= length_tolerance)
+            const DisplacementVector normal_component{ ac - axis_x * projection };
+            const Distance normal_length{ normal_component.norm() };
+            if (normal_length <= length_tolerance)
                 return intersections;
 
             const auto axis_y{ normal_component / normal_length };
@@ -259,24 +258,24 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             if (SignedArea{ z_squared } < -area_tolerance)
                 return intersections;
 
-            const Position base{ center_a + axis_x * x + axis_y * y };
+            const DisplacementVector base{ center_a + axis_x * x + axis_y * y };
             if (SignedArea{ z_squared } <= area_tolerance)
             {
                 intersections.emplace_back(base);
                 return intersections;
             }
 
-            const Length z{ sqrt(z_squared) };
+            const Distance z{ sqrt(z_squared) };
             intersections.emplace_back(base + axis_z * z);
             intersections.emplace_back(base - axis_z * z);
             return intersections;
         };
 
-    std::vector<Position> transition_states;
+    std::vector<DisplacementVector> transition_states;
 
-    auto append_unique = [&](Position const& point) {
-        if (std::ranges::none_of(transition_states, [&](Position const& existing) {
-                return Length{ (existing - point).norm() } <= length_tolerance;
+    auto append_unique = [&](DisplacementVector const& point) {
+        if (std::ranges::none_of(transition_states, [&](DisplacementVector const& existing) {
+                return (existing - point).norm() <= length_tolerance;
             }))
             transition_states.emplace_back(point);
     };
@@ -321,13 +320,13 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
                 if (second_support == persistent or second_support == first_support)
                     continue;
 
-                for (Position const& junction : three_sphere_intersections(
+                for (DisplacementVector const& junction : three_sphere_intersections(
                          persistent->position,
                          first_support->position,
                          second_support->position))
                 {
-                    if (Length{ (junction - initial).norm() } <= length_tolerance or
-                        Length{ (junction - final).norm() } <= length_tolerance)
+                    if ((junction - initial).norm() <= length_tolerance or
+                        (junction - final).norm() <= length_tolerance)
                         continue;
 
                     auto first_arcs{ admissible_arcs(
@@ -356,8 +355,10 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             }
         }
 
-    for (Position& transition_state : transition_states)
-        transition_state += cluster[0]->position();
+    std::vector<Position> world_positions;
+    world_positions.reserve(transition_states.size());
+    for (auto const& transition_state : transition_states)
+        world_positions.emplace_back(cluster[0]->position() + transition_state);
 
-    return transition_states;
+    return world_positions;
 }

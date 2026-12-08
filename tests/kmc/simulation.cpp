@@ -1,9 +1,10 @@
 #include "../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <concepts>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -18,11 +19,20 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
+    template <class T>
+    concept HasMutableLattice = requires(T& simulation) { simulation.mutable_lattice(); };
+
+    static_assert(not HasMutableLattice<TestSimulation>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().lattice()), lattice::Lattice const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
+
     ut::suite<"kmc.simulation"> tests = [] {
         "event records own their site-pointer storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto& lattice{ simulation.mutable_lattice() };
+            auto lattice{ simulation.lattice() };
             auto& first{ lattice.sites().at(0) };
             auto& second{ lattice.sites().at(1) };
 
@@ -65,7 +75,7 @@ namespace
         "site and cluster processes execute lattice changes"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto& lattice{ simulation.mutable_lattice() };
+            auto lattice{ simulation.lattice() };
             SiteRule site_rule;
             ClusterRule cluster_rule;
 
@@ -265,11 +275,12 @@ namespace
             setup.model.processes().get<ClusterRule>().enabled = false;
             TestSimulation simulation{ setup };
             expect_reference_state(simulation, setup.model.processes(), 0);
-            ut::expect(ut::eq(simulation.rate_tree()->rate_sum().value(), 0.0));
+            ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(), 0.0));
             AnalysisPlan plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
             ut::expect(ut::eq(simulation.step(), Step{}));
-            ut::expect(ut::eq(simulation.rejection_fraction(), 0.0));
+            static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
+            ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
         };
 
         "class populations are enabled on demand and rebuilt when resuming"_test = [] {
@@ -289,7 +300,7 @@ namespace
                 ut::expect(ut::eq(count, std::size_t{}));
 
             auto const keys_before{ simulation.slot_class_keys() };
-            auto const rate_before{ simulation.rate_tree()->rate_sum() };
+            auto const rate_before{ simulation.rate_tree().rate_sum() };
 
             AnalysisPlan counting;
             counting.add<StopWithoutStepping>(true);
@@ -298,7 +309,7 @@ namespace
             ut::expect(simulation.class_counts_enabled());
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
             ut::expect(simulation.slot_class_keys() == keys_before);
-            ut::expect(simulation.rate_tree()->rate_sum() == rate_before);
+            ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
             AnalysisPlan no_counting;
             no_counting.add<StopWithoutStepping>(false);
@@ -308,7 +319,7 @@ namespace
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
             ut::expect(simulation.slot_class_keys() == keys_before);
-            ut::expect(simulation.rate_tree()->rate_sum() == rate_before);
+            ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
             AnalysisPlan counting_again;
             counting_again.add<StopWithoutStepping>(true);
@@ -320,7 +331,7 @@ namespace
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
             expect_reference_state(simulation, setup.model.processes(), 0);
-            ut::expect(ut::that % simulation.rate_tree()->rate_sum().value() > 0.0)
+            ut::expect(ut::that % simulation.rate_tree().rate_sum().value() > 0.0)
                 << "simulation has selectable events";
         };
 

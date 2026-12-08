@@ -4,11 +4,14 @@
 #include "kmc/simulation.h"
 #include "kmc/analysis_plan.h"
 #include "output/composition_profile.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>
 #include <vector>
+#include "lattice/types.h"
+
+using lattice::Lattice;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -45,8 +48,8 @@ namespace
             for (auto orientation : { lattice::Indices{1,1,1}, lattice::Indices{0,0,1}, lattice::Indices{1,1,0} })
             for (bool gas : { false, true })
             {
-                auto setup{ gas ? monolayer::gas(25, 4_nm, orientation) :
-                    monolayer::alloy(25, 1.05_V, 4_nm, orientation) };
+                auto setup{ gas ? monolayer::gas(0.25, 4_nm, orientation) :
+                    monolayer::alloy(0.25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
                 auto const& crystal{sim.lattice()};

@@ -12,6 +12,9 @@ target_sources(
         lattice/unit_cell.cpp
         
 
+        kmc/analysis_plan.cpp
+        kmc/control.cpp
+
         output/writer.cpp
         output/diagnostics.cpp
         output/composition.cpp
@@ -38,6 +41,8 @@ target_link_libraries(
 )
 
 kinetalis_target_defaults(kinetalis_core)
+include(KinetalisBuildInfo)
+kinetalis_embed_build_info(kinetalis_core)
 
 add_library(kinetalis_batch_runtime STATIC)
 add_library(Kinetalis::batch ALIAS kinetalis_batch_runtime)
@@ -118,6 +123,8 @@ if(KINETALIS_BUILD_VIEWER)
     )
 
     if(WIN32)
+        # Windows headers must not define min/max macros in C++ viewer code.
+        target_compile_definitions(kinetalis_viewer_runtime PUBLIC NOMINMAX)
         target_sources(
             kinetalis_viewer_runtime
             PRIVATE

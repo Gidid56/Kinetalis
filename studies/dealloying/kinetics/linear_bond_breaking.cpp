@@ -2,15 +2,13 @@
 
 #include "linear_bond_breaking.h"
 
+using physics::Ratio;
+using physics::quantity::Energy;
+using lattice::Lattice;
+
 using namespace kmc;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
-
-void LinearBondBreaking::ensure_range(Energy bond_energy)
-{
-    if (not isfinite(bond_energy))
-        throw std::invalid_argument{ "Bond energy must be finite." };
-}
 
 RateClassKey LinearBondBreaking::static_key(Descriptor const& desc)
 {
@@ -67,7 +65,7 @@ std::size_t LinearBondBreaking::number_keys() const noexcept { return key_count;
 
 Energy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
 {
-    return constants_.bond_energy * desc.coordination;
+    return bond_parameters_.bond_energy * desc.coordination;
 }
 
 Ratio LinearBondBreaking::modulation_ratio(Descriptor const& desc) const
@@ -83,17 +81,17 @@ Rate LinearBondBreaking::rate(Descriptor const& desc) const
         desc.event, desc.element, lattice_energy_barrier(desc), modulation_ratio(desc));
 }
 
-std::string LinearBondBreaking::output_text(std::span<const event::Type> events) const
+std::string LinearBondBreaking::settings(std::span<const event::Type> events) const
 {
     auto result{ std::format(
         "Model = Linear bond breaking\nBond energy = {:meV}\n{}",
-        constants_.bond_energy,
-        ElectrochemicalInterface::output_text(events)) };
+        bond_parameters_.bond_energy,
+        ElectrochemicalInterface::settings(events)) };
     if (modulation_ and
         std::ranges::find(events, modulation_->descriptor.event) != events.end())
         result += std::format(
             "Modulated kinetic class = {}_{}_{}\nModulation ratio = {}\n",
-            enum_name(modulation_->descriptor.event),
+            magic_enum::enum_name(modulation_->descriptor.event),
             modulation_->descriptor.element,
             static_cast<unsigned>(modulation_->descriptor.coordination),
             modulation_->ratio);

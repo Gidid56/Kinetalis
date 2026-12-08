@@ -1,7 +1,7 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
-#include "output/diagnostics.h"
+#include "kmc/control.h"
 #include "lattice/lattice.h"
 
 #include <boost/ut.hpp>
@@ -138,10 +138,10 @@ namespace
 
         Rate rate(Descriptor descriptor) const
         {
-            return static_cast<double>(key(descriptor)) * rate_per_key;
+            return key(descriptor) * rate_per_key;
         }
         void refresh_rates() {}
-        std::string output_text() const { return "slot-layout probe"; }
+        std::string settings() const { return "slot-layout probe"; }
     };
 
     using ProbeModel = Model<ProbeKinetics, Probes>;
@@ -365,7 +365,7 @@ namespace
             processes.get<SparseProbe>().enabled = false;
             ut::expect(not has_source_candidate());
             ProbeSimulation empty{ setup };
-            ut::expect(ut::eq(empty.rate_tree()->rate_sum().value(), 0.0));
+            ut::expect(ut::eq(empty.rate_tree().rate_sum().value(), 0.0));
             ut::expect(ut::eq(empty.class_counts().at(1), std::size_t{}));
             ut::expect(ut::eq(empty.class_counts().at(2), std::size_t{}));
             ut::expect(ut::eq(empty.class_counts().at(3), std::size_t{}));
@@ -389,7 +389,7 @@ namespace
                 ut::expect(site.is_source_eligible());
             for (auto const key : simulation.slot_class_keys())
                 ut::expect(ut::eq(key, RateClassKey{}));
-            ut::expect(simulation.rate_tree()->rate_sum() == Rate{});
+            ut::expect(simulation.rate_tree().rate_sum() == Rate{});
         };
 
         "zero-rate slots still have valid source candidates"_test = [] {
@@ -404,7 +404,7 @@ namespace
             enable_class_counts(simulation);
             ut::expect(ut::eq(simulation.class_counts().at(2), site_count));
             ut::expect(simulation.kinetics().kinetic_classes().at(2).rate == Rate{});
-            ut::expect(simulation.rate_tree()->rate_sum() == Rate{});
+            ut::expect(simulation.rate_tree().rate_sum() == Rate{});
 
             AnalysisPlan plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
@@ -432,7 +432,6 @@ namespace
                         expected[slot])) << "site " << site.index() << ", slot " << slot;
             }
 
-            auto const& classes{ simulation.kinetics().kinetic_classes() };
             enable_class_counts(simulation);
             ut::expect(ut::eq(simulation.class_counts().at(0), std::size_t{}));
             ut::expect(ut::eq(simulation.class_counts().at(1), 2 * site_count));
@@ -441,13 +440,13 @@ namespace
 
             // Type::diffusion = 1 Hz, dissolution = 2 Hz, deposition = 3 Hz.
             // Two diffusion slots plus one of each other type: 7 Hz per site.
-            ut::expect(ut::eq(simulation.rate_tree()->rate_sum().value(),
+            ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(),
                 7.0 * static_cast<double>(site_count)));
 
             constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
             for (std::size_t index{}; index < site_count; index += block_size)
                 ut::expect(ut::eq(
-                    simulation.rate_tree()->block_rate(static_cast<lattice::Index>(index)).value(),
+                    simulation.rate_tree().block_rate(static_cast<lattice::Index>(index)).value(),
                     7.0 * static_cast<double>(std::min(block_size, site_count - index))));
         };
 
@@ -463,7 +462,7 @@ namespace
             ut::expect(ut::eq(simulation.step(), Step{ 320 }));
             ut::expect(simulation.slot_class_keys() == initial_keys);
             ut::expect(simulation.kinetics().kinetic_classes() == initial_classes);
-            ut::expect(ut::eq(simulation.rejection_fraction(), 0.0));
+            ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
 
             for (std::size_t key{ 1 }; key < selected.selected.size(); ++key)
                 ut::expect(selected.selected[key] > 0) << "event class selected: " << key;

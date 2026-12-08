@@ -1,5 +1,10 @@
 #pragma once
+#include <cstddef>
 #include "batch/types.h"
+
+#include <mutex>
+#include <string>
+#include <vector>
 
 class batch::Terminal
 {

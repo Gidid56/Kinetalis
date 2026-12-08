@@ -8,7 +8,8 @@
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
 
-#include <numbers>
+using namespace physics::unit::literals;
+
 
 namespace studies::dealloying::projects::mechanism
 {
@@ -27,19 +28,21 @@ namespace studies::dealloying::projects::mechanism
             return descriptors;
         }
 
-        inline constexpr std::array modulation_ratios{ 0.5, 1.0 / std::numbers::sqrt2, std::numbers::sqrt2, 2.0 };
+        inline constexpr std::array<physics::Ratio, 4> modulation_ratios{
+            0.5, 1u / physics::constant::sqrt2, physics::constant::sqrt2, 2
+        };
 
-        std::vector const full_composition_range{ 4, 7, 10, 15, 20, 25, 30, 35, 40 };
+        std::vector<physics::Fraction> const full_composition_range{ 0.04, 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 };
 
         std::vector const temperature_range{ sequence::linear<kmc::Temperature>(250_K, 350_K, 25_K) };
 
         std::vector const critical_overpotential_range{
-            sequence::linear<ElectricPotential>(-30_mV, 10_mV, 2_mV)
+            sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
         };
         std::vector const wide_overpotential_range{
-            sequence::linear<ElectricPotential>(-50_mV, 0_mV, 10_mV)
+            sequence::linear<physics::quantity::Voltage>(-50_mV, 0_mV, 10_mV)
         };
-        std::vector const subcritical_overpotentials{
+        std::vector<physics::quantity::Voltage> const subcritical_overpotentials{
             -200_mV,
             -100_mV,
             -50_mV,
@@ -48,15 +51,15 @@ namespace studies::dealloying::projects::mechanism
 
         inline auto internal_cavity_scan(
             BoxSizePreset box_size_preset,
-            std::vector<ElectricPotential> overpotentials = { 0_V },
-            std::vector<int> compositions = { 10 },
+            std::vector<physics::quantity::Voltage> overpotentials = { 0_V },
+            std::vector<physics::Fraction> compositions = { 0.10 },
             std::vector<kmc::Temperature> temperatures = { 300_K })
         {
             std::vector<Setup> setups;
 
             for (auto temperature : temperatures)
-                for (chemistry::Composition::Quantity const x0 : compositions)
-                    for (ElectricPotential overpotential : overpotentials)
+                for (physics::Fraction const x0 : compositions)
+                    for (auto overpotential : overpotentials)
                         setups.emplace_back(
                             internal_cavity(box_size_preset, x0, overpotential, temperature));
 
@@ -79,7 +82,7 @@ namespace studies::dealloying::projects::mechanism
             .name = "pore surface morphology",
             .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
             .replicate_count = 1,
-            .setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, {10}),
+            .setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, {0.10}),
             .analysis_plan = plans::geometry,
             .postprocessor = dealloying::postprocess::summarize_regimes,
         };
@@ -94,7 +97,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = internal_cavity_scan(
                 BoxSizePreset::bifurcation,
                 { -40_mV, 0_mV, 40_mV },
-                { 10, 15, 20 },
+                { 0.10, 0.15, 0.20 },
                 { 300_K }),
             .analysis_plan = plans::pore_growth,
             .postprocessor = postprocess::process_pore_growth,
@@ -110,7 +113,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = internal_cavity_scan(
                 BoxSizePreset::passivation,
                 { -40_mV, -20_mV, -10_mV },
-                { 7, 10, 15, 20, 30 }),
+                { 0.07, 0.10, 0.15, 0.20, 0.30 }),
             .analysis_plan = plans::amplitude_profiles,
             .postprocessor = postprocess::process_amplitude_profiles,
         };
@@ -155,7 +158,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = internal_cavity_scan(
                 BoxSizePreset::bifurcation,
                 critical_overpotential_range,
-                { 10 },
+                { 0.10 },
                 temperature_range),
             .analysis_plan = plans::regime_outcome,
             .postprocessor = dealloying::postprocess::summarize_regimes,
@@ -169,7 +172,7 @@ namespace studies::dealloying::projects::mechanism
             .seed = "e02fce6d-918aa9ff-9b9ef10b-b64ab64c-a42205a1-62cd5c7d-5e3ce747-887a7707",
             .replicate_count = 20,
             .setups =
-                internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 7 }),
+                internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 0.07 }),
             .analysis_plan = plans::regime_outcome,
             .postprocessor = dealloying::postprocess::summarize_surface_excess,
         };
@@ -177,7 +180,8 @@ namespace studies::dealloying::projects::mechanism
 
     namespace
     {
-        inline auto spherical_geometry_scan_setups(auto radius_step = 1_nm, auto max_radius = 50_nm)
+        inline auto spherical_geometry_scan_setups(lattice::Radius radius_step = 1_nm,
+            lattice::Radius max_radius = 50_nm)
         {
             std::vector<Setup> setups;
 
@@ -213,7 +217,7 @@ namespace studies::dealloying::projects::mechanism
                         setups.emplace_back(
                             internal_cavity(
                                 BoxSizePreset::bifurcation,
-                                10,
+                                0.10,
                                 overpotential,
                                 300_K,
                                 modulation));
@@ -244,7 +248,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = internal_cavity_scan(
                 BoxSizePreset::passivation,
                 { 5_mV },
-                { 7, 10, 15, 20, 25, 30, 35, 40 }),
+                { 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 }),
             .analysis_plan = plans::regime_outcome,
             .postprocessor = dealloying::postprocess::summarize_regimes,
         };

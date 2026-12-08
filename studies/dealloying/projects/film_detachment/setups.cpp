@@ -7,19 +7,22 @@
 #include <format>
 #include <stdexcept>
 
+using namespace physics::unit::literals;
+
 namespace studies::dealloying::projects::film_detachment
 {
     Setup supported_pillar(
-        physics::quantity::Radius radius,
+        lattice::Radius radius,
         Length height,
         Length side,
         Length substrate_thickness,
         Length vacuum_thickness)
     {
-        for (double dimension : { radius.value(), height.value(), side.value(),
-                substrate_thickness.value(), vacuum_thickness.value() })
-            if (not std::isfinite(dimension) or dimension <= 0)
-                throw std::invalid_argument{ "Pillar dimensions must be finite and positive." };
+        radius.validate<physics::Domain::positive>();
+        height.validate<physics::Domain::positive>();
+        side.validate<physics::Domain::positive>();
+        substrate_thickness.validate<physics::Domain::positive>();
+        vacuum_thickness.validate<physics::Domain::positive>();
 
         if (height < radius or side <= 2 * radius)
             throw std::invalid_argument{ "Pillar requires height >= radius and lateral vacuum." };
@@ -32,7 +35,8 @@ namespace studies::dealloying::projects::film_detachment
                 lattice::Indices{ 1, 1, 1 }
             };
             lattice.scale_shape(lattice::Parameters{
-                side, side, substrate_thickness + height + vacuum_thickness });
+                side, side,
+                substrate_thickness + height + vacuum_thickness });
             lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
             lattice.construct_sites();
             lattice.construct_neighbor_list();
@@ -43,21 +47,21 @@ namespace studies::dealloying::projects::film_detachment
 
                 // Height includes the hemispherical cap. Anchor the substrate
                 // to the actual bottom of the rounded simulation cell.
-                const double base{ -lattice.shape().parameters().z().value() / 2 +
-                    substrate_thickness.value() };
-                const double cap_center{ height.value() - radius.value() };
-                const double r2{ radius.value() * radius.value() };
+                const physics::quantity::Position origin{};
+                const auto base{ origin - lattice.shape().parameters().z() / 2u + substrate_thickness };
+                const auto cap_center{ height - radius };
+                const auto r2{ math::square(radius) };
                 for (auto& site : lattice.sites())
                 {
                     auto const& position{ site.position() };
-                    const double z{ position.z().value() - base };
-                    if (z <= 0)
+                    const auto z{ position.z() - base };
+                    if (z <= lattice::Displacement{})
                         continue;
 
-                    const double x{ position.x().value() };
-                    const double y{ position.y().value() };
-                    const double dz{ std::max(0.0, z - cap_center) };
-                    if (z > height.value() or x*x + y*y + dz*dz > r2)
+                    const auto x{ position.x() - origin };
+                    const auto y{ position.y() - origin };
+                    const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
+                    if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
                         site.set_element(lattice, none);
                 }
             });
@@ -65,7 +69,7 @@ namespace studies::dealloying::projects::film_detachment
         };
 
         setup.model.kinetics()
-            .set_constants(kinetics::rate_laws::erlebacher)
+            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
             .set_bond_energy(0.15_eV)
             .set_temperature(300_K)
             .set_potential(1.1_V);

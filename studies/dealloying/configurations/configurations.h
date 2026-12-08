@@ -1,13 +1,14 @@
 #pragma once
+#include "dealloying/types.h"
 #include "lattice/lattice.h"
 
 namespace studies::dealloying::configurations
 {
     lattice::Lattice
-    internal_cavity(chemistry::Composition::Quantity x0 = 10, Length side = 30_nm);
+    internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
 
     lattice::Lattice thin_film(
-        chemistry::Composition::Quantity x0 = 10,
+        physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
         Length substrate_thickness = 7.5_nm,
@@ -18,7 +19,7 @@ namespace studies::dealloying::configurations
     // Radius and padding must be strictly positive.
     lattice::Lattice nanoparticle(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        lattice::Radius radius,
         Length padding = 1_nm,
         bool inverted = false,
         bool randomize_center = false);
@@ -26,22 +27,22 @@ namespace studies::dealloying::configurations
     // Rods span the cubic periodic cell along z; the junction adds a rod along y.
     lattice::Lattice nanorod(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        lattice::Radius radius,
         Length padding = 1_nm);
 
     lattice::Lattice nanorod_junction(
         chemistry::Composition composition,
-        physics::quantity::Radius radius,
+        lattice::Radius radius,
         Length padding = 1_nm);
 
     // Spacing of successive atomic planes in the oriented FCC lattice.
-    double monolayer_spacing(lattice::Indices surface_orientation);
+    Length monolayer_spacing(lattice::Indices surface_orientation);
 
-    inline bool is_monolayer_site(lattice::Site const& site, double spacing)
+    inline bool is_monolayer_site(lattice::Site const& site, Length spacing)
     {
-        const auto z{ site.position().z().value() };
-        constexpr auto tolerance{ lattice::epsilon::length.value() };
-        return z > -spacing/2 + tolerance and z <= spacing/2 + tolerance;
+        const auto z{ site.position().z() - physics::quantity::Position{} };
+        constexpr auto tolerance{ lattice::epsilon::distance };
+        return z > -spacing / 2u + tolerance and z <= spacing / 2u + tolerance;
     }
 
     lattice::Lattice monolayer(
