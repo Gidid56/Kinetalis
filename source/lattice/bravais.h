@@ -1,6 +1,6 @@
 #pragma once
 #include <cmath>
-#include "geometry_types.h"
+#include "types.h"
 
 #include <numbers>
 

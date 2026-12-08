@@ -1,5 +1,4 @@
-#include "lattice/lattice.h"
-#include "simulation/random_engine.h"
+#include "lattice/geometry.h"
 
 #include <algorithm>
 #include <array>
@@ -20,7 +19,6 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using chemistry::Element;
 
     static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
     static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
@@ -65,19 +63,6 @@ namespace
     static_assert(check_curved_geometry());
 
     template <Bravais bravais>
-    Lattice make_lattice(math::Axis periodic = math::Axis::none,
-        Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
-    {
-        auto unit_cell{ AtomicUnitCell::conventional<bravais>(400_pm).fill(chemistry::Atom{ Element::Au }) };
-        Lattice result{ unit_cell, orientation };
-        result.scale_shape(dimensions);
-        result.set_periodic_boundaries(periodic);
-        result.construct_sites();
-        result.construct_neighbor_list();
-        return result;
-    }
-
-    template <Bravais bravais>
     Geometry make_geometry(math::Axis periodic = math::Axis::none,
         Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
     {
@@ -91,7 +76,7 @@ namespace
 
     // Independent distance-based nearest-neighbor oracle for rectangular boxes.
     // It does not use Geometry::neighbors(), Geometry::displacement(), or cell lists.
-    bool nearest_neighbor(Geometry const& lattice, GeometrySite const& a, GeometrySite const& b, double cutoff_squared)
+    bool nearest_neighbor(Geometry const& lattice, Site const& a, Site const& b, double cutoff_squared)
     {
         if (&a == &b)
             return false;
@@ -163,50 +148,13 @@ namespace
             check_neighbor_graph(lattice);
         };
 
-        "basis indices and topology survive legacy adaptation"_test = [] {
-            auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(chemistry::Atom{ Element::Au }) };
-            cell.set(0, chemistry::Atom{ Element::Ag });
+        "basis indices survive geometric construction"_test = [] {
             auto geometry{ make_geometry<Bravais::cF>() };
-            Lattice legacy{ cell };
-            legacy.scale_shape(Parameters::all(1600_pm));
-            legacy.construct_sites();
-            legacy.construct_neighbor_list();
-
-            ut::expect(ut::eq(geometry.sites().size(), legacy.sites().size()));
-            std::array<std::size_t, 4> basis_counts{};
+            std::array<std::size_t, 4> counts{};
             for (auto const& site : geometry.sites())
-            {
-                ++basis_counts.at(site.basis_index());
-                auto const& populated{ legacy.sites()[site.index()] };
-                ut::expect(populated.position() == site.position());
-                ut::expect(populated.element() == cell.sites()[site.basis_index()].atom.element);
-                ut::expect(ut::eq(static_cast<std::size_t>(populated.coordination()), geometry.neighbor_count(site.index())));
-                ut::expect(std::ranges::equal(geometry.neighbors(site.index()), legacy.neighbors(populated)
-                    | std::views::transform([](auto const* n) { return n->index(); })));
-            }
-            for (auto count : basis_counts)
+                ++counts.at(site.basis_index());
+            for (auto count : counts)
                 ut::expect(ut::eq(count, std::size_t{ 64 }));
-        };
-
-        "exact filling preserves discrete inventories and rejects excess counts"_test = [] {
-            auto crystal{ make_lattice<Bravais::cF>() };
-            using enum chemistry::Element;
-            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-            const auto sites{ crystal.sites().size() };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
-                crystal.fill_exact(rng,
-                    {{Au,sites},{Ag,1}},
-                    crystal.shape());
-            }));
-            crystal.fill_exact(rng, {{Au,64},{Ag,96}},
-                crystal.shape());
-            const auto count = [&](chemistry::Element element) {
-                return std::ranges::count_if(crystal.sites(),
-                    [element](auto const& site) { return site.element() == element; });
-            };
-            ut::expect(count(Au) == 64);
-            ut::expect(count(Ag) == 96);
-            ut::expect(static_cast<std::size_t>(count(none)) == sites-160);
         };
 
         "fully periodic fcc bcc and simple cubic have 12 8 and 6 neighbors"_test = [] {

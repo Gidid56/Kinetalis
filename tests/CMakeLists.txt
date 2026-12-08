@@ -28,7 +28,9 @@ kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
     lattice/ordering.cpp
-    lattice/site.cpp
+)
+kinetalis_add_test_suite(configuration Kinetalis::core
+    configuration/atomic.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp

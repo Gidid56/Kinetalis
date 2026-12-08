@@ -1,7 +1,8 @@
 #pragma once
-#include "geometry_site.h"
+#include "site.h"
 #include "topology.h"
 #include "unit_cell.h"
+#include <stdexcept>
 
 class lattice::Geometry
 {
@@ -11,7 +12,7 @@ public:
     void construct_sites();
     void construct_neighbor_list();
 
-    GeometrySite const& center_site() const;
+    Site const& center_site() const;
     DisplacementVector displacement(Position const& from, Position const& to) const;
     DisplacementVector displacement(Index from, Index to) const
     {
@@ -20,21 +21,29 @@ public:
 
     auto& scale_shape(math::Vector<3> const& scale)
     {
+        if (sites_constructed_)
+            throw std::logic_error{ "Cannot scale constructed geometry." };
         shape_.scale(scale);
         return *this;
     }
     auto& scale_shape(Parameters const& parameters)
     {
+        if (sites_constructed_)
+            throw std::logic_error{ "Cannot scale constructed geometry." };
         shape_.scale(parameters);
         return *this;
     }
     auto& set_periodic_boundaries(math::Axis axis)
     {
+        if (topology_.constructed())
+            throw std::logic_error{ "Cannot change constructed topology." };
         periodic_boundaries_ = axis;
         return *this;
     }
     auto& set_neighbor_cutoff(Distance distance)
     {
+        if (topology_.constructed())
+            throw std::logic_error{ "Cannot change constructed topology." };
         neighbor_cutoff_ = distance;
         return *this;
     }
@@ -61,6 +70,7 @@ private:
     shape::Parallelepiped shape_;
     Distance neighbor_cutoff_{};
     math::Axis periodic_boundaries_{};
-    GeometrySites sites_;
+    bool sites_constructed_{};
+    Sites sites_;
     Topology topology_;
 };

@@ -21,6 +21,7 @@ namespace
 {
     using namespace lattice;
     using chemistry::Atom;
+    using AtomicUnitCell = configuration::atomic::UnitCell;
     using enum chemistry::Element;
 
     // Evaluate the existing geometry with runtime-independent inputs.

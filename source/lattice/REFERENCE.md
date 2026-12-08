@@ -2,7 +2,7 @@
 
 For an introduction and practical examples, see the [Lattice README](README.md).
 
-`Geometry` represents crystallographic positions and a fixed graph independently of physical occupation. `Topology` stores the compressed adjacency lists. The transitional populated `Lattice` delegates geometric construction to `Geometry` and retains the existing occupancy API until configuration extraction.
+`Geometry` represents crystallographic positions and a fixed graph independently of physical occupation. `Topology` stores the compressed adjacency lists. Physical occupation is provided independently by configuration::Atomic.
 
 ## Construction
 
@@ -14,17 +14,7 @@ Construct the sites and neighbor lists before changing occupancy or starting a s
 
 ## Occupancy and geometry
 
-A site's coordination is the number of occupied neighbors; max_neighbors is the actual number of geometrical neighbors. The surface predicate tests coordination against max_neighbors, not against an ideal bulk coordination. For explicit free surfaces, represent the surrounding vacuum with vacant lattice sites; an omitted neighbor beyond a nonperiodic box is not a vacancy.
-
-Site::set_element updates adjacent coordination counts and clears the changed site's pristine flag. Use this operation for occupancy changes. Element-specific counts are an optional compile-time feature. Layer-resolved analysis is owned by the [composition-profile observer](../output/README.md), not the lattice. The default active elements (Ag, Au) and maximum coordination (12) reflect the current FCC study.
-
-Periodic displacement is computed in fractional box coordinates, wrapping periodic components by subtracting their nearest integers. This is the minimum-image convention for orthogonal boxes; it is not a general closest-image search for arbitrary skew cells.
-
-Random filling samples physical site fractions independently, with implicit vacancies. `fill_exact` samples without replacement from integer elemental counts; unassigned selected sites are vacant. Regional fills do not redefine the master alloy. A gradient interpolates site fractions, including vacancies, between two specified positions; the master alloy remains the reference for later analysis.
-
-Exact filling validates whole-number counts and uses an integer remaining inventory. Gradient filling interpolates normalized floating-point compositions directly, without integer quantization.
-
-See [chemistry](../chemistry/README.md) for composition semantics and [dealloying](../../studies/dealloying/README.md) for geometry factories.
+See [atomic configurations](../configuration/README.md) for occupancy, coordination and structural measurements. The geometric neighbor graph does not impose an FCC coordination limit.
 
 ## Constant evaluation
 

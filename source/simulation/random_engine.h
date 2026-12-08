@@ -10,6 +10,8 @@
 #include <stdexcept>
 #include "types.h"
 #include "lattice/types.h"
+#include "chemistry/composition.h"
+#include <algorithm>
 
 #include <optional>
 #include <random>

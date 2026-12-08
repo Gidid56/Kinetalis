@@ -1,7 +1,7 @@
 #pragma once
 #include <format>
 #include <ranges>
-#include "geometry_types.h"
+#include "types.h"
 #include "bravais.h"
 #include "physics/constants.h"
 

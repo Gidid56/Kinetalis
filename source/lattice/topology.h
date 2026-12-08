@@ -1,10 +1,11 @@
 #pragma once
-#include "geometry_types.h"
+#include "types.h"
 #include <span>
 
 class lattice::Topology
 {
 public:
+    bool constructed() const noexcept { return not offsets_.empty(); }
     std::size_t size() const noexcept { return offsets_.empty() ? 0 : offsets_.size() - 1; }
 
     std::span<Index const> neighbors(Index index) const

@@ -23,7 +23,7 @@ Geometry::Geometry(UnitCell const& unit_cell, Indices miller_indices)
 // then align and order the resulting lattice.
 void Geometry::construct_sites()
 {
-    if (not sites_.empty())
+    if (sites_constructed_)
         throw std::logic_error{ "Lattice sites have already been constructed." };
 
     Coordinate const dim{ unit_cell_.multiples_to_cover(shape_) };
@@ -49,6 +49,7 @@ void Geometry::construct_sites()
 
     rotate_up();
     sort_sites_by_hilbert();
+    sites_constructed_ = true;
 }
 
 void Geometry::rotate_up()
@@ -88,7 +89,7 @@ void Geometry::sort_sites_by_hilbert()
     const auto extent{ std::max({ upper[0] - lower[0], upper[1] - lower[1], upper[2] - lower[2] }) };
     const auto scale{ extent > 0 ? static_cast<double>(max_coordinate) / extent : 0.0 };
 
-    auto hilbert_key = [&](GeometrySite const& site) {
+    auto hilbert_key = [&](Site const& site) {
         std::array<std::uint64_t, 3> xyz{};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
@@ -140,7 +141,7 @@ void Geometry::sort_sites_by_hilbert()
     // Preserve deterministic ordering when quantization produces identical Hilbert keys.
     std::ranges::sort(order);
 
-    GeometrySites sorted;
+    Sites sorted;
     sorted.reserve(sites_.size());
     for (auto [key, index] : order)
         sorted.push_back(std::move(sites_[index]));
@@ -177,7 +178,7 @@ void Geometry::make_periodic()
         // by copying the current site and adding a translation vector equal
         // to the size of the unit cell in the current axis, in the opposite direction of the coordinate.
 
-        std::vector<GeometrySite> translated;
+        std::vector<Site> translated;
 
         for (auto& site : sites_)
         {
@@ -199,7 +200,9 @@ void Geometry::make_periodic()
 
 void Geometry::construct_neighbor_list()
 {
-    if (not topology_.offsets_.empty())
+    if (not sites_constructed_)
+        throw std::logic_error{ "Construct sites before constructing topology." };
+    if (topology_.constructed())
         throw std::logic_error{ "The neighbor list has already been constructed." };
 
     auto const site_count{ sites_.size() };
@@ -266,7 +269,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
     return shape_.vectors().transpose_dot(coordinate);
 }
 
-GeometrySite const& Geometry::center_site() const
+Site const& Geometry::center_site() const
 {
     if (sites_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };

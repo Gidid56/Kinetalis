@@ -1,4 +1,4 @@
-#include "lattice/lattice.h"
+#include "lattice/geometry.h"
 
 #include <algorithm>
 #include <array>
@@ -19,13 +19,11 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using chemistry::Element;
 
-    Lattice make_fcc(Parameters dimensions = Parameters::all(1600_pm))
+    Geometry make_fcc(Parameters dimensions = Parameters::all(1600_pm))
     {
-        auto cell{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(
-            chemistry::Atom{ Element::Au }) };
-        Lattice lattice{ cell };
+        auto cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
+        Geometry lattice{ cell };
         lattice.scale_shape(dimensions);
         lattice.construct_sites();
         lattice.construct_neighbor_list();
@@ -74,10 +72,10 @@ namespace
                 ut::expect(a.position() == b.position()) << "position and index reproducibility";
                 ut::expect(ut::eq(a.index(), b.index()));
                 std::vector<Index> left, right;
-                for (auto const* n : first.neighbors(a))
-                    left.push_back(n->index());
-                for (auto const* n : second.neighbors(b))
-                    right.push_back(n->index());
+                for (auto n : first.neighbors(a.index()))
+                    left.push_back(n);
+                for (auto n : second.neighbors(b.index()))
+                    right.push_back(n);
                 ut::expect(left == right) << "neighbor ordering reproducibility";
             }
         };
@@ -94,9 +92,9 @@ namespace
 
                 std::uint64_t hilbert_distance{}, shuffled_distance{};
                 for (auto const& site : lattice.sites())
-                    for (auto const* neighbor : lattice.neighbors(site))
+                    for (auto neighbor : lattice.neighbors(site.index()))
                     {
-                        auto const i{ site.index() }, j{ neighbor->index() };
+                        auto const i{ site.index() }, j{ neighbor };
                         hilbert_distance += i > j ? i - j : j - i;
                         auto const ri{ randomized[i] }, rj{ randomized[j] };
                         shuffled_distance += ri > rj ? ri - rj : rj - ri;
