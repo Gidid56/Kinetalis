@@ -51,7 +51,8 @@ namespace physics::equations::kinetics
     constexpr Frequency tst_rate(ActivationEnergy auto activation_gibbs_energy,
         AbsoluteTemperature temperature)
     {
-        return tst_attempt_frequency(temperature) * boltzmann_factor(activation_gibbs_energy, temperature);
+        using E = std::conditional_t<std::convertible_to<decltype(activation_gibbs_energy), Energy>, Energy, MolarEnergy>;
+        return tst_attempt_frequency(temperature) * boltzmann_factor(E{ activation_gibbs_energy }, temperature);
     }
 
     template <ActivationEnergy H, class S>
