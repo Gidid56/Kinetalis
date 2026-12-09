@@ -33,9 +33,10 @@ namespace
             auto lattice{ make_fcc() };
             constexpr int half_cells{ 8 };
             std::set<std::array<int, 3>> expected;
-            for (int x{1}; x <= half_cells; ++x)
-                for (int y{1}; y <= half_cells; ++y)
-                    for (int z{1}; z <= half_cells; ++z)
+            // The lower box face is included and the upper face is excluded.
+            for (int x{}; x < half_cells; ++x)
+                for (int y{}; y < half_cells; ++y)
+                    for (int z{}; z < half_cells; ++z)
                         if ((x + y + z) % 2 == 1)
                             expected.insert({ x, y, z });
 
