@@ -60,6 +60,19 @@ namespace
     static_assert(not CanActivationEntropy<Energy, MolarEntropy>);
     static_assert(not CanActivationEntropy<MolarEnergy, Entropy>);
 
+    template <class E>
+    concept CanTstRate = requires(E energy) {
+        physics::equations::kinetics::tst_rate(energy, 300_K);
+        physics::equations::kinetics::tst_rate(Fraction{ 0.5 }, energy, 300_K);
+    };
+
+    static_assert(CanTstRate<Energy>);
+    static_assert(CanTstRate<MolarEnergy>);
+    static_assert(CanTstRate<decltype(0.5_eV)>);
+    static_assert(not CanTstRate<Length>);
+    static_assert(CanActivationEntropy<decltype(0.5_eV), Entropy>);
+    static_assert(not CanActivationEntropy<decltype(0.5_eV), MolarEntropy>);
+
     static_assert(std::same_as<decltype(math::power<0>(2_m)), Fraction>);
     static_assert(math::power<0>(2_m).value() == 1.0);
     static_assert(std::same_as<decltype(math::power<-1>(0.25_fraction)), Ratio>);
@@ -114,6 +127,16 @@ namespace
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(Like<decltype(rate), Frequency>);
+    static_assert(kinetics::tst_rate(0.5_eV, 300_K) == rate);
+    static_assert(kinetics::tst_rate(Fraction{ 0.5 }, 0.5_eV, 300_K) == rate / 2u);
+    constexpr auto molar_rate = kinetics::tst_rate(MolarEnergy{ constant::N_A * Energy{ 0.5_eV } }, 300_K);
+    static_assert(std::abs(molar_rate.value() / rate.value() - 1.0) < 1E-12);
+    constexpr Entropy activation_entropy{ 1E-23 };
+    constexpr Energy activation_enthalpy{ Energy{ 0.5_eV } + AbsoluteTemperature{ 300_K } * activation_entropy };
+    static_assert(std::abs(kinetics::tst_rate(activation_enthalpy, activation_entropy, 300_K).value() /
+        rate.value() - 1.0) < 1E-12);
+    static_assert(std::abs(kinetics::tst_rate(MolarEnergy{ constant::N_A * activation_enthalpy },
+        MolarEntropy{ constant::N_A * activation_entropy }, 300_K).value() / rate.value() - 1.0) < 1E-12);
 
     static_assert(Like<decltype(kinetics::thermal_voltage(300_K)), Voltage>);
     static_assert(decltype(thermal)::domain_value == Domain::non_negative);

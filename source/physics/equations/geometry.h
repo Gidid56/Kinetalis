@@ -6,10 +6,13 @@
 
 namespace physics::equations
 {
-    using namespace physics::quantity;
-    using math::functions::cube;
-    using math::functions::square;
-    using physics::constant::pi;
+    using quantity::Area;
+    using quantity::Length;
+    using quantity::Volume;
+
+    using math::cube;
+    using math::square;
+    using constant::pi;
 
     namespace sphere
     {
