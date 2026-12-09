@@ -68,7 +68,7 @@ public:
     // Checks if the shape contains the position in world coordinates [m]
     constexpr bool contains(Position const& position) const
     {
-        // Preserve the half-open boundary convention under coordinate roundoff.
+        // Bias world-coordinate boundaries toward the interval (0, 1].
         constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
         return contains(coordinate(position) - tolerance);
     }
