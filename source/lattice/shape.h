@@ -66,7 +66,12 @@ public:
     }
 
     // Checks if the shape contains the position in world coordinates [m]
-    constexpr bool contains(Position const& position) const { return contains(coordinate(position) - epsilon::coordinate); }
+    constexpr bool contains(Position const& position) const
+    {
+        // Preserve the half-open boundary convention under coordinate roundoff.
+        constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
+        return contains(coordinate(position) - tolerance);
+    }
 
     // Checks if the shape contains the position in dimensionless local coordinates
     constexpr virtual bool contains(Coordinate const&) const = 0;
@@ -146,7 +151,12 @@ public:
         return parameters_.x() == parameters_.y() and parameters_.y() == parameters_.z() and
                is_rectangular();
     }
-    constexpr bool is_rectangular() const { return vectors_.dot(vectors_.transposed()).is_diagonal(); }
+    constexpr bool is_rectangular() const
+    {
+        const auto normalized{ vectors_.normalized_rows().values() };
+        return normalized.dot(normalized.transposed()).is_close(
+            CoordinateBasis::identity(), 4 * math::default_relative_tolerance<double>(), 0.0);
+    }
 };
 
 class lattice::shape::Ellipsoid : public Shape

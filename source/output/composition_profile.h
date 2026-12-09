@@ -97,7 +97,10 @@ namespace output
         inverse_spacing_ = {};
         direct_ = false;
 
-        constexpr auto tolerance{ lattice::epsilon::distance };
+        const auto& shape{ crystal_->geometry().shape() };
+        const auto scale{ shape.parameters().max() + physics::abs(
+            shape.center()[axis_] - Position{}) };
+        const lattice::Distance tolerance{ scale * physics::Ratio{ 4 * math::default_relative_tolerance<double>() } };
         std::set<Position> positions;
         for (auto const& site : crystal_->sites())
         {

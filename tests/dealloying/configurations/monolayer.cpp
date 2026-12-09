@@ -38,8 +38,7 @@ namespace
                 const auto spacing{configurations::monolayer_spacing(orientation)};
                 static_assert(std::same_as<std::remove_cvref_t<decltype(spacing)>, Length>);
                 const auto height{(2*supporting_planes[i]+1)*spacing};
-                ut::expect(physics::abs(full.geometry().shape().parameters().z() - height) <=
-                    lattice::epsilon::distance);
+                ut::expect(physics::is_close(full.geometry().shape().parameters().z(), height, 1_fm, 0.0));
                 ut::expect(full.sites().size() == empty.sites().size());
                 if (full.sites().size() != empty.sites().size() or full.sites().empty())
                     continue;
@@ -55,7 +54,7 @@ namespace
                     {
                         ++mobile;
                         if (mobile_z)
-                            ut::expect(physics::abs(z - *mobile_z) <= lattice::epsilon::distance);
+                            ut::expect(physics::is_close(z, *mobile_z, 1_fm, 0.0));
                         else
                             mobile_z = z;
                         ut::expect(site.element() == Au);

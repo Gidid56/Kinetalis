@@ -104,7 +104,7 @@ Vector{ 1_nm, 0_nm }.is_close(
 
 The second comparison uses a physical absolute tolerance of 2 fm and disables relative tolerance. This is especially useful for nanoscale geometries, where an arbitrary tolerance expressed in raw SI units may be inappropriate.
 
-The comparison is symmetric: the allowed error is the larger of the absolute tolerance and the relative tolerance multiplied by the larger operand magnitude. Defaults are zero absolute tolerance and eight times the larger machine epsilon. Tolerances must be finite and nonnegative; equal infinities compare equal, NaNs never do. Quantity comparisons delegate to `physics::is_close`. Vector and matrix comparisons apply the criterion component by component.
+The comparison is symmetric: the allowed error is the larger of the absolute tolerance and the relative tolerance multiplied by the larger operand magnitude. Defaults are zero absolute tolerance and eight times the larger machine epsilon. `math::default_relative_tolerance<T>()` exposes this relative tolerance for deriving scale-dependent absolute error budgets. Tolerances must be finite and nonnegative; equal infinities compare equal, NaNs never do. Quantity comparisons delegate to `physics::is_close`. Vector and matrix comparisons apply the criterion component by component.
 
 ## Design conventions and limitations
 

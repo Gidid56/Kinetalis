@@ -26,7 +26,7 @@ namespace
             std::size_t sites{}, ag{}, au{}, vacancies{};
             for (auto const& site : kmc::configuration_of<Atomic>(simulation).sites())
                 if (physics::abs(site.position()[axis] - layer.position) <=
-                    lattice::epsilon::distance)
+                    1_fm)
                 {
                     ++sites;
                     if (site.element() == Element::Ag) ++ag;

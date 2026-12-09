@@ -228,6 +228,47 @@ namespace
             check_neighbor_graph(periodic, 12);
         };
 
+        "higher-index periodic cells retain all nearest neighbors"_test = [] {
+            using enum math::Axis;
+            const auto cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
+            for (auto orientation : { Indices{ 2, 1, 1 }, Indices{ 3, 2, 1 } })
+            {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .orientation = orientation,
+                    .scale = Parameters::all(2_nm),
+                    .periodic_boundaries = x | y | z
+                } };
+                ut::expect(not geometry.sites().empty());
+                // Independent analytic site count and coordination for each supercell.
+                const auto expected_sites{ std::llround(4 * (geometry.shape().volume() / cell.volume()).value()) };
+                ut::expect(geometry.sites().size() == static_cast<std::size_t>(expected_sites));
+                check_neighbor_graph(geometry, 12);
+            }
+        };
+
+        "neighbor cutoff excludes genuinely longer distances"_test = [] {
+            auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            Geometry geometry{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z,
+                .neighbor_cutoff = 399.999_pm
+            } };
+            ut::expect(not geometry.sites().empty());
+            for (auto const& site : geometry.sites())
+                ut::expect(geometry.neighbors(site.index()).empty());
+        };
+
+        "world coordinates preserve half-open box boundaries"_test = [] {
+            auto box{ shape::cuboid(2_nm, 3_nm, 4_nm) };
+            box.rotate(math::Axis::z, 31_deg);
+            ut::expect(box.contains(box.position(Coordinate{ 0., 0.5, 0.5 })));
+            ut::expect(not box.contains(box.position(Coordinate{ 1., 0.5, 0.5 })));
+            ut::expect(box.contains(box.position(Coordinate{ 1. - 1e-9, 0.5, 0.5 })));
+            ut::expect(not box.contains(box.position(Coordinate{ -1e-9, 0.5, 0.5 })));
+        };
+
         "invalid geometry specifications fail during construction"_test = [] {
             auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             ut::expect(ut::throws<std::domain_error>([&] {

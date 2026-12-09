@@ -50,11 +50,18 @@ namespace studies::dealloying::configurations
     // Spacing of successive atomic planes in the oriented FCC lattice.
     Length monolayer_spacing(lattice::Indices surface_orientation);
 
+    constexpr Length monolayer_boundary(Length spacing)
+    {
+        // Bias both plane boundaries consistently to include the upper plane.
+        return spacing / 2u + spacing * physics::Ratio{ 32 * math::default_relative_tolerance<double>() };
+    }
+
     inline bool is_monolayer_site(auto const& site, Length spacing)
     {
         const auto z{ site.position().z() - physics::quantity::Position{} };
-        constexpr auto tolerance{ lattice::epsilon::distance };
-        return z > -spacing / 2u + tolerance and z <= spacing / 2u + tolerance;
+        const auto upper{ monolayer_boundary(spacing) };
+        const auto lower{ upper - spacing };
+        return z > lower and z <= upper;
     }
 
     Initialization monolayer(

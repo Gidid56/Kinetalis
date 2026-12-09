@@ -38,7 +38,7 @@ private:
     void rotate_up();
     void sort_sites_by_hilbert();
     void construct_topology();
-    void append_periodic_images();
+    void append_periodic_images(Distance cutoff);
 
     Specification const specification_;
     shape::Parallelepiped shape_;

@@ -70,12 +70,3 @@ namespace lattice
     using Sites = std::vector<Site>;
     class Cells;
 }
-
-// Avoids issues with floating point arithmetics errors,
-// shouldn't need adjustment
-namespace lattice::epsilon
-{
-    using namespace physics::unit::literals;
-    inline constexpr physics::quantity::Length distance{ 10_fm };
-    inline constexpr double coordinate{ 1e-6 };
-}

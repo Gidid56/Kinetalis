@@ -29,17 +29,19 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         return {};
 
     constexpr std::size_t samples_per_arc{ 64 };
-    constexpr double coordinate_tolerance{ 8 * epsilon::coordinate };
-    const Distance length_tolerance{ 8u * epsilon::distance };
-    const auto area_tolerance{ math::square(length_tolerance) };
+    // Arc degeneracy and contact tests use local nearest-neighbor units.
+    constexpr double coordinate_tolerance{ 1e-7 };
     using SignedArea = physics::Quantity<physics::dimension::Area>;
 
     const DisplacementVector initial{};
     const auto final{ lattice.displacement(cluster[0], cluster[1]) };
     const Distance nearest_neighbor_distance{ final.norm() };
+    const auto reference_distance{ lattice.unit_cell().nearest_neighbor_distance() };
+    const Distance length_tolerance{ reference_distance * physics::Ratio{ coordinate_tolerance } };
+    const auto area_tolerance{ math::square(reference_distance) * physics::Ratio{ coordinate_tolerance } };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        physics::abs(nearest_neighbor_distance - lattice.unit_cell().nearest_neighbor_distance()) >
+        physics::abs(nearest_neighbor_distance - reference_distance) >
             length_tolerance)
         return {};
 

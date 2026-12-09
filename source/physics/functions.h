@@ -132,13 +132,13 @@ namespace physics
 
     template <quantity::IsQuantity A, quantity::IsQuantity B,
         quantity::IsQuantity Absolute = A,
-        math::Arithmetic Relative = decltype(math::detail::default_relative_tolerance<
+        math::Arithmetic Relative = decltype(math::default_relative_tolerance<
             typename A::value_type, typename B::value_type>())>
     requires dimension::Equivalent<typename A::dimension_type, typename B::dimension_type> and
         (reference_compatible(A::reference_value, B::reference_value)) and
         dimension::Equivalent<typename A::dimension_type, typename Absolute::dimension_type>
     constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
-        Relative relative_tolerance = math::detail::default_relative_tolerance<
+        Relative relative_tolerance = math::default_relative_tolerance<
             typename A::value_type, typename B::value_type>())
     {
         return math::is_close(lhs.value(), rhs.value(),

@@ -253,7 +253,7 @@ namespace studies::dealloying::configurations
             {
                 if (is_monolayer_site(site, spacing))
                     crystal.set_element(site.index(), rng.element(composition));
-                else if (site.position().z() - physics::quantity::Position{} > spacing / 2u + epsilon::distance)
+                else if (site.position().z() - physics::quantity::Position{} > monolayer_boundary(spacing))
                     crystal.set_element(site.index(), none);
             }
             crystal.mark_pristine();

@@ -149,7 +149,7 @@ void Geometry::sort_sites_by_hilbert()
         site.set_index(index++);
 }
 
-void Geometry::append_periodic_images()
+void Geometry::append_periodic_images(Distance cutoff)
 {
     if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
         throw std::domain_error{ std::format(
@@ -160,24 +160,21 @@ void Geometry::append_periodic_images()
     for (auto axis :
         enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
-        if (shape_.parameters()[axis] <= 2 * neighbor_cutoff())
+        if (shape_.parameters()[axis] <= 2 * cutoff)
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
 
         std::vector<Site> translated;
+        const auto margin{ shape_.parameters()[axis] / 2u - cutoff };
 
         for (auto& site : sites_)
         {
-            auto periodicity_fraction{ (neighbor_cutoff() / shape_.parameters()[axis]).value() };
-            const auto coordinate{ (shape_.coordinate(site.position()) - site::center)[axis] };
-
-            // Include sites exactly one neighbor cutoff from a boundary, allowing
-            // for floating-point roundoff in the rotated supercell coordinates.
-            if (std::abs(coordinate) + epsilon::coordinate >= 0.5 - periodicity_fraction)
+            const auto coordinate{ site.position()[axis] - shape_.center()[axis] };
+            if (physics::abs(coordinate) >= margin)
             {
                 translated.emplace_back(
                     site,
-                    -math::binary_sign(coordinate) * shape_.vectors()[axis]);
+                    -math::binary_sign(coordinate.value()) * shape_.vectors()[axis]);
             }
         }
         std::ranges::move(translated, std::back_inserter(sites_));
@@ -188,6 +185,12 @@ void Geometry::construct_topology()
 {
     auto const site_count{ sites_.size() };
 
+    // Subtracting positions loses precision on the scale of the entire box.
+    const auto scale{ std::max({ shape_.parameters().max(), neighbor_cutoff(),
+        shape_.center().to<Displacement>().norm().as<Distance>() }) };
+    const Distance tolerance{ scale * Ratio{ 4 * math::default_relative_tolerance<double>() } };
+    const auto cutoff{ neighbor_cutoff() + tolerance };
+
     Topology topology;
     topology.offsets_.reserve(site_count + 1);
     topology.neighbors_.reserve(site_count);
@@ -195,15 +198,12 @@ void Geometry::construct_topology()
     {
         utility::SizeGuard original_sites{ sites_ };
 
-        append_periodic_images();
+        append_periodic_images(cutoff);
 
         if (sites_.size() >= std::numeric_limits<Index>::max())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
-        // Cell bins must cover the same tolerance-expanded cutoff as the
-        // distance filter. Otherwise neighbors on rotated cell boundaries
-        // can fall two bins apart through floating-point roundoff.
-        const auto cutoff{ neighbor_cutoff() + epsilon::distance };
+        // Cell bins and distance filtering use the same expanded cutoff.
         Cells const cells{ sites_, cutoff };
 
         auto const distance_squared{ math::square(cutoff) };

@@ -214,7 +214,7 @@ Step-aligned aggregation does not imply physical-time alignment. Dynamically key
 
 ## Composition profile conventions
 
-CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within the lattice length tolerance. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Radial shells are not part of this observer. The geometry must remain fixed during observation.
+CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within a local roundoff tolerance derived from the box extent and coordinate origin. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Radial shells are not part of this observer. The geometry must remain fixed during observation.
 
 Generic stopping criteria live in [`kmc/control.h`](../kmc/control.h), independently of diagnostic output writers.
 
