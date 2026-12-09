@@ -77,9 +77,6 @@ public:
     // Selects a random position inside the given shape.
     lattice::Position position(lattice::Shape const&);
 
-    // Selects a random Miller index from [1,0,0] to [maxIndex,maxIndex,maxIndex].
-    lattice::Indices miller_indices(int max_index);
-
     static std::string seed_to_string(Seed const&, std::string_view separator = "-");
 
     static Seed parse_seed(std::string_view);

@@ -68,10 +68,9 @@ chemistry::Composition alloy{{ Ag, 0.75 }, { Au, 0.25 }};
 auto element = rng.element(alloy);
 auto direction = rng.direction(); // unit vector on the sphere
 auto position = rng.position(lattice::shape::sphere(5_nm));
-auto indices = rng.miller_indices(3);
 ~~~
 
-Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape. Miller-index sampling generates bounded, nonzero primitive indices in the implementation's canonical ordering; it is not uniform over crystallographic orientations.
+Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape.
 
 **Explore:** [sampling algorithms](random_engine.cpp) · [chemistry](../chemistry/README.md) · [lattice geometry](../lattice/README.md).
 

@@ -9,7 +9,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <numeric>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -131,7 +130,7 @@ namespace
             ut::expect(alloy_vacancies > 2200u and alloy_vacancies < 2800u);
         };
 
-                "random directions are normalized and positions stay inside the shape"_test = [] {
+        "random directions are normalized and positions stay inside the shape"_test = [] {
             RandomEngine rng{ seed_text };
             auto const cube{ lattice::shape::cube(1_nm) };
             for (std::size_t i{}; i < 100; ++i)
@@ -140,30 +139,6 @@ namespace
                 ut::expect(ut::that % std::abs(direction.norm() - 1.0) < 1E-12);
                 ut::expect(cube.contains(rng.position(cube)));
             }
-        };
-
-        "Miller indices are bounded, nonzero and primitive"_test = [] {
-            RandomEngine rng{ seed_text };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)rng.miller_indices(0);
-            }));
-            ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)rng.miller_indices(-2);
-            }));
-
-            for (auto max_index : { 1, 3, 5 })
-                for (std::size_t i{}; i < 100; ++i)
-                {
-                    auto const indices{ rng.miller_indices(max_index) };
-                    auto const x{ std::abs(indices.x()) };
-                    auto const y{ std::abs(indices.y()) };
-                    auto const z{ std::abs(indices.z()) };
-                    ut::expect(ut::that % x <= max_index);
-                    ut::expect(ut::that % y <= max_index);
-                    ut::expect(ut::that % z <= max_index);
-                    ut::expect(ut::that % (x + y + z) > 0);
-                    ut::expect(ut::eq(std::gcd(std::gcd(x, y), z), 1));
-                }
         };
     };
 }
