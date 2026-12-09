@@ -7,10 +7,6 @@ target_sources(
     kinetalis_core
     PRIVATE
         lattice/geometry.cpp
-        configuration/atomic/unit_cell.cpp
-        lattice/shape.cpp
-        lattice/unit_cell.cpp
-        
 
         kmc/control.cpp
 

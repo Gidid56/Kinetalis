@@ -48,10 +48,14 @@ namespace
         if (!box.contains(fractional_position) || box.contains(boundary_position))
             return false;
 
+        if (!box.outer_cuboid().is_close(Parameters{ 2_m, 3_m, 4_m }, 1_fm, 1E-12))
+            return false;
+
         box.move_by(DisplacementVector{ 1_m, 2_m, 3_m });
         box.rotate(math::Axis::z, 90_deg);
         return box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0)
-            && physics::is_close(box.volume(), expected_volume);
+            && physics::is_close(box.volume(), expected_volume)
+            && box.outer_cuboid().is_close(Parameters{ 3_m, 2_m, 4_m }, 1_fm, 1E-12);
     }
     static_assert(check_cuboid_geometry());
 
