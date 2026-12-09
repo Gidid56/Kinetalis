@@ -66,19 +66,7 @@ public:
     }
 
     // Checks if the shape contains the position in world coordinates [m]
-    constexpr bool contains(Position const& position) const
-    {
-        constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
-        auto local{ coordinate(position) };
-        for (auto& x : local)
-        {
-            if (std::abs(x) <= tolerance)
-                x = 0.;
-            else if (std::abs(x - 1.) <= tolerance)
-                x = 1.;
-        }
-        return contains(local);
-    }
+    constexpr bool contains(Position const& position) const { return contains(coordinate(position)); }
 
     // Checks if the shape contains the position in dimensionless local coordinates
     constexpr virtual bool contains(Coordinate const&) const = 0;
@@ -113,7 +101,17 @@ public:
     constexpr auto& reciprocal_basis() const { return reciprocal_basis_; }
 
 protected:
-    static constexpr bool is_inside(double x) { return x >= 0 and x < 1; }
+    static constexpr bool is_inside(double x)
+    {
+        constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
+        return x >= -tolerance and x < 1. - tolerance;
+    }
+
+    static constexpr bool is_inside_radius(double distance_squared, double radius)
+    {
+        constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
+        return radius > tolerance and distance_squared < math::square(radius - tolerance);
+    }
 
     Position center_;
     Basis vectors_;
@@ -173,7 +171,7 @@ public:
     using Shape::Shape;
     constexpr bool contains(Coordinate const& coordinate) const override
     {
-        return (coordinate - site::center).r_squared<3>() < math::square(0.5);
+        return is_inside_radius((coordinate - site::center).r_squared<3>(), 0.5);
     }
     constexpr Volume volume() const override { return physics::constant::pi / 6u * parameters_.product(); }
 
@@ -197,7 +195,7 @@ public:
     constexpr bool contains(Coordinate const& coordinate) const override
     {
         return is_inside(coordinate.z()) and
-               (coordinate - site::center).r_squared<2>() < math::square(0.5);
+               is_inside_radius((coordinate - site::center).r_squared<2>(), 0.5);
     }
     constexpr Volume volume() const override { return physics::constant::pi / 4u * parameters_.product(); }
 };
@@ -210,7 +208,7 @@ public:
     constexpr bool contains(Coordinate const& coordinate) const override
     {
         return is_inside(coordinate.z()) and
-               (coordinate - site::center).r_squared<2>() < math::square(0.5 * (1 - coordinate.z()));
+               is_inside_radius((coordinate - site::center).r_squared<2>(), 0.5 * (1 - coordinate.z()));
     }
     constexpr Volume volume() const override { return physics::constant::pi / 12u * parameters_.product(); }
 };

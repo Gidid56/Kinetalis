@@ -286,6 +286,44 @@ namespace
             }
         };
 
+        "curved boundaries use the same containment predicates in both coordinate systems"_test = [] {
+            auto sphere{ shape::sphere(2_nm) };
+            auto cylinder{ shape::cylinder(2_nm, 3_nm) };
+            auto cone{ shape::cone(2_nm, 3_nm) };
+
+            auto check = [](auto& region, double boundary) {
+                region.rotate(math::Axis::z, 31_deg);
+                region.move_by(DisplacementVector{ 1_nm, -2_nm, 3_nm });
+                for (auto sign : { -1., 1. })
+                {
+                    Coordinate surface{ 0.5 + sign * boundary, 0.5, 0.5 };
+                    Coordinate inside{ 0.5 + sign * (boundary - 1e-9), 0.5, 0.5 };
+                    Coordinate outside{ 0.5 + sign * (boundary + 1e-9), 0.5, 0.5 };
+                    ut::expect(not region.contains(surface));
+                    ut::expect(not region.contains(region.position(surface)));
+                    ut::expect(region.contains(inside));
+                    ut::expect(region.contains(region.position(inside)));
+                    ut::expect(not region.contains(outside));
+                    ut::expect(not region.contains(region.position(outside)));
+                }
+            };
+
+            check(sphere, 0.5);
+            check(cylinder, 0.5);
+            check(cone, 0.25);
+
+            for (Shape const* region : { static_cast<Shape const*>(&cylinder),
+                    static_cast<Shape const*>(&cone) })
+            {
+                constexpr Coordinate lower{ 0.5, 0.5, 0. };
+                constexpr Coordinate upper{ 0.5, 0.5, 1. };
+                ut::expect(region->contains(lower));
+                ut::expect(region->contains(region->position(lower)));
+                ut::expect(not region->contains(upper));
+                ut::expect(not region->contains(region->position(upper)));
+            }
+        };
+
         "invalid geometry specifications fail during construction"_test = [] {
             auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             ut::expect(ut::throws<std::domain_error>([&] {
