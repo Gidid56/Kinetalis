@@ -39,7 +39,7 @@ namespace
             ut::expect(std::format("{}", Condition::none) == "none");
         };
 
-        "passivation uses the realized initial alloy fraction excluding vacancies"_test = [] {
+        "passivation uses the realized initial site fraction including vacancies"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
             using enum chemistry::Element;
             auto setup{ make_setup() };
@@ -58,21 +58,30 @@ namespace
             const auto occupied{ crystal.number_atoms() };
             const auto sites{ crystal.size() };
             const auto surface{ crystal.surface_atoms() };
-            const auto gold_site_fraction{ crystal.fraction(Au).value() };
-            const auto x0{ gold_site_fraction * sites / occupied };
+            const auto x0{ crystal.fraction(Au).value() };
+            const auto occupied_fraction{ x0 * sites / occupied };
             const auto inventory{ static_cast<double>(sites - occupied) / surface };
             const auto expected{ x0 / (1 - x0) * inventory };
-            const auto diluted{ gold_site_fraction / (1 - gold_site_fraction) * inventory };
-            ut::expect(expected > diluted);
+            const auto normalized{ occupied_fraction / (1 - occupied_fraction) * inventory };
+            ut::expect(normalized > expected);
 
             AnalysisPlan<Model> plan;
             auto& regime{ plan.add<Regime>() };
             regime.set_marker_conditions(Condition::passivated)
-                .set_threshold(Condition::passivated, (expected + diluted) / 2);
+                .set_threshold(Condition::passivated, (expected + normalized) / 2);
             plan.add<control::StepLimit>(0);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(regime.has_reached(Condition::passivated));
+            ut::expect(not regime.has_reached(Condition::passivated));
             ut::expect(simulation.step() == Step{0});
+
+            TestSimulation reference{ setup };
+            AnalysisPlan<Model> reference_plan;
+            auto& reference_regime{ reference_plan.add<Regime>() };
+            reference_regime.set_marker_conditions(Condition::passivated)
+                .set_threshold(Condition::passivated, expected * 0.99);
+            reference_plan.add<control::StepLimit>(0);
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(reference_regime.has_reached(Condition::passivated));
         };
 
         "regime surface tracks events even without passivation detection"_test = [] {
