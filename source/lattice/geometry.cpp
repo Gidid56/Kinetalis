@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <map>
 #include <ranges>
 #include <stdexcept>
 #include <utility>
@@ -258,4 +259,33 @@ Site const& Geometry::center_site() const
     return *std::ranges::min_element(sites_, {}, [this](auto& site) {
         return (site.position() - shape_.center()).norm_squared();
     });
+}
+
+std::format_context::iterator std::formatter<lattice::Geometry>::format(
+    lattice::Geometry const& geometry, std::format_context& context) const
+{
+    auto out{ std::format_to(context.out(),
+        "[Unit cell]\n{:nm}\n"
+        "[Geometry]\n"
+        "Orientation (Miller indices) = {}\n"
+        "Periodic boundaries = {}\n"
+        "Neighbor cutoff = {:nm}\n"
+        "Site count = {}\n"
+        "Center = {:nm}\n"
+        "Dimensions = {:nm}\n"
+        "Shape vectors\n{:nm}\n"
+        "\n[Neighbor counts]\n",
+        geometry.unit_cell(), geometry.orientation(),
+        geometry.periodic_boundaries() == math::Axis::none
+            ? std::string{ "none" } : std::string{ magic_enum::enum_flags_name(geometry.periodic_boundaries()) },
+        geometry.neighbor_cutoff(), geometry.sites().size(),
+        geometry.shape().center(), geometry.shape().parameters(), geometry.shape().vectors()) };
+
+    std::map<std::size_t, std::size_t> degrees;
+    for (auto const& site : geometry.sites())
+        ++degrees[geometry.neighbor_count(site.index())];
+    for (auto const& [degree, count] : degrees)
+        out = std::format_to(out, "{} neighbors/site: {} sites\n", degree, count);
+
+    return out;
 }

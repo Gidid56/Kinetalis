@@ -1,4 +1,6 @@
 #pragma once
+#include <format>
+#include <string_view>
 #include "site.h"
 #include "topology.h"
 #include "specification.h"
@@ -45,4 +47,10 @@ private:
 
     Sites sites_;
     Topology topology_;
+};
+
+template <>
+struct std::formatter<lattice::Geometry> : std::formatter<std::string_view>
+{
+    std::format_context::iterator format(lattice::Geometry const&, std::format_context&) const;
 };

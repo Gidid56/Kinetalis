@@ -62,7 +62,11 @@ namespace
             ut::expect(success);
             ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
             ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
-            ut::expect(std::filesystem::exists(root / "seeds" / "setups" / "0" / "samples" / "0" / "provenance.txt"));
+            const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
+            ut::expect(std::filesystem::exists(sample / "provenance.txt"));
+            ut::expect(std::filesystem::exists(sample / "geometry.txt"));
+            ut::expect(std::filesystem::exists(sample / "configuration.txt"));
+            ut::expect(not std::filesystem::exists(sample / "lattice.txt"));
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)

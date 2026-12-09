@@ -238,27 +238,28 @@ struct std::formatter<configuration::Atomic<EnvironmentT>> : std::formatter<std:
 {
     auto format(configuration::Atomic<EnvironmentT> const& crystal, std::format_context& context) const
     {
-        auto const& geometry{ crystal.geometry() };
-        auto out{ std::format_to(context.out(),
-            "\tUnit cell\n\t{:nm}\n\tshape {:nm}\n\n"
-            "{} sites, {} atoms.\nTop surface miller indices {}.\n"
-            "Periodic boundaries for {}-axes.\nMax path length {:nm}.\n\nSite composition\n",
-            geometry.unit_cell(), geometry.shape(), crystal.size(), crystal.number_atoms(),
-            geometry.orientation(), magic_enum::enum_flags_name(geometry.periodic_boundaries()),
-            geometry.neighbor_cutoff()) };
-
         std::map<chemistry::Element, std::size_t> populations;
-        std::map<std::size_t, std::size_t> degrees;
         for (auto site : crystal.sites())
-        {
             ++populations[site.element()];
-            ++degrees[site.max_neighbors()];
-        }
+        const auto vacancies{ populations.contains(chemistry::Element::none)
+            ? populations.at(chemistry::Element::none) : std::size_t{} };
+        const auto atoms{ crystal.size() - vacancies };
+        const physics::Fraction solid_fraction{ crystal.size() == 0
+            ? 0. : atoms / static_cast<double>(crystal.size()) };
+
+        auto out{ std::format_to(context.out(),
+            "[Atomic configuration]\n"
+            "Label = {}\n"
+            "Atom count = {}\n"
+            "Vacancy count = {}\n"
+            "Solid fraction = {:%;.6}\n\n"
+            "[Site composition]\n",
+            crystal.label(), atoms, vacancies, solid_fraction) };
+
+
         for (auto const& [element, count] : populations)
-            out = std::format_to(out, "{} {:%;.3}\n", element,
-                physics::Fraction{ count / static_cast<double>(crystal.size()) });
-        for (auto const& [degree, count] : degrees)
-            out = std::format_to(out, "{} neighbors/site ({}x).\n", degree, count);
+            out = std::format_to(out, "{} {:%;.6} ({} sites)\n", element,
+                physics::Fraction{ count / static_cast<double>(crystal.size()) }, count);
 
         return out;
     }

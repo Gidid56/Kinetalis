@@ -79,6 +79,24 @@ namespace
                 physics::Fraction{ 1.0 - vacancy_fraction }));
         };
 
+        "geometry and occupation settings are independent"_test = [] {
+            auto crystal{ make_fcc() };
+            const auto geometry_text{ std::format("{}", crystal.geometry()) };
+            const auto before{ std::format("{}", crystal) };
+            ut::expect(geometry_text.find("Bravais lattice = cF") != std::string::npos);
+            ut::expect(geometry_text.find("Neighbor cutoff = ") != std::string::npos);
+            ut::expect(geometry_text.find(std::format("Site count = {}", crystal.size())) != std::string::npos);
+            ut::expect(geometry_text.find("[Site composition]") == std::string::npos);
+            ut::expect(before.find("Vacancy count = 0") != std::string::npos);
+            crystal.set_element(0, none);
+            const auto after{ std::format("{}", crystal) };
+            ut::expect(after.find("Vacancy count = 1") != std::string::npos);
+            ut::expect(after.find(std::format("Atom count = {}", crystal.size() - 1)) != std::string::npos);
+            ut::expect(after.find("[Site composition]") != std::string::npos);
+            ut::expect(after.find("Neighbor cutoff") == std::string::npos);
+            ut::expect(std::format("{}", crystal.geometry()) == geometry_text);
+        };
+
         "atomic state requires a non-null geometry"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
                 Atomic<> crystal{ SharedGeometry{} };

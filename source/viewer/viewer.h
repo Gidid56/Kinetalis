@@ -127,9 +127,11 @@ viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_ide
     display_lattice(crystal.geometry());
 
     std::print(
-        "\nCreated KMC simulation.\n\n{}\n{}\n{}\n",
+        "\nCreated KMC simulation.\n\n{}\n{}\n[Kinetics]\n{}\n[Processes]\n{}\n[Random engine]\n{}\n",
+        crystal.geometry(),
         crystal,
         simulation_->kinetics_settings(),
+        simulation_->process_settings(),
         simulation_->rng());
 
     return *simulation_;

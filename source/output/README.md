@@ -37,7 +37,7 @@ The library provides observers for common structural, chemical and kinetic quest
 
 | Observer | Measurement | Details |
 | --- | --- | --- |
-| `Config<Model>` | Model, processes, lattice, seed and build provenance | [Diagnostics](diagnostics.h) |
+| `Config<Model>` | Kinetics, processes, geometry, configuration, seed and build provenance | [Diagnostics](diagnostics.h) |
 | `Time`, `Performance` | Physical time, runtime and cost per accepted step | [Diagnostics](diagnostics.h) |
 | `Lattice<>` | XYZ configuration snapshots | [Diagnostics](diagnostics.h) |
 | `Composition<>` | Elemental fractions among occupied sites | [Composition](composition.h) |
@@ -70,7 +70,7 @@ plan.add<output::Performance>("results");
 
 The schedule uses accepted steps, with a minimum step interval and a multiplicative growth factor. Writers capture an initial snapshot and, where applicable, a final snapshot at a distinct accepted step. Finalization remains separate, so a rejection-only tail can advance the terminal physical time without creating a duplicate snapshot key.
 
-XYZ output can omit bulk sites from intermediate snapshots while retaining a full final configuration. Diagnostic metadata records the scientific configuration independently of its measurement data.
+XYZ output can omit bulk sites from intermediate snapshots while retaining a full final configuration. Diagnostic metadata records the scientific configuration independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `configuration.txt` describes the model-specific physical occupation. These replace the former combined `lattice.txt` settings file. XYZ snapshot output is unchanged.
 
 **Explore:** [writer lifecycle](writer.cpp) · [snapshot scheduling](../kmc/observer.h) · [diagnostics](diagnostics.cpp).
 

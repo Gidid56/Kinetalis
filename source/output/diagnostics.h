@@ -21,7 +21,9 @@ private:
     void write_init(kmc::Simulation const& kmc) override
     {
         utility::file::write<utility::file::Type::txt>(root_path() / "kinetics", kmc.kinetics_settings());
-        utility::file::write<utility::file::Type::txt>(root_path() / "lattice", std::format("{}", kmc::configuration_of<typename ModelT::ConfigurationType>(kmc)));
+        auto const& configuration{ kmc::configuration_of<typename ModelT::ConfigurationType>(kmc) };
+        utility::file::write<utility::file::Type::txt>(root_path() / "geometry", std::format("{}", configuration.geometry()));
+        utility::file::write<utility::file::Type::txt>(root_path() / "configuration", std::format("{}", configuration));
         utility::file::write<utility::file::Type::txt>(root_path() / "seed", std::format("{}", kmc.rng()));
         utility::file::write<utility::file::Type::txt>(root_path() / "processes", kmc.process_settings());
         utility::file::write<utility::file::Type::txt>(root_path() / "provenance", kinetalis::build_info());
