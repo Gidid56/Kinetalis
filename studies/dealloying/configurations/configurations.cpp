@@ -25,8 +25,7 @@ namespace studies::dealloying::configurations
         {
             using enum math::Axis;
             return {
-                .unit_cell = configuration::atomic::UnitCell::conventional<Bravais::cF>(
-                    chemistry::Atom{ chemistry::Element::Au }).geometry(),
+                .unit_cell = fcc_unit_cell(),
                 .scale = Parameters::all(side),
                 .periodic_boundaries = x | y | z
             };
@@ -73,11 +72,8 @@ namespace studies::dealloying::configurations
 
         using enum chemistry::Element;
 
-        configuration::atomic::UnitCell unit_cell{
-            configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au })
-        };
         Specification specification{
-            .unit_cell = unit_cell.geometry(),
+            .unit_cell = fcc_unit_cell(),
             .orientation = surface_orientation,
             .scale = Parameters{ side, side, box_height },
             .periodic_boundaries = math::Axis::x | math::Axis::y
@@ -206,7 +202,7 @@ namespace studies::dealloying::configurations
             std::ranges::sort(components);
             const auto [h,k,l]{ components };
             const double norm{ std::sqrt(h*h + k*k + l*l) };
-            const auto cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ chemistry::Element::Au }) };
+            const auto cell{ fcc_unit_cell() };
             const auto a{ cell.parameters().x() };
 
             // FCC basis: all-odd reduced Miller indices have full interplanar
@@ -235,12 +231,12 @@ namespace studies::dealloying::configurations
             if (quantity > 0 and element != Ag and element != Au and element != none)
                 throw std::invalid_argument{ "Monolayer supports Ag, Au and vacancies." };
 
-        configuration::atomic::UnitCell cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
+        auto const cell{ fcc_unit_cell() };
         const auto [spacing, height]{ monolayer_dimensions(surface_orientation) };
         const auto dimensions{ cell.oriented_periodic_supercell(surface_orientation).parameters() };
         // Only lateral dimensions must remain integer supercell multiples.
         Specification specification{
-            .unit_cell = cell.geometry(),
+            .unit_cell = cell,
             .orientation = surface_orientation,
             .scale = math::Vector<3>{
                 physics::ceil(side / dimensions.x()).value(),

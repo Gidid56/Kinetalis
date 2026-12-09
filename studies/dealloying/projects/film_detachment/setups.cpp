@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "setups.h"
+#include "dealloying/configurations/configurations.h"
 #include "configuration/atomic/atomic.h"
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,7 @@ namespace studies::dealloying::projects::film_detachment
         using enum chemistry::Element;
         setup.initialization.emplace(configuration::Initialization<configuration::Atomic<>>{
             {
-                .unit_cell = configuration::atomic::UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }).geometry(),
+                .unit_cell = configurations::fcc_unit_cell(),
                 .orientation = { 1, 1, 1 },
                 .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
                 .periodic_boundaries = math::Axis::x | math::Axis::y

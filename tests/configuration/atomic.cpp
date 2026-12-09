@@ -157,19 +157,31 @@ namespace
         };
 
         "populated unit cell initializes basis occupations"_test = [] {
-            auto cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(400_pm).fill(chemistry::Atom{ Au }) };
-            cell.set(0, chemistry::Atom{ Ag });
+            constexpr std::array basis{ Ag, Au, Au, Au };
             Atomic<> crystal{ Specification{
-                .unit_cell = cell.geometry(),
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm)
             } };
-            crystal.fill_basis(cell);
+            crystal.fill_basis(basis);
 
             ut::expect(crystal.fraction(Ag) == 0.25);
             ut::expect(crystal.fraction(Au) == 0.75);
             for (auto site : crystal.sites())
-                ut::expect(site.element() == cell.sites()[site.basis_index()].atom.element);
+                ut::expect(site.element() == basis[site.basis_index()]);
             expect_coordination_consistent(crystal);
+
+            Atomic<> other{ crystal.shared_geometry() };
+            constexpr std::array other_basis{ Au, Ag, Ag, Au };
+            other.fill_basis(other_basis);
+            for (auto site : other.sites())
+                ut::expect(site.element() == other_basis[site.basis_index()]);
+            ut::expect(&other.geometry() == &crystal.geometry());
+            ut::expect(crystal.fraction(Ag) == 0.25);
+            ut::expect(other.fraction(Ag) == 0.5);
+            constexpr std::array wrong_basis{ Ag, Au };
+            ut::expect(ut::throws<std::invalid_argument>([&] { other.fill_basis(wrong_basis); }));
+            ut::expect(other.fraction(Ag) == 0.5);
+            expect_coordination_consistent(other);
         };
 
         "exact filling preserves inventories and rejects excess counts"_test = [] {

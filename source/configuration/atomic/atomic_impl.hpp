@@ -116,18 +116,13 @@ namespace configuration
     }
 
     template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill_basis(atomic::UnitCell const& cell)
+    void Atomic<EnvironmentT>::fill_basis(std::span<Element const> basis)
     {
-        auto const& basis{ geometry().unit_cell().sites() };
-        if (basis.size() != cell.size())
+        if (basis.size() != geometry().unit_cell().size())
             throw std::invalid_argument{ "Atomic basis size does not match geometry." };
 
-        for (std::size_t i{}; i < basis.size(); ++i)
-            if (basis[i].coordinate != cell.sites()[i].coordinate)
-                throw std::invalid_argument{ "Atomic basis coordinates do not match geometry." };
-
         for (auto site : sites())
-            set_element(site.index(), cell.sites()[site.basis_index()].atom.element);
+            set_element(site.index(), basis[site.basis_index()]);
     }
 
     template <class EnvironmentT>

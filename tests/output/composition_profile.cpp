@@ -65,7 +65,7 @@ namespace
             // Use a genuine irregular basis instead of mutating immutable positions.
             auto const& specification{ setup.initialization->geometry };
             auto unit_cell{ specification.unit_cell };
-            unit_cell.begin()[1].coordinate.z() += 0.075;
+            unit_cell.begin()[1].z() += 0.075;
             setup.initialization.emplace(configuration::Initialization<Atomic>{
                 {
                     .unit_cell = std::move(unit_cell),

@@ -19,8 +19,7 @@ namespace lattice
             return unit_cell.bravais() == other.unit_cell.bravais() and
                 unit_cell.center() == other.unit_cell.center() and
                 unit_cell.vectors() == other.unit_cell.vectors() and
-                std::ranges::equal(unit_cell.sites(), other.unit_cell.sites(), {},
-                    &BasisSite::coordinate, &BasisSite::coordinate) and
+                unit_cell.sites() == other.unit_cell.sites() and
                 orientation == other.orientation and scale == other.scale and
                 periodic_boundaries == other.periodic_boundaries and
                 neighbor_cutoff == other.neighbor_cutoff;

@@ -5,7 +5,7 @@
 #include "simulation/random_engine.h"
 #include "environment.h"
 #include "site.h"
-#include "unit_cell.h"
+#include "chemistry/atom.h"
 
 #include <algorithm>
 #include <format>
@@ -13,6 +13,7 @@
 #include <limits>
 #include <map>
 #include <ranges>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -131,7 +132,7 @@ namespace configuration
             bool place_inside = true);
         void fill_exact(simulation::RandomEngine&, std::map<Element, std::size_t> const&,
             lattice::Shape const&, bool place_inside = true);
-        void fill_basis(atomic::UnitCell const&);
+        void fill_basis(std::span<Element const>);
         void gradient_fill(simulation::RandomEngine&, Composition const& bottom,
             lattice::Displacement, Composition const& top, lattice::Displacement,
             std::function<double(double)> function = std::identity{}, math::Axis axis = math::Axis::z);

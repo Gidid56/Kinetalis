@@ -61,7 +61,7 @@ namespace
             };
             ut::expect(not (with_cell(UnitCell::conventional<Bravais::cF>(401_pm)) == original));
             auto cell{ original.unit_cell };
-            cell.insert({ Coordinate{ 0.25, 0.25, 0.25 } });
+            cell.insert({ 0.25, 0.25, 0.25 });
             ut::expect(not (with_cell(cell) == original));
             auto shifted{ original.unit_cell };
             shifted.set_origin(Position{ 1_pm, 0_pm, 0_pm });

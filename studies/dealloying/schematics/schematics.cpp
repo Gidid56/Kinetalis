@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "schematics.h"
+#include "dealloying/configurations/configurations.h"
 #include "simulation/random_engine.h"
 #include <stdexcept>
 
@@ -16,9 +17,8 @@ namespace studies::dealloying::schematics
             dissolved_layers > total_layers or dissolved_layers > noble_factor)
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
-        configuration::atomic::UnitCell unit_cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
         configuration::Atomic<> crystal{ lattice::Specification{
-            .unit_cell = unit_cell.geometry(),
+            .unit_cell = configurations::fcc_unit_cell(),
             .scale = Parameters::all(1.5_nm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         } };

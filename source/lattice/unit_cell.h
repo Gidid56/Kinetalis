@@ -10,27 +10,21 @@
 #include <numeric>
 #include <optional>
 #include <vector>
-struct lattice::BasisSite
-{
-    Coordinate coordinate;
-};
 
-template <class SiteT>
-class lattice::BasicUnitCell : public shape::Parallelepiped
+class lattice::UnitCell : public shape::Parallelepiped
 {
 public:
-    using Site = SiteT;
-    using Sites = std::vector<Site>;
+    using Sites = std::vector<Coordinate>;
 
 private:
     Bravais bravais_;
     Sites sites_;
 
 public:
-    constexpr BasicUnitCell(
+    constexpr UnitCell(
         Bravais bravais,
         lattice::Basis const& vectors,
-        Sites const& sites = { { site::origin } })
+        Sites const& sites = { site::origin })
         : shape::Parallelepiped{ vectors },
           bravais_{ bravais },
           sites_{ sites }
@@ -38,7 +32,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::triclinic)
-    static constexpr BasicUnitCell conventional(Parameters const& parameters, Angles const& angles)
+    static constexpr UnitCell conventional(Parameters const& parameters, Angles const& angles)
     {
         return { bravais,
             vectors::conventional::triclinic(angles) * parameters,
@@ -47,7 +41,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::monoclinic)
-    static constexpr BasicUnitCell conventional(Parameters const& parameters, Angle angle)
+    static constexpr UnitCell conventional(Parameters const& parameters, Angle angle)
     {
         return { bravais,
             vectors::conventional::monoclinic(angle) * parameters,
@@ -56,7 +50,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::monoclinic)
-    static constexpr BasicUnitCell primitive(Parameters const& parameters, Angle angle)
+    static constexpr UnitCell primitive(Parameters const& parameters, Angle angle)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais))
@@ -66,14 +60,14 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::orthorhombic)
-    static constexpr BasicUnitCell conventional(Parameters const& parameters)
+    static constexpr UnitCell conventional(Parameters const& parameters)
     {
         return { bravais, vectors::basis * parameters, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::orthorhombic)
-    static constexpr BasicUnitCell primitive(Parameters const& parameters)
+    static constexpr UnitCell primitive(Parameters const& parameters)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais)).dot(vectors::basis * parameters) };
@@ -81,7 +75,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::tetragonal)
-    static constexpr BasicUnitCell conventional(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::basis * Parameters{ p.x(), p.x(), p.y() },
@@ -90,7 +84,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::tetragonal)
-    static constexpr BasicUnitCell primitive(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell primitive(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais))
@@ -99,7 +93,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::rhombohedral)
-    static constexpr BasicUnitCell conventional(Parameter parameter, Angle angle)
+    static constexpr UnitCell conventional(Parameter parameter, Angle angle)
     {
         return { bravais,
             vectors::conventional::rhombohedral(angle) * parameter,
@@ -108,7 +102,7 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::hexagonal)
-    static constexpr BasicUnitCell conventional(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
     {
         return { bravais,
             vectors::conventional::hexagonal * Parameters{ p.x(), p.x(), p.y() },
@@ -117,24 +111,24 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::cubic)
-    static constexpr BasicUnitCell conventional(Parameter parameter)
+    static constexpr UnitCell conventional(Parameter parameter)
     {
         return { bravais, vectors::basis * parameter, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::cubic)
-    static constexpr BasicUnitCell primitive(Parameter parameter)
+    static constexpr UnitCell primitive(Parameter parameter)
     {
         return { bravais,
             vectors::to::primitive(centering(bravais)).dot(vectors::basis) * parameter };
     }
 
-    static constexpr BasicUnitCell hcp(Parameter parameter)
+    static constexpr UnitCell hcp(Parameter parameter)
     {
         return { Bravais::hP,
             vectors::conventional::hexagonal * parameters::hcp * parameter,
-            Sites{ { site::origin }, { site::hcp } } };
+            Sites{ site::origin, site::hcp } };
     }
 
     static constexpr Sites sites(Centering centering)
@@ -143,21 +137,21 @@ public:
 
         switch (centering)
         {
-            case Centering::none: return { { origin } };
+            case Centering::none: return { origin };
 
-            case Centering::base: return { { origin }, { base } };
+            case Centering::base: return { origin, base };
 
-            case Centering::body: return { { origin }, { site::center } };
+            case Centering::body: return { origin, site::center };
 
-            case Centering::face: return { { origin }, { base }, { front }, { side } };
+            case Centering::face: return { origin, base, front, side };
 
             default: return {};
         }
     }
 
-    constexpr BasicUnitCell& insert(Site site)
+    constexpr UnitCell& insert(Coordinate coordinate)
     {
-        sites_.emplace_back(site);
+        sites_.push_back(coordinate);
         return *this;
     }
 
@@ -183,7 +177,7 @@ public:
 
     constexpr auto center_of_sites() const
     {
-        return utility::sum(sites_ | std::views::transform(&Site::coordinate)) / std::size(sites_);
+        return utility::sum(sites_) / std::size(sites_);
     }
 
     constexpr auto begin() { return sites_.begin(); }
@@ -200,9 +194,8 @@ public:
 
 namespace lattice
 {
-    template <class SiteT>
     constexpr shape::Parallelepiped
-    BasicUnitCell<SiteT>::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
+    UnitCell::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
     {
         if (new_z.is_zero())
             throw std::invalid_argument{ "Miller indices must not all be zero." };
@@ -230,16 +223,14 @@ namespace lattice
     }
 
     // Round the bounding box in reciprocal coordinates outward.
-    template <class SiteT>
-    constexpr Coordinate BasicUnitCell<SiteT>::multiples_to_cover(Shape const& shape) const
+    constexpr Coordinate UnitCell::multiples_to_cover(Shape const& shape) const
     {
         auto outer_cuboid{ reciprocal_basis_.transposed() * shape.outer_cuboid() };
 
         return ceil(abs(outer_cuboid)).sum_columns().values();
     }
 
-    template <class SiteT>
-    constexpr Distance BasicUnitCell<SiteT>::nearest_neighbor_distance() const
+    constexpr Distance UnitCell::nearest_neighbor_distance() const
     {
         if (sites_.empty())
             throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };
@@ -255,7 +246,7 @@ namespace lattice
                         continue;
 
                     const auto displacement{ vectors_.transpose_dot(
-                        right.coordinate - left.coordinate + shift) };
+                        right - left + shift) };
                     const auto distance{ displacement.norm() };
 
                     if (not min_distance or distance < *min_distance)
@@ -283,7 +274,7 @@ struct std::formatter<lattice::UnitCell> : public std::formatter<lattice::Basis>
         out = std::format_to(out, "\n\tbasis sites\n");
 
         for (auto const& site : unitcell.sites())
-            out = std::format_to(out, "{:5.3g}\n", site.coordinate);
+            out = std::format_to(out, "{:5.3g}\n", site);
 
         out =
             std::format_to(out, "\nNearest neighbor distance {:nm}\n", unitcell.nearest_neighbor_distance());

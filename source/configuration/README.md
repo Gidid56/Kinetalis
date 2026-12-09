@@ -39,7 +39,16 @@ using Configuration = configuration::Atomic<
     configuration::atomic::ElementCoordination<Ag, Au>>;
 ~~~
 
-Uncached species counts are calculated on demand. Atomic configurations retain pristine history, regional and exact filling, composition gradients, structural measurements and XYZ export. A populated crystallographic basis is available through `configuration::atomic::UnitCell`.
+Uncached species counts are calculated on demand. Atomic configurations retain pristine history, regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. The configuration stores elements, not ionic charges.
+
+For example, initialize an ordered FCC alloy:
+
+~~~cpp
+constexpr std::array basis{ Ag, Au, Au, Au };
+crystal.fill_basis(basis);
+~~~
+
+The basis ordering must match the unit cell's coordinate ordering. A mismatched number of entries is rejected before filling. The [atomic basis utilities](atomic/basis.h) provide display-radius-based cubic parameters and packing fractions for separately supplied atomic basis data.
 
 The [configuration concepts](concepts.h) define the common geometry interface without requiring a common state representation.
 

@@ -59,9 +59,7 @@ namespace lattice
     }
     using shape::Shape;
 
-    struct BasisSite;
-    template <class SiteT> class BasicUnitCell;
-    using UnitCell = BasicUnitCell<BasisSite>;
+    class UnitCell;
 
     struct Specification;
     class Geometry;

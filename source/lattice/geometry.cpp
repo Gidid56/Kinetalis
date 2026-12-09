@@ -39,7 +39,7 @@ void Geometry::construct_sites()
                 for (auto&& [w, site] : unit_cell().sites() | std::views::enumerate)
                 {
                     auto position{ unit_cell().position(
-                        site.coordinate + center + Coordinate{ x, y, z }) };
+                        site + center + Coordinate{ x, y, z }) };
 
                     if (shape_.contains(position))
                     {

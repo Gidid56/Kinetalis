@@ -23,7 +23,7 @@ for (auto const& site : geometry.sites())
 }
 ~~~
 
-- [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells.
+- [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` stores only coordinates; each geometric site's `basis_index()` identifies a coordinate in that ordered basis, independent of the physical objects assigned to it.
 - [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
 - [Geometry](geometry.h) and [topology](topology.h): Hilbert-ordered sites, cell-based neighbor search, compressed adjacency lists and periodic displacement.
 
