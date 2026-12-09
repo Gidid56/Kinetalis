@@ -1,7 +1,8 @@
 #pragma once
 #include "dealloying/types.h"
 #include "microstate/atomic/atomic.h"
-#include "microstate/atomic/basis.h"
+#include "chemistry/atom.h"
+#include <numbers>
 #include "microstate/initialization.h"
 
 namespace studies::dealloying::configurations
@@ -12,9 +13,9 @@ namespace studies::dealloying::configurations
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
     {
+        constexpr auto radius{ chemistry::Atom{ chemistry::Element::Au }.display_radius() };
         return lattice::UnitCell::conventional<lattice::Bravais::cF>(
-            microstate::atomic::cubic_parameter<lattice::Bravais::cF>(
-                chemistry::Atom{ chemistry::Element::Au }));
+            physics::Ratio{ std::numbers::sqrt2 } * 2u * radius);
     }
 
     Initialization internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);

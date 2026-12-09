@@ -48,7 +48,7 @@ constexpr std::array basis{ Ag, Au, Au, Au };
 crystal.fill_basis(basis);
 ~~~
 
-The basis ordering must match the unit cell's coordinate ordering. A mismatched number of entries is rejected before filling. The [atomic basis utilities](atomic/basis.h) provide display-radius-based cubic parameters and packing fractions for separately supplied atomic basis data.
+The basis ordering must match the unit cell's coordinate ordering. A mismatched number of entries is rejected before filling.
 
 The [microstate concepts](concepts.h) define the common geometry interface without requiring a common state representation.
 

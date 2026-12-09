@@ -1,5 +1,5 @@
 #include "lattice/unit_cell.h"
-#include "microstate/atomic/basis.h"
+#include "chemistry/atom.h"
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,6 @@
 #include <ranges>
 #include "physics/physics.h"
 
-using physics::Factor;
 using physics::quantity::Volume;
 
 namespace ut = boost::ut;
@@ -40,13 +39,6 @@ namespace
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cI>(400_pm);
         return physics::is_close(cell.nearest_neighbor_distance(), 200_pm * std::numbers::sqrt3);
-    }());
-    static_assert([] {
-        const auto cell = UnitCell::conventional<Bravais::cF>(
-            microstate::atomic::cubic_parameter<Bravais::cF>(Atom{ Au }));
-        constexpr std::array atoms{ Atom{ Au }, Atom{ Au }, Atom{ Au }, Atom{ Au } };
-        return physics::is_close(microstate::atomic::packing_fraction(cell, atoms),
-            Factor{ std::numbers::pi / (3 * std::numbers::sqrt2) });
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
@@ -112,30 +104,6 @@ namespace
             ut::expect(ut::eq(hcp.size(), std::size_t{ 2 }));
             ut::expect(graphite.system() == System::hexagonal);
             ut::expect(ut::eq(graphite.size(), std::size_t{ 4 }));
-        };
-
-        "atomic basis packing fractions are independent of geometric construction"_test = [] {
-            using microstate::atomic::packing_fraction;
-            auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm) };
-            auto const face{ UnitCell::conventional<Bravais::cF>(400_pm) };
-            constexpr std::array simple_atoms{ Atom{ Au } };
-            constexpr std::array face_atoms{ Atom{ Au }, Atom{ Au }, Atom{ Au }, Atom{ Au } };
-            constexpr std::array ordered_atoms{ Atom{ Cu }, Atom{ Au }, Atom{ Au }, Atom{ Au } };
-
-            ut::expect(physics::is_close(simple.nearest_neighbor_distance(), 400_pm));
-            ut::expect(physics::is_close(face.nearest_neighbor_distance(), 400_pm / std::numbers::sqrt2));
-
-            const auto simple_fraction{ packing_fraction(simple, simple_atoms) };
-            const auto face_fraction{ packing_fraction(face, face_atoms) };
-            ut::expect(ut::that % simple_fraction.value() > 0.0);
-            ut::expect(ut::that % simple_fraction.value() < 1.0);
-            ut::expect(ut::that % face_fraction.value() > 0.0);
-            ut::expect(ut::that % face_fraction.value() < 1.0);
-            ut::expect(ut::that % face_fraction.value() > simple_fraction.value());
-
-            const auto expected{ (Atom{ Cu }.display_volume() + 3u * Atom{ Au }.display_volume()) / face.volume() };
-            ut::expect(physics::is_close(packing_fraction(face, ordered_atoms), expected));
-            ut::expect(ut::throws<std::invalid_argument>([&] { (void)packing_fraction(face, simple_atoms); }));
         };
 
         "fcc [111] supercell has the correct orthogonal basis and volume"_test = [] {
