@@ -232,7 +232,7 @@ namespace
             ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
             std::map<output::SitePopulation<>::SiteKey, std::size_t> expected_sites;
-            for (auto const& site : simulation.configuration().sites())
+            for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];
             for (auto const& [site, count] : expected_sites)

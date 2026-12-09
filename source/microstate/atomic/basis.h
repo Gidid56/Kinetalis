@@ -3,7 +3,7 @@
 #include "lattice/unit_cell.h"
 #include <span>
 
-namespace configuration::atomic
+namespace microstate::atomic
 {
     template <lattice::Bravais bravais>
     requires(lattice::system(bravais) == lattice::System::cubic)

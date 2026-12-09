@@ -17,7 +17,7 @@ public:
         forwards
     };
 
-    using ConfigurationType = Atomic;
+    using MicrostateType = Atomic;
     explicit Trajectory(Atomic const& crystal) : crystal_{ crystal } { }
 
     void set_viewer_bridge(Bridge* bridge) { viewer_bridge_ = bridge; }

@@ -76,13 +76,13 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 ### 4. Shared simulation state
 
-[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical configuration. Its initializer receives shared immutable geometry and the simulation RNG; recording pristine history is the responsibility of the physical initializer.
+[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; recording pristine history is the responsibility of the physical initializer.
 
 ~~~cpp
 #include "kmc/simulation.h"
 
 // Given a configured concrete KMC simulation:
-auto const& crystal = sim.configuration();
+auto const& crystal = sim.microstate();
 auto const& seed = sim.rng().seed();
 auto accepted_steps = sim.step();
 auto runtime = sim.run_duration();
@@ -96,7 +96,7 @@ Physical time and computational runtime are distinct quantities. The former belo
 ## Design principles
 
 - **Reproducibility:** explicit seed representation and documented random-number transformations.
-- **Isolation:** each simulation owns its random state and physical configuration; immutable geometry may be shared.
+- **Isolation:** each simulation owns its random state and physical microstate; immutable geometry may be shared.
 - **Reusable sampling:** chemical and geometric distributions share a common numerical foundation.
 - **Consistent initialization:** random filling is part of the seeded simulation.
 - **Separation of concerns:** computational timing and state ownership are independent of the event-selection algorithm.

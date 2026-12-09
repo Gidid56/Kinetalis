@@ -20,7 +20,7 @@ Version 0.7.0 establishes the current architectural and scientific foundation. P
 - [ ] Verify geometry sharing across setups and independent replicates, setup-major dispatch, and unchanged seed assignments and trajectories.
 - [ ] Preserve efficient static dispatch and local updates. Verify existing dealloying behavior and compare performance and memory use against the 0.7 baseline.
 
-**Goal:** A geometry-focused lattice library and a physically generic KMC engine, with dealloying-specific configuration owned by the study.
+**Goal:** A geometry-focused lattice library and a physically generic KMC engine, with dealloying-specific microstate owned by the study.
 
 ## 0.9 — New physical systems and independent validation
 

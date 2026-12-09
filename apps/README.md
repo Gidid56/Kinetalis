@@ -24,4 +24,4 @@ The same physical model can be explored interactively with the viewer and subseq
 
 - [Studies](../studies/) — physical processes, kinetic laws, geometry factories, scientific observables and research campaigns.
 - [Core libraries](../source/) — reusable numerical infrastructure, simulation machinery, measurements and execution.
-- [Applications](./) — lightweight executable configuration and user-facing controls.
+- [Applications](./) — lightweight executable microstate and user-facing controls.

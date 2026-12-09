@@ -17,10 +17,10 @@ namespace kmc
     template <class ModelT>
     RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(Setup<ModelT> const& setup, lattice::GeometryCache* cache)
         : Simulation{ setup.seed },
-          configuration_{ setup.initialization.value().create(rng_, cache) },
+          microstate_{ setup.initialization.value().create(rng_, cache) },
           model_{ setup.model }
     {
-        const auto site_count{ configuration_.geometry().sites().size() };
+        const auto site_count{ microstate_.geometry().sites().size() };
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
         rate_tree_ = rate_tree::make_entry(site_count);
         site_rates_.resize(site_count);
@@ -71,7 +71,7 @@ namespace kmc
             auto record{ model_.processes().make_record(
                 selection.slot,
                 selection.source,
-                configuration_,
+                microstate_,
                 selection.class_key) };
 
             analysis_plan.observe_selected(record);
@@ -80,7 +80,7 @@ namespace kmc
             {
                 ++step_;
 
-                model_.processes().execute(selection.slot, record.location(), configuration_);
+                model_.processes().execute(selection.slot, record.location(), microstate_);
 
                 update_affected_rates(record);
 
@@ -106,7 +106,7 @@ namespace kmc
         const auto block{ rate_tree_->index(selected_rate) };
         constexpr auto block_size{ std::size_t{1} << rate_tree::baseLevel };
         if (block >= site_rates_.size())
-            throw std::logic_error{ "Selected block is outside the configuration." };
+            throw std::logic_error{ "Selected block is outside the microstate." };
         const auto count{ std::min(block_size, site_rates_.size() - block) };
         const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
             selected_rate, count, [&](std::size_t i) { return site_rates_[block + i]; })) };
@@ -146,7 +146,7 @@ namespace kmc
     void RejectionTreeSimulation<ModelT>::collect_affected_sites(lattice::Index index)
     {
         if constexpr (RemainingHops > 0)
-            for (auto neighbor : configuration_.geometry().neighbors(index))
+            for (auto neighbor : microstate_.geometry().neighbors(index))
                 collect_affected_sites<RemainingHops - 1>(neighbor);
 
         auto& flags{ site_flags_[index] };
@@ -154,7 +154,7 @@ namespace kmc
             return;
 
         if (not flags.source_eligible and
-            not model_.processes().is_candidate(configuration_.site(index)))
+            not model_.processes().is_candidate(microstate_.site(index)))
             return;
 
         flags.update_queued = true;
@@ -192,7 +192,7 @@ namespace kmc
     Rate RejectionTreeSimulation<ModelT>::update_site_classes(lattice::Index index)
     {
         const auto first{ static_cast<std::size_t>(index) * ModelT::slots_per_site };
-        auto const site{ configuration_.site(index) };
+        auto const site{ microstate_.site(index) };
 
         Rate total_rate{};
         bool is_candidate{};
@@ -241,10 +241,10 @@ namespace kmc
         if (not kmc::has_slot(process, source, slot))
             return {};
 
-        auto location{ kmc::make_location_from_site(process, source, index, slot, configuration_) };
+        auto location{ kmc::make_location_from_site(process, source, index, slot, microstate_) };
         assert(location.size() == P::cluster_size);
 
-        if (not kmc::is_location_candidate(process, location, configuration_))
+        if (not kmc::is_location_candidate(process, location, microstate_))
             return {};
 
         auto& kinetics{ model_.kinetics() };
@@ -252,7 +252,7 @@ namespace kmc
         // a descriptor. Still evaluate every slot's candidate predicate.
         if constexpr (requires {
             { kinetics.classify_source(process, source) } ->
-                std::same_as<decltype(kinetics.classify(process, location, configuration_))>;
+                std::same_as<decltype(kinetics.classify(process, location, microstate_))>;
         })
         {
             if (source_key == RateClassKey{})
@@ -260,7 +260,7 @@ namespace kmc
             return source_key;
         }
         else
-            return register_descriptor(id, kinetics.classify(process, location, configuration_));
+            return register_descriptor(id, kinetics.classify(process, location, microstate_));
     }
 
     template <class ModelT>

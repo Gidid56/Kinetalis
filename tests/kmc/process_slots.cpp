@@ -2,7 +2,7 @@
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/control.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 #include <boost/ut.hpp>
 #include <array>
@@ -21,7 +21,7 @@ namespace
 {
     using namespace kmc;
     using chemistry::Element;
-    using Atomic = configuration::Atomic<>;
+    using Atomic = microstate::Atomic<>;
     using Site = Atomic::Site;
     enum class Category { none, diffusion, dissolution, deposition };
 
@@ -152,7 +152,7 @@ namespace
     {
         Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.initialization.emplace(configuration::Initialization<Atomic>{
+        setup.initialization.emplace(microstate::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -175,7 +175,7 @@ namespace
 
         void observe_started(Simulation const& simulation) override
         {
-            lattice_ = &kmc::configuration_of<Atomic>(simulation);
+            lattice_ = &kmc::microstate_of<Atomic>(simulation);
         }
 
         void observe_selected(event::Record const& record) override
@@ -327,7 +327,7 @@ namespace
             setup.model.processes().get<SparseProbe>().source_checks = &checks[2];
 
             ProbeSimulation simulation{ setup };
-            auto const n{ simulation.configuration().sites().size() };
+            auto const n{ simulation.microstate().sites().size() };
             for (auto const count : checks)
                 ut::expect(ut::eq(count, n));
         };
@@ -353,7 +353,7 @@ namespace
             // even though their positions remain allocated at every site.
             ProbeSimulation sparse_only{ setup };
             auto const& keys{ sparse_only.slot_class_keys() };
-            for (auto const& site : sparse_only.configuration().sites())
+            for (auto const& site : sparse_only.microstate().sites())
             {
                 const auto first{ static_cast<std::size_t>(site.index()) * Probes::slot_count };
                 for (SlotId slot{}; slot < 8; ++slot)
@@ -363,7 +363,7 @@ namespace
             }
             ut::expect(not sparse_only.class_counts_enabled());
             enable_class_counts(sparse_only);
-            ut::expect(ut::eq(sparse_only.class_counts().at(3), sparse_only.configuration().sites().size()));
+            ut::expect(ut::eq(sparse_only.class_counts().at(3), sparse_only.microstate().sites().size()));
 
             processes.get<SparseProbe>().enabled = false;
             ut::expect(not has_source_candidate());
@@ -374,7 +374,7 @@ namespace
             ut::expect(ut::eq(empty.class_counts().at(3), std::size_t{}));
             for (auto const key : empty.slot_class_keys())
                 ut::expect(ut::eq(key, RateClassKey{}));
-            for (auto const& site : empty.configuration().sites())
+            for (auto const& site : empty.microstate().sites())
                 ut::expect(not empty.source_eligible(site.index()));
 
             AnalysisPlan<ProbeModel> plan;
@@ -388,7 +388,7 @@ namespace
             setup.model.processes().get<SparseProbe>().enabled = false;
 
             ProbeSimulation simulation{ setup };
-            for (auto const& site : simulation.configuration().sites())
+            for (auto const& site : simulation.microstate().sites())
                 ut::expect(simulation.source_eligible(site.index()));
             for (auto const key : simulation.slot_class_keys())
                 ut::expect(ut::eq(key, RateClassKey{}));
@@ -400,8 +400,8 @@ namespace
             setup.model.kinetics().rate_per_key = Rate{};
             ProbeSimulation simulation{ setup };
 
-            auto const site_count{ simulation.configuration().sites().size() };
-            for (auto const& site : simulation.configuration().sites())
+            auto const site_count{ simulation.microstate().sites().size() };
+            for (auto const& site : simulation.microstate().sites())
                 ut::expect(simulation.source_eligible(site.index()));
 
             enable_class_counts(simulation);
@@ -415,7 +415,7 @@ namespace
 
         "homogeneous class-key slots preserve permanently absent geometries"_test = [] {
             ProbeSimulation simulation{ make_probe_setup() };
-            auto const& lattice{ simulation.configuration() };
+            auto const& lattice{ simulation.microstate() };
             auto const& keys{ simulation.slot_class_keys() };
             auto const site_count{ lattice.sites().size() };
 

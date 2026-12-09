@@ -42,34 +42,34 @@ protected:
     bool class_counts_enabled_{};
 };
 
-// Configuration-specific observers can inspect a configuration without knowing its model.
+// Microstate-specific observers can inspect a microstate without knowing its model.
 namespace kmc
 {
     template <class C>
-    class ConfigurationAccess
+    class MicrostateAccess
     {
     public:
-        virtual ~ConfigurationAccess() = default;
-        virtual C const& configuration() const noexcept = 0;
+        virtual ~MicrostateAccess() = default;
+        virtual C const& microstate() const noexcept = 0;
     };
 
     template <class C>
-    C const& configuration_of(Simulation const& simulation)
+    C const& microstate_of(Simulation const& simulation)
     {
-        return dynamic_cast<ConfigurationAccess<C> const&>(simulation).configuration();
+        return dynamic_cast<MicrostateAccess<C> const&>(simulation).microstate();
     }
 }
 
 template <class ModelT>
 class kmc::RejectionTreeSimulation final : public Simulation,
-    public ConfigurationAccess<typename ModelT::ConfigurationType>
+    public MicrostateAccess<typename ModelT::MicrostateType>
 {
 public:
     using ModelType = ModelT;
-    using ConfigurationType = typename ModelT::ConfigurationType;
+    using MicrostateType = typename ModelT::MicrostateType;
 
     explicit RejectionTreeSimulation(Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
-    ConfigurationType const& configuration() const noexcept override { return configuration_; }
+    MicrostateType const& microstate() const noexcept override { return microstate_; }
 
     simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});
     std::string process_settings() const override { return model_.processes().settings(); }
@@ -132,7 +132,7 @@ private:
         bool update_queued : 1 {};
     };
 
-    ConfigurationType configuration_;
+    MicrostateType microstate_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     Rates site_rates_;

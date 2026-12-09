@@ -1,19 +1,19 @@
 #pragma once
 #include <cstddef>
 #include <map>
-#include "configuration/concepts.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/concepts.h"
+#include "microstate/atomic/atomic.h"
 namespace output
 {
 	class Writer;
 	template <class ModelT> class Config;
 	class Time;
-	template <configuration::AtomicConfiguration C = configuration::Atomic<>> class Lattice;
+	template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Lattice;
 	class Performance;
-	template <configuration::AtomicConfiguration C = configuration::Atomic<>> class Composition;
-    template <configuration::AtomicConfiguration C = configuration::Atomic<>> class CompositionProfile;
-    template <configuration::AtomicConfiguration C = configuration::Atomic<>> class Surface;
-    template <configuration::AtomicConfiguration C = configuration::Atomic<>> class SitePopulation;
+	template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Composition;
+    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class CompositionProfile;
+    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Surface;
+    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class SitePopulation;
     // Specialized by studies for descriptor presentation.
     template <class Descriptor>
     struct DescriptorFormat;

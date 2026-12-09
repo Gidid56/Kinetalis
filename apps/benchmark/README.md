@@ -67,7 +67,7 @@ Historical results supplied from a local **Windows | Benchmark | Release** run. 
 
 ### Hardware
 
-| Property | Reported configuration |
+| Property | Reported microstate |
 | --- | --- |
 | Processor | 13th Gen Intel Core i7-13700KF |
 | Base clock | 3.40 GHz |

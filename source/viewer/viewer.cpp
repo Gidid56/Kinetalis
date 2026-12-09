@@ -25,11 +25,11 @@ using namespace Magnum::GL;
 Viewer::Viewer(const Arguments& arguments)
     : Magnum::Platform::Application{
           arguments,
-          Configuration{}
-              .setWindowFlags(Configuration::WindowFlag::Resizable)
+          Microstate{}
+              .setWindowFlags(Microstate::WindowFlag::Resizable)
               .setTitle("Kinetalis")
               .setSize({ 1440, 1080 }),
-          GLConfiguration{}.addFlags(GLConfiguration::Flag::QuietLog)
+          GLMicrostate{}.addFlags(GLMicrostate::Flag::QuietLog)
           //.setSampleCount(16)
       },
       index_buffer_{ defaultFramebuffer.viewport() },

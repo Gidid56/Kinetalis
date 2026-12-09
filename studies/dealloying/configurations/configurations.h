@@ -1,19 +1,19 @@
 #pragma once
 #include "dealloying/types.h"
-#include "configuration/atomic/atomic.h"
-#include "configuration/atomic/basis.h"
-#include "configuration/initialization.h"
+#include "microstate/atomic/atomic.h"
+#include "microstate/atomic/basis.h"
+#include "microstate/initialization.h"
 
 namespace studies::dealloying::configurations
 {
-    using Atomic = configuration::Atomic<>;
-    using Initialization = configuration::Initialization<Atomic>;
+    using Atomic = microstate::Atomic<>;
+    using Initialization = microstate::Initialization<Atomic>;
     using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
     {
         return lattice::UnitCell::conventional<lattice::Bravais::cF>(
-            configuration::atomic::cubic_parameter<lattice::Bravais::cF>(
+            microstate::atomic::cubic_parameter<lattice::Bravais::cF>(
                 chemistry::Atom{ chemistry::Element::Au }));
     }
 

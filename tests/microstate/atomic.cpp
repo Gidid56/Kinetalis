@@ -1,4 +1,4 @@
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 #include <algorithm>
 #include <array>
@@ -16,10 +16,10 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using configuration::Atomic;
+    using microstate::Atomic;
     using enum chemistry::Element;
 
-    template <class Environment = configuration::atomic::Coordination>
+    template <class Environment = microstate::atomic::Coordination>
     Atomic<Environment> make_fcc()
     {
         using enum math::Axis;
@@ -58,11 +58,11 @@ namespace
             std::ranges::count_if(crystal.sites(), [](auto site) { return site.is_occupied(); }))));
     }
 
-    static_assert(configuration::Configuration<Atomic<>>);
-    static_assert(configuration::AtomicConfiguration<Atomic<>>);
+    static_assert(microstate::Microstate<Atomic<>>);
+    static_assert(microstate::AtomicMicrostate<Atomic<>>);
     static_assert(std::same_as<decltype(std::declval<Atomic<> const&>().geometry()), Geometry const&>);
 
-    ut::suite<"configuration.atomic"> atomic_tests = [] {
+    ut::suite<"microstate.atomic"> atomic_tests = [] {
         "atomic fractions retain occupancy semantics"_test = [] {
             auto crystal{ make_fcc() };
             static_assert(std::same_as<decltype(crystal.solid_fraction()), physics::Fraction>);
@@ -140,7 +140,7 @@ namespace
         };
 
         "selected element caches handle uncached species and exchanges"_test = [] {
-            using Environment = configuration::atomic::ElementCoordination<Ag, Au>;
+            using Environment = microstate::atomic::ElementCoordination<Ag, Au>;
             auto crystal{ make_fcc<Environment>() };
             crystal.set_element(0, Cu);
             crystal.set_element(1, Ag);

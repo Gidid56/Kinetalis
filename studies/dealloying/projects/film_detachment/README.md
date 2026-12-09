@@ -13,7 +13,7 @@ The project collects the simulation workflows for:
 
 supported_pillar() reconstructs the geometry of Fig. 5 in the 2022 paper: a pure Au pillar of radius 2 nm and height 40 nm oriented along [111], attached to an Au base layer. The cylindrical shaft terminates in a hemispherical cap as in the conceptual geometry of Fig. 4; the stated height is interpreted as the total protruding height including the cap.
 
-The lateral cell size (16 nm square), substrate thickness (5 nm) and top vacuum (6 nm) are explicit reconstruction defaults, not published dimensions. The box is periodic laterally and rounded to crystallographic periods. The substrate is mobile, like the pillar. Pure Au excludes Ag dissolution without a separate model. The setup uses the existing linear bond-breaking model with the historical prefactors and 0.15 eV bond cost at 300 K. The potential parameter is immaterial for this pure-Au configuration. The isolated-atom diffusion exception is retained.
+The lateral cell size (16 nm square), substrate thickness (5 nm) and top vacuum (6 nm) are explicit reconstruction defaults, not published dimensions. The box is periodic laterally and rounded to crystallographic periods. The substrate is mobile, like the pillar. Pure Au excludes Ag dissolution without a separate model. The setup uses the existing linear bond-breaking model with the historical prefactors and 0.15 eV bond cost at 300 K. The potential parameter is immaterial for this pure-Au microstate. The isolated-atom diffusion exception is retained.
 
 The goal is to recover early necking at the substrate and tip thickening, followed by later shaft breakup; the exact trajectory and pinch-off times are not reproduction targets. 
 

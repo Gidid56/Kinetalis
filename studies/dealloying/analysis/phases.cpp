@@ -15,7 +15,7 @@ using namespace lattice;
 
 using namespace studies::dealloying::analysis;
 
-bool Phases::is_phase(Configuration::Site const& site, Phase phase)
+bool Phases::is_phase(Microstate::Site const& site, Phase phase)
 {
     switch (phase)
     {
@@ -31,7 +31,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
 {
     last_data_ = {};
 
-    crystal_ = &kmc::configuration_of<Configuration>(kmc);
+    crystal_ = &kmc::microstate_of<Microstate>(kmc);
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     outer_surface_area_ = crystal_->geometry().shape().surface_area();
     site_count_ = crystal_->sites().size();
@@ -60,7 +60,7 @@ void Phases::capture_snapshot(kmc::Simulation const& kmc)
     }
 }
 
-Phases::Count Phases::phase_neighbor_count(Configuration::Site const& site, Phase phase) const
+Phases::Count Phases::phase_neighbor_count(Microstate::Site const& site, Phase phase) const
 {
     if (phase == Phase::pore)
         return site.vacant_neighbors();

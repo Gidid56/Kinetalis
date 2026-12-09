@@ -15,7 +15,7 @@ The Au substrate is immobile. Project-local source and target predicates restric
 
 ## Scientific measurements
 
-Only standard diagnostic and configuration output is enabled for now. The historical analysis used broken in-plane bonds to estimate the effective circumference-to-area ratio of Au domains. This can be recovered from snapshots later: count boundary bonds from Au to non-Au sites in the mobile plane only, and normalize by the Au site count (with the corresponding lattice-geometric conversion if a dimensional perimeter/area is required). The ratio is a characteristic size proxy, not a complete size distribution. Neither cluster counting nor a new observer is needed at present.
+Only standard diagnostic and microstate output is enabled for now. The historical analysis used broken in-plane bonds to estimate the effective circumference-to-area ratio of Au domains. This can be recovered from snapshots later: count boundary bonds from Au to non-Au sites in the mobile plane only, and normalize by the Au site count (with the corresponding lattice-geometric conversion if a dimensional perimeter/area is required). The ratio is a characteristic size proxy, not a complete size distribution. Neither cluster counting nor a new observer is needed at present.
 
 The lattice-gas run illustrates phase separation; a thermodynamic spinodal assignment has not been validated.
 

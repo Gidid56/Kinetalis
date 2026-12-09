@@ -1,7 +1,7 @@
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 #include "lattice/specification.h"
 #include "physics/equations/kinetics.h"
 
@@ -108,8 +108,8 @@ namespace
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
             };
             auto geometry{ std::make_shared<lattice::Geometry const>(specification) };
-            kinetics::CompositionDependent::ConfigurationType lattice{ geometry };
-            kinetics::LinearBondBreaking::ConfigurationType ordinary{ geometry };
+            kinetics::CompositionDependent::MicrostateType lattice{ geometry };
+            kinetics::LinearBondBreaking::MicrostateType ordinary{ geometry };
             lattice.fill(Au);
             ordinary.fill(Au);
             auto source{ lattice.site(0) };

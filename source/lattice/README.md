@@ -2,7 +2,7 @@
 
 **Crystallographic geometry and topology independent of physical state.**
 
-The lattice library defines Bravais lattices, unit cells, geometric shapes, periodic domains and site connectivity. Chemical occupation and coordination belong to the [configuration library](../configuration/README.md).
+The lattice library defines Bravais lattices, unit cells, geometric shapes, periodic domains and site connectivity. Chemical occupation and coordination belong to the [microstate library](../microstate/README.md).
 
 ~~~cpp
 #include "lattice/geometry.h"

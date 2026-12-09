@@ -36,7 +36,7 @@ The viewer constructs the same KMC simulation used for batch execution, attaches
 
 ### 1. Three-dimensional atomic visualization
 
-The lattice is rendered as an interactive atomic configuration, with selectable representations of its physical state.
+The lattice is rendered as an interactive atomic microstate, with selectable representations of its physical state.
 
 | View mode | Use |
 | --- | --- |
@@ -65,7 +65,7 @@ This makes the viewer useful for connecting local kinetic rules to the actual at
 
 The dealloying-specific GTC visualization can additionally depict geometric candidate path segments. These are illustrations of proposals, not independently validated transition states.
 
-**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [atomic configuration](../configuration/atomic/atomic.h).
+**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [atomic microstate](../microstate/atomic/atomic.h).
 
 ### 3. Live simulation and bidirectional trajectory replay
 
@@ -73,13 +73,13 @@ The interface provides three modes:
 
 | Mode | Behavior |
 | --- | --- |
-| Run | Execute new KMC events and display the evolving configuration. |
-| Pause | Stop the worker and inspect the current configuration. |
+| Run | Execute new KMC events and display the evolving microstate. |
+| Pause | Stop the worker and inspect the current microstate. |
 | Replay | Move forwards or backwards through accepted events at a configurable playback rate. |
 
-The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities and pristine flags, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical configuration sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
+The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities and pristine flags, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical microstate sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
 
-When continuing an unfinished simulation, the worker returns playback to the latest recorded configuration and discards the replay copy before resuming KMC. The live simulation state is never modified by replay.
+When continuing an unfinished simulation, the worker returns playback to the latest recorded microstate and discards the replay copy before resuming KMC. The live simulation state is never modified by replay.
 
 Replay is a visualization of recorded configurations, not a reversal of physical time, RNG state, analysis accumulators or the complete kinetic state. The playback rate refers to accepted events per computational second, not physical simulation time. Historical configurations must not be interpreted as corresponding historical values of the live analysis plots.
 
@@ -146,14 +146,14 @@ This architecture keeps visualization separate from the physical model and avoid
 - **Shared simulation machinery:** interactive and batch execution use the same physical models and KMC core.
 - **Scientific inspection:** show local atomic state and measured observables, not just animation.
 - **Nonintrusive visualization:** communicate changes through observers and synchronized snapshots.
-- **Reversible configuration playback:** restore recorded physical site states without inventing inverse kinetic processes.
+- **Reversible microstate playback:** restore recorded physical site states without inventing inverse kinetic processes.
 - **Independent geometry exploration:** display static lattices without requiring a kinetic model.
 
-The reusable viewer supports `configuration::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static configuration. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of accepted events, with no imposed memory cap; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
+The reusable viewer supports `microstate::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static microstate. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of accepted events, with no imposed memory cap; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
 
 ## Synchronization and replay contracts
 
-Code that inspects live configuration state rather than bridge snapshots must respect the paused-state boundary. Replay does not reverse physical time, RNG, rate caches or measurement accumulators. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; a completed analysis plan cannot be restarted.
+Code that inspects live microstate rather than bridge snapshots must respect the paused-state boundary. Replay does not reverse physical time, RNG, rate caches or measurement accumulators. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; a completed analysis plan cannot be restarted.
 
 The viewer overrides the snapshot resolution with a minimum step interval of 100 and scale factor of 1.05, appending its own trajectory and bridge observers. When replacing a scene, the worker is stopped before the old rendering objects and analysis plan are destroyed.
 
@@ -164,13 +164,13 @@ The viewer overrides the snapshot resolution with a minimum step interval of 100
 - `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Do not retain observer or simulation references in payloads or mutate GUI state here.
 - `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the existing status table, and `draw()` appends scientific panels to the main window.
 - `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
-- `append_holograms()` executes on the rendering thread only while paused, using the displayed configuration (live or replay). It may append non-pickable hologram points, not modify existing atomic points.
+- `append_holograms()` executes on the rendering thread only while paused, using the displayed microstate (live or replay). It may append non-pickable hologram points, not modify existing atomic points.
 
 These holograms illustrate geometric segment proposals, not validated transition states.
 
 ## Further documentation
 
-- [Viewer application](../../apps/viewer/README.md) — executable entry point and example configuration.
+- [Viewer application](../../apps/viewer/README.md) — executable entry point and example microstate.
 - [KMC](../kmc/README.md) — simulation and observer architecture.
 - [Output](../output/README.md) — scientific measurements.
 - [Batch](../batch/README.md) — production ensembles and automated output.

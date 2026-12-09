@@ -74,7 +74,7 @@ The [KMC engine](source/kmc/README.md) combines compile-time process definitions
 ~~~cpp
 // The default dealloying model:
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<configuration::Atomic<>, kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 
 New physical models can reuse the scheduler, analysis framework and batch infrastructure. Current event abstractions target one- and two-site occupancy changes on fixed lattice graphs; more general reactions may require extensions.
@@ -186,7 +186,7 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
-The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; some analysis panels remain specific to dealloying. See the [viewer guide](apps/viewer/README.md) for controls and configuration examples.
+The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; some analysis panels remain specific to dealloying. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests
 
@@ -220,7 +220,7 @@ Every module has its own feature-oriented README with examples, implementation d
 | [Physics](source/physics/README.md) | Physical quantities, unit conversion, formatting, constants and equations |
 | [Chemistry](source/chemistry/README.md) | Elements, atomic data and multicomponent compositions |
 | [Lattice](source/lattice/README.md) | Crystallography, geometric regions and immutable neighbor topology |
-| [Configuration](source/configuration/README.md) | Physical state, site views and atomic environment caches |
+| [Microstate](source/microstate/README.md) | Physical state, site views and atomic environment caches |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
 | [Output](source/output/README.md) | Scientific observables, diagnostics, snapshots and export |

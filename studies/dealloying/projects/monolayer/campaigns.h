@@ -32,7 +32,7 @@ namespace studies::dealloying::projects::monolayer
                 process::Diffusion::is_candidate(site);
         }
 
-        bool is_candidate(kmc::event::Location const& location, configuration::AtomicConfiguration auto const& crystal) const
+        bool is_candidate(kmc::event::Location const& location, microstate::AtomicMicrostate auto const& crystal) const
         {
             return configurations::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
                 process::Diffusion::is_candidate(location, crystal);
@@ -44,7 +44,7 @@ namespace studies::dealloying::projects::monolayer
         }
     };
 
-    using Model = kmc::Model<kinetics::LinearBondBreaking::ConfigurationType, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
+    using Model = kmc::Model<kinetics::LinearBondBreaking::MicrostateType, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
     using Setup = kmc::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 

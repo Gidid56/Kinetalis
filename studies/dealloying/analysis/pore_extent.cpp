@@ -16,7 +16,7 @@ using namespace studies::dealloying::analysis;
 
 void PoreExtent::capture_init(kmc::Simulation const& kmc)
 {
-    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).configuration() };
+    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
     auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF or
         lattice.orientation() != lattice::Indices::unit_z() or
@@ -44,7 +44,7 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
     if (boundary_reached_)
         return;
 
-    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).configuration() };
+    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
     auto const& lattice{ crystal.geometry() };
     auto const& box{ lattice.shape() };
     auto const margin{ lattice.unit_cell().nearest_neighbor_distance() };

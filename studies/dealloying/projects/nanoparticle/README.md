@@ -37,7 +37,7 @@ window.create_simulation(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 
-This illustrates the former viewer nanoparticle configuration without assuming that it is still the current application entry point.
+This illustrates the former viewer nanoparticle microstate without assuming that it is still the current application entry point.
 
 ## Run the scan
 

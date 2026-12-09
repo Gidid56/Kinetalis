@@ -1,5 +1,5 @@
 #pragma once
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,7 @@ namespace studies::dealloying::kinetics::gtc
         explicit FccEnvironment(lattice::SharedGeometry geometry);
 
         Mask classify(lattice::Index source, lattice::Index target,
-            configuration::Atomic<> const& crystal) const;
+            microstate::Atomic<> const& crystal) const;
         bool belongs_to(lattice::Geometry const& geometry) const noexcept
         {
             return geometry_.get() == &geometry;

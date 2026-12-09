@@ -13,7 +13,7 @@ namespace studies::dealloying::kinetics
     class LinearBondBreaking : public ElectrochemicalInterface
     {
     public:
-        using ConfigurationType = configuration::Atomic<>;
+        using MicrostateType = microstate::Atomic<>;
         static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
         static constexpr std::size_t coordination_count{ 12 };
 
@@ -45,18 +45,18 @@ namespace studies::dealloying::kinetics
 
         // This law depends only on process category and source occupation.
         // Destination-dependent derived laws must hide this optimization.
-        Descriptor classify_source(auto const& process, ConfigurationType::Site const& source) const
+        Descriptor classify_source(auto const& process, MicrostateType::Site const& source) const
         {
             return { process.category, source.element(), source.coordination() };
         }
 
-        Descriptor classify(Event type, kmc::event::Location const& location, ConfigurationType const& crystal) const
+        Descriptor classify(Event type, kmc::event::Location const& location, MicrostateType const& crystal) const
         {
             auto const source{ crystal.site(location.source()) };
             return { type, source.element(), source.coordination() };
         }
         Descriptor classify(auto const& process, kmc::event::Location const& location,
-            ConfigurationType const& crystal) const
+            MicrostateType const& crystal) const
         {
             return classify(process.category, location, crystal);
         }

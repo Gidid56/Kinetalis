@@ -27,7 +27,7 @@ public:
     kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
         std::unique_ptr<Extension> scene_extension = {});
 
-    // The standalone configuration must outlive the Viewer or the next load.
+    // The standalone microstate must outlive the Viewer or the next load.
     Viewer& load(Atomic const&, std::unique_ptr<Extension> scene_extension = {});
     Viewer& set_task(Task);
     Viewer& run() { return set_task(Task::run); }
@@ -89,7 +89,7 @@ kmc::Simulation const&
 viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
     std::unique_ptr<Extension> scene_extension)
 {
-    static_assert(std::same_as<typename ModelT::ConfigurationType, Atomic>);
+    static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);
     reset_scene();
     simulation_.reset();
     extension_ = std::move(scene_extension);
@@ -97,7 +97,7 @@ viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_ide
     auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
     auto* session{ simulation.get() };
     auto plan{ std::make_shared<kmc::AnalysisPlan<ModelT>>(plan_factory({})) };
-    auto& crystal{ session->configuration() };
+    auto& crystal{ session->microstate() };
 
     std::vector<kmc::ProcessId> moving_processes;
     Bridge::Collect collect;

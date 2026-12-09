@@ -15,8 +15,8 @@ The intended starting point is a random ideal solid-solution particle with Ag an
 
 ## Implementation status
 
-No campaign or core extension is implemented. The current binary active-element configuration is deliberately unchanged. Supporting this project requires reviewing the kinetic class layout, process eligibility for multiple dissolving elements and species-specific dissolution parameters.
+No campaign or core extension is implemented. The current binary active-element microstate is deliberately unchanged. Supporting this project requires reviewing the kinetic class layout, process eligibility for multiple dissolving elements and species-specific dissolution parameters.
 
 The general [chemistry library](../../../../source/chemistry/README.md) already supports multicomponent site fractions, but this does not establish support for a new species throughout the dealloying model.
 
-**Explore:** [kinetics](../../kinetics/README.md) · [model](../../model.h) · [lattice configuration](../../../../source/lattice/types.h).
+**Explore:** [kinetics](../../kinetics/README.md) · [model](../../model.h) · [lattice microstate](../../../../source/lattice/types.h).

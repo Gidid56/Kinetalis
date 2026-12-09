@@ -35,7 +35,7 @@ A shared lazy cache stores geometric saddle coordination for encountered pattern
 #include "dealloying/kinetics/gtc/gtc.h"
 
 using GtcModel = kmc::Model<
-    studies::dealloying::kinetics::gtc::GTC::ConfigurationType,
+    studies::dealloying::kinetics::gtc::GTC::MicrostateType,
     studies::dealloying::kinetics::gtc::GTC,
     studies::dealloying::Processes>;
 

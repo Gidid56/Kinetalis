@@ -10,11 +10,11 @@
 #include <array>
 #include <vector>
 
-template <configuration::AtomicConfiguration C>
+template <microstate::AtomicMicrostate C>
 class output::CompositionProfile : public output::Writer
 {
 public:
-    using ConfigurationType = C;
+    using MicrostateType = C;
     using Element = chemistry::Element;
     using Position = physics::quantity::Position;
 
@@ -79,7 +79,7 @@ private:
 namespace output
 {
     using enum utility::file::Type;
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     CompositionProfile<C>::CompositionProfile(std::filesystem::path const& root, math::Axis axis, std::vector<Element> selected_elements)
         : Writer{ root }, elements_{ std::move(selected_elements) }, axis_{ axis }
     {
@@ -87,10 +87,10 @@ namespace output
             throw std::invalid_argument{ "Composition profile requires a Cartesian axis." };
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     void CompositionProfile<C>::capture_init(kmc::Simulation const& simulation)
     {
-        crystal_ = &kmc::configuration_of<C>(simulation);
+        crystal_ = &kmc::microstate_of<C>(simulation);
         layers_.clear();
         pending_count_ = 0;
         origin_ = {};
@@ -155,7 +155,7 @@ namespace output
                     elements_.push_back(element);
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     std::size_t CompositionProfile<C>::layer_index(Position coordinate) const
     {
         assert(not layers_.empty());
@@ -181,7 +181,7 @@ namespace output
         return static_cast<std::size_t>(closest - layers_.begin());
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     void CompositionProfile<C>::observe_selected(kmc::event::Record const& record)
     {
         pending_count_ = 0;
@@ -195,7 +195,7 @@ namespace output
         }
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     void CompositionProfile<C>::observe_processed(kmc::event::Record const& record)
     {
         if (record.outcome != kmc::event::Outcome::accepted)
@@ -216,13 +216,13 @@ namespace output
         pending_count_ = 0;
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     std::string CompositionProfile<C>::settings() const
     {
         return std::format("axis = {}\n", magic_enum::enum_flags_name(axis_));
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     void CompositionProfile<C>::write_init(kmc::Simulation const&)
     {
         std::string header{ "key:step,key:layer,z/nm,time/s,vacancy_fraction" };
@@ -231,7 +231,7 @@ namespace output
         utility::file::write<csv>(writer_path(), header += '\n');
     }
 
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     void CompositionProfile<C>::write_snapshot(kmc::Simulation const& simulation)
     {
         std::string rows;

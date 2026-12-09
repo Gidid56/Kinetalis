@@ -64,8 +64,8 @@ namespace
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
             ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
-            ut::expect(ut::eq(regime.surface().sites(), simulation.configuration().surface_atoms()));
-            ut::expect(ut::eq(regime.surface().bonds(), simulation.configuration().broken_bonds()));
+            ut::expect(ut::eq(regime.surface().sites(), simulation.microstate().surface_atoms()));
+            ut::expect(ut::eq(regime.surface().bonds(), simulation.microstate().broken_bonds()));
         };
 
         "incremental phase correlations agree with a full neighborhood scan"_test = [] {
@@ -79,7 +79,7 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.step() == Step{40});
 
-            auto const& crystal{ simulation.configuration() };
+            auto const& crystal{ simulation.microstate() };
             for (auto phase : Phases::active_phases)
             {
                 std::size_t count{}, correlation{};

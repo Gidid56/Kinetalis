@@ -7,11 +7,11 @@
 
 namespace output
 {
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     class Composition : public Writer
     {
     public:
-        using ConfigurationType = C;
+        using MicrostateType = C;
         using Element = chemistry::Element;
 
         explicit Composition(std::filesystem::path const& root = {},
@@ -28,7 +28,7 @@ namespace output
 
         void capture_init(kmc::Simulation const& simulation) override
         {
-            crystal_ = &kmc::configuration_of<C>(simulation);
+            crystal_ = &kmc::microstate_of<C>(simulation);
             counts_.fill(0);
             for (auto site : crystal_->sites())
                 ++counts_[site.element()];

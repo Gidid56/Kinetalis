@@ -15,14 +15,14 @@
 class viewer::Bridge final : public kmc::Observer
 {
 public:
-    using ConfigurationType = Atomic;
+    using MicrostateType = Atomic;
     using Collect = std::function<void(gui::Status&, gui::Sample*)>;
 
     explicit Bridge(Atomic const&, Collect collect = {}, std::vector<kmc::ProcessId> moving_processes = {});
 
-    // Only inspect the displayed configuration while the worker is paused.
+    // Only inspect the displayed microstate while the worker is paused.
     void display(Atomic const& crystal) noexcept { displayed_ = &crystal; }
-    Atomic const& displayed_configuration() const noexcept { return *displayed_; }
+    Atomic const& displayed_microstate() const noexcept { return *displayed_; }
     void publish_event(kmc::event::Record const&, Atomic const&);
     bool moves_atom(kmc::ProcessId) const;
     void publish_sites(std::span<lattice::Index const>, bool moves_atom, Atomic const&);

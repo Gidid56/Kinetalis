@@ -32,8 +32,8 @@ kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/geometry_cache.cpp
     lattice/ordering.cpp
 )
-kinetalis_add_test_suite(configuration Kinetalis::core
-    configuration/atomic.cpp
+kinetalis_add_test_suite(microstate Kinetalis::core
+    microstate/atomic.cpp
 )
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp

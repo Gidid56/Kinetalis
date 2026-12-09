@@ -1,6 +1,6 @@
 #pragma once
 #include "event.h"
-#include "configuration/concepts.h"
+#include "microstate/concepts.h"
 
 #include <array>
 #include <cassert>
@@ -19,20 +19,20 @@
 namespace kmc
 {
     template <class T, class C>
-    concept Process = requires(T const& process, C& configuration, C const& state,
+    concept Process = requires(T const& process, C& microstate, C const& state,
         lattice::Index source, event::Location const& location)
     {
         { T::cluster_size } -> std::convertible_to<std::size_t>;
         { T::slot_count } -> std::convertible_to<std::size_t>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
-        { process.execute(location, configuration) } -> std::same_as<void>;
+        { process.execute(location, microstate) } -> std::same_as<void>;
         { process.settings() } -> std::convertible_to<std::string>;
     } and (T::slot_count > 0) and
         (T::cluster_size > 0 and T::cluster_size <= event::Location::capacity) and
-        (T::cluster_size == 1 or requires(T const& process, C const& configuration,
+        (T::cluster_size == 1 or requires(T const& process, C const& microstate,
             lattice::Index source, SlotId slot)
         {
-            { process.location(configuration.site(source), slot, configuration) } -> std::same_as<event::Location>;
+            { process.location(microstate.site(source), slot, microstate) } -> std::same_as<event::Location>;
         });
 
     bool has_slot(auto const& process, auto const& source, SlotId slot)
@@ -44,35 +44,35 @@ namespace kmc
     }
 
     event::Location make_location_from_site(auto const& process, auto const& source, lattice::Index index, SlotId slot,
-        auto const& configuration)
+        auto const& microstate)
     {
-        if constexpr (requires { process.location(source, slot, configuration); })
-            return process.location(source, slot, configuration);
+        if constexpr (requires { process.location(source, slot, microstate); })
+            return process.location(source, slot, microstate);
         else
             return event::Location{ index };
     }
 
     event::Location make_location(auto const& process, lattice::Index source, SlotId slot,
-        auto const& configuration)
+        auto const& microstate)
     {
-        return make_location_from_site(process, configuration.site(source), source, slot, configuration);
+        return make_location_from_site(process, microstate.site(source), source, slot, microstate);
     }
 
     // The source predicate has already been checked once per process and site.
     bool is_location_candidate(auto const& process, event::Location const& location,
-        auto const& configuration)
+        auto const& microstate)
     {
-        if constexpr (requires { process.is_candidate(location, configuration); })
-            return process.is_candidate(location, configuration);
+        if constexpr (requires { process.is_candidate(location, microstate); })
+            return process.is_candidate(location, microstate);
         else
             return true;
     }
 
     bool is_rejected(auto const& process, event::Location const& location,
-        auto const& configuration)
+        auto const& microstate)
     {
-        if constexpr (requires { process.is_rejected(location, configuration); })
-            return process.is_rejected(location, configuration);
+        if constexpr (requires { process.is_rejected(location, microstate); })
+            return process.is_rejected(location, microstate);
         else
             return false;
     }
@@ -144,25 +144,25 @@ namespace kmc
         }
 
         event::Record make_record(SlotId slot, lattice::Index source,
-            auto const& configuration, RateClassKey class_key) const
+            auto const& microstate, RateClassKey class_key) const
         {
             std::optional<event::Record> record;
             visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
-                assert(kmc::has_slot(process, configuration.site(source), local_slot));
-                auto location{ kmc::make_location(process, source, local_slot, configuration) };
+                assert(kmc::has_slot(process, microstate.site(source), local_slot));
+                auto location{ kmc::make_location(process, source, local_slot, microstate) };
                 assert(location.size() == std::remove_cvref_t<decltype(process)>::cluster_size);
-                const bool rejected{ kmc::is_rejected(process, location, configuration) };
+                const bool rejected{ kmc::is_rejected(process, location, microstate) };
                 record.emplace(std::move(location), id, rejected, class_key);
             });
             return std::move(*record);
         }
 
         // Processes may change primary state only at sites in the location.
-        void execute(SlotId slot, event::Location const& location, auto& configuration) const
+        void execute(SlotId slot, event::Location const& location, auto& microstate) const
         {
             visit(slot, [&](auto const& process, SlotId, ProcessId) {
                 assert(location.size() == std::remove_cvref_t<decltype(process)>::cluster_size);
-                process.execute(location, configuration);
+                process.execute(location, microstate);
             });
         }
 

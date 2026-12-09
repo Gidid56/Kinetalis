@@ -139,6 +139,6 @@ namespace kmc
     concept ObserverFor = std::derived_from<ObserverT, Observer> and
         (not requires { typename ObserverT::ModelType; } or
             std::same_as<typename ObserverT::ModelType, ModelT>) and
-        (not requires { typename ObserverT::ConfigurationType; } or
-            std::same_as<typename ObserverT::ConfigurationType, typename ModelT::ConfigurationType>);
+        (not requires { typename ObserverT::MicrostateType; } or
+            std::same_as<typename ObserverT::MicrostateType, typename ModelT::MicrostateType>);
 }

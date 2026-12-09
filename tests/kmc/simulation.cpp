@@ -25,14 +25,14 @@ namespace
     static_assert(not HasMutableLattice<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
-    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().configuration()), Atomic const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
     ut::suite<"kmc.simulation"> tests = [] {
         "event records own their site-index storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.configuration() };
+            auto lattice{ simulation.microstate() };
             auto first{ lattice.site(0).index() };
             auto second{ lattice.site(1).index() };
 
@@ -75,7 +75,7 @@ namespace
         "site and cluster processes execute lattice changes"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.configuration() };
+            auto lattice{ simulation.microstate() };
             SiteRule site_rule;
             ClusterRule cluster_rule;
 
@@ -130,7 +130,7 @@ namespace
             setup.model.processes().get<SiteRule>().source_checks = &source_checks;
 
             TwoHopSimulation simulation{ setup };
-            auto const& lattice{ simulation.configuration() };
+            auto const& lattice{ simulation.microstate() };
             source_checks.resize(lattice.sites().size());
             ut::expect(not simulation.model().processes().get<ClusterRule>().enabled)
                 << "disabled diffusion remains disabled in copied model";
@@ -399,8 +399,8 @@ namespace
             auto another_setup{ setup };
             TestSimulation another{ another_setup, &cache };
 
-            ut::expect(&pooled.configuration().geometry() == &another.configuration().geometry());
-            ut::expect(&pooled.configuration().geometry() != &independent.configuration().geometry());
+            ut::expect(&pooled.microstate().geometry() == &another.microstate().geometry());
+            ut::expect(&pooled.microstate().geometry() != &independent.microstate().geometry());
             expect_same_state(independent, pooled);
             expect_same_state(independent, another);
 

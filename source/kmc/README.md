@@ -2,7 +2,7 @@
 
 **An extensible, model-independent scheduler for continuous-time, lattice-based kinetic Monte Carlo.**
 
-The KMC library separates the specification of physical processes and their rates from the numerical algorithm that samples and executes them. Developed around electrochemical dealloying, the scheduler can be reused for other systems with a compatible physical configuration and fixed lattice geometry.
+The KMC library separates the specification of physical processes and their rates from the numerical algorithm that samples and executes them. Developed around electrochemical dealloying, the scheduler can be reused for other systems with a compatible physical microstate and fixed lattice geometry.
 
 A study defines **what can happen and at what rate**. The core handles event selection, physical time, local rate updates and the delivery of observations.
 
@@ -35,19 +35,19 @@ auto status = simulation.run(plan);
 
 This runs until the accepted-step limit is reached or no selectable events remain. For parameter sweeps and independent replicates, use the [batch library](../batch/README.md).
 
-The analysis plan is bound to the simulation's model type. Observers that declare a `ModelType` or `ConfigurationType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
+The analysis plan is bound to the simulation's model type. Observers that declare a `ModelType` or `MicrostateType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
 
 ## Key features
 
 ### 1. Physical processes as composable C++ types
 
-A process specifies its geometric slots, candidate predicates and configuration changes. Process IDs are assigned from the model's process tuple; optional names and physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
+A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; optional names and physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
 
 For example, a simplified single-site removal process:
 
 ~~~cpp
 #include "kmc/process.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 struct Removal
 {
@@ -61,7 +61,7 @@ struct Removal
     }
 
     void execute(kmc::event::Location const& location,
-                 configuration::Atomic<>& crystal) const
+                 microstate::Atomic<>& crystal) const
     {
         crystal.set_element(location.source(), chemistry::Element::none);
     }
@@ -69,7 +69,7 @@ struct Removal
     std::string settings() const { return "surface removal"; }
 };
 
-static_assert(kmc::Process<Removal, configuration::Atomic<>>);
+static_assert(kmc::Process<Removal, microstate::Atomic<>>);
 ~~~
 
 This specifies a possible physical change, not its rate. Multi-site processes supply a location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
@@ -100,13 +100,13 @@ A new kinetic model provides classification, key and descriptor mappings, rate e
 
 ### 3. Compose models without changing the scheduler
 
-A concrete model combines a physical configuration type, a kinetic law and a compile-time collection of processes. For example, the existing dealloying model is defined as:
+A concrete model combines a physical microstate type, a kinetic law and a compile-time collection of processes. For example, the existing dealloying model is defined as:
 
 ~~~cpp
 using namespace studies::dealloying;
 
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<configuration::Atomic<>, kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 using Setup = kmc::Setup<Model>;
 ~~~
 
@@ -183,7 +183,7 @@ auto time = simulation.time();
 auto rejection_fraction = simulation.rejection_fraction();
 ~~~
 
-Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, configuration, RNG and rate cache are exposed for read-only inspection.
+Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, microstate, RNG and rate cache are exposed for read-only inspection.
 
 **Explore:** [simulation](simulation.h) · [analysis session implementation](analysis_plan.h) · [observer contract](#observer-contract).
 
@@ -194,7 +194,7 @@ Accepted steps, physical time and rejection fraction describe different aspects 
 - **Locality:** reuse rate classes and update only the environments affected by accepted events.
 - **Static composition:** model and process types are resolved at compile time while observers use a shared interface.
 - **Independent measurements:** add observables and termination criteria without modifying physical processes.
-- **Explicit configuration:** the model and lattice topology remain fixed during a run; uncontrolled mutation would invalidate cached rates.
+- **Explicit microstate:** the model and lattice topology remain fixed during a run; uncontrolled mutation would invalidate cached rates.
 
 The current scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
 
@@ -219,7 +219,7 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 ## Observer contract
 
-`observe_selected` sees the pre-event configuration and the advanced clock; `observe_processed` sees the accepted change after rate updates. Configuration-specific observers obtain read-only state through `configuration_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
 
 ## Further documentation
 

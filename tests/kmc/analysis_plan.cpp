@@ -12,9 +12,9 @@ namespace
     struct State {};
     struct OtherState {};
 
-    struct FirstModel { using ConfigurationType = State; };
-    struct SecondModel { using ConfigurationType = State; };
-    struct OtherModel { using ConfigurationType = OtherState; };
+    struct FirstModel { using MicrostateType = State; };
+    struct SecondModel { using MicrostateType = State; };
+    struct OtherModel { using MicrostateType = OtherState; };
 
     struct GenericObserver : kmc::Observer
     {
@@ -23,7 +23,7 @@ namespace
 
     struct StateObserver : GenericObserver
     {
-        using ConfigurationType = State;
+        using MicrostateType = State;
     };
 
     struct ModelObserver : GenericObserver
@@ -34,7 +34,7 @@ namespace
     struct BothRequirements : GenericObserver
     {
         using ModelType = FirstModel;
-        using ConfigurationType = OtherState;
+        using MicrostateType = OtherState;
     };
 
     template <class Plan, class Observer>
@@ -74,7 +74,7 @@ namespace
             ut::expect(plan.status() == FirstPlan::Status::created);
         };
 
-        "configuration requirements do not restrict unrelated model types"_test = [] {
+        "microstate requirements do not restrict unrelated model types"_test = [] {
             SecondPlan plan;
             auto& observer{ plan.add<StateObserver>() };
             ut::expect(plan.find<StateObserver>() == &observer);

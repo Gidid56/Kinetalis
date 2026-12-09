@@ -4,7 +4,7 @@
 #include <functional>
 #include <stdexcept>
 
-namespace configuration
+namespace microstate
 {
     // Geometry is deterministic; the physical initialization uses the sample RNG.
     template <class C>

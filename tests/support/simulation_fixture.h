@@ -2,7 +2,7 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "kmc/analysis_plan.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 #include "simulation/random_engine.h"
 #include "physics/equations/kinetics.h"
 
@@ -24,9 +24,9 @@ namespace test::simulation_fixture
     using namespace kmc;
     using namespace physics::unit::literals;
     using chemistry::Element;
-    using Atomic = configuration::Atomic<>;
+    using Atomic = microstate::Atomic<>;
     using Site = Atomic::Site;
-    using Coordination = configuration::atomic::Count;
+    using Coordination = microstate::atomic::Count;
     inline constexpr std::array elements{ Element::Ag, Element::Au };
     inline constexpr std::size_t max_coordination{ 12 };
     enum class Category { none, diffusion, dissolution, deposition };
@@ -209,7 +209,7 @@ namespace test::simulation_fixture
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.model = ModelT{ KineticsT{} };
-        setup.initialization.emplace(configuration::Initialization<Atomic>{
+        setup.initialization.emplace(microstate::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -233,7 +233,7 @@ namespace test::simulation_fixture
     template <class SimulationT>
     void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, Step step)
     {
-        auto const& lattice{ simulation.configuration() };
+        auto const& lattice{ simulation.microstate() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
         std::vector<Rate> block_sums((lattice.sites().size() + block_size - 1) / block_size);
@@ -342,7 +342,7 @@ namespace test::simulation_fixture
 
         void observe_started(Simulation const& simulation) override
         {
-            crystal_ = &dynamic_cast<SimulationT const&>(simulation).configuration();
+            crystal_ = &dynamic_cast<SimulationT const&>(simulation).microstate();
             expect_reference_state(dynamic_cast<SimulationT const&>(simulation), processes_, simulation.step());
         }
 
@@ -480,12 +480,12 @@ namespace test::simulation_fixture
             << "kinetic class rates after resume";
         ut::expect(a.class_counts() == b.class_counts()) << "class populations after resume";
         ut::expect(a.slot_class_keys() == b.slot_class_keys()) << "slot keys after resume";
-        for (std::size_t i{}; i < a.configuration().sites().size(); ++i)
+        for (std::size_t i{}; i < a.microstate().sites().size(); ++i)
         {
-            ut::expect(a.configuration().site(static_cast<lattice::Index>(i)).element() ==
-                b.configuration().site(static_cast<lattice::Index>(i)).element()) << "occupancy after resume, site " << i;
-            ut::expect(ut::eq(a.configuration().site(static_cast<lattice::Index>(i)).coordination(),
-                b.configuration().site(static_cast<lattice::Index>(i)).coordination())) << "coordination after resume, site " << i;
+            ut::expect(a.microstate().site(static_cast<lattice::Index>(i)).element() ==
+                b.microstate().site(static_cast<lattice::Index>(i)).element()) << "occupancy after resume, site " << i;
+            ut::expect(ut::eq(a.microstate().site(static_cast<lattice::Index>(i)).coordination(),
+                b.microstate().site(static_cast<lattice::Index>(i)).coordination())) << "coordination after resume, site " << i;
         }
     }
 }

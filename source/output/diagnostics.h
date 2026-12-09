@@ -21,9 +21,9 @@ private:
     void write_init(kmc::Simulation const& kmc) override
     {
         utility::file::write<utility::file::Type::txt>(root_path() / "kinetics", kmc.kinetics_settings());
-        auto const& configuration{ kmc::configuration_of<typename ModelT::ConfigurationType>(kmc) };
-        utility::file::write<utility::file::Type::txt>(root_path() / "geometry", std::format("{}", configuration.geometry()));
-        utility::file::write<utility::file::Type::txt>(root_path() / "configuration", std::format("{}", configuration));
+        auto const& microstate{ kmc::microstate_of<typename ModelT::MicrostateType>(kmc) };
+        utility::file::write<utility::file::Type::txt>(root_path() / "geometry", std::format("{}", microstate.geometry()));
+        utility::file::write<utility::file::Type::txt>(root_path() / "configuration", std::format("{}", microstate));
         utility::file::write<utility::file::Type::txt>(root_path() / "seed", std::format("{}", kmc.rng()));
         utility::file::write<utility::file::Type::txt>(root_path() / "processes", kmc.process_settings());
         utility::file::write<utility::file::Type::txt>(root_path() / "provenance", kinetalis::build_info());
@@ -54,11 +54,11 @@ private:
     void write_snapshot(kmc::Simulation const&) override;
 };
 
-template <configuration::AtomicConfiguration C>
+template <microstate::AtomicMicrostate C>
 class output::Lattice : public output::Writer
 {
 public:
-    using ConfigurationType = C;
+    using MicrostateType = C;
     using Writer::Writer;
 
     auto& set_save_bulk(bool enabled)
@@ -79,14 +79,14 @@ private:
     void write_snapshot(kmc::Simulation const& simulation) override
     {
         utility::file::write<utility::file::Type::xyz>(writer_path() / snapshot_name(simulation.step()),
-            kmc::configuration_of<C>(simulation).to_xyz_file(save_bulk_));
+            kmc::microstate_of<C>(simulation).to_xyz_file(save_bulk_));
     }
 
     void write_final(kmc::Simulation const& simulation) override
     {
         if (not save_bulk_)
             utility::file::write<utility::file::Type::xyz>(writer_path() / "final",
-                kmc::configuration_of<C>(simulation).to_xyz_file(true));
+                kmc::microstate_of<C>(simulation).to_xyz_file(true));
     }
 
     bool save_bulk_{};

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace configuration
+namespace microstate
 {
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::fill(Element element)
@@ -234,9 +234,9 @@ namespace configuration
 }
 
 template <class EnvironmentT>
-struct std::formatter<configuration::Atomic<EnvironmentT>> : std::formatter<std::string_view>
+struct std::formatter<microstate::Atomic<EnvironmentT>> : std::formatter<std::string_view>
 {
-    auto format(configuration::Atomic<EnvironmentT> const& crystal, std::format_context& context) const
+    auto format(microstate::Atomic<EnvironmentT> const& crystal, std::format_context& context) const
     {
         std::map<chemistry::Element, std::size_t> populations;
         for (auto site : crystal.sites())

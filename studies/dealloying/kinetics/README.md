@@ -76,7 +76,7 @@ This multiplies the selected linear-model rate class by two, providing a control
 #include "dealloying/kinetics/power_law_bond_energy.h"
 
 using AlternativeModel = kmc::Model<
-    studies::dealloying::kinetics::PowerLawBondEnergy::ConfigurationType,
+    studies::dealloying::kinetics::PowerLawBondEnergy::MicrostateType,
     studies::dealloying::kinetics::PowerLawBondEnergy,
     studies::dealloying::Processes>;
 ~~~

@@ -24,7 +24,7 @@ namespace
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
-            for (auto const& site : kmc::configuration_of<Atomic>(simulation).sites())
+            for (auto const& site : kmc::microstate_of<Atomic>(simulation).sites())
                 if (physics::abs(site.position()[axis] - layer.position) <=
                     1_fm)
                 {
@@ -39,7 +39,7 @@ namespace
             ut::expect(ut::eq(layer.count(Element::none), vacancies));
             total += sites;
         }
-        ut::expect(ut::eq(total, kmc::configuration_of<Atomic>(simulation).sites().size()));
+        ut::expect(ut::eq(total, kmc::microstate_of<Atomic>(simulation).sites().size()));
     }
 
     ut::suite<"output.composition_profile"> profile_tests = [] {
@@ -66,7 +66,7 @@ namespace
             auto const& specification{ setup.initialization->geometry };
             auto unit_cell{ specification.unit_cell };
             unit_cell.begin()[1].z() += 0.075;
-            setup.initialization.emplace(configuration::Initialization<Atomic>{
+            setup.initialization.emplace(microstate::Initialization<Atomic>{
                 {
                     .unit_cell = std::move(unit_cell),
                     .orientation = specification.orientation,

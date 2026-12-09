@@ -332,7 +332,7 @@ void GUI::show_lattice_stats(Geometry const& lattice)
                 std::filesystem::path path{ *path_string };
                 utility::file::write<utility::file::Type::xyz>(
                     path,
-                    viewer_.bridge().displayed_configuration().to_xyz_file(viewer_.atoms().show_bulk()));
+                    viewer_.bridge().displayed_microstate().to_xyz_file(viewer_.atoms().show_bulk()));
             }
         }
         EndDisabled();

@@ -1,13 +1,13 @@
 #pragma once
 
 #include <cstdint>
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 namespace viewer
 {
     using lattice::Geometry;
-    using Atomic = configuration::Atomic<>;
-    using Coordination = configuration::atomic::Count;
+    using Atomic = microstate::Atomic<>;
+    using Coordination = microstate::atomic::Count;
     class Viewer;
 
     namespace scene

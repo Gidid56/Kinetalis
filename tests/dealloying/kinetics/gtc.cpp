@@ -4,7 +4,7 @@
 #include "dealloying/kinetics/gtc/geometry.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 #include "dealloying/model.h"
 #include "dealloying/process.h"
 #include "kmc/simulation.h"
@@ -44,7 +44,7 @@ namespace
     }
 
 
-    using Atomic = configuration::Atomic<>;
+    using Atomic = microstate::Atomic<>;
     using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
     using GtcSimulation = kmc::RejectionTreeSimulation<GtcModel>;
 
@@ -53,7 +53,7 @@ namespace
         kmc::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
-        setup.initialization.emplace(configuration::Initialization<Atomic>{
+        setup.initialization.emplace(microstate::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1200_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -75,7 +75,7 @@ namespace
     // cached slot key and incrementally updated site/block sums.
     void expect_gtc_reference_state(GtcSimulation const& simulation)
     {
-        auto const& lattice{simulation.configuration()};
+        auto const& lattice{simulation.microstate()};
         auto const& model{simulation.model()};
         auto const& kinetics{model.kinetics()};
         auto const& classes{kinetics.kinetic_classes()};

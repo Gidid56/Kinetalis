@@ -1,5 +1,5 @@
 #include "lattice/unit_cell.h"
-#include "configuration/atomic/basis.h"
+#include "microstate/atomic/basis.h"
 
 #include <algorithm>
 #include <array>
@@ -43,9 +43,9 @@ namespace
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cF>(
-            configuration::atomic::cubic_parameter<Bravais::cF>(Atom{ Au }));
+            microstate::atomic::cubic_parameter<Bravais::cF>(Atom{ Au }));
         constexpr std::array atoms{ Atom{ Au }, Atom{ Au }, Atom{ Au }, Atom{ Au } };
-        return physics::is_close(configuration::atomic::packing_fraction(cell, atoms),
+        return physics::is_close(microstate::atomic::packing_fraction(cell, atoms),
             Factor{ std::numbers::pi / (3 * std::numbers::sqrt2) });
     }());
     static_assert([] {
@@ -115,7 +115,7 @@ namespace
         };
 
         "atomic basis packing fractions are independent of geometric construction"_test = [] {
-            using configuration::atomic::packing_fraction;
+            using microstate::atomic::packing_fraction;
             auto const simple{ UnitCell::conventional<Bravais::cP>(400_pm) };
             auto const face{ UnitCell::conventional<Bravais::cF>(400_pm) };
             constexpr std::array simple_atoms{ Atom{ Au } };

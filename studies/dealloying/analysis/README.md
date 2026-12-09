@@ -2,7 +2,7 @@
 
 **Scientific observables for electrochemical dissolution and morphology selection.**
 
-These observers extend the [output library](../../../source/output/README.md) with physically motivated measurements. They measure the configuration and event history rather than prescribe the dynamics.
+These observers extend the [output library](../../../source/output/README.md) with physically motivated measurements. They measure the microstate and event history rather than prescribe the dynamics.
 
 ## Key features
 
@@ -14,7 +14,7 @@ These observers extend the [output library](../../../source/output/README.md) wi
 auto plan = studies::dealloying::analysis::plans::statistics("results");
 ~~~
 
-The basic plan records configuration, rate classes, composition and performance. The statistics plan adds time, phase fractions and characteristic lengths, surface statistics, event flux and kinetic statistics.
+The basic plan records microstate, rate classes, composition and performance. The statistics plan adds time, phase fractions and characteristic lengths, surface statistics, event flux and kinetic statistics.
 
 **Explore:** [plan factories](plans.h) · [implementation](plans.cpp).
 

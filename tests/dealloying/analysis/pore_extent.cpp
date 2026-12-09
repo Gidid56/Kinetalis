@@ -25,7 +25,7 @@ namespace
             using studies::dealloying::analysis::PoreExtent;
             using Model = studies::dealloying::Model;
             Setup<Model> setup;
-            setup.initialization.emplace(configuration::Initialization<Atomic>{
+            setup.initialization.emplace(microstate::Initialization<Atomic>{
                 make_setup().initialization->geometry,
                 [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                     Atomic crystal{ std::move(geometry) };
@@ -36,7 +36,7 @@ namespace
             });
             RejectionTreeSimulation<Model> simulation{ setup };
             // Test-only mutation; the modified state is never stepped.
-            auto& lattice{ const_cast<Atomic&>(simulation.configuration()) };
+            auto& lattice{ const_cast<Atomic&>(simulation.microstate()) };
             auto seed{ lattice.center_site() };
             auto const origin{ seed.position() };
             PoreExtent extent;

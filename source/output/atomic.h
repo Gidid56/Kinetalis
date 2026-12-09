@@ -1,5 +1,5 @@
 #pragma once
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 #include "kmc/simulation.h"
 #include "writer.h"
 #include <algorithm>

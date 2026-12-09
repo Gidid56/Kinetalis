@@ -11,7 +11,7 @@
 #include <vector>
 #include "lattice/types.h"
 
-using Atomic = configuration::Atomic<>;
+using Atomic = microstate::Atomic<>;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -52,7 +52,7 @@ namespace
                     monolayer::alloy(0.25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
-                auto const& crystal{sim.configuration()};
+                auto const& crystal{sim.microstate()};
                 auto const gold{count(crystal, Au)};
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;

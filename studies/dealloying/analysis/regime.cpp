@@ -55,8 +55,8 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     surface_.capture_init(kmc);
     event_flux_.capture_init(kmc);
 
-    master_alloy_fraction_ = kmc::configuration_of<Model::ConfigurationType>(kmc).master_alloy().fraction(chemistry::Element::Au);
-    lattice_volume_ = kmc::configuration_of<Model::ConfigurationType>(kmc).geometry().shape().volume();
+    master_alloy_fraction_ = kmc::microstate_of<Model::MicrostateType>(kmc).master_alloy().fraction(chemistry::Element::Au);
+    lattice_volume_ = kmc::microstate_of<Model::MicrostateType>(kmc).geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
 
     observer_conditions_ = marker_conditions_ | stop_conditions_;
@@ -218,7 +218,7 @@ void Regime::record(Condition condition)
     if (save_lattice_)
         write<xyz>(
             root_path() / "lattice" / magic_enum::enum_name(condition),
-            phases_.configuration().to_xyz_file(false));
+            phases_.microstate().to_xyz_file(false));
 }
 
 void Regime::write_init(kmc::Simulation const& kmc)

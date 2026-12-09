@@ -4,16 +4,16 @@
 
 namespace output
 {
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     class Surface : public Writer
     {
     public:
-        using ConfigurationType = C;
+        using MicrostateType = C;
         using Writer::Writer;
 
         void capture_init(kmc::Simulation const& simulation) override
         {
-            crystal_ = &kmc::configuration_of<C>(simulation);
+            crystal_ = &kmc::microstate_of<C>(simulation);
             sites_ = crystal_->surface_atoms();
             bonds_ = crystal_->broken_bonds();
         }

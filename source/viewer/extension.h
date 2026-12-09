@@ -24,7 +24,7 @@ namespace viewer
         // Invoked when creating a simulation, before its worker starts.
         virtual bool moves_atom(std::string_view) const { return false; }
 
-        // The displayed configuration is read only while paused. Append only
+        // The displayed microstate is read only while paused. Append only
         // non-pickable hologram points; the existing atomic points are owned
         // by the renderer.
         virtual void append_holograms(Atomic const&, std::span<lattice::Index const>,

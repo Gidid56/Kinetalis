@@ -1,5 +1,5 @@
 #pragma once
-#include "configuration/concepts.h"
+#include "microstate/concepts.h"
 #include "lattice/geometry.h"
 #include "chemistry/composition.h"
 #include "simulation/random_engine.h"
@@ -20,7 +20,7 @@
 #include <utility>
 #include <vector>
 
-namespace configuration
+namespace microstate
 {
     // Physical occupation and local environments, independent of KMC.
     template <class EnvironmentT = atomic::Coordination>
@@ -38,7 +38,7 @@ namespace configuration
             : geometry_{ std::move(geometry) }
         {
             if (not geometry_)
-                throw std::invalid_argument{ "Atomic configuration requires a geometry." };
+                throw std::invalid_argument{ "Atomic microstate requires a geometry." };
 
             for (auto const& site : geometry_->sites())
                 if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
@@ -57,7 +57,7 @@ namespace configuration
         Site site(Index index) const
         {
             if (index >= size())
-                throw std::out_of_range{ "Invalid configuration site index." };
+                throw std::out_of_range{ "Invalid microstate site index." };
             return { *this, index };
         }
 

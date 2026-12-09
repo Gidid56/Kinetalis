@@ -12,7 +12,7 @@ using namespace studies::dealloying::kinetics;
 using namespace studies::dealloying::kinetics::gtc;
 
 GTC::Descriptor GTC::classify(
-    Event type, event::Location const& location, ConfigurationType const& crystal) const
+    Event type, event::Location const& location, MicrostateType const& crystal) const
 {
     auto const source{crystal.site(location.source())};
     Descriptor result{type, source.element(), source.coordination(), std::nullopt, 0};

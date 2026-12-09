@@ -15,8 +15,8 @@ namespace studies::dealloying::kinetics
     class CompositionDependent : public ElectrochemicalInterface
     {
     public:
-        using Environment = configuration::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
-        using ConfigurationType = configuration::Atomic<Environment>;
+        using Environment = microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
+        using MicrostateType = microstate::Atomic<Environment>;
         static constexpr auto elements{ Environment::species };
 
         struct Descriptor
@@ -29,9 +29,9 @@ namespace studies::dealloying::kinetics
         };
 
         CompositionDependent();
-        Descriptor classify(Event, kmc::event::Location const&, ConfigurationType const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
-            ConfigurationType const& crystal) const
+            MicrostateType const& crystal) const
         {
             return classify(process.category, location, crystal);
         }

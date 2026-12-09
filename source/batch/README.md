@@ -141,7 +141,7 @@ This is a simplified example with two replicates per setup. For a single replica
 | `samples.csv` | Mapping from samples to setups, replicates and seeds |
 | Observer metadata | Measurement schedules and analysis settings |
 
-The [configuration observer](../output/diagnostics.h) can additionally record individual model, lattice, process, seed and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
+The [microstate observer](../output/diagnostics.h) can additionally record individual model, lattice, process, seed and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
 
 **Explore:** [output organization](runner_impl.hpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake) · [output library](../output/README.md).
 
@@ -196,7 +196,7 @@ The factory must return the configured campaign to the runner. Custom postproces
 - **Declarative science:** define physical setups, replicate counts and analysis protocols separately from execution.
 - **Independent simulations:** parallelize samples rather than the event sequence within a trajectory.
 - **Deterministic seed assignment:** derive seeds before worker execution and retain them with the results.
-- **Traceable data:** preserve raw samples, configuration metadata and software provenance.
+- **Traceable data:** preserve raw samples, microstate metadata and software provenance.
 - **Meaningful statistics:** distinguish absent measurements from zeros and report contributing sample counts.
 - **Reusable postprocessing:** separate generic statistical reductions from project-specific scientific interpretation.
 

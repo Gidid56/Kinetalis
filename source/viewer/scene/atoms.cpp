@@ -173,7 +173,7 @@ void Atoms::rebuild_holograms()
     holograms_dirty_ = false;
 
     if (extension_ and not highlighted_sites_.empty())
-        extension_->append_holograms(visual_bridge_.displayed_configuration(),
+        extension_->append_holograms(visual_bridge_.displayed_microstate(),
             highlighted_sites_, points_);
 
     points_dirty_ = true;

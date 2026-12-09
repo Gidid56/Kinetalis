@@ -37,9 +37,9 @@ The library provides observers for common structural, chemical and kinetic quest
 
 | Observer | Measurement | Details |
 | --- | --- | --- |
-| `Config<Model>` | Kinetics, processes, geometry, configuration, seed and build provenance | [Diagnostics](diagnostics.h) |
+| `Config<Model>` | Kinetics, processes, geometry, microstate, seed and build provenance | [Diagnostics](diagnostics.h) |
 | `Time`, `Performance` | Physical time, runtime and cost per accepted step | [Diagnostics](diagnostics.h) |
-| `Lattice<>` | XYZ configuration snapshots | [Diagnostics](diagnostics.h) |
+| `Lattice<>` | XYZ microstate snapshots | [Diagnostics](diagnostics.h) |
 | `Composition<>` | Elemental fractions among occupied sites | [Composition](composition.h) |
 | `CompositionProfile<>` | Layer-resolved elemental and vacancy fractions | [Profiles](composition_profile.h) |
 | `Surface<>` | Surface-site counts and broken bonds | [Surface](surface.h) |
@@ -51,9 +51,9 @@ The library provides observers for common structural, chemical and kinetic quest
 | `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](grouped_kinetic_activity.h) |
 | `dealloying::analysis::EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](../../studies/dealloying/analysis/event_flux.h) |
 
-Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. Atomic observers declare their configuration requirements, and dealloying-specific phase and flux observers live in the study. Atomic composition outputs accept an explicit species list (otherwise inferred from the initial occupation).
+Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. Atomic observers declare their microstate requirements, and dealloying-specific phase and flux observers live in the study. Atomic composition outputs accept an explicit species list (otherwise inferred from the initial occupation).
 
-### 2. Flexible snapshots and configuration export
+### 2. Flexible snapshots and microstate export
 
 Different observables can use different measurement schedules. For example, record inexpensive time measurements more frequently than full atomic configurations.
 
@@ -70,13 +70,13 @@ plan.add<output::Performance>("results");
 
 The schedule uses accepted steps, with a minimum step interval and a multiplicative growth factor. Writers capture an initial snapshot and, where applicable, a final snapshot at a distinct accepted step. Finalization remains separate, so a rejection-only tail can advance the terminal physical time without creating a duplicate snapshot key.
 
-XYZ output can omit bulk sites from intermediate snapshots while retaining a full final configuration. Diagnostic metadata records the scientific configuration independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `configuration.txt` describes the model-specific physical occupation. These replace the former combined `lattice.txt` settings file. XYZ snapshot output is unchanged.
+XYZ output can omit bulk sites from intermediate snapshots while retaining a full final microstate. Diagnostic metadata records the scientific microstate independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `configuration.txt` describes the model-specific physical occupation. These replace the former combined `lattice.txt` settings file. XYZ snapshot output is unchanged.
 
 **Explore:** [writer lifecycle](writer.cpp) · [snapshot scheduling](../kmc/observer.h) · [diagnostics](diagnostics.cpp).
 
 ### 3. Structural and chemical evolution
 
-Track changes in the configuration without repeatedly reconstructing the entire lattice. Several observers update their populations incrementally from accepted events.
+Track changes in the microstate without repeatedly reconstructing the entire lattice. Several observers update their populations incrementally from accepted events.
 
 ~~~cpp
 #include "output/composition_profile.h"
@@ -101,7 +101,7 @@ This distinction is important when interpreting porosity, enrichment and morphol
 
 ### 4. Detailed kinetic measurements
 
-The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms rather than only track the overall evolution of a configuration.
+The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms rather than only track the overall evolution of a microstate.
 
 ~~~cpp
 #include "dealloying/model.h"
@@ -157,7 +157,7 @@ Derive from `output::Writer` to reuse the scheduling and file-output lifecycle. 
 ~~~cpp
 #include "output/writer.h"
 #include "kmc/simulation.h"
-#include "configuration/atomic/atomic.h"
+#include "microstate/atomic/atomic.h"
 
 class SolidFraction : public output::Writer
 {
@@ -171,7 +171,7 @@ private:
 
     void capture_snapshot(kmc::Simulation const& sim) override
     {
-        fraction_ = kmc::configuration_of<configuration::Atomic<>>(sim).solid_fraction();
+        fraction_ = kmc::microstate_of<microstate::Atomic<>>(sim).solid_fraction();
     }
 
     physics::Fraction fraction_{};
@@ -206,7 +206,7 @@ Step-aligned aggregation does not imply physical-time alignment. Dynamically key
 - **Selective overhead:** subscribe only to needed events and update locally where practical.
 - **Independent output:** separate capture from serialization, with configurable measurement schedules.
 - **Extensibility:** add new observers and descriptor formatters without modifying the scheduler.
-- **Scientific reproducibility:** retain configuration metadata, units, keys and raw per-sample results.
+- **Scientific reproducibility:** retain microstate metadata, units, keys and raw per-sample results.
 
 ## Kinetic measurement conventions
 

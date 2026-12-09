@@ -21,7 +21,7 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
     return result;
 }
 
-std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(std::array<Index, 2> const& cluster, configuration::Atomic<> const& crystal)
+std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(std::array<Index, 2> const& cluster, microstate::Atomic<> const& crystal)
 {
     // Return segment midpoints for visualization, without retaining path grouping.
     auto const& lattice{ crystal.geometry() };

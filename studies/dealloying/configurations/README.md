@@ -2,7 +2,7 @@
 
 **Reusable FCC geometries and seeded chemical initialization.**
 
-The configuration factories return geometry specifications with physical initializers. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. These factories do not select a kinetic law or potential.
+The microstate factories return geometry specifications with physical initializers. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. These factories do not select a kinetic law or potential.
 
 ## Available geometries
 
@@ -34,7 +34,7 @@ auto pore = nanoparticle(alloy, 5_nm, 1_nm, true);
 auto junction = nanorod_junction(alloy, 3_nm);
 ~~~
 
-For standalone inspection, initialize the configuration explicitly before loading it into the viewer:
+For standalone inspection, initialize the microstate explicitly before loading it into the viewer:
 
 ~~~cpp
 simulation::RandomEngine rng;

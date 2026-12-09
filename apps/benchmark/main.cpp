@@ -52,7 +52,7 @@ namespace
         auto const initialization_seconds{
             std::chrono::duration<double>{ Clock::now() - init_start }.count()
         };
-        auto const lattice_sites{ simulation.configuration().sites().size() };
+        auto const lattice_sites{ simulation.microstate().sites().size() };
 
         kmc::AnalysisPlan<studies::dealloying::Model> plan;
         plan.add<control::StepLimit>(steps);

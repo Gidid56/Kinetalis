@@ -20,14 +20,14 @@
 
 namespace output
 {
-    template <configuration::AtomicConfiguration C>
+    template <microstate::AtomicMicrostate C>
     class SitePopulation : public Writer
     {
     public:
-        using ConfigurationType = C;
+        using MicrostateType = C;
         explicit SitePopulation(std::filesystem::path const& root = {}, std::vector<chemistry::Element> selected_elements = {})
             : Writer{ root }, elements_{ std::move(selected_elements) } {}
-        using SiteKey = std::pair<chemistry::Element, configuration::atomic::Count>;
+        using SiteKey = std::pair<chemistry::Element, microstate::atomic::Count>;
         using Counts = std::map<SiteKey, std::size_t>;
 
         struct Accumulation
@@ -61,7 +61,7 @@ namespace output
         void capture_init(kmc::Simulation const& simulation) override
         {
             simulation_ = &simulation;
-            crystal_ = &kmc::configuration_of<C>(simulation);
+            crystal_ = &kmc::microstate_of<C>(simulation);
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
@@ -180,7 +180,7 @@ namespace output
                      ++coordination)
                 {
                     Accumulation value{};
-                    if (auto it{ last_data_.sites.find(SiteKey{ element, static_cast<configuration::atomic::Count>(coordination) }) };
+                    if (auto it{ last_data_.sites.find(SiteKey{ element, static_cast<microstate::atomic::Count>(coordination) }) };
                         it != last_data_.sites.end())
                         value = it->second;
 

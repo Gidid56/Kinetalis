@@ -44,7 +44,7 @@ return window.run().exec();
 
 The example uses a nominal particle radius of 8 nm and 1 nm padding. The available setup and analysis factories are defined in [setups.h](../../studies/dealloying/setups/setups.h) and [plans.h](../../studies/dealloying/analysis/plans.h). Rebuild after changing the entry point.
 
-Use the same setup definitions in the batch application when exploring a configuration intended for statistical analysis.
+Use the same setup definitions in the batch application when exploring a microstate intended for statistical analysis.
 
 ## Interactive controls
 
@@ -57,7 +57,7 @@ Use the same setup definitions in the batch application when exploring a configu
 | Double-click | Select a site and inspect its local atomic state. |
 | X, Y, Z / Home | Align the camera to an axis or reset it. |
 
-The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic configuration. Include `dealloying/visualization/visualization.h` to use it. Historical replay does not rewind physical time, RNG state or the analysis plots.
+The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic microstate. Include `dealloying/visualization/visualization.h` to use it. Historical replay does not rewind physical time, RNG state or the analysis plots.
 
 See the [viewer feature overview](../../source/viewer/README.md) for details and [synchronization and replay contracts](../../source/viewer/README.md#synchronization-and-replay-contracts) for synchronization and trajectory semantics.
 

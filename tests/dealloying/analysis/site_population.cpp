@@ -18,12 +18,12 @@ namespace
         "site populations are independent of composition-dependent kinetic classes"_test = [] {
             auto base_setup{ make_setup() };
             using Kinetics = studies::dealloying::kinetics::CompositionDependent;
-            using C = Kinetics::ConfigurationType;
+            using C = Kinetics::MicrostateType;
             using CompositionModel = kmc::Model<C, Kinetics, kmc::Processes<studies::dealloying::process::Dissolution, studies::dealloying::process::Diffusion>>;
             Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
-            setup.initialization.emplace(configuration::Initialization<C>{
+            setup.initialization.emplace(microstate::Initialization<C>{
                 base_setup.initialization->geometry,
                 [initialize = base_setup.initialization->initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
                     auto initial{ initialize(geometry, rng) };
@@ -43,7 +43,7 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             std::map<output::SitePopulation<C>::SiteKey, std::size_t> expected_sites;
-            for (auto const& site : simulation.configuration().sites())
+            for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];
 
