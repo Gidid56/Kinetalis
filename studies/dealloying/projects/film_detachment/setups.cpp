@@ -30,40 +30,39 @@ namespace studies::dealloying::projects::film_detachment
 
         Setup setup;
         using enum chemistry::Element;
-        setup.initialization.emplace(microstate::Initialization<microstate::Atomic<>>{
+        setup.geometry.emplace(lattice::Specification{
+            .unit_cell = configurations::fcc_unit_cell(),
+            .orientation = { 1, 1, 1 },
+            .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
+            .periodic_boundaries = math::Axis::x | math::Axis::y
+        });
+        setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            microstate::Atomic<> crystal{ std::move(geometry) };
+            crystal.set_label("substrate-supported Au pillar");
+            crystal.fill(Au);
+
+            // Height includes the hemispherical cap. Anchor the substrate
+            // to the actual bottom of the rounded simulation cell.
+            const physics::quantity::Position origin{};
+            const auto base{ origin - crystal.geometry().shape().parameters().z() / 2u + substrate_thickness };
+            const auto cap_center{ height - radius };
+            const auto r2{ math::square(radius) };
+            for (auto site : crystal.sites())
             {
-                .unit_cell = configurations::fcc_unit_cell(),
-                .orientation = { 1, 1, 1 },
-                .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
-                .periodic_boundaries = math::Axis::x | math::Axis::y
-            },
-            [=](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-                microstate::Atomic<> crystal{ std::move(geometry) };
-                crystal.set_label("substrate-supported Au pillar");
-                crystal.fill(Au);
+                auto const& position{ site.position() };
+                const auto z{ position.z() - base };
+                if (z <= lattice::Displacement{})
+                    continue;
 
-                // Height includes the hemispherical cap. Anchor the substrate
-                // to the actual bottom of the rounded simulation cell.
-                const physics::quantity::Position origin{};
-                const auto base{ origin - crystal.geometry().shape().parameters().z() / 2u + substrate_thickness };
-                const auto cap_center{ height - radius };
-                const auto r2{ math::square(radius) };
-                for (auto site : crystal.sites())
-                {
-                    auto const& position{ site.position() };
-                    const auto z{ position.z() - base };
-                    if (z <= lattice::Displacement{})
-                        continue;
-
-                    const auto x{ position.x() - origin };
-                    const auto y{ position.y() - origin };
-                    const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
-                    if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
-                        crystal.set_element(site.index(), none);
-                }
-                crystal.mark_pristine();
-                return crystal;
-        } });
+                const auto x{ position.x() - origin };
+                const auto y{ position.y() - origin };
+                const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
+                if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
+                    crystal.set_element(site.index(), none);
+            }
+            crystal.mark_pristine();
+            return crystal;
+        };
 
         setup.model.kinetics()
             .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)

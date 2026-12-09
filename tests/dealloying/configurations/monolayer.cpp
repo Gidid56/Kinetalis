@@ -31,8 +31,8 @@ namespace
             {
                 auto const orientation{ orientations[i] };
                 simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-                auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create(rng) };
-                auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation).create(rng) };
+                auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create_microstate(rng) };
+                auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation).create_microstate(rng) };
                 ut::expect(full.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
                 ut::expect(full.geometry().orientation() == orientation);
                 const auto spacing{configurations::monolayer_spacing(orientation)};

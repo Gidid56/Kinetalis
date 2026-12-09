@@ -32,12 +32,12 @@ namespace studies::dealloying::configurations
         }
     }
 
-    Initialization internal_cavity(physics::Fraction x0, Length side)
+    Setup internal_cavity(physics::Fraction x0, Length side)
     {
         x0.validate();
         side.validate<physics::Domain::positive>();
 
-        return { cube(side), [x0](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RandomEngine& rng) {
             Atomic crystal{ std::move(geometry) };
             using enum chemistry::Element;
             chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
@@ -55,7 +55,7 @@ namespace studies::dealloying::configurations
     // Only x and y are periodic. The nominal box dimensions are rounded up
     // to whole supercell periods during geometry construction, so the layer
     // positions are calculated from the actual resulting box height.
-    Initialization thin_film(
+    Setup thin_film(
         physics::Fraction x0,
         Length side,
         Length box_height,
@@ -78,7 +78,7 @@ namespace studies::dealloying::configurations
             .scale = Parameters{ side, side, box_height },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
-        return { std::move(specification), [x0, substrate_thickness, composition_profile](
+        return { .geometry = std::move(specification), .initialize = [x0, substrate_thickness, composition_profile](
             SharedGeometry geometry, simulation::RandomEngine& rng) {
             Atomic crystal{ std::move(geometry) };
             chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
@@ -97,7 +97,7 @@ namespace studies::dealloying::configurations
         } };
     }
 
-    Initialization nanoparticle(
+    Setup nanoparticle(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding,
@@ -109,7 +109,7 @@ namespace studies::dealloying::configurations
         radius.validate<physics::Domain::positive>();
         padding.validate<physics::Domain::positive>();
 
-        return { cube(2u * (radius + padding)), [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
             Atomic crystal{ std::move(geometry) };
             crystal.set_label(inverted ? "nanopore" : "nanoparticle");
 
@@ -133,14 +133,14 @@ namespace studies::dealloying::configurations
 
     namespace
     {
-        Initialization cylindrical_geometry(chemistry::Composition composition,
+        Setup cylindrical_geometry(chemistry::Composition composition,
             lattice::Radius radius, Length padding, bool junction)
         {
             validate_solid_composition(composition);
             radius.validate<physics::Domain::positive>();
             padding.validate<physics::Domain::positive>();
 
-            return { cube(2u * (radius + padding)), [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
+            return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
@@ -169,13 +169,13 @@ namespace studies::dealloying::configurations
         }
     }
 
-    Initialization nanorod(chemistry::Composition composition,
+    Setup nanorod(chemistry::Composition composition,
         lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, false);
     }
 
-    Initialization nanorod_junction(chemistry::Composition composition,
+    Setup nanorod_junction(chemistry::Composition composition,
         lattice::Radius radius, Length padding)
     {
         return cylindrical_geometry(composition, radius, padding, true);
@@ -223,7 +223,7 @@ namespace studies::dealloying::configurations
         return monolayer_dimensions(surface_orientation).spacing;
     }
 
-    Initialization monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
+    Setup monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
     {
         using enum chemistry::Element;
         side.validate<physics::Domain::positive>();
@@ -245,7 +245,7 @@ namespace studies::dealloying::configurations
             },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
-        return { std::move(specification), [composition, spacing](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RandomEngine& rng) {
             Atomic crystal{ std::move(geometry) };
             crystal.set_label("monolayer on Au substrate");
             crystal.fill(Au);

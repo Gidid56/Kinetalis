@@ -25,15 +25,13 @@ namespace
             using studies::dealloying::analysis::PoreExtent;
             using Model = studies::dealloying::Model;
             Setup<Model> setup;
-            setup.initialization.emplace(microstate::Initialization<Atomic>{
-                make_setup().initialization->geometry,
-                [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-                    Atomic crystal{ std::move(geometry) };
-                    crystal.fill(Element::Au);
-                    crystal.set_element(crystal.center_site().index(), Element::none);
-                    return crystal;
-                }
-            });
+            setup.geometry.emplace(*make_setup().geometry);
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(Element::Au);
+                crystal.set_element(crystal.center_site().index(), Element::none);
+                return crystal;
+            };
             RejectionTreeSimulation<Model> simulation{ setup };
             // Test-only mutation; the modified state is never stepped.
             auto& lattice{ const_cast<Atomic&>(simulation.microstate()) };
@@ -88,7 +86,7 @@ namespace
             lattice.set_element(seed.index(), Element::Au);
             ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
             lattice.set_element(seed.index(), Element::none);
-            setup.initialization->geometry.periodic_boundaries = math::Axis::none;
+            setup.geometry->periodic_boundaries = math::Axis::none;
             RejectionTreeSimulation<Model> nonperiodic{ setup };
             ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(nonperiodic); }));
         };

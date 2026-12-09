@@ -23,17 +23,15 @@ namespace
             Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
-            setup.initialization.emplace(microstate::Initialization<C>{
-                base_setup.initialization->geometry,
-                [initialize = base_setup.initialization->initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
-                    auto initial{ initialize(geometry, rng) };
-                    C crystal{ std::move(geometry) };
-                    for (auto site : initial.sites())
-                        crystal.set_element(site.index(), site.element());
-                    crystal.mark_pristine();
-                    return crystal;
-                }
-            });
+            setup.geometry.emplace(*base_setup.geometry);
+            setup.initialize = [initialize = base_setup.initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                auto initial{ initialize(geometry, rng) };
+                C crystal{ std::move(geometry) };
+                for (auto site : initial.sites())
+                    crystal.set_element(site.index(), site.element());
+                crystal.mark_pristine();
+                return crystal;
+            };
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
             AnalysisPlan<CompositionModel> plan;
             auto& site_population{ plan.add<output::SitePopulation<C>>() };

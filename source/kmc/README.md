@@ -110,7 +110,7 @@ using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Pro
 using Setup = kmc::Setup<Model>;
 ~~~
 
-A setup bundles the model, a geometry specification and physical initializer, a name and an optional random seed. Configure physical parameters before constructing the simulation.
+A setup directly bundles the model, geometry specification (`geometry`), physical initializer (`initialize`), name and optional random seed. Configure physical parameters before constructing the simulation. `create_microstate(rng, cache)` realizes the initial state with the supplied RNG, optionally sharing immutable geometry through a cache.
 
 ~~~cpp
 auto setup = dealloying::setups::internal_cavity(

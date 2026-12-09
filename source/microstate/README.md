@@ -54,9 +54,7 @@ The [microstate concepts](concepts.h) define the common geometry interface witho
 
 ## Initial conditions
 
-`microstate::Initialization<C>` combines a geometry specification with a physical
-initialization function. The function receives the shared immutable geometry and the
-sample RNG, and returns an independent microstate of type `C`. It must use the
-supplied geometry. Standalone consumers can call `initialization.create(rng)`; batch
-simulations pass their campaign-local geometry cache automatically. The same object is
-stored in `kmc::Setup<Model>::initialization`.
+Construct a microstate directly from its geometry and populate its physical state through
+the filling interface. For simulation construction, [kmc::Setup](../kmc/setup.h) stores
+the geometry specification and seeded initializer; no simulation setup is required to
+construct or inspect a standalone microstate.

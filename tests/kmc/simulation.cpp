@@ -29,6 +29,48 @@ namespace
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
     ut::suite<"kmc.simulation"> tests = [] {
+        "setup realizes independent microstates with shared geometry"_test = [] {
+            auto setup{ make_setup() };
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(rng, chemistry::Composition{{Element::Ag, physics::Fraction{0.5}},
+                    {Element::Au, physics::Fraction{0.5}}});
+                return crystal;
+            };
+            lattice::GeometryCache cache;
+            simulation::RandomEngine first_rng{ *setup.seed }, second_rng{ *setup.seed };
+            auto first{ setup.create_microstate(first_rng, &cache) };
+            auto second{ setup.create_microstate(second_rng, &cache) };
+            ut::expect(&first.geometry() == &second.geometry());
+            ut::expect(first_rng.state() == second_rng.state());
+            for (auto site : first.sites())
+                ut::expect(site.element() == second.element(site.index()));
+            const auto previous{ second.element(0) };
+            first.set_element(0, Element::none);
+            ut::expect(second.element(0) == previous);
+        };
+
+        "setup rejects incomplete initialization and substituted geometry"_test = [] {
+            auto setup{ make_setup() };
+            simulation::RandomEngine rng{ *setup.seed };
+            auto incomplete{ setup };
+            incomplete.geometry.reset();
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)incomplete.create_microstate(rng);
+            }));
+            incomplete.geometry.emplace(*setup.geometry);
+            incomplete.initialize = {};
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)incomplete.create_microstate(rng);
+            }));
+            setup.initialize = [specification = *setup.geometry](lattice::SharedGeometry, simulation::RandomEngine&) {
+                return Atomic{ specification };
+            };
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)setup.create_microstate(rng);
+            }));
+        };
+
         "event records own their site-index storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
@@ -250,7 +292,7 @@ namespace
 
             // Give Au and Ag source sites the same coordination and ensure
             // their dissolution classes retain distinct keys.
-            setup.initialization->initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 auto vacancy{ crystal.site(0) };

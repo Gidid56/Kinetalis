@@ -33,7 +33,7 @@ namespace
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
             simulation::RandomEngine rng{ seed };
-            auto particle{ configurations::nanoparticle(make_alloy(), radius).create(rng) };
+            auto particle{ configurations::nanoparticle(make_alloy(), radius).create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
 
             const auto sphere{ lattice::shape::sphere(radius) };
@@ -64,7 +64,7 @@ namespace
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             simulation::RandomEngine rng{ setup.seed };
-            auto particle{ setup.initialization->create(rng) };
+            auto particle{ setup.create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
         };
 
@@ -72,8 +72,8 @@ namespace
             constexpr auto radius{ 2_nm };
             const chemistry::Composition gold{ Au };
             simulation::RandomEngine particle_rng{ seed }, pore_rng{ seed };
-            auto particle{ configurations::nanoparticle(gold, radius, 1_nm, false, true).create(particle_rng) };
-            auto pore{ configurations::nanoparticle(gold, radius, 1_nm, true, true).create(pore_rng) };
+            auto particle{ configurations::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
+            auto pore{ configurations::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
             ut::expect(pore.geometry().periodic_boundaries() == periodic);
             ut::expect(particle.sites().size() == pore.sites().size());

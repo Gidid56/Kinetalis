@@ -20,9 +20,8 @@ namespace studies::dealloying::projects::film_detachment
 
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
-            Setup setup;
             // Bounds use the rounded cell dimensions, not nominal dimensions.
-            setup.initialization.emplace(configurations::thin_film(0.25, side, height, base, {1,1,1},
+            auto setup{ configurations::thin_film(0.25, side, height, base, {1,1,1},
                 [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
                     const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                     const auto substrate{ base };
@@ -44,7 +43,7 @@ namespace studies::dealloying::projects::film_detachment
                                 });
                             break;
                     }
-                }));
+                }) };
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;

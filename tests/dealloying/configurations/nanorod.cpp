@@ -21,8 +21,8 @@ namespace
             const chemistry::Composition alloy{ { Ag, 0.75 }, { Au, 0.25 } };
             constexpr auto radius{ 1_nm };
             simulation::RandomEngine rng1{ seed }, rng2{ seed };
-            auto rod{ configurations::nanorod(alloy, radius).create(rng1) };
-            auto junction{ configurations::nanorod_junction(alloy, radius).create(rng2) };
+            auto rod{ configurations::nanorod(alloy, radius).create_microstate(rng1) };
+            auto junction{ configurations::nanorod_junction(alloy, radius).create_microstate(rng2) };
 
             constexpr auto periodic{ math::Axis::x | math::Axis::y | math::Axis::z };
             ut::expect(rod.geometry().periodic_boundaries() == periodic);

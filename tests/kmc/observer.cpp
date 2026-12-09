@@ -86,7 +86,7 @@ namespace
         "rejection-only simulations terminate through the rejection limit"_test = [] {
             auto setup{ make_setup() };
             setup.model.processes().get<ClusterRule>().enabled = false;
-            setup.initialization->initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 const auto neighbor{ crystal.geometry().neighbors(0).front() };

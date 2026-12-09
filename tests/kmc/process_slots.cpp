@@ -152,97 +152,84 @@ namespace
     {
         Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.initialization.emplace(microstate::Initialization<Atomic>{
-            { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
-              .scale = lattice::Parameters::all(1600_pm),
-              .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
-            [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+        setup.geometry.emplace(lattice::Specification{
+            .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
+            .scale = lattice::Parameters::all(1600_pm),
+            .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 return crystal;
+            };
+            return setup;
             }
-        });
-        return setup;
-    }
-
-    struct SelectedSlots final : Observer
-    {
-        std::array<std::size_t, 4> selected{};
-        std::array<std::size_t, 2> neighbor_slots{};
-        std::array<std::size_t, 2> sparse_slots{};
-
-        std::string_view name() const override { return "selected-slots"; }
-
-        void observe_started(Simulation const& simulation) override
-        {
+            struct SelectedSlots final : Observer
+            {
+            std::array<std::size_t, 4> selected{};
+            std::array<std::size_t, 2> neighbor_slots{};
+            std::array<std::size_t, 2> sparse_slots{};
+            std::string_view name() const override { return "selected-slots"; }
+            void observe_started(Simulation const& simulation) override
+            {
             lattice_ = &kmc::microstate_of<Atomic>(simulation);
-        }
-
-        void observe_selected(event::Record const& record) override
-        {
+            }
+            void observe_selected(event::Record const& record) override
+            {
             const auto key{ static_cast<std::size_t>(record.class_key) };
             ut::expect(key < selected.size());
             if (key >= selected.size()) return;
-
             ut::expect(record.process == (key == 1 ? 2u : key == 2 ? 1u : 3u));
             ut::expect(record.outcome == event::Outcome::accepted);
             ut::expect(record.sites().front() == record.location().source());
             ++selected[key];
-
             if (record.process == 1)
-                ut::expect(ut::eq(record.sites().size(), SiteProbe::cluster_size));
+            ut::expect(ut::eq(record.sites().size(), SiteProbe::cluster_size));
             else if (record.process == 2)
             {
-                ut::expect(ut::eq(record.sites().size(), NeighborProbe::cluster_size));
-                if (record.sites().size() != 2) return;
-                auto neighbors{ lattice_->geometry().neighbors(record.location().source()) };
-                auto it{ neighbors.begin() };
-                auto const first{ *it++ };
-                auto const second{ *it };
-
-                if (record.sites()[1] == first)
-                    ++neighbor_slots[0];
-                else if (record.sites()[1] == second)
-                    ++neighbor_slots[1];
-                else
-                    ut::expect(false) << "selected neighbor is not a decoded slot";
+            ut::expect(ut::eq(record.sites().size(), NeighborProbe::cluster_size));
+            if (record.sites().size() != 2) return;
+            auto neighbors{ lattice_->geometry().neighbors(record.location().source()) };
+            auto it{ neighbors.begin() };
+            auto const first{ *it++ };
+            auto const second{ *it };
+            if (record.sites()[1] == first)
+            ++neighbor_slots[0];
+            else if (record.sites()[1] == second)
+            ++neighbor_slots[1];
+            else
+            ut::expect(false) << "selected neighbor is not a decoded slot";
             }
             else if (record.process == 3)
             {
-                ut::expect(ut::eq(record.sites().size(), std::size_t{ 1 }));
-                ++sparse_slots[record.location().source() % 2];
+            ut::expect(ut::eq(record.sites().size(), std::size_t{ 1 }));
+            ++sparse_slots[record.location().source() % 2];
             }
-        }
-
-    private:
-        Atomic const* lattice_{};
-    };
-
-    struct StopAndCount final : Observer
-    {
-        std::string_view name() const override { return "stop-and-count"; }
-        bool requires_class_counts() const override { return true; }
-        bool stop_requested(Simulation const&) const override { return true; }
-    };
-
-    void enable_class_counts(ProbeSimulation& simulation)
-    {
-        AnalysisPlan<ProbeModel> plan;
-        plan.add<StopAndCount>();
-        ut::expect(simulation.run(plan) == simulation::Status::analysed);
-        ut::expect(simulation.class_counts_enabled());
-    }
-
-    ut::suite<"kmc.process_slots"> process_slot_tests = [] {
-        "three processes have contiguous, correctly decoded local slot ranges"_test = [] {
+            }
+            private:
+            Atomic const* lattice_{};
+            };
+            struct StopAndCount final : Observer
+            {
+            std::string_view name() const override { return "stop-and-count"; }
+            bool requires_class_counts() const override { return true; }
+            bool stop_requested(Simulation const&) const override { return true; }
+            };
+            void enable_class_counts(ProbeSimulation& simulation)
+            {
+            AnalysisPlan<ProbeModel> plan;
+            plan.add<StopAndCount>();
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.class_counts_enabled());
+            }
+            ut::suite<"kmc.process_slots"> process_slot_tests = [] {
+            "three processes have contiguous, correctly decoded local slot ranges"_test = [] {
             Probes processes;
             std::vector<std::size_t> offsets;
             std::vector<Category> types;
-
             processes.for_each([&](auto const& process, std::size_t offset, ProcessId) {
-                offsets.push_back(offset);
-                types.push_back(std::remove_cvref_t<decltype(process)>::category);
-            });
+            offsets.push_back(offset);
+            types.push_back(std::remove_cvref_t<decltype(process)>::category);
+        });
 
             ut::expect(offsets == std::vector<std::size_t>{ 0, 2, 5 });
             ut::expect(types == std::vector<Category>{
@@ -270,7 +257,7 @@ namespace
 
         "location uses site indices and single-site processes use defaults"_test = [] {
             simulation::RandomEngine rng;
-            auto lattice{ make_probe_setup().initialization->create(rng) };
+            auto lattice{ make_probe_setup().create_microstate(rng) };
             auto source{ lattice.site(0) };
             auto neighbor{ *lattice.neighbors(source).begin() };
 
@@ -297,7 +284,7 @@ namespace
             processes.get<SparseProbe>().source_checks = &checks[2];
 
             simulation::RandomEngine rng;
-            auto lattice{ make_probe_setup().initialization->create(rng) };
+            auto lattice{ make_probe_setup().create_microstate(rng) };
             auto source{ lattice.site(0) };
 
             ut::expect(processes.is_candidate(source));
@@ -337,7 +324,7 @@ namespace
             auto& processes{ setup.model.processes() };
 
             simulation::RandomEngine rng;
-            auto lattice{ setup.initialization->create(rng) };
+            auto lattice{ setup.create_microstate(rng) };
             auto source{ lattice.site(0) };
             auto has_source_candidate = [&] {
                 return processes.is_candidate(source);

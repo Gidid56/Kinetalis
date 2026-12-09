@@ -59,7 +59,7 @@ auto film = setups::thin_film(0.25, 0.90_V);
 auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 8_nm);
 ~~~
 
-Geometry, physical initialization and kinetics are separate. The setup factories bundle a geometry specification, a seeded physical initializer and a model. Microstate factories can also be used independently of a simulation. The cavity and particle setup factories select the historical Erlebacher rate convention; the general film factory selects TST. Always check the convention before comparing potentials.
+Geometry, physical initialization and kinetics are separate. The setup factories bundle a geometry specification, a seeded physical initializer and a model. Microstate factories return setups whose physical state can also be realized independently of a simulation with `create_microstate(rng)`. The cavity and particle setup factories select the historical Erlebacher rate convention; the general film factory selects TST. Always check the convention before comparing potentials.
 
 ## 3. Research projects
 

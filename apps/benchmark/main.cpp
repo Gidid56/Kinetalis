@@ -38,15 +38,14 @@ namespace
     {
         double lattice_seconds{};
 
-        studies::dealloying::Setup setup;
+        auto setup{ studies::dealloying::configurations::internal_cavity(0.10, box_side) };
         setup.name = "KMC benchmark";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.initialization.emplace(studies::dealloying::configurations::internal_cavity(0.10, box_side));
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
 
         auto const init_start{ Clock::now() };
         lattice::GeometryCache cache;
-        auto const geometry{ cache.get(setup.initialization->geometry) };
+        auto const geometry{ cache.get(*setup.geometry) };
         lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
         kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
         auto const initialization_seconds{

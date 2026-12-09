@@ -17,7 +17,7 @@ namespace
             auto setup{ thin_film::supported_pillar(1_nm, 4_nm, 5_nm, 1_nm, 2_nm) };
             simulation::RandomEngine rng{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008" };
-            auto lattice{ setup.initialization->create(rng) };
+            auto lattice{ setup.create_microstate(rng) };
 
             ut::expect(lattice.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
             ut::expect(setup.model.kinetics().temperature() == 300_K);

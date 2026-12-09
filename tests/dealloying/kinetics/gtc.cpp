@@ -53,80 +53,77 @@ namespace
         kmc::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
-        setup.initialization.emplace(microstate::Initialization<Atomic>{
-            { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
-              .scale = lattice::Parameters::all(1200_pm),
-              .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
-            [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+        setup.geometry.emplace(lattice::Specification{
+            .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
+            .scale = lattice::Parameters::all(1200_pm),
+            .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Au);
                 for (auto site : crystal.sites())
-                    if (site.index()%7==0)
-                        crystal.set_element(site.index(), none);
-                    else if (site.index()%3==1)
-                        crystal.set_element(site.index(), Ag);
+                if (site.index()%7==0)
+                crystal.set_element(site.index(), none);
+                else if (site.index()%3==1)
+                crystal.set_element(site.index(), Ag);
                 return crystal;
+            };
+            return setup;
             }
-        });
-        return setup;
-    }
-
-    // Rebuild every event from current site occupancy, independently of the
-    // cached slot key and incrementally updated site/block sums.
-    void expect_gtc_reference_state(GtcSimulation const& simulation)
-    {
-        auto const& lattice{simulation.microstate()};
-        auto const& model{simulation.model()};
-        auto const& kinetics{model.kinetics()};
-        auto const& classes{kinetics.kinetic_classes()};
-        auto const& stored{simulation.slot_class_keys()};
-        auto const& processes{model.processes()};
-        constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::baseLevel};
-        std::vector<Rate> blocks((lattice.sites().size()+block_size-1)/block_size);
-        std::vector<std::size_t> counts(classes.size());
-
-        for (auto site:lattice.sites())
-        {
+            // Rebuild every event from current site occupancy, independently of the
+            // cached slot key and incrementally updated site/block sums.
+            void expect_gtc_reference_state(GtcSimulation const& simulation)
+            {
+            auto const& lattice{simulation.microstate()};
+            auto const& model{simulation.model()};
+            auto const& kinetics{model.kinetics()};
+            auto const& classes{kinetics.kinetic_classes()};
+            auto const& stored{simulation.slot_class_keys()};
+            auto const& processes{model.processes()};
+            constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::baseLevel};
+            std::vector<Rate> blocks((lattice.sites().size()+block_size-1)/block_size);
+            std::vector<std::size_t> counts(classes.size());
+            for (auto site:lattice.sites())
+            {
             Rate site_total{};
             bool candidate{};
             auto const first{static_cast<std::size_t>(site.index())*GtcModel::slots_per_site};
             processes.for_each([&](auto const& process,std::size_t offset, ProcessId) {
-                using ProcessT = std::remove_cvref_t<decltype(process)>;
-                const bool eligible{process.is_candidate(site)};
-                candidate |= eligible;
-                Rate process_total{};
-                for (std::size_t slot{};slot<ProcessT::slot_count;++slot)
-                {
-                    const auto position{first+offset+slot};
-                    kmc::RateClassKey expected{};
-                    if (eligible and kmc::has_slot(process,site,slot))
-                    {
-                        auto location{kmc::make_location(process,site.index(),slot,lattice)};
-                        if (kmc::is_location_candidate(process,location,lattice))
-                        {
-                            const auto descriptor{
-                                kinetics.classify(process,location,lattice)};
-                            expected=stored[position];
-                            ut::expect(expected != kmc::RateClassKey{})
-                                << "nonzero GTC class for eligible slot";
-                            if (expected != kmc::RateClassKey{} and expected < classes.size())
-                            {
-                                ut::expect(kinetics.descriptor(expected)==descriptor)
-                                    << "cached GTC descriptor, step " << simulation.step();
-                                const auto actual_rate{kinetics.rate(descriptor)};
-                                ut::expect(classes[expected].is_initialized());
-                                ut::expect(ut::eq(classes[expected].rate.value(),
-                                    actual_rate.value())) << "cached GTC rate";
-                                ++counts[expected];
-                                process_total += actual_rate;
-                            }
-                        }
-                    }
-                    ut::expect(ut::eq(stored[position],expected))
-                        << "slot key, step " << simulation.step();
-                }
-                site_total += process_total;
-            });
+            using ProcessT = std::remove_cvref_t<decltype(process)>;
+            const bool eligible{process.is_candidate(site)};
+            candidate |= eligible;
+            Rate process_total{};
+            for (std::size_t slot{};slot<ProcessT::slot_count;++slot)
+            {
+            const auto position{first+offset+slot};
+            kmc::RateClassKey expected{};
+            if (eligible and kmc::has_slot(process,site,slot))
+            {
+            auto location{kmc::make_location(process,site.index(),slot,lattice)};
+            if (kmc::is_location_candidate(process,location,lattice))
+            {
+            const auto descriptor{
+            kinetics.classify(process,location,lattice)};
+            expected=stored[position];
+            ut::expect(expected != kmc::RateClassKey{})
+            << "nonzero GTC class for eligible slot";
+            if (expected != kmc::RateClassKey{} and expected < classes.size())
+            {
+            ut::expect(kinetics.descriptor(expected)==descriptor)
+            << "cached GTC descriptor, step " << simulation.step();
+            const auto actual_rate{kinetics.rate(descriptor)};
+            ut::expect(classes[expected].is_initialized());
+            ut::expect(ut::eq(classes[expected].rate.value(),
+            actual_rate.value())) << "cached GTC rate";
+            ++counts[expected];
+            process_total += actual_rate;
+            }
+            }
+            }
+            ut::expect(ut::eq(stored[position],expected))
+            << "slot key, step " << simulation.step();
+            }
+            site_total += process_total;
+        });
             blocks[site.index()/block_size] += site_total;
             ut::expect(simulation.source_eligible(site.index())==candidate)
                 << "source eligibility, step " << simulation.step();

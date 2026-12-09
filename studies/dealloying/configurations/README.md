@@ -2,7 +2,7 @@
 
 **Reusable FCC geometries and seeded chemical initialization.**
 
-The microstate factories return geometry specifications with physical initializers. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. These factories do not select a kinetic law or potential.
+The microstate factories return a `dealloying::Setup` with its geometry and physical initializer populated. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. The model remains at its defaults until the caller selects the kinetic parameters and processes.
 
 ## Available geometries
 
@@ -38,7 +38,7 @@ For standalone inspection, initialize the microstate explicitly before loading i
 
 ~~~cpp
 simulation::RandomEngine rng;
-auto crystal = particle.create(rng);
+auto crystal = particle.create_microstate(rng);
 ~~~
 
 Normal simulation construction handles this automatically. Do not prefill a setup merely to change its seeded initialization.

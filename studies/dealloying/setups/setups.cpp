@@ -26,9 +26,7 @@ namespace studies::dealloying::setups
         Length side,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation)
     {
-        Setup setup;
-
-        setup.initialization.emplace(configurations::internal_cavity(x0, side));
+        auto setup{ configurations::internal_cavity(x0, side) };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
@@ -55,8 +53,7 @@ namespace studies::dealloying::setups
         Length substrate_thickness,
         Indices surface_orientation)
     {
-        Setup setup;
-        setup.initialization.emplace(configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation));
+        auto setup{ configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation) };
 
         setup.model.kinetics()
             .set_potential(potential)
@@ -80,10 +77,9 @@ namespace studies::dealloying::setups
     {
         x0.validate();
 
-        Setup setup;
         using enum chemistry::Element;
-        setup.initialization.emplace(configurations::nanoparticle(
-            chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding));
+        auto setup{ configurations::nanoparticle(
+            chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding) };
 
         setup.model.kinetics()
             .set_potential(potential)

@@ -63,18 +63,15 @@ namespace
         "irregular plane spacing uses nearest-plane indexing"_test = [] {
             auto setup{ make_setup() };
             // Use a genuine irregular basis instead of mutating immutable positions.
-            auto const& specification{ setup.initialization->geometry };
+            auto const specification{ *setup.geometry };
             auto unit_cell{ specification.unit_cell };
             unit_cell.begin()[1].z() += 0.075;
-            setup.initialization.emplace(microstate::Initialization<Atomic>{
-                {
-                    .unit_cell = std::move(unit_cell),
-                    .orientation = specification.orientation,
-                    .scale = specification.scale,
-                    .periodic_boundaries = math::Axis::none,
-                    .neighbor_cutoff = 320_pm
-                },
-                std::move(setup.initialization->initialize)
+            setup.geometry.emplace(lattice::Specification{
+                .unit_cell = std::move(unit_cell),
+                .orientation = specification.orientation,
+                .scale = specification.scale,
+                .periodic_boundaries = math::Axis::none,
+                .neighbor_cutoff = 320_pm
             });
             // This test concerns layer indexing, not the kinetic rejection rule.
             setup.model.processes().get<ClusterRule>().min_target_coordination = 0;

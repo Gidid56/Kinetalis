@@ -25,7 +25,9 @@ namespace studies::dealloying::projects::monolayer
             const auto composition = gas
                 ? chemistry::Composition{ { Au, x0 } }
                 : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-            setup.initialization.emplace(configurations::monolayer(composition, side, surface_orientation));
+            auto initial{ configurations::monolayer(composition, side, surface_orientation) };
+            setup.geometry.emplace(*initial.geometry);
+            setup.initialize = std::move(initial.initialize);
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ configurations::monolayer_spacing(surface_orientation) };

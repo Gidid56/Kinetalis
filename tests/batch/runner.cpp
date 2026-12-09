@@ -20,7 +20,7 @@ namespace
     auto make_batch_setup()
     {
         auto setup{ make_setup() };
-        setup.initialization->geometry.scale = lattice::Parameters::all(800_pm);
+        setup.geometry->scale = lattice::Parameters::all(800_pm);
         setup.model.processes().get<SiteRule>().enabled = false;
         setup.model.processes().get<ClusterRule>().enabled = false;
         return setup;
@@ -107,8 +107,8 @@ namespace
                 for (int i{}; i < 2; ++i)
                 {
                     auto setup{ make_batch_setup() };
-                    auto initialize{ setup.initialization->initialize };
-                    setup.initialization->initialize =
+                    auto initialize{ setup.initialize };
+                    setup.initialize =
                         [&, i, initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
                             order.push_back(i);
                             return initialize(std::move(geometry), rng);

@@ -17,7 +17,7 @@ namespace kmc
     template <class ModelT>
     RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(Setup<ModelT> const& setup, lattice::GeometryCache* cache)
         : Simulation{ setup.seed },
-          microstate_{ setup.initialization.value().create(rng_, cache) },
+          microstate_{ setup.create_microstate(rng_, cache) },
           model_{ setup.model }
     {
         const auto site_count{ microstate_.geometry().sites().size() };

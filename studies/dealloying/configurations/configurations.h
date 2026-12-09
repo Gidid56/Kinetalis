@@ -2,13 +2,13 @@
 #include "dealloying/types.h"
 #include "microstate/atomic/atomic.h"
 #include "chemistry/atom.h"
+#include "dealloying/model.h"
+#include <functional>
 #include <numbers>
-#include "microstate/initialization.h"
 
 namespace studies::dealloying::configurations
 {
     using Atomic = microstate::Atomic<>;
-    using Initialization = microstate::Initialization<Atomic>;
     using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
@@ -18,9 +18,9 @@ namespace studies::dealloying::configurations
             physics::Ratio{ std::numbers::sqrt2 } * 2u * radius);
     }
 
-    Initialization internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
+    Setup internal_cavity(physics::Fraction x0 = 0.10, Length side = 30_nm);
 
-    Initialization thin_film(
+    Setup thin_film(
         physics::Fraction x0 = 0.10,
         Length side = 60_nm,
         Length box_height = 90_nm,
@@ -30,7 +30,7 @@ namespace studies::dealloying::configurations
 
     // Periodic spherical geometry: solid particle or, if inverted, a cavity.
     // Radius and padding must be strictly positive.
-    Initialization nanoparticle(
+    Setup nanoparticle(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm,
@@ -38,12 +38,12 @@ namespace studies::dealloying::configurations
         bool randomize_center = false);
 
     // Rods span the cubic periodic cell along z; the junction adds a rod along y.
-    Initialization nanorod(
+    Setup nanorod(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
 
-    Initialization nanorod_junction(
+    Setup nanorod_junction(
         chemistry::Composition composition,
         lattice::Radius radius,
         Length padding = 1_nm);
@@ -65,7 +65,7 @@ namespace studies::dealloying::configurations
         return z >= lower and z < upper;
     }
 
-    Initialization monolayer(
+    Setup monolayer(
         chemistry::Composition composition,
         Length side = 200_nm,
         lattice::Indices surface_orientation = { 1, 1, 1 });
