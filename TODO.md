@@ -38,6 +38,7 @@ Version 0.7.0 establishes the current architectural and scientific foundation. P
 
 - [ ] Consolidate and document the principal public APIs and model-extension contracts.
 - [ ] Complete representative end-to-end, reference-scheduler and statistical validation tests.
+- [ ] Calibrate local numerical tolerances against independent geometric reference solutions. Measure normalized errors for coordinate transformations, rectangularity, neighbor topology, plane grouping and monolayer selection across representative scales, orientations, aspect ratios and builds; validate curved boundaries and GTC geometry separately. Add numerical diagnostics to the benchmark application and retain targeted regression tests.
 - [ ] Characterize performance and memory consumption across the supported models and parallel workloads.
 - [ ] Verify supported Windows and Linux builds, optional applications, viewer replay and reproducibility metadata.
 - [ ] Verify documentation examples and ensure research workflows have clear configuration and validation instructions.
