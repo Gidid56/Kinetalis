@@ -376,9 +376,9 @@ namespace
             TestSimulation optimized{ make_setup() };
 
             AnalysisPlan<LocationModel> reference_plan;
-            reference_plan.add<control::StepLimit>(40);
-            reference_plan.add<control::RejectionLimit>(4096);
-            reference_plan.add<TrackClassCounts>();
+            reference_plan.template add<control::StepLimit>(40);
+            reference_plan.template add<control::RejectionLimit>(4096);
+            reference_plan.template add<TrackClassCounts>();
             AnalysisPlan<TestModel> optimized_plan;
             optimized_plan.add<control::StepLimit>(40);
             optimized_plan.add<control::RejectionLimit>(4096);
@@ -393,11 +393,11 @@ namespace
 
         "shared geometry preserves independent state and seeded trajectories"_test = [] {
             auto setup{ make_setup() };
-            lattice::GeometryPool pool;
+            lattice::GeometryCache cache;
             TestSimulation independent{ setup };
-            TestSimulation pooled{ setup, &pool };
+            TestSimulation pooled{ setup, &cache };
             auto another_setup{ setup };
-            TestSimulation another{ another_setup, &pool };
+            TestSimulation another{ another_setup, &cache };
 
             ut::expect(&pooled.configuration().geometry() == &another.configuration().geometry());
             ut::expect(&pooled.configuration().geometry() != &independent.configuration().geometry());
