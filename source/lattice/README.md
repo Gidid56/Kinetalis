@@ -40,7 +40,7 @@ specification and exposes only read-only access; it cannot be copied or moved.
 The realized shape may differ from the requested dimensions.
 
 ~~~cpp
-#include "lattice/geometry_pool.h"
+#include "lattice/geometry_cache.h"
 
 lattice::Specification specification{
     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(408_pm),
@@ -48,13 +48,13 @@ lattice::Specification specification{
     .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
 };
 
-lattice::GeometryPool pool;
-auto first = pool.get(specification);
-auto second = pool.get(specification); // same immutable geometry
+lattice::GeometryCache cache;
+auto first = cache.get(specification);
+auto second = cache.get(specification); // same immutable geometry
 ~~~
 
-The pool compares specifications exactly, serializes lookup/construction with a mutex,
+The cache compares specifications exactly, serializes lookup/construction with a mutex,
 and stores weak references. It does not retain a geometry after its last owner releases it.
 Specifications are compared by their concrete values (including the resolved cutoff),
 without approximate matching. Use
-`std::make_shared<lattice::Geometry const>(specification)` to construct a geometry without a pool.
+`std::make_shared<lattice::Geometry const>(specification)` to construct a geometry without a cache.

@@ -45,10 +45,10 @@ namespace
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
 
         auto const init_start{ Clock::now() };
-        lattice::GeometryPool pool;
-        auto const geometry{ pool.get(setup.initialization->geometry) };
+        lattice::GeometryCache cache;
+        auto const geometry{ cache.get(setup.initialization->geometry) };
         lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
-        kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &pool };
+        kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
         auto const initialization_seconds{
             std::chrono::duration<double>{ Clock::now() - init_start }.count()
         };

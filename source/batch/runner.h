@@ -6,7 +6,7 @@
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "kmc/types.h"
-#include "lattice/geometry_pool.h"
+#include "lattice/geometry_cache.h"
 
 #include <atomic>
 #include <memory>
@@ -61,7 +61,7 @@ private:
     bool used_{}; // Runner is one-time use only
 
     Campaign<ModelT> campaign_;
-    lattice::GeometryPool geometry_pool_;
+    lattice::GeometryCache geometry_cache_;
 
     std::unique_ptr<Terminal> terminal_{};
 

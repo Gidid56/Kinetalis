@@ -7,6 +7,7 @@ Shared, nonphysical implementation helpers used throughout Kinetalis. The module
 | [CSV](csv.h) | Table parsing, serialization, numeric field conversion and streaming tables with append-only column growth and configurable final padding. |
 | [Files](file.h) | Directory creation, file operations, bounded open retries and write-error handling. |
 | [Timers](timer.h) | Steady-clock timing and scoped guards that stop only the timing interval they own. |
+| [Shared cache](shared_cache.h) | Thread-safe sharing of immutable objects by equality-comparable construction key, without extending object lifetime. |
 | [Storage](storage.h) | Compile-time optional scalar and array storage; disabled fields discard writes and return defaults, not measurements. |
 | [Sequences](sequence.h) | Linear and exponential sequences with checked increments and progression. |
 | [Enums](enums.h), [ranges](ranges.h) and [formatting](format.h) | Reusable enum-indexed arrays, flag iteration, range operations and formatting helpers. |

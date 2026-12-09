@@ -49,5 +49,5 @@ The [configuration concepts](concepts.h) define the common geometry interface wi
 initialization function. The function receives the shared immutable geometry and the
 sample RNG, and returns an independent configuration of type `C`. It must use the
 supplied geometry. Standalone consumers can call `initialization.create(rng)`; batch
-simulations pass their campaign-local geometry pool automatically. The same object is
+simulations pass their campaign-local geometry cache automatically. The same object is
 stored in `kmc::Setup<Model>::initialization`.

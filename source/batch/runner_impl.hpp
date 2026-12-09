@@ -247,7 +247,7 @@ namespace batch
         auto const path{ sample_path(sample_index) };
         std::filesystem::create_directories(path);
 
-        kmc::RejectionTreeSimulation<ModelT> simulation{ setup, &geometry_pool_ };
+        kmc::RejectionTreeSimulation<ModelT> simulation{ setup, &geometry_cache_ };
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, path) };
 
         simulation.run(analysis_plan);

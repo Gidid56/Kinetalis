@@ -29,7 +29,7 @@ kinetalis_add_test_suite(kmc Kinetalis::core
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
-    lattice/geometry_pool.cpp
+    lattice/geometry_cache.cpp
     lattice/ordering.cpp
 )
 kinetalis_add_test_suite(configuration Kinetalis::core
@@ -42,6 +42,7 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
     utility/sequence.cpp
+    utility/shared_cache.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp
