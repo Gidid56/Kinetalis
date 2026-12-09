@@ -65,7 +65,7 @@ namespace
             const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
             ut::expect(std::filesystem::exists(sample / "provenance.txt"));
             ut::expect(std::filesystem::exists(sample / "geometry.txt"));
-            ut::expect(std::filesystem::exists(sample / "configuration.txt"));
+            ut::expect(std::filesystem::exists(sample / "microstate.txt"));
             ut::expect(not std::filesystem::exists(sample / "lattice.txt"));
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);

@@ -157,7 +157,7 @@ namespace
             expect_coordination_consistent(crystal);
         };
 
-        "configurations share geometry but not physical state"_test = [] {
+        "microstates share geometry but not physical state"_test = [] {
             auto first{ make_fcc() };
             Atomic<> second{ first.shared_geometry() };
             ut::expect(&first.geometry() == &second.geometry());

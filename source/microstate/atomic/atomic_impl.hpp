@@ -248,7 +248,7 @@ struct std::formatter<microstate::Atomic<EnvironmentT>> : std::formatter<std::st
             ? 0. : atoms / static_cast<double>(crystal.size()) };
 
         auto out{ std::format_to(context.out(),
-            "[Atomic configuration]\n"
+            "[Atomic microstate]\n"
             "Label = {}\n"
             "Atom count = {}\n"
             "Vacancy count = {}\n"

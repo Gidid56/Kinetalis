@@ -23,7 +23,7 @@ private:
         utility::file::write<utility::file::Type::txt>(root_path() / "kinetics", kmc.kinetics_settings());
         auto const& microstate{ kmc::microstate_of<typename ModelT::MicrostateType>(kmc) };
         utility::file::write<utility::file::Type::txt>(root_path() / "geometry", std::format("{}", microstate.geometry()));
-        utility::file::write<utility::file::Type::txt>(root_path() / "configuration", std::format("{}", microstate));
+        utility::file::write<utility::file::Type::txt>(root_path() / "microstate", std::format("{}", microstate));
         utility::file::write<utility::file::Type::txt>(root_path() / "seed", std::format("{}", kmc.rng()));
         utility::file::write<utility::file::Type::txt>(root_path() / "processes", kmc.process_settings());
         utility::file::write<utility::file::Type::txt>(root_path() / "provenance", kinetalis::build_info());

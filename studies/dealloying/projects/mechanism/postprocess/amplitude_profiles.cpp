@@ -158,10 +158,12 @@ namespace studies::dealloying::projects::mechanism::postprocess
             auto const pore_idx = column(header, "pore_fraction");
             auto const length_idx = column(header, "pore_correlation_length/nm");
 
-            // Read initial occupation, retaining support for legacy combined metadata.
-            auto const microstate_path{ sample / "configuration.txt" };
+            // Read initial occupation, retaining support for earlier simulation results.
+            auto const microstate_path{ sample / "microstate.txt" };
+            auto const legacy_configuration_path{ sample / "configuration.txt" };
             auto const lattice_text = load_text(std::filesystem::exists(microstate_path)
-                ? microstate_path : sample / "lattice.txt");
+                ? microstate_path : std::filesystem::exists(legacy_configuration_path)
+                    ? legacy_configuration_path : sample / "lattice.txt");
             auto const au_percent = get_regex_double(
                 lattice_text, std::regex(R"(\bAu\s+([\d.eE+-]+)\s*%)"), "Au composition");
             auto const x0 = au_percent / 100.0;
