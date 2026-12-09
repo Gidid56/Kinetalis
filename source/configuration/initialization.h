@@ -1,5 +1,5 @@
 #pragma once
-#include "lattice/geometry_cache.h"
+#include "lattice/geometry.h"
 #include "simulation/random_engine.h"
 #include <functional>
 #include <stdexcept>

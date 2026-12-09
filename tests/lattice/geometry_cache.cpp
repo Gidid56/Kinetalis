@@ -1,4 +1,4 @@
-#include "lattice/geometry_cache.h"
+#include "lattice/geometry.h"
 #include <boost/ut.hpp>
 #include <type_traits>
 

@@ -40,7 +40,7 @@ specification and exposes only read-only access; it cannot be copied or moved.
 The realized shape may differ from the requested dimensions.
 
 ~~~cpp
-#include "lattice/geometry_cache.h"
+#include "lattice/geometry.h"
 
 lattice::Specification specification{
     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(408_pm),

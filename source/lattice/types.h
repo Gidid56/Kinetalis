@@ -3,6 +3,7 @@
 #include "physics/physics.h"
 #include "utility/enums.h"
 #include "utility/ranges.h"
+#include "utility/shared_cache.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -62,8 +63,10 @@ namespace lattice
     template <class SiteT> class BasicUnitCell;
     using UnitCell = BasicUnitCell<BasisSite>;
 
+    struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
+    using GeometryCache = utility::SharedCache<Geometry, Specification>;
     class Topology;
     class Site;
     using Sites = std::vector<Site>;

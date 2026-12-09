@@ -6,7 +6,7 @@
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "kmc/types.h"
-#include "lattice/geometry_cache.h"
+#include "lattice/geometry.h"
 
 #include <atomic>
 #include <memory>
