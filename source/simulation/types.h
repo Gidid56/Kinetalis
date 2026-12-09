@@ -1,4 +1,5 @@
 #pragma once
+#include "physics/quantities.h"
 
 #include <array>
 #include <cstddef>
@@ -6,6 +7,8 @@
 
 namespace simulation
 {
+    using physics::quantity::Duration;
+
     enum class Status
     {
         created,

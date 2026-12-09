@@ -21,12 +21,12 @@ public:
 
     virtual ~Base() = default;
 
-    physics::quantity::Duration run_duration() const
+    Duration run_duration() const
     {
         return physics::from_chrono(timer_.duration());
     }
 
-    physics::quantity::Duration tracked_duration() const
+    Duration tracked_duration() const
     {
         return physics::from_chrono(tracked_.duration());
     }
@@ -52,12 +52,12 @@ protected:
 };
 
 template <>
-struct std::formatter<utility::Timer> : public std::formatter<physics::quantity::Duration>
+struct std::formatter<utility::Timer> : public std::formatter<simulation::Duration>
 {
     auto format(utility::Timer const& timer, std::format_context& context) const
     {
         const auto elapsed{ physics::from_chrono(timer.duration()) };
 
-        return std::formatter<physics::quantity::Duration>::format(elapsed, context);
+        return std::formatter<simulation::Duration>::format(elapsed, context);
     }
 };
