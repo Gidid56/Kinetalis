@@ -84,4 +84,8 @@ Each implemented project provides campaign factories for the [batch application]
 
 The present study is not a general electrochemical reaction or transport solver. In particular, internal-pore regime criteria do not directly apply to external surfaces, and monolayer simulations require their restricted process collection.
 
-See the [technical reference](REFERENCE.md) for directory, namespace and geometry conventions.
+## Code organization
+
+Study namespaces follow the directory structure under `studies::dealloying`: configurations, setups, kinetics (including GTC), analysis (including plans), projects, schematics, visualization and postprocess. The root `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations remain in `output`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
+
+For geometry and initialization details, see [configurations](configurations/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).

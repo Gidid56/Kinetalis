@@ -1,4 +1,4 @@
-# Physics — technical reference
+# Quantity semantics and numerical conventions
 
 This document describes the semantic and numerical conventions of the quantity library. For the feature overview and introductory examples, see the [Physics README](README.md).
 

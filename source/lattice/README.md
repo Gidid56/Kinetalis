@@ -27,7 +27,7 @@ for (auto const& site : geometry.sites())
 - [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
 - [Geometry](geometry.h) and [topology](topology.h): Hilbert-ordered sites, cell-based neighbor search, compressed adjacency lists and periodic displacement.
 
-See the [technical reference](REFERENCE.md) and [geometry tests](../../tests/lattice/) for construction details and numerical conventions.
+See the [geometry tests](../../tests/lattice/) for regression checks.
 
 ## Sharing geometry
 
@@ -58,3 +58,11 @@ and stores weak references. It does not retain a geometry after its last owner r
 Specifications are compared by their concrete values (including the resolved cutoff),
 without approximate matching. Use
 `std::make_shared<lattice::Geometry const>(specification)` to construct a geometry without a cache.
+
+## Construction and numerical conventions
+
+Rotated Miller supercells currently require a cubic unit cell for nontrivial rotations. Rectangular boxes are aligned to Cartesian axes. Sites are ordered by a 3D Hilbert key using a common spatial quantization scale (21 bits per axis) to improve locality of neighborhood operations. The neighbor search uses spatial bins and temporary periodic images; images retain the original site index and are discarded after construction. The bin width and distance filter use the same tolerance-expanded cutoff. Each site's neighbor range is stored in a contiguous array of 32-bit indices. The graph imposes no FCC coordination limit.
+
+Invalid specifications throw during construction. Bravais basis construction, shape transformations and unit-cell queries support constant evaluation; a temporary unit cell can allocate and release its basis vector in a constant expression. Constructing the full geometry and topology remains a runtime operation.
+
+Cartesian `Position` stores zero-reference coordinates; `DisplacementVector` stores signed position differences. Fractional `Coordinate` vectors and `CoordinateBasis` matrices use ordinary doubles; these calculations are already nondimensionalized. The transition to fractional coordinates explicitly extracts numerical values. The basis and reciprocal basis represent signed displacements. Translation accepts a displacement, not a position. `Length` is the reference-independent nonnegative extent; `lattice::Distance`, `lattice::Radius` and `lattice::Parameter` provide local geometric vocabulary without introducing distinct physical types. No conversion is needed between them. Use signed displacements for translations and zero-reference positions for coordinates.

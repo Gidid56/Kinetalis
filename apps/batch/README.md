@@ -100,4 +100,4 @@ Each run creates a unique campaign directory. Campaign metadata records the soft
 
 For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner uses threads within one process; it does not distribute samples through MPI or automatically submit scheduler jobs. The repository also provides a site-specific `tuhh-hpc-batch-release` preset.
 
-**Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/REFERENCE.md) · [output observers](../../source/output/README.md) · [simulation and seeds](../../source/simulation/README.md).
+**Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/README.md#5-statistical-aggregation-of-replicates) · [output observers](../../source/output/README.md) · [simulation and seeds](../../source/simulation/README.md).

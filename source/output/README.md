@@ -80,12 +80,12 @@ Track changes in the configuration without repeatedly reconstructing the entire 
 
 ~~~cpp
 #include "output/composition_profile.h"
-#include "output/phases.h"
+#include "dealloying/analysis/phases.h"
 #include "output/site_population.h"
 
-plan.add<output::CompositionProfile>("results", math::Axis::z);
-plan.add<output::Phases>("results");
-plan.add<output::SitePopulation>("results");
+plan.add<output::CompositionProfile<>>("results", math::Axis::z);
+plan.add<studies::dealloying::analysis::Phases>("results");
+plan.add<output::SitePopulation<>>("results");
 ~~~
 
 These measurements answer distinct questions:
@@ -97,7 +97,7 @@ These measurements answer distinct questions:
 
 This distinction is important when interpreting porosity, enrichment and morphological evolution. Surface-site and broken-bond counts are not automatically continuum surface areas.
 
-**Explore:** [structural observables](REFERENCE.md#geometrical-observables) · [layer profiles](REFERENCE.md#composition-profiles) · [dealloying-specific analysis](../../studies/dealloying/analysis/README.md).
+**Explore:** [surface counts](surface.h) · [layer profiles](#composition-profile-conventions) · [dealloying-specific analysis](../../studies/dealloying/analysis/README.md).
 
 ### 4. Detailed kinetic measurements
 
@@ -109,7 +109,7 @@ The library distinguishes physical populations, candidate event intensities and 
 #include "output/rate_classes.h"
 #include "output/kinetic_statistics.h"
 #include "output/grouped_kinetic_activity.h"
-#include "output/event_flux.h"
+#include "dealloying/analysis/event_flux.h"
 
 using Model = studies::dealloying::Model;
 
@@ -118,23 +118,24 @@ plan.add<output::KineticStatistics<Model>>("results")
     .set_outcomes({ kmc::event::Outcome::accepted,
                     kmc::event::Outcome::rejected });
 plan.add<output::GroupedKineticActivity<Model>>("results");
-plan.add<output::EventFlux>("results");
+plan.add<studies::dealloying::analysis::EventFlux>("results");
 ~~~
 
 For a kinetic class with $N_j$ candidate slots and rate $r_j$, its selection intensity is $\Gamma_j=N_jr_j$. This is different from the number of occupied surface sites and from the number of accepted transitions.
 
 Activity observers provide selection-weighted and residence-time-weighted statistics. Event flux measures the residence-time-averaged candidate intensity, not the measured accepted-event count divided by time. These observables can differ substantially for fluctuating rates and frequent rejection.
 
-**Explore:** [kinetic measurement definitions](REFERENCE.md#kinetic-observables) · [descriptor formatting](types.h) · [study formatting example](../../studies/dealloying/analysis/descriptor_format.h).
+**Explore:** [kinetic measurement definitions](#kinetic-measurement-conventions) · [descriptor formatting](types.h) · [study formatting example](../../studies/dealloying/analysis/descriptor_format.h).
 
 ### 5. Measurements without file output
 
 A writer may be instantiated without a destination. Its capture hooks still execute, but filesystem writing is skipped. This is useful for interactive analysis, programmatic stopping criteria and tests.
 
 ~~~cpp
-kmc::AnalysisPlan<Model> plan;
+// With the default dealloying model and its phase observer header:
+kmc::AnalysisPlan<studies::dealloying::Model> plan;
 auto& surface = plan.add<output::Surface<>>();
-auto& phases = plan.add<output::Phases>();
+auto& phases = plan.add<studies::dealloying::analysis::Phases>();
 plan.add<control::StepLimit>(100);
 
 // Given a configured simulation:
@@ -142,7 +143,7 @@ simulation.run(plan);
 
 auto surface_sites = surface.sites();
 auto broken_bonds = surface.bonds();
-auto solid = phases.fraction(output::Phases::Phase::solid);
+auto solid = phases.fraction(studies::dealloying::analysis::Phases::Phase::solid);
 ~~~
 
 Not every writer retains a complete measurement history in memory; inspect its public accessors for the state or most recent data it exposes. A writer that only implements filesystem hooks will not produce those files when its destination is empty.
@@ -156,6 +157,7 @@ Derive from `output::Writer` to reuse the scheduling and file-output lifecycle. 
 ~~~cpp
 #include "output/writer.h"
 #include "kmc/simulation.h"
+#include "configuration/atomic/atomic.h"
 
 class SolidFraction : public output::Writer
 {
@@ -169,7 +171,7 @@ private:
 
     void capture_snapshot(kmc::Simulation const& sim) override
     {
-        fraction_ = sim.lattice().solid_fraction();
+        fraction_ = kmc::configuration_of<configuration::Atomic<>>(sim).solid_fraction();
     }
 
     physics::Fraction fraction_{};
@@ -178,7 +180,7 @@ private:
 
 This example captures the latest fraction in memory; a `write_snapshot()` override could serialize it. For incremental observables, subscribe to selected and processed events and compare the relevant pre-event and post-event states. The model does not need to be changed.
 
-**Explore:** [writer hooks](writer.h) · [observer subscriptions](../kmc/observer.h) · [example incremental observer](surface.cpp).
+**Explore:** [writer hooks](writer.h) · [observer subscriptions](../kmc/observer.h) · [example incremental observer](surface.h).
 
 ### 7. Structured data for ensemble analysis
 
@@ -195,7 +197,7 @@ The leading `key:` fields identify rows for the [batch aggregation library](../b
 
 Step-aligned aggregation does not imply physical-time alignment. Dynamically keyed rate models may produce different activity-column schemas across samples; verify compatibility before aggregating them.
 
-**Explore:** [batch statistics](../batch/README.md) · [measurement conventions](REFERENCE.md).
+**Explore:** [batch statistics](../batch/README.md).
 
 ## Design principles
 
@@ -206,9 +208,18 @@ Step-aligned aggregation does not imply physical-time alignment. Dynamically key
 - **Extensibility:** add new observers and descriptor formatters without modifying the scheduler.
 - **Scientific reproducibility:** retain configuration metadata, units, keys and raw per-sample results.
 
+## Kinetic measurement conventions
+
+`KineticStatistics` records active populations and cumulative accepted/rejected selections. For a group $g$, the activity observers distinguish the selection-weighted mean of $\Gamma_g/\Gamma$ from its residence-time-weighted mean. Grouped activity uses event, element and initial coordination as the group key and integrates piecewise-constant intensities lazily using accumulated factors $1/\Gamma$ and $\Delta t/\Gamma$. Individual class activity uses the corresponding class intensity. For the study's phase and flux definitions, see [dealloying analysis](../../studies/dealloying/analysis/README.md#measurement-definitions).
+
+## Composition profile conventions
+
+CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within the lattice length tolerance. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Radial shells are not part of this observer. The geometry must remain fixed during observation.
+
+Generic stopping criteria live in [`kmc/control.h`](../kmc/control.h), independently of diagnostic output writers.
+
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — exact kinetic, structural and composition-profile definitions.
 - [Output tests](../../tests/output/) — measurement and lifecycle regression tests.
 - [KMC observers](../kmc/README.md) — analysis plans and event callbacks.
 - [Batch](../batch/README.md) — ensemble statistics and postprocessing.

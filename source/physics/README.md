@@ -22,7 +22,7 @@ The following examples use these declarations. Include individual equation heade
 
 ### 1. An extensive catalogue of physical quantities
 
-More than 170 named quantity aliases cover mechanics, thermodynamics, transport, electromagnetism, optics and other areas of physics. Use descriptive types at interfaces and let the compiler infer derived quantities.
+Named quantities cover mechanics, thermodynamics, transport, electromagnetism, optics and other areas of physics. Use descriptive types at interfaces and let the compiler infer derived quantities.
 
 ~~~cpp
 Length distance = 5_nm;
@@ -38,7 +38,7 @@ auto area = math::square(distance);  // Area
 
 The quantity type encodes dimensions, reference semantics, value domain and numerical representation. Derived expressions retain their physical meaning rather than becoming untyped numbers.
 
-**Explore:** [quantity catalogue](quantities.h) · [quantity implementation](quantity.h) · [dimensions and semantics](REFERENCE.md#beyond-dimensional-analysis).
+**Explore:** [quantity catalogue](quantities.h) · [quantity implementation](quantity.h) · [dimensions and semantics](QUANTITY_SEMANTICS.md#beyond-dimensional-analysis).
 
 ### 2. Extensive unit literals and automatic conversion
 
@@ -62,7 +62,7 @@ double measured_energy = 0.85; // from a file, in eV
 Energy barrier = quantity_cast<Unit::electronvolt>(measured_energy);
 ~~~
 
-**Explore:** [units](units.h) · [SI prefixes](prefix.h) · [literals](literals.h) · [generated literal catalogue](literals.generated.h) · [unit conversion details](REFERENCE.md#units-at-the-boundaries).
+**Explore:** [units](units.h) · [SI prefixes](prefix.h) · [literals](literals.h) · [generated literal catalogue](literals.generated.h) · [unit conversion details](QUANTITY_SEMANTICS.md#units-at-the-boundaries).
 
 ### 3. Unit-aware formatting with standard C++
 
@@ -85,7 +85,7 @@ std::format("{:J;.3e}", barrier); // 1.362e-19 J
 
 Value-only and unit-only modes are also available, which is useful for numerical files, column headers and scientific reporting. Incompatible unit specifications are rejected. The same formatting system extends to vectors and matrices of quantities.
 
-**Explore:** [formatter implementation](format.h) · [unit catalogue](prefixed_unit.h) · [formatting and extraction details](REFERENCE.md#units-at-the-boundaries).
+**Explore:** [formatter implementation](format.h) · [unit catalogue](prefixed_unit.h) · [formatting and extraction details](QUANTITY_SEMANTICS.md#units-at-the-boundaries).
 
 ### 4. Predefined physical and mathematical constants
 
@@ -125,7 +125,7 @@ x.validate(); // explicit runtime validation
 
 Reference and domain information propagate through arithmetic. Runtime validation is explicit: domain annotations do not introduce automatic checks on every construction or operation. This keeps numerical kernels straightforward while allowing inputs and physical invariants to be checked deliberately.
 
-**Explore:** [reference semantics](REFERENCE.md#references-distinguish-coordinates-from-differences) · [domains](REFERENCE.md#domains-retain-useful-information-through-arithmetic) · [validation and conversions](REFERENCE.md#validation-and-explicit-conversions).
+**Explore:** [reference semantics](QUANTITY_SEMANTICS.md#references-distinguish-coordinates-from-differences) · [domains](QUANTITY_SEMANTICS.md#domains-retain-useful-information-through-arithmetic) · [validation and conversions](QUANTITY_SEMANTICS.md#validation-and-explicit-conversions).
 
 ### 6. Quantity-aware mathematics
 
@@ -201,7 +201,7 @@ The same type propagation applies to dot products, cross products, determinants 
 
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — detailed semantics, validation, conversions and numerical conventions.
+- [Quantity semantics](QUANTITY_SEMANTICS.md) — detailed semantics, validation, conversions and numerical conventions.
 - [Physics test suite](../../tests/physics/) — executable examples and regression tests.
 - [Literal generator](../../tools/README.md) — maintenance of the generated unit literals.
 - [Mathematics](../math/README.md) — complementary generic numerical infrastructure.

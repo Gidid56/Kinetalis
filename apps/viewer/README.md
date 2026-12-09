@@ -59,7 +59,7 @@ Use the same setup definitions in the batch application when exploring a configu
 
 The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic configuration. Include `dealloying/visualization/visualization.h` to use it. Historical replay does not rewind physical time, RNG state or the analysis plots.
 
-See the [viewer feature overview](../../source/viewer/README.md) for details and [technical reference](../../source/viewer/REFERENCE.md) for synchronization and trajectory semantics.
+See the [viewer feature overview](../../source/viewer/README.md) for details and [synchronization and replay contracts](../../source/viewer/README.md#synchronization-and-replay-contracts) for synchronization and trajectory semantics.
 
 ## Display a static lattice
 

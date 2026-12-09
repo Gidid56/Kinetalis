@@ -136,7 +136,7 @@ This is a simplified example with two replicates per setup. For a single replica
 | Metadata | Purpose |
 | --- | --- |
 | `campaign.txt` | Campaign seed, sample counts and completion summary |
-| `provenance.txt` | Embedded software revision and build metadata |
+| `provenance.txt` | Embedded software revision and build metadata (Git metadata refreshed in batch-enabled builds) |
 | `setups.csv` | Mapping from setup indices to descriptions |
 | `samples.csv` | Mapping from samples to setups, replicates and seeds |
 | Observer metadata | Measurement schedules and analysis settings |
@@ -147,7 +147,7 @@ The [configuration observer](../output/diagnostics.h) can additionally record in
 
 ### 5. Statistical aggregation of replicates
 
-The aggregation layer combines matching CSV observations within a setup using leading key columns. It calculates arithmetic mean, median, sample standard deviation and the number of contributing observations.
+The aggregation layer combines matching CSV observations within a setup using leading columns prefixed with `key:`. It calculates arithmetic mean, median, sample standard deviation (denominator $n-1$) and the number of contributing observations, which can differ from the number of launched simulations.
 
 For example, if two replicates contain:
 
@@ -158,7 +158,7 @@ For example, if two replicates contain:
 
 The corresponding mean and median radii are 3 nm and 5 nm, respectively, with a sample standard deviation of approximately 1.414 nm at each step.
 
-A missing observation is not generally equivalent to zero. Sparse kinetic-statistics datasets have specific rules for omitted classes in observed snapshots. Missing snapshots and invalid pore extents must not be interpreted as zero measurements. Aggregation aligns matching keys, not arbitrary physical times.
+A missing observation is not generally equivalent to zero. In sparse kinetic-statistics datasets, an omitted class in an observed snapshot counts as zero. Missing snapshots and invalid pore extents must not be interpreted as zero measurements. Aggregation aligns matching keys, not arbitrary physical times.
 
 Campaigns with multiple replicates are aggregated automatically after successful execution. Existing results can also be processed separately:
 
@@ -166,7 +166,7 @@ Campaigns with multiple replicates are aggregated automatically after successful
 batch::campaign::aggregate("results/composition-scan");
 ~~~
 
-**Explore:** [aggregation implementation](statistics/aggregate.cpp) · [statistics utilities](statistics.h) · [data and reduction semantics](REFERENCE.md#data-and-reduction).
+**Explore:** [aggregation implementation](statistics/aggregate.cpp) · [statistics utilities](statistics.h).
 
 ### 6. Comparing setups and custom postprocessing
 
@@ -202,7 +202,6 @@ The factory must return the configured campaign to the runner. Custom postproces
 
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — seed hierarchy, data layout and reduction semantics.
 - [Batch application](../../apps/batch/README.md) — command-line execution and deployment.
 - [Batch tests](../../tests/batch/) — seed, failure-handling and aggregation tests.
 - [KMC](../kmc/README.md), [simulation](../simulation/README.md) and [output](../output/README.md).

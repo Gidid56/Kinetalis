@@ -26,7 +26,7 @@ Probabilities are dimensionless, physically typed values. The generator construc
 
 ### 2. Seed serialization and hierarchical sampling
 
-Seeds are eight 32-bit words, conveniently serialized as hexadecimal groups. A recorded seed can initialize a new engine without relying on platform-specific standard-library distribution implementations.
+Seeds are eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens. An all-zero seed is invalid. A recorded seed can initialize a new engine without relying on platform-specific standard-library distribution implementations.
 
 ~~~cpp
 auto seed = simulation::RandomEngine::random_seed();
@@ -50,7 +50,7 @@ simulation::RandomEngine replicate{ setup.generate_seed() };
 
 This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Separate instances own their own state; they need not share an RNG across concurrent workers. Generated seeds are deterministic for a given parent seed and draw sequence, not a mathematical guarantee of nonoverlapping streams.
 
-**Explore:** [seed types](types.h) · [serialization and seed generation](random_engine.cpp) · [reproducibility](REFERENCE.md).
+**Explore:** [seed types](types.h) · [serialization and seed generation](random_engine.cpp).
 
 ### 3. Random sampling in physical systems
 
@@ -77,13 +77,13 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 ### 4. Shared simulation state
 
-[`simulation::Base`](base.h) owns the lattice, random engine, accepted-step counter and computational timers. A lattice generator defines geometry, and an optional fill function initializes occupancy using the simulation's own RNG. Sites are then marked pristine to establish the initial-state reference for later analysis.
+[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical configuration. Its initializer receives shared immutable geometry and the simulation RNG; recording pristine history is the responsibility of the physical initializer.
 
 ~~~cpp
 #include "kmc/simulation.h"
 
-// Given a configured kmc::Simulation const& sim:
-auto const& crystal = sim.lattice();
+// Given a configured concrete KMC simulation:
+auto const& crystal = sim.configuration();
 auto const& seed = sim.rng().seed();
 auto accepted_steps = sim.step();
 auto runtime = sim.run_duration();
@@ -97,7 +97,7 @@ Physical time and computational runtime are distinct quantities. The former belo
 ## Design principles
 
 - **Reproducibility:** explicit seed representation and documented random-number transformations.
-- **Isolation:** each simulation owns its random state and lattice.
+- **Isolation:** each simulation owns its random state and physical configuration; immutable geometry may be shared.
 - **Reusable sampling:** chemical and geometric distributions share a common numerical foundation.
 - **Consistent initialization:** random filling is part of the seeded simulation.
 - **Separation of concerns:** computational timing and state ownership are independent of the event-selection algorithm.
@@ -106,7 +106,6 @@ A seed is necessary but not sufficient for bitwise reproduction. Retain the orig
 
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — state ownership and random-number conventions.
 - [Random-engine tests](../../tests/simulation/random_engine.cpp).
 - [Batch](../batch/README.md) — reproducible ensembles and seed hierarchies.
 - [KMC](../kmc/README.md) — event selection and physical time.

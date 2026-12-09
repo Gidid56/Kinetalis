@@ -96,7 +96,7 @@ The scheduler caches the computed rate for each registered class. Physical rates
 
 A new kinetic model provides classification, key and descriptor mappings, rate evaluation, class-count information through `number_keys()`, and settings. Its invalidation radius must cover every source site whose eligibility or rate can change after an event.
 
-**Explore:** [kinetic class cache](kinetics.h) · [example rate laws](../../studies/dealloying/kinetics/) · [rate storage contracts](REFERENCE.md#rate-storage-and-updates).
+**Explore:** [kinetic class cache](kinetics.h) · [example rate laws](../../studies/dealloying/kinetics/) · [rate storage contracts](ALGORITHM.md#rate-storage-and-updates).
 
 ### 3. Compose models without changing the scheduler
 
@@ -136,7 +136,7 @@ The implementation uses a hierarchical rate-sum tree over blocks of sites, cache
 
 This combines the convenience of rejection predicates with efficient weighted selection and local updates, without requiring the physical model to manage the scheduler.
 
-**Explore:** [rate tree](rate_tree.h) · [scheduler implementation](simulation_impl.hpp) · [sampling and numerical details](REFERENCE.md).
+**Explore:** [rate tree](rate_tree.h) · [scheduler implementation](simulation_impl.hpp) · [sampling and numerical details](ALGORITHM.md).
 
 ### 5. Configurable measurement and stopping
 
@@ -144,14 +144,14 @@ An analysis plan composes observers independently of the kinetic model. It may r
 
 ~~~cpp
 #include "output/surface.h"
-#include "output/event_flux.h"
+#include "dealloying/analysis/event_flux.h"
 
 kmc::AnalysisPlan<dealloying::Model> plan;
 
-plan.add<output::Surface>("results")
+plan.add<output::Surface<>>("results")
     .set_resolution({ 100, 1.2 });
 
-plan.add<output::EventFlux>("results");
+plan.add<dealloying::analysis::EventFlux>("results");
 plan.add<control::StepLimit>(10000);
 plan.add<control::WallTimeLimit>(10_min);
 plan.add<control::RejectionLimit>(4096);
@@ -183,9 +183,9 @@ auto time = simulation.time();
 auto rejection_fraction = simulation.rejection_fraction();
 ~~~
 
-Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, lattice and rate cache are exposed for read-only inspection.
+Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, configuration and rate cache are exposed for read-only inspection.
 
-**Explore:** [simulation](simulation.h) · [analysis session implementation](analysis_plan.cpp) · [observer contract](REFERENCE.md#observer-contract).
+**Explore:** [simulation](simulation.h) · [analysis session implementation](analysis_plan.h) · [observer contract](#observer-contract).
 
 ## Design principles and scope
 
@@ -198,9 +198,13 @@ Accepted steps, physical time and rejection fraction describe different aspects 
 
 The current scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
 
+## Observer contract
+
+`observe_selected` sees the pre-event configuration and the advanced clock; `observe_processed` sees the accepted change after rate updates. Configuration-specific observers obtain read-only state through `configuration_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Reaching a stopping criterion or exhausting events finalizes the plan; use a fresh plan to continue the simulation. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — mathematical sampling rules, cache invariants, observer lifecycle and numerical limitations.
+- [Algorithm](ALGORITHM.md) — mathematical sampling rules, cache invariants and numerical limitations.
 - [KMC tests](../../tests/kmc/) — rate selection, processes, observers and simulation behavior.
 - [Dealloying study](../../studies/dealloying/) — physical processes and rate models.
 - [Simulation](../simulation/README.md), [output](../output/README.md) and [batch](../batch/README.md).

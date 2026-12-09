@@ -45,7 +45,7 @@ Normal simulation construction handles this automatically. Do not prefill a setu
 
 ## Geometry conventions
 
-Particle and rod radii and vacuum padding must be positive; periodic dimensions are rounded to compatible crystal periods. The rod's axial length is the rounded cube side. Films can accept a custom composition-profile fill function. Monolayer geometry alone does not immobilize the support: use the [monolayer project's restricted processes](../projects/monolayer/campaigns.h).
+Particle and rod radii and vacuum padding must be positive; periodic dimensions are rounded to compatible crystal periods. Both spherical configurations use fully periodic boundaries, with the optional `randomize_center` parameter controlling the sphere center. The straight rod and junction also use fully periodic boundaries; the rod's axial length is the rounded cube side, not a recovered historical setting. The monolayer defaults to (111). Films can accept a custom composition-profile fill function. Monolayer geometry alone does not immobilize the support: use the [monolayer project's restricted processes](../projects/monolayer/campaigns.h).
 
 The FCC parameter is based on the Au display radius. The model does not relax the lattice or compute equilibrium particle shapes. Physical configurations support chemical occupations independently of the species supported by a given kinetic model.
 

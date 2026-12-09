@@ -51,7 +51,7 @@ The reference table covers discrete Au fractions from 2 to 40 at.% and interpola
 
 The regime-outcome plan marks these conditions and stops at porous or arrested conditions or a one-minute computational limit. The amplitude plan instead stops at passivated or porous conditions. The geometry plan disables regime-based stopping and adds grouped kinetic activity and site population measurements.
 
-**Explore:** [plans](plans.cpp) · [physical definitions](../../analysis/REFERENCE.md).
+**Explore:** [plans](plans.cpp) · [physical definitions](../../analysis/README.md#measurement-definitions).
 
 ## 3. Scientific reductions
 

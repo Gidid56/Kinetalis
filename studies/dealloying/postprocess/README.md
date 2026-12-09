@@ -15,4 +15,4 @@ The available functions are `summarize_regimes`, `summarize_surface` and `summar
 
 Research-specific reductions such as directional first-passage growth and amplitude profiles remain in the [mechanism project](../projects/mechanism/postprocess/README.md).
 
-**Explore:** [interface](outcomes.h) · [implementation](outcomes.cpp) · [batch reduction semantics](../../../source/batch/REFERENCE.md).
+**Explore:** [interface](outcomes.h) · [implementation](outcomes.cpp) · [batch reduction semantics](../../../source/batch/README.md#5-statistical-aggregation-of-replicates).

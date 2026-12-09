@@ -107,7 +107,7 @@ The core viewer displays simulation progress and runtime information. With the o
 
 The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers therefore capture measurements in memory without generating ordinary batch output files. The dealloying extension supports selected observers. Other atomic models can supply their own extension without modifying or linking the viewer library to a study.
 
-**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [output library](../output/README.md) · [measurement definitions](../output/REFERENCE.md).
+**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [output library](../output/README.md) · [measurement definitions](../output/README.md).
 
 ### 5. Display static structures without a simulation
 
@@ -139,7 +139,7 @@ The bridge publishes packed atomic site states and dirty-index bits for changed 
 
 This architecture keeps visualization separate from the physical model and avoids requiring a full lattice copy for every update. It is intended to support responsive exploration of large atomistic configurations; actual rendering and simulation performance depend on the system size, hardware and enabled analysis.
 
-**Explore:** [bridge](bridge.h) · [synchronization](bridge.cpp) · [atomic scene](scene/atoms.cpp) · [technical reference](REFERENCE.md).
+**Explore:** [bridge](bridge.h) · [synchronization](bridge.cpp) · [atomic scene](scene/atoms.cpp).
 
 ## Design principles and scope
 
@@ -151,9 +151,25 @@ This architecture keeps visualization separate from the physical model and avoid
 
 The reusable viewer supports `configuration::Atomic<>` and has no study dependencies. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static configuration. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. Generalizing rendering and trajectory replay to non-atomic configurations is outside the current scope. Full in-memory trajectory recording uses storage proportional to the number of accepted events, with no imposed memory cap; the viewer is primarily intended for exploratory simulations rather than very long production campaigns.
 
+## Synchronization and replay contracts
+
+Code that inspects live configuration state rather than bridge snapshots must respect the paused-state boundary. Replay does not reverse physical time, RNG, rate caches or measurement accumulators. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; a completed analysis plan cannot be restarted.
+
+The viewer overrides the snapshot resolution with a minimum step interval of 100 and scale factor of 1.05, appending its own trajectory and bridge observers. When replacing a scene, the worker is stopped before the old rendering objects and analysis plan are destroyed.
+
+## Optional scientific extensions
+
+`Viewer::create_simulation(setup, factory, extension)` and `Viewer::load(crystal, extension)` take an optional `std::unique_ptr<viewer::Extension>`. The viewer owns the extension for the loaded scene; replacing the scene stops the worker, destroys the rendering objects and analysis plan, then releases the extension.
+
+- `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Do not retain observer or simulation references in payloads or mutate GUI state here.
+- `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the existing status table, and `draw()` appends scientific panels to the main window.
+- `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
+- `append_holograms()` executes on the rendering thread only while paused, using the displayed configuration (live or replay). It may append non-pickable hologram points, not modify existing atomic points.
+
+These holograms illustrate geometric segment proposals, not validated transition states.
+
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — threading, synchronization, state restoration and lifetime contracts.
 - [Viewer application](../../apps/viewer/README.md) — executable entry point and example configuration.
 - [KMC](../kmc/README.md) — simulation and observer architecture.
 - [Output](../output/README.md) — scientific measurements.
