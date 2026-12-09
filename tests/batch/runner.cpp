@@ -42,7 +42,7 @@ namespace
             constexpr std::string_view seed{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"
             };
-            batch::Runner<TestModel> runner{ root, 1 };
+            batch::Runner<TestModel> runner{ root, 1, false };
             const auto success{ runner.run([&] {
                 batch::Campaign<TestModel> campaign;
                 campaign.name = "seeds";
@@ -95,7 +95,7 @@ namespace
                 ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
             } cleanup{ root };
             std::vector<int> order;
-            batch::Runner<TestModel> runner{ root, 1 };
+            batch::Runner<TestModel> runner{ root, 1, false };
             const auto success{ runner.run([&] {
                 batch::Campaign<TestModel> campaign;
                 campaign.name = "dispatch";
@@ -147,7 +147,7 @@ namespace
             for (bool fail : { true, false })
             {
                 bool postprocessed{};
-                batch::Runner<TestModel> runner{ root, 1 };
+                batch::Runner<TestModel> runner{ root, 1, false };
                 auto const success{ runner.run([&] {
                     batch::Campaign<TestModel> campaign;
                     campaign.name = fail ? "failure" : "success";

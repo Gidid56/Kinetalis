@@ -69,7 +69,7 @@ batch::Runner<dealloying::Model> runner{ "results", 16 };
 bool successful = runner.run(make_campaign);
 ~~~
 
-Workers dispatch samples in setup order: all replicates of a setup are assigned before any replicate of the next setup. There is no completion barrier, so active samples can overlap across setups. The number of workers is bounded by both the requested concurrency and the total sample count. Progress reporting tracks running, completed and failed samples.
+Workers dispatch samples in setup order: all replicates of a setup are assigned before any replicate of the next setup. There is no completion barrier, so active samples can overlap across setups. The number of workers is bounded by both the requested concurrency and the total sample count. Progress reporting tracks running, completed and failed samples. Pass `false` as the third constructor argument (`Runner{ path, concurrency, false }`) to disable the runner's terminal output, including progress and error messages, without changing execution, return status, or recorded results.
 
 The runner owns a geometry cache. Concurrent samples with exactly equal geometry specifications share one immutable geometry, even across setups, while physical state and rates remain independent. Geometry is released when its last owner is destroyed; later requests may reconstruct it. Arrange setups with similar geometries consecutively to reduce simultaneous geometry allocation. Choose concurrency according to available CPU cores and memory per simulation. The runner is single-use; create a new runner for each campaign. Failed samples are reported and prevent automatic postprocessing.
 

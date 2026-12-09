@@ -19,9 +19,10 @@ template <class ModelT>
 class batch::Runner
 {
 public:
-    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count)
+    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose = true)
         : results_path_{ std::move(results_path) },
-          concurrency_count_{ concurrency_count }
+          concurrency_count_{ concurrency_count },
+          verbose_{ verbose }
     {
         if (concurrency_count == 0)
             throw std::invalid_argument{ "Batch concurrency must be positive." };
@@ -68,6 +69,7 @@ private:
     std::filesystem::path results_path_, campaign_path_;
 
     std::size_t concurrency_count_;
+    bool verbose_;
 
     std::string seed_generator_name_;
     std::vector<simulation::Seed> seeds_;
