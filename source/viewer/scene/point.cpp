@@ -251,10 +251,6 @@ Point::set_color(lattice::Index index, SiteState const& site, ViewMode view_mode
             //case ViewMode::Type: color_ = colorID(site.type()); break;    // TODO
 
 
-        case ViewMode::pristine:
-            color_ = to_magnum(site.pristine ? utility::color::indigo : utility::color::coral);
-            break;
-
         default: color_ = Magnum::Color3{ 1, 1, 1 }; break;
     }
     if (highlighted)

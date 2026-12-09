@@ -103,18 +103,15 @@ namespace
             }));
         };
 
-        "occupation updates coordination and pristine history"_test = [] {
+        "occupation updates coordination"_test = [] {
             auto crystal{ make_fcc() };
             auto site{ crystal.site(static_cast<Index>(crystal.size() / 2)) };
             auto adjacent{ *crystal.neighbors(site).begin() };
             auto const initial_atoms{ crystal.number_atoms() };
 
             expect_coordination_consistent(crystal);
-            crystal.mark_pristine();
 
             crystal.set_element(site.index(), none);
-            ut::expect(not site.is_pristine());
-            ut::expect(adjacent.is_pristine());
             ut::expect(site.is_vacant());
             ut::expect(ut::eq(crystal.number_atoms(), initial_atoms - 1));
             expect_coordination_consistent(crystal);
@@ -134,9 +131,7 @@ namespace
 
             crystal.set_element(site.index(), Au);
             expect_coordination_consistent(crystal);
-            crystal.set_pristine(site.index(), true);
             crystal.set_element(site.index(), Au);
-            ut::expect(site.is_pristine());
         };
 
         "selected element caches handle uncached species and exchanges"_test = [] {
@@ -164,11 +159,9 @@ namespace
             ut::expect(second.number_atoms() == 0u);
 
             second.fill(Cu);
-            first.mark_pristine();
             second.set_element(0, none);
 
             ut::expect(first.site(0).element() == Au);
-            ut::expect(first.site(0).is_pristine());
             ut::expect(second.site(0).is_vacant());
             expect_coordination_consistent(first);
             expect_coordination_consistent(second);

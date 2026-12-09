@@ -230,8 +230,6 @@ void GUI::show_viewer_controls()
         RadioButton("Coordination", &view_mode, std::to_underlying(ViewMode::coordination));
 
         RadioButton("ID", &view_mode, std::to_underlying(ViewMode::id));
-        SameLine();
-        RadioButton("Pristine", &view_mode, std::to_underlying(ViewMode::pristine));
 
         Separator();
         atoms.set(ViewMode{ view_mode });

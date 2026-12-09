@@ -42,7 +42,6 @@ The lattice is rendered as an interactive atomic microstate, with selectable rep
 | --- | --- |
 | Elements | Distinguish species and chemical redistribution. |
 | Coordination | Identify terraces, edges, defects and undercoordinated surface atoms. |
-| Pristine | Distinguish sites that retain their initial, unmodified state. |
 | ID | Visualize the site-index representation. |
 
 Bulk sites can be hidden to expose interfaces and pore surfaces. The simulation frame and coordinate axes can be displayed independently. The camera supports interactive rotation, zoom and alignment with Cartesian axes.
@@ -77,7 +76,7 @@ The interface provides three modes:
 | Pause | Stop the worker and inspect the current microstate. |
 | Replay | Move forwards or backwards through accepted events at a configurable playback rate. |
 
-The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities and pristine flags, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical microstate sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
+The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical microstate sharing the immutable geometry, with coordination maintained by its occupation-update interface. It does not need to reverse the physical mechanism of each event.
 
 When continuing an unfinished simulation, the worker returns playback to the latest recorded microstate and discards the replay copy before resuming KMC. The live simulation state is never modified by replay.
 

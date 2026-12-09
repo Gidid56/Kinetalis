@@ -76,7 +76,7 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 ### 4. Shared simulation state
 
-[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; recording pristine history is the responsibility of the physical initializer.
+[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
 
 ~~~cpp
 #include "kmc/simulation.h"

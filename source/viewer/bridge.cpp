@@ -15,8 +15,7 @@ namespace
 {
     constexpr PackedState mask8{ 0xFF };
 
-    constexpr unsigned element_shift{ 0 }, coordination_shift{ 8 }, max_neighbors_shift{ 16 },
-        flags_shift{ 24 };
+    constexpr unsigned element_shift{ 0 }, coordination_shift{ 8 }, max_neighbors_shift{ 16 };
 }
 
 static_assert(
@@ -42,24 +41,21 @@ SiteState Bridge::capture(Atomic::Site const& site) noexcept
 {
     return { .element = site.element(),
         .coordination = site.coordination(),
-        .max_neighbors = static_cast<Coordination>(site.max_neighbors()),
-        .pristine = site.is_pristine() };
+        .max_neighbors = static_cast<Coordination>(site.max_neighbors()) };
 }
 
 PackedState Bridge::pack(SiteState state) noexcept
 {
     return (static_cast<PackedState>(static_cast<std::uint8_t>(state.element)) << element_shift) |
            (static_cast<PackedState>(state.coordination) << coordination_shift) |
-           (static_cast<PackedState>(state.max_neighbors) << max_neighbors_shift) |
-           (static_cast<PackedState>(state.pristine) << flags_shift);
+           (static_cast<PackedState>(state.max_neighbors) << max_neighbors_shift);
 }
 
 SiteState Bridge::unpack(PackedState packed) noexcept
 {
     return { .element = static_cast<chemistry::Element>((packed >> element_shift) & mask8),
         .coordination = static_cast<Coordination>((packed >> coordination_shift) & mask8),
-        .max_neighbors = static_cast<Coordination>((packed >> max_neighbors_shift) & mask8),
-        .pristine = static_cast<bool>((packed >> flags_shift) & mask8) };
+        .max_neighbors = static_cast<Coordination>((packed >> max_neighbors_shift) & mask8) };
 }
 
 void Bridge::signal_update(lattice::Index index) noexcept

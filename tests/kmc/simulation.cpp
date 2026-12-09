@@ -299,7 +299,6 @@ namespace
                 auto silver{ *crystal.neighbors(vacancy).begin() };
                 crystal.set_element(vacancy.index(), Element::none);
                 crystal.set_element(silver.index(), Element::Ag);
-                crystal.mark_pristine();
                 return crystal;
             };
 

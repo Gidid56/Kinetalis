@@ -222,7 +222,6 @@ namespace test::simulation_fixture
                 else if (site.index() % 3 == 1)
                     crystal.set_element(site.index(), Element::Ag);
             }
-            crystal.mark_pristine();
             return crystal;
         };
         return setup;

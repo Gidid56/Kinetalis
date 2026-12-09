@@ -23,7 +23,6 @@ namespace microstate::atomic
         bool is_vacant() const { return not is_occupied(); }
         bool is_surface() const { return coordination() != max_neighbors(); }
         bool is_bulk() const { return not is_surface(); }
-        bool is_pristine() const noexcept { return microstate_->states_[index_].pristine; }
 
     private:
         friend MicrostateT;

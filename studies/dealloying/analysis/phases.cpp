@@ -15,13 +15,13 @@ using namespace lattice;
 
 using namespace studies::dealloying::analysis;
 
-bool Phases::is_phase(Microstate::Site const& site, Phase phase)
+bool Phases::is_phase(Microstate::Site const& site, Phase phase) const
 {
     switch (phase)
     {
         case Phase::pore: return site.is_vacant();
         case Phase::solid: return site.is_occupied();
-        case Phase::pristine: return site.is_occupied() and site.is_pristine();
+        case Phase::pristine: return site.is_occupied() and pristine_[site.index()];
         case Phase::silver: return site.element() == chemistry::Element::Ag;
     }
     return false;
@@ -35,6 +35,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     outer_surface_area_ = crystal_->geometry().shape().surface_area();
     site_count_ = crystal_->sites().size();
+    pristine_.assign(site_count_, true);
 
     counts_.fill(0);
     correlation_.fill(0);
@@ -67,7 +68,7 @@ Phases::Count Phases::phase_neighbor_count(Microstate::Site const& site, Phase p
     if (phase == Phase::solid)
         return site.coordination();
 
-    return std::ranges::count_if(crystal_->neighbors(site), [phase](auto neighbor) {
+    return std::ranges::count_if(crystal_->neighbors(site), [this, phase](auto neighbor) {
         return is_phase(neighbor, phase);
     });
 }
@@ -107,14 +108,26 @@ void Phases::update(kmc::event::Record const& record, bool add)
 
 void Phases::observe_selected(kmc::event::Record const& record)
 {
-    if (record.outcome == kmc::event::Outcome::accepted)
-        update(record, false);
+    if (record.outcome != kmc::event::Outcome::accepted)
+        return;
+
+    for (std::size_t i{}; i < record.sites().size(); ++i)
+        before_[i] = crystal_->element(record.sites()[i]);
+    update(record, false);
 }
 
 void Phases::observe_processed(kmc::event::Record const& record)
 {
-    if (record.outcome == kmc::event::Outcome::accepted)
-        update(record, true);
+    if (record.outcome != kmc::event::Outcome::accepted)
+        return;
+
+    for (std::size_t i{}; i < record.sites().size(); ++i)
+    {
+        const auto index{ record.sites()[i] };
+        if (before_[i] != crystal_->element(index))
+            pristine_[index] = false;
+    }
+    update(record, true);
 }
 
 std::string Phases::settings() const

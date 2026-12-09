@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <vector>
+#include "kmc/event.h"
 #include "output/writer.h"
 #include "dealloying/model.h"
 #include "lattice/types.h"
@@ -42,7 +44,7 @@ public:
 
     using Writer::Writer;
 
-    static bool is_phase(Microstate::Site const&, Phase);
+    bool is_phase(Microstate::Site const&, Phase) const;
 
     void capture_init(kmc::Simulation const&) override;
     void capture_snapshot(kmc::Simulation const&) override;
@@ -76,6 +78,8 @@ private:
     physics::quantity::Length calculate_correlation_length(Phase phase);
 
     Microstate const* crystal_{};
+    std::vector<bool> pristine_;
+    std::array<chemistry::Element, kmc::event::Location::capacity> before_{};
     void update(kmc::event::Record const&, bool add);
     Count phase_neighbor_count(Microstate::Site const&, Phase) const;
 

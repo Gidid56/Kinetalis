@@ -52,7 +52,7 @@ Use the same setup definitions in the batch application when exploring a microst
 | --- | --- |
 | Run / Pause | Execute new events or stop the simulation for inspection. |
 | Replay | Revisit accepted events, forwards or backwards, at a configurable rate. |
-| Elements / Coordination / ID / Pristine | Change the atomic representation. |
+| Elements / Coordination / ID | Change the atomic representation. |
 | Bulk / Axes / Frame | Toggle bulk sites and geometric context. |
 | Double-click | Select a site and inspect its local atomic state. |
 | X, Y, Z / Home | Align the camera to an axis or reset it. |

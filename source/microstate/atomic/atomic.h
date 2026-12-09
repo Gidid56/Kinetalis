@@ -96,8 +96,6 @@ namespace microstate
                 [&](Index neighbor) { return states_[neighbor].element == element; }));
         }
 
-        bool is_pristine(Index index) const { return states_.at(index).pristine; }
-
         void set_element(Index index, Element element)
         {
             auto& state{ states_.at(index) };
@@ -108,7 +106,6 @@ namespace microstate
                 states_[neighbor].environment.update(state.element, element);
 
             state.element = element;
-            state.pristine = false;
         }
 
         void exchange(Index first, Index second)
@@ -116,13 +113,6 @@ namespace microstate
             auto const a{ element(first) }, b{ element(second) };
             set_element(first, b);
             set_element(second, a);
-        }
-
-        void set_pristine(Index index, bool enabled) { states_.at(index).pristine = enabled; }
-        void mark_pristine()
-        {
-            for (auto& state : states_)
-                state.pristine = true;
         }
 
         void fill(Element);
@@ -154,7 +144,6 @@ namespace microstate
         {
             Element element{};
             Environment environment{};
-            bool pristine{};
         };
 
         lattice::SharedGeometry geometry_;

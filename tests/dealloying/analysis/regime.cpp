@@ -50,7 +50,6 @@ namespace
                     if (site.index() % 2 == 0)
                         crystal.set_element(site.index(), Au);
                 crystal.set_element(crystal.center_site().index(), none);
-                crystal.mark_pristine();
                 return crystal;
             };
             TestSimulation simulation{ setup };
@@ -116,8 +115,37 @@ namespace
         "incremental phase correlations agree with a full neighborhood scan"_test = [] {
             using Phases = dealloying::analysis::Phases;
             TestSimulation simulation{ make_setup() };
+            struct ReferenceHistory : Observer
+            {
+                std::string_view name() const override { return "reference_history"; }
+                Subscription subscriptions() const override { return Subscription::processed; }
+                void observe_started(Simulation const& simulation) override
+                {
+                    crystal = &microstate_of<Model::MicrostateType>(simulation);
+                    previous.clear();
+                    for (auto site : crystal->sites())
+                        previous.push_back(site.element());
+                    unchanged.assign(previous.size(), true);
+                }
+                void observe_processed(event::Record const& record) override
+                {
+                    if (record.outcome != event::Outcome::accepted)
+                        return;
+                    for (auto site : crystal->sites())
+                    {
+                        const auto i{ site.index() };
+                        if (previous[i] != site.element())
+                            unchanged[i] = false;
+                        previous[i] = site.element();
+                    }
+                }
+                Model::MicrostateType const* crystal{};
+                std::vector<chemistry::Element> previous;
+                std::vector<bool> unchanged;
+            };
             AnalysisPlan<Model> plan;
             auto& phases{ plan.add<Phases>() };
+            auto& history{ plan.add<ReferenceHistory>() };
             plan.add<control::StepLimit>(40);
             plan.add<control::RejectionLimit>(4096);
 
@@ -125,17 +153,30 @@ namespace
             ut::expect(simulation.step() == Step{40});
 
             auto const& crystal{ simulation.microstate() };
+            auto is_phase = [&](auto site, Phases::Phase phase) {
+                switch (phase)
+                {
+                    case Phases::Phase::pore: return site.is_vacant();
+                    case Phases::Phase::solid: return site.is_occupied();
+                    case Phases::Phase::pristine:
+                        return site.is_occupied() and history.unchanged[site.index()];
+                    case Phases::Phase::silver: return site.element() == chemistry::Element::Ag;
+                }
+                return false;
+            };
             for (auto phase : Phases::active_phases)
             {
                 std::size_t count{}, correlation{};
                 for (auto site : crystal.sites())
-                    if (Phases::is_phase(site, phase))
+                    if (is_phase(site, phase))
                     {
                         ++count;
                         for (auto neighbor : crystal.neighbors(site))
-                            correlation += Phases::is_phase(neighbor, phase);
+                            correlation += is_phase(neighbor, phase);
                     }
 
+                for (auto site : crystal.sites())
+                    ut::expect(phases.is_phase(site, phase) == is_phase(site, phase));
                 ut::expect(phases.count(phase) == count);
                 ut::expect(phases.correlation_count(phase) == correlation);
             }

@@ -29,7 +29,6 @@ namespace
                 C crystal{ std::move(geometry) };
                 for (auto site : initial.sites())
                     crystal.set_element(site.index(), site.element());
-                crystal.mark_pristine();
                 return crystal;
             };
             RejectionTreeSimulation<CompositionModel> simulation{ setup };

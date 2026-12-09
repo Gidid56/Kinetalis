@@ -60,7 +60,6 @@ namespace studies::dealloying::projects::film_detachment
                 if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
                     crystal.set_element(site.index(), none);
             }
-            crystal.mark_pristine();
             return crystal;
         };
 

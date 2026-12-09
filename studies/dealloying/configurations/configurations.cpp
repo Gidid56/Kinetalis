@@ -44,7 +44,6 @@ namespace studies::dealloying::configurations
             crystal.set_label("bulk with vacancy");
             crystal.fill(rng, composition);
             crystal.set_element(crystal.center_site().index(), none);
-            crystal.mark_pristine();
             return crystal;
         } };
     }
@@ -92,7 +91,6 @@ namespace studies::dealloying::configurations
             const auto half_height{ crystal.geometry().shape().parameters().z() / 2 };
             crystal.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
             crystal.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
-            crystal.mark_pristine();
             return crystal;
         } };
     }
@@ -126,7 +124,6 @@ namespace studies::dealloying::configurations
 
             // Remove the material inside the sphere for a pore, outside for a particle.
             crystal.fill(none, sphere, inverted);
-            crystal.mark_pristine();
             return crystal;
         } };
     }
@@ -154,7 +151,6 @@ namespace studies::dealloying::configurations
                 if (not junction)
                 {
                     crystal.fill(chemistry::Element::none, rod, false);
-                    crystal.mark_pristine();
                     return crystal;
                 }
 
@@ -163,7 +159,6 @@ namespace studies::dealloying::configurations
                 for (auto site : crystal.sites())
                     if (not rod.contains(site.position()) and not transverse.contains(site.position()))
                         crystal.set_element(site.index(), chemistry::Element::none);
-                crystal.mark_pristine();
                 return crystal;
             } };
         }
@@ -256,7 +251,6 @@ namespace studies::dealloying::configurations
                 else if (site.position().z() - physics::quantity::Position{} >= monolayer_boundary(spacing))
                     crystal.set_element(site.index(), none);
             }
-            crystal.mark_pristine();
             return crystal;
         } };
     }

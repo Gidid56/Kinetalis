@@ -22,7 +22,6 @@ namespace
             .periodic_boundaries = x | y | z
         } };
         crystal.fill(Au);
-        crystal.mark_pristine();
         return crystal;
     }
 
@@ -33,7 +32,6 @@ namespace
         {
             auto const reference{ expected.site(site.index()) };
             ut::expect(site.element() == reference.element());
-            ut::expect(site.is_pristine() == reference.is_pristine());
             ut::expect(site.coordination() == reference.coordination());
         }
     }
@@ -55,11 +53,11 @@ namespace
             diffusion.finish(live);
             auto const diffused{ live };
 
-            // State-only changes must be reversible as well.
-            std::array<Index, 1> const source{ 0 };
-            auto pristine{ TrajectoryRecord::capture(source, live, false) };
-            live.set_pristine(0, true);
-            pristine.finish(live);
+            // A change of species without changing occupancy is reversible too.
+            std::array<Index, 1> const source{ destination };
+            auto substitution{ TrajectoryRecord::capture(source, live, false) };
+            live.set_element(destination, Ag);
+            substitution.finish(live);
             auto const final{ live };
 
             ut::expect(not dissolution.moves_atom());
@@ -68,7 +66,7 @@ namespace
             ut::expect(diffusion.sites()[1] == destination);
 
             auto replay{ final };
-            pristine.apply(replay);
+            substitution.apply(replay);
             expect_same_state(replay, diffused);
             diffusion.apply(replay);
             expect_same_state(replay, dissolved);
@@ -79,7 +77,7 @@ namespace
             expect_same_state(replay, dissolved);
             diffusion.apply(replay);
             expect_same_state(replay, diffused);
-            pristine.apply(replay);
+            substitution.apply(replay);
             expect_same_state(replay, final);
             expect_same_state(live, final);
         };
@@ -109,10 +107,8 @@ namespace
             ut::expect(history[boundary].sites()[0] == 1u);
             history[boundary].apply(crystal);
             ut::expect(crystal.element(1) == Au);
-            ut::expect(crystal.is_pristine(1));
             history[boundary - 1].apply(crystal);
             ut::expect(crystal.element(0) == Au);
-            ut::expect(crystal.is_pristine(0));
         };
     };
 }

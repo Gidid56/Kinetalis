@@ -12,7 +12,7 @@
 namespace viewer::detail
 {
     // A reversible change to the physical state of at most two atomic sites.
-    // Element (0 = vacancy, 1..118 = species) and pristine fit in one byte.
+    // Element (0 = vacancy, 1..118 = species) fits in one byte.
     // XOR of the before/after states applies the same change in either direction.
     class TrajectoryRecord
     {
@@ -48,9 +48,7 @@ namespace viewer::detail
             {
                 auto const index{ sites_[i] };
                 auto const state{ static_cast<std::uint8_t>(pack(crystal.site(index)) ^ delta_[i]) };
-                crystal.set_element(index, static_cast<chemistry::Element>(state & element_mask));
-                // set_element can clear pristine, so restore it afterwards.
-                crystal.set_pristine(index, (state & pristine_mask) != 0);
+                crystal.set_element(index, static_cast<chemistry::Element>(state));
             }
         }
 
@@ -58,14 +56,9 @@ namespace viewer::detail
         bool moves_atom() const noexcept { return moves_atom_; }
 
     private:
-        static constexpr std::uint8_t element_mask{ 0x7f }, pristine_mask{ 0x80 };
-        static_assert(std::to_underlying(chemistry::Element::Og) <= element_mask);
-
         static std::uint8_t pack(Atomic::Site const& site) noexcept
         {
-            auto const element{ std::to_underlying(site.element()) };
-            assert(element <= element_mask);
-            return static_cast<std::uint8_t>(element | (site.is_pristine() ? pristine_mask : 0));
+            return static_cast<std::uint8_t>(site.element());
         }
 
         std::array<lattice::Index, 2> sites_{};
