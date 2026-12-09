@@ -23,10 +23,6 @@ namespace math
         z = 1 << 2,
         // Axis of 4th dimension
         w = 1 << 3,
-        // Axis of 2 dimensional radius
-        r2 = 1 << 6,
-        // Axis of 3 dimensional radius
-        r3 = 1 << 7,
     };
 
     MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Axis);
