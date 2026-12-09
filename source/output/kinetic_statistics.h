@@ -17,8 +17,6 @@
 
 namespace output
 {
-    // The model owns its descriptor and kinetic equivalence relation. The writer
-    // aggregates selected event outcomes and active kinetic-class populations.
     template <class ModelT>
     class KineticStatistics : public Writer
     {

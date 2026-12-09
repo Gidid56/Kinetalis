@@ -38,8 +38,6 @@ namespace physics
         return value;
     }
 
-    // The complement of a fraction remains in the unit interval.
-    // Like other arithmetic, this assumes an admissible input.
     template <std::floating_point Value>
     constexpr auto complement(Quantity<Dimensionless, Reference::ratio, Domain::unit_interval, Value> fraction) noexcept
     {

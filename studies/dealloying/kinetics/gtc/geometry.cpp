@@ -23,14 +23,7 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
 
 std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(std::array<Index, 2> const& cluster, configuration::Atomic<> const& crystal)
 {
-    /*
-		Temporary dynamic construction of minimal GTC path proposals.
-
-		The returned positions are the geometric midpoints of all admissible
-		one- or two-contact arc segments.  For a two-segment path, both segment
-		midpoints are inserted.  Exact path grouping is deliberately not retained
-		by this temporary std::vector<Position> interface.
-	*/
+    // Return segment midpoints for visualization, without retaining path grouping.
     auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != Bravais::cF or not (crystal.site(cluster[0]).is_occupied() and crystal.site(cluster[1]).is_vacant()))
         return {};
@@ -306,8 +299,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
                      common_neighbors[right]->position))
                 append_unique(arc.midpoint);
 
-    // Hollow-mediated two-segment paths.  One occupied common neighbor is
-    // retained as a support while the second support changes at the junction.
+    // Keep one common support while the second changes at the hollow junction.
     for (auto persistent : common_neighbors)
         for (auto first_support : initial_neighbors)
         {

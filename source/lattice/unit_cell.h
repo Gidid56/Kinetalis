@@ -10,8 +10,6 @@
 #include <numeric>
 #include <optional>
 #include <vector>
-// Crystal unit cell with fractional site coordinates and conventional or primitive
-// constructors for supported Bravais lattices.
 struct lattice::BasisSite
 {
     Coordinate coordinate;
@@ -172,8 +170,6 @@ public:
         Indices const& new_z,
         Indices const& old_z = Indices::unit_z()) const;
 
-    // Calculates the minimum number of unit cell multiples
-    // needed to fully cover a given shape.
     constexpr Coordinate multiples_to_cover(Shape const& shape) const;
 
     constexpr Distance nearest_neighbor_distance() const;
@@ -204,20 +200,6 @@ public:
 
 namespace lattice
 {
-    /**
-     * Return the parallelepiped shape of the unit cell when its x-y-plane is rotated to
-     * be parallel to the miller plane defined by the given miller indices.
-     * Calculation is analogous to a look-at matrix.
-     * Works only for rectangular unit vectors (at least orthorombic crystal system),
-     * because the unit vectors need to be parallel to reciprocal vectors (wave vectors)
-     * 
-     * @param newZ The miller indices of the plane that will become the new z-axis of the rotated
-     *             parallelepiped.
-     *
-     * @throws std::runtime_error If the unit cell vectors are not rectangular.
-     *
-     * @returns A parallelepiped shape for the unit cell with the rotated x-y-plane.
-     */
     template <class SiteT>
     constexpr shape::Parallelepiped
     BasicUnitCell<SiteT>::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
@@ -247,12 +229,7 @@ namespace lattice
         return shape::Parallelepiped{ new_vectors * parameters() };
     }
 
-    // The shape is first expanded into an outer cuboid using the shape's bounding box.
-    // The outer cuboid is then transformed into reciprocal space by multiplying it
-    // with the inverse of the wave vectors. Finally, the magnitudes
-    // of the reciprocal space vectors are taken and rounded up to the nearest integer.
-    // These integer values give the minimum number of unit cell multiples
-    // in each reciprocal lattice direction that are required to fully cover the given shape.
+    // Round the bounding box in reciprocal coordinates outward.
     template <class SiteT>
     constexpr Coordinate BasicUnitCell<SiteT>::multiples_to_cover(Shape const& shape) const
     {

@@ -20,8 +20,6 @@
 
 namespace output
 {
-    // Physical populations of occupied surface sites, independent of the
-    // kinetic equivalence classes assigned by the model.
     template <configuration::AtomicConfiguration C>
     class SitePopulation : public Writer
     {

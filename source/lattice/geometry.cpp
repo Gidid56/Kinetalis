@@ -82,8 +82,7 @@ void Geometry::sort_sites_by_hilbert()
             upper[axis] = std::max(upper[axis], value);
         }
 
-    // Quantize to 21 bits per axis, using a common scale to preserve physical distance ratios.
-    // Unlike per-axis normalization, this does not stretch shorter dimensions.
+    // A common quantization scale avoids stretching shorter dimensions.
     constexpr std::uint64_t max_coordinate{ (1ull << 21) - 1 };
     const auto extent{ std::max({ upper[0] - lower[0], upper[1] - lower[1], upper[2] - lower[2] }) };
     const auto scale{ extent > 0 ? static_cast<double>(max_coordinate) / extent : 0.0 };
@@ -150,11 +149,6 @@ void Geometry::sort_sites_by_hilbert()
         site.set_index(index++);
 }
 
-// This function implements the periodic boundary conditions for a given set of axes.
-// It first selects the axes to apply the periodic boundary conditions to
-// and then creates a list of translated sites that are no further than maxDistance
-// from the edges of the parallelepiped in the selected directions.
-// It then appends the translated sites to the list of sites in the lattice.
 void Geometry::append_periodic_images()
 {
     if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
@@ -169,13 +163,6 @@ void Geometry::append_periodic_images()
         if (shape_.parameters()[axis] <= 2 * neighbor_cutoff())
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
-        // For each site in the lattice, the function computes the periodicityFraction,
-        // which is the fraction of the lattice unit cell size that the maxDistance represents.
-        // It then computes the coordinate of the site along the current axis,
-        // and checks if it is inside the periodic boundary.
-        // If the site is inside the boundary, it creates a translated site
-        // by copying the current site and adding a translation vector equal
-        // to the size of the unit cell in the current axis, in the opposite direction of the coordinate.
 
         std::vector<Site> translated;
 

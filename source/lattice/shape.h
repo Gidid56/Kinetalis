@@ -74,10 +74,6 @@ protected:
     ReciprocalBasis reciprocal_basis_; // Inverse of the lattice vectors
 };
 
-// A Parallelepiped is a three-dimensional parallelogram defined by three
-// edge vectors, that represent its width, height, and depth. The edges
-// are arbitrary vectors in three-dimensional space, and their orientation
-// defines the orientation of the shape.
 class lattice::shape::Parallelepiped : public Shape
 {
 public:
@@ -100,8 +96,6 @@ public:
     constexpr bool is_rectangular() const;
 };
 
-// Ellipsoid is an ellipsoidal shape defined by three arbitrarily oriented diameters.
-// It can be considered a parallelepiped with rounded surfaces.
 class lattice::shape::Ellipsoid : public Shape
 {
 public:
@@ -113,8 +107,6 @@ public:
     constexpr Area surface_area() const;
 };
 
-// Cylindroid is a cylindrical shape defined by three parameters:
-// the two diameters of the elliptic base and the height of the cylinder.
 class lattice::shape::Cylindroid : public Shape
 {
 public:
@@ -124,9 +116,6 @@ public:
     constexpr Volume volume() const override;
 };
 
-// EllipticCone is a shape defined by three parameters:
-// the two diameters of the elliptic base and the height of the cone.
-// It is an elliptical cone that is symmetric around the z-axis.
 class lattice::shape::EllipticCone : public Shape
 {
 public:

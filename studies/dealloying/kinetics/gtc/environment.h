@@ -8,9 +8,7 @@
 
 namespace studies::dealloying::kinetics::gtc
 {
-    // Fixed FCC first-neighbor environment of a directed source -> target hop:
-    // seven source-only, four common and seven target-only spectator sites.
-    // Bit indices are crystallographic, independent of site and neighbor storage order.
+    // Crystallographic bit indices are independent of neighbor storage order.
     class FccEnvironment
     {
     public:

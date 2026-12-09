@@ -8,16 +8,13 @@ namespace Magnum
 {
     namespace
     {
-        /* Project a point in NDC onto the arcball sphere */
         Quaternion ndc_to_arc_ball(const Vector2& p)
         {
             const Float dist = Math::dot(p, p);
 
-            /* Point is on sphere */
             if (dist <= 1.0f)
                 return { { p.x(), p.y(), Math::sqrt(1.0f - dist) }, 0.0f };
 
-            /* Point is outside sphere */
             else
             {
                 const Vector2 proj = p.normalized();
@@ -104,8 +101,7 @@ namespace Magnum
 
     void ArcBall::translate_delta(const Vector2& translation_ndc)
     {
-        /* Half size of the screen viewport at the view center and perpendicular
-            with the viewDir */
+        // Viewport half-extents at the view center.
         const Float hh = Math::abs(target_zooming_) * Math::tan(fov_ * 0.5f);
         const Float hw = hh * Vector2{ window_size_ }.aspectRatio();
 
@@ -130,21 +126,18 @@ namespace Magnum
         const Float d_rotation = Math::dot(diff_rotation, diff_rotation);
         const Float d_zooming = diff_zooming * diff_zooming;
 
-        /* Nothing change */
         if (d_view_center < 1.0e-10f && d_rotation < 1.0e-10f && d_zooming < 1.0e-10f)
         {
             return false;
         }
 
-        /* Nearly done: just jump directly to the target */
+        // Snap to the target near convergence.
         if (d_view_center < 1.0e-6f && d_rotation < 1.0e-6f && d_zooming < 1.0e-6f)
         {
             current_position_ = target_position_;
             current_q_rotation_ = target_q_rotation_;
             current_zooming_ = target_zooming_;
 
-            /* Interpolate between the current transformation and the target
-                transformation */
         }
         else
         {

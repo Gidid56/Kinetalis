@@ -101,8 +101,7 @@ public:
 
     virtual bool stop_requested(Simulation const&) const { return false; }
 
-    // Event, snapshot and stopping callbacks are dispatched by subscription.
-    // Lifecycle callbacks are delivered to all observers.
+    // Lifecycle callbacks do not require a subscription.
     virtual Subscription subscriptions() const { return Subscription::all; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
@@ -136,8 +135,6 @@ private:
 
 namespace kmc
 {
-    // Generic observers declare no requirements. Specialized observers declare
-    // their required model and/or configuration through these type aliases.
     template <class ObserverT, class ModelT>
     concept ObserverFor = std::derived_from<ObserverT, Observer> and
         (not requires { typename ObserverT::ModelType; } or

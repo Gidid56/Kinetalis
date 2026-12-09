@@ -60,7 +60,7 @@ Viewer::Viewer(const Arguments& arguments)
         Renderer::BlendFunction::OneMinusSourceAlpha);
     Renderer::setBlendEquation(Renderer::BlendEquation::Add, Renderer::BlendEquation::Add);
 
-    /* Loop at 60 Hz max */
+    // Limit the loop to 60 Hz.
     setSwapInterval(1);
     setMinimalLoopPeriod(16.67_msec);
 
@@ -350,10 +350,9 @@ void Viewer::double_click_event(PointerEvent& event)
     Vector2 const framebuffer_position =
         event.position() * Vector2{ framebufferSize() } / Vector2{ windowSize() };
 
-    /* Rundung auf Pixelkoordinate */
     Vector2i rounded_position = Vector2i{ Magnum::Math::round(framebuffer_position) };
 
-    /* Y-Achse flippen (Framebuffer origin unten) */
+    // Framebuffer origin is at the bottom.
     rounded_position.y() = index_buffer_.viewport().sizeY() - rounded_position.y() - 1;
 
     auto color{ index_buffer_
