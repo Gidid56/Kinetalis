@@ -52,8 +52,8 @@ namespace studies::dealloying::configurations
 
     constexpr Length monolayer_boundary(Length spacing)
     {
-        // Bias both plane boundaries consistently to include the upper plane.
-        return spacing / 2u + spacing * physics::Ratio{ 32 * math::default_relative_tolerance<double>() };
+        // Include the lower plane and exclude the upper plane under roundoff.
+        return spacing * physics::Ratio{ 0.5 - 32 * math::default_relative_tolerance<double>() };
     }
 
     inline bool is_monolayer_site(auto const& site, Length spacing)
@@ -61,7 +61,7 @@ namespace studies::dealloying::configurations
         const auto z{ site.position().z() - physics::quantity::Position{} };
         const auto upper{ monolayer_boundary(spacing) };
         const auto lower{ upper - spacing };
-        return z > lower and z <= upper;
+        return z >= lower and z < upper;
     }
 
     Initialization monolayer(

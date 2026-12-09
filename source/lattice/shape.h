@@ -68,9 +68,16 @@ public:
     // Checks if the shape contains the position in world coordinates [m]
     constexpr bool contains(Position const& position) const
     {
-        // Bias world-coordinate boundaries toward the interval (0, 1].
         constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
-        return contains(coordinate(position) - tolerance);
+        auto local{ coordinate(position) };
+        for (auto& x : local)
+        {
+            if (std::abs(x) <= tolerance)
+                x = 0.;
+            else if (std::abs(x - 1.) <= tolerance)
+                x = 1.;
+        }
+        return contains(local);
     }
 
     // Checks if the shape contains the position in dimensionless local coordinates

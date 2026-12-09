@@ -263,15 +263,18 @@ namespace
         "world coordinates preserve half-open box boundaries"_test = [] {
             auto box{ shape::cuboid(2_nm, 3_nm, 4_nm) };
             box.rotate(math::Axis::z, 31_deg);
+            box.move_by(DisplacementVector{ 1_nm, -2_nm, 3_nm });
+            ut::expect(box.contains(box.position(Coordinate{})));
+            ut::expect(not box.contains(box.position(Coordinate::all(1.))));
             for (std::size_t axis{}; axis < 3; ++axis)
             {
                 auto point{ Coordinate::all(0.5) };
                 point[axis] = 0.;
                 ut::expect(box.contains(point));
-                ut::expect(not box.contains(box.position(point)));
+                ut::expect(box.contains(box.position(point)));
                 point[axis] = 1.;
                 ut::expect(not box.contains(point));
-                ut::expect(box.contains(box.position(point)));
+                ut::expect(not box.contains(box.position(point)));
                 point[axis] = 1e-9;
                 ut::expect(box.contains(box.position(point)));
                 point[axis] = 1. - 1e-9;

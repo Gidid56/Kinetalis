@@ -82,6 +82,15 @@ namespace
             }
         };
 
+        "mobile plane uses lower-inclusive upper-exclusive boundaries"_test = [] {
+            constexpr Length spacing{ 200_pm };
+            const auto box{ lattice::shape::cube(spacing) };
+            const auto lower{ lattice::Site{ box.position({ 0.5, 0.5, 0. }), 0 } };
+            const auto upper{ lattice::Site{ box.position({ 0.5, 0.5, 1. }), 0 } };
+            ut::expect(configurations::is_monolayer_site(lower, spacing));
+            ut::expect(not configurations::is_monolayer_site(upper, spacing));
+        };
+
         "invalid monolayer parameters are rejected"_test = [] {
             ut::expect(ut::throws<std::domain_error>([] {
                 (void)configurations::monolayer(chemistry::Composition{}, 0_nm);
