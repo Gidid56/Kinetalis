@@ -5,7 +5,6 @@
 #include "kmc/simulation.h"
 #include "physics/equations/geometry.h"
 #include "utility/file.h"
-#include <algorithm>
 
 using physics::Fraction;
 
@@ -57,12 +56,9 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     event_flux_.capture_init(kmc);
 
     auto const& crystal{ kmc::microstate_of<Model::MicrostateType>(kmc) };
-    const auto occupied{ phases_.count(solid) };
-    const auto gold{ std::ranges::count_if(crystal.sites(), [](auto site) {
-        return site.element() == chemistry::Element::Au;
-    }) };
-    master_alloy_fraction_ = occupied == 0 ? Fraction{} :
-        Fraction{ static_cast<double>(gold) / occupied };
+    const auto solid_fraction{ crystal.solid_fraction() };
+    master_alloy_fraction_ = solid_fraction == 0 ? Fraction{} :
+        Fraction{ crystal.fraction(chemistry::Element::Au).value() / solid_fraction.value() };
     lattice_volume_ = crystal.geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
 
