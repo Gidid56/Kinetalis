@@ -58,8 +58,8 @@ namespace
             std::ranges::count_if(crystal.sites(), [](auto site) { return site.is_occupied(); }))));
     }
 
-    static_assert(microstate::Microstate<Atomic<>>);
-    static_assert(microstate::AtomicMicrostate<Atomic<>>);
+    static_assert(microstate::IsMicrostate<Atomic<>>);
+    static_assert(microstate::IsAtomicMicrostate<Atomic<>>);
     static_assert(std::same_as<decltype(std::declval<Atomic<> const&>().geometry()), Geometry const&>);
 
     ut::suite<"microstate.atomic"> atomic_tests = [] {

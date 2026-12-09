@@ -11,7 +11,7 @@ namespace kmc
     template <class MicrostateT, class KineticsT, class ProcessesT>
     class Model
     {
-        static_assert(microstate::Microstate<MicrostateT>);
+        static_assert(microstate::IsMicrostate<MicrostateT>);
         static_assert(ProcessesT::template compatible<MicrostateT>);
 
     public:

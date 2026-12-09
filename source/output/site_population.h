@@ -20,7 +20,7 @@
 
 namespace output
 {
-    template <microstate::AtomicMicrostate C>
+    template <microstate::IsAtomicMicrostate C>
     class SitePopulation : public Writer
     {
     public:

@@ -26,7 +26,7 @@ namespace studies::dealloying::process
             return source.element() == element and source.coordination() <= max_coordination;
         }
 
-        void execute(kmc::event::Location const& location, microstate::AtomicMicrostate auto& crystal) const
+        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
         {
             crystal.set_element(location.source(), chemistry::Element::none);
         }
@@ -57,7 +57,7 @@ namespace studies::dealloying::process
         }
 
         auto location(auto const& source, std::size_t slot,
-            microstate::AtomicMicrostate auto const& crystal) const
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
             return kmc::event::Location{ source.index(), crystal.geometry().neighbors(source.index())[slot] };
         }
@@ -68,14 +68,14 @@ namespace studies::dealloying::process
         }
 
         bool is_candidate(kmc::event::Location const& location,
-            microstate::AtomicMicrostate auto const& crystal) const
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
             return crystal.site(location.sites()[1]).is_vacant();
         }
 
         // A selected candidate can still be rejected by additional constraints.
         bool is_rejected(kmc::event::Location const& location,
-            microstate::AtomicMicrostate auto const& crystal) const
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
             if constexpr (allow_isolated_atom_diffusion)
                 if (crystal.coordination(location.source()) == 0)
@@ -83,7 +83,7 @@ namespace studies::dealloying::process
             return crystal.coordination(location.sites()[1]) <= min_target_coordination;
         }
 
-        void execute(kmc::event::Location const& location, microstate::AtomicMicrostate auto& crystal) const
+        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
         {
             crystal.exchange(location.source(), location.sites()[1]);
         }

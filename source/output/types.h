@@ -8,12 +8,12 @@ namespace output
 	class Writer;
 	template <class ModelT> class Config;
 	class Time;
-	template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Lattice;
+	template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Lattice;
 	class Performance;
-	template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Composition;
-    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class CompositionProfile;
-    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class Surface;
-    template <microstate::AtomicMicrostate C = microstate::Atomic<>> class SitePopulation;
+	template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Composition;
+    template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class CompositionProfile;
+    template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Surface;
+    template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class SitePopulation;
     // Specialized by studies for descriptor presentation.
     template <class Descriptor>
     struct DescriptorFormat;

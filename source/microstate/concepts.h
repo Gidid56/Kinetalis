@@ -5,13 +5,13 @@
 namespace microstate
 {
     template <class T>
-    concept Microstate = requires(T const& microstate)
+    concept IsMicrostate = requires(T const& microstate)
     {
         { microstate.geometry() } -> std::same_as<lattice::Geometry const&>;
     };
 
     template <class T>
-    concept AtomicMicrostate = Microstate<T> && requires(T const& microstate, lattice::Index index)
+    concept IsAtomicMicrostate = IsMicrostate<T> && requires(T const& microstate, lattice::Index index)
     {
         microstate.site(index).element();
         microstate.site(index).coordination();

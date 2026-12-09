@@ -54,7 +54,7 @@ private:
     void write_snapshot(kmc::Simulation const&) override;
 };
 
-template <microstate::AtomicMicrostate C>
+template <microstate::IsAtomicMicrostate C>
 class output::Lattice : public output::Writer
 {
 public:

@@ -7,7 +7,7 @@
 
 namespace output
 {
-    template <microstate::AtomicMicrostate C>
+    template <microstate::IsAtomicMicrostate C>
     class Composition : public Writer
     {
     public:
