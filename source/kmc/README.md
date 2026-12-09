@@ -96,7 +96,7 @@ The scheduler caches the computed rate for each registered class. Physical rates
 
 A new kinetic model provides classification, key and descriptor mappings, rate evaluation, class-count information through `number_keys()`, and settings. Its invalidation radius must cover every source site whose eligibility or rate can change after an event.
 
-**Explore:** [kinetic class cache](kinetics.h) · [example rate laws](../../studies/dealloying/kinetics/) · [rate storage contracts](ALGORITHM.md#rate-storage-and-updates).
+**Explore:** [kinetic class cache](kinetics.h) · [example rate laws](../../studies/dealloying/kinetics/) · [rate storage contracts](#rate-storage-and-updates).
 
 ### 3. Compose models without changing the scheduler
 
@@ -136,7 +136,7 @@ The implementation uses a hierarchical rate-sum tree over blocks of sites, cache
 
 This combines the convenience of rejection predicates with efficient weighted selection and local updates, without requiring the physical model to manage the scheduler.
 
-**Explore:** [rate tree](rate_tree.h) · [scheduler implementation](simulation_impl.hpp) · [sampling and numerical details](ALGORITHM.md).
+**Explore:** [rate tree](rate_tree.h) · [scheduler implementation](simulation_impl.hpp) · [algorithm details](#algorithm).
 
 ### 5. Configurable measurement and stopping
 
@@ -157,7 +157,7 @@ plan.add<control::WallTimeLimit>(10_min);
 plan.add<control::RejectionLimit>(4096);
 ~~~
 
-`RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
+`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion uses computational runtime, not physical time. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 
@@ -183,7 +183,7 @@ auto time = simulation.time();
 auto rejection_fraction = simulation.rejection_fraction();
 ~~~
 
-Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, configuration and rate cache are exposed for read-only inspection.
+Accepted steps, physical time and rejection fraction describe different aspects of the trajectory. The live model, configuration, RNG and rate cache are exposed for read-only inspection.
 
 **Explore:** [simulation](simulation.h) · [analysis session implementation](analysis_plan.h) · [observer contract](#observer-contract).
 
@@ -198,13 +198,31 @@ Accepted steps, physical time and rejection fraction describe different aspects 
 
 The current scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
 
+## Algorithm
+
+### Rejection sampling
+
+For a fixed state, postselection rejection is a thinning procedure that gives each accepted transition its original physical rate. Removing rejected events from the clock without changing the sampling distribution would be incorrect. See the selection and waiting-time equations in [feature 4](#4-efficient-stochastic-event-selection).
+
+### Rate storage and updates
+
+- [process.h](process.h): compile-time process collection and fixed source-site slot layout. Process IDs are one-based. Processes may change primary state only at their declared locations.
+- [kinetics.h](kinetics.h): cached class rates, keyed by a model-defined descriptor. Key zero is reserved for inactive slots. Keys must distinguish different processes as well as every environment with a different rate.
+- [rate_tree.h](rate_tree.h): binary rate-sum tree over blocks of 16 consecutive sites. A draw descends the tree, then scans site rates and finally slot rates by subtraction. Storage does not require a separate tree leaf per event.
+- [simulation_impl.hpp](simulation_impl.hpp): local reclassification after an accepted event. Affected source sites are collected within the kinetic model's invalidation radius (neighbor hops); changed block sums and their ancestors are recomputed. Formerly eligible sources must also be updated so stale rates are removed.
+
+Kinetic laws may provide `classify_source(process, site)` to explicitly identify a source-only descriptor. The scheduler still evaluates the eligibility of each location, but registers its class once per eligible process and source during each update. Laws whose descriptors depend on the destination or surrounding environment must not provide (or inherit) this optimization. Class populations count candidate slots, not distinct atoms or accepted transitions. Scheduler eligibility and invalidation flags are stored independently of physical state.
+
+### Numerical event selection
+
+Rate sums and residuals use binary64. The tree bounds residuals to positive child intervals, and both site and event-slot scans are bounded to their actual arrays. A rounded upper endpoint saturates to the rightmost positive interval; an empty selected interval is an error. This prevents out-of-range traversal without changing the physical rate law. Extreme rate ratios remain limited by binary64 sampling resolution.
+
 ## Observer contract
 
-`observe_selected` sees the pre-event configuration and the advanced clock; `observe_processed` sees the accepted change after rate updates. Configuration-specific observers obtain read-only state through `configuration_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Reaching a stopping criterion or exhausting events finalizes the plan; use a fresh plan to continue the simulation. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+`observe_selected` sees the pre-event configuration and the advanced clock; `observe_processed` sees the accepted change after rate updates. Configuration-specific observers obtain read-only state through `configuration_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
 
 ## Further documentation
 
-- [Algorithm](ALGORITHM.md) — mathematical sampling rules, cache invariants and numerical limitations.
 - [KMC tests](../../tests/kmc/) — rate selection, processes, observers and simulation behavior.
 - [Dealloying study](../../studies/dealloying/) — physical processes and rate models.
 - [Simulation](../simulation/README.md), [output](../output/README.md) and [batch](../batch/README.md).

@@ -212,7 +212,7 @@ source/     Reusable scientific and simulation libraries
 
 ### Core libraries
 
-Every module has its own feature-oriented README with examples, implementation details and numerical conventions. Two dedicated documents cover the [physics quantity semantics](source/physics/QUANTITY_SEMANTICS.md) and the [KMC algorithm](source/kmc/ALGORITHM.md).
+Every module has its own feature-oriented README with examples, implementation details and numerical conventions. Detailed [quantity semantics](source/physics/README.md#beyond-dimensional-analysis) and the [KMC algorithm](source/kmc/README.md#algorithm) are documented in their respective module READMEs.
 
 | Module | Capabilities |
 | --- | --- |

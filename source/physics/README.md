@@ -36,9 +36,9 @@ auto area = math::square(distance);  // Area
 // auto invalid = distance + barrier; // compile-time error
 ~~~
 
-The quantity type encodes dimensions, reference semantics, value domain and numerical representation. Derived expressions retain their physical meaning rather than becoming untyped numbers.
+The [`Quantity`](quantity.h) type encodes dimensions, reference semantics, value domain and numerical representation. Derived expressions retain their physical meaning rather than becoming untyped numbers.
 
-**Explore:** [quantity catalogue](quantities.h) · [quantity implementation](quantity.h) · [dimensions and semantics](QUANTITY_SEMANTICS.md#beyond-dimensional-analysis).
+**Explore:** [quantity catalogue](quantities.h) · [quantity implementation](quantity.h) · [dimensions and semantics](#beyond-dimensional-analysis).
 
 ### 2. Extensive unit literals and automatic conversion
 
@@ -62,7 +62,7 @@ double measured_energy = 0.85; // from a file, in eV
 Energy barrier = quantity_cast<Unit::electronvolt>(measured_energy);
 ~~~
 
-**Explore:** [units](units.h) · [SI prefixes](prefix.h) · [literals](literals.h) · [generated literal catalogue](literals.generated.h) · [unit conversion details](QUANTITY_SEMANTICS.md#units-at-the-boundaries).
+**Explore:** [units](units.h) · [SI prefixes](prefix.h) · [literals](literals.h) · [generated literal catalogue](literals.generated.h) · [unit conversion details](#units-at-the-boundaries).
 
 ### 3. Unit-aware formatting with standard C++
 
@@ -85,7 +85,7 @@ std::format("{:J;.3e}", barrier); // 1.362e-19 J
 
 Value-only and unit-only modes are also available, which is useful for numerical files, column headers and scientific reporting. Incompatible unit specifications are rejected. The same formatting system extends to vectors and matrices of quantities.
 
-**Explore:** [formatter implementation](format.h) · [unit catalogue](prefixed_unit.h) · [formatting and extraction details](QUANTITY_SEMANTICS.md#units-at-the-boundaries).
+**Explore:** [formatter implementation](format.h) · [unit catalogue](prefixed_unit.h) · [formatting and extraction details](#units-at-the-boundaries).
 
 ### 4. Predefined physical and mathematical constants
 
@@ -125,7 +125,7 @@ x.validate(); // explicit runtime validation
 
 Reference and domain information propagate through arithmetic. Runtime validation is explicit: domain annotations do not introduce automatic checks on every construction or operation. This keeps numerical kernels straightforward while allowing inputs and physical invariants to be checked deliberately.
 
-**Explore:** [reference semantics](QUANTITY_SEMANTICS.md#references-distinguish-coordinates-from-differences) · [domains](QUANTITY_SEMANTICS.md#domains-retain-useful-information-through-arithmetic) · [validation and conversions](QUANTITY_SEMANTICS.md#validation-and-explicit-conversions).
+**Explore:** [reference semantics](#references-distinguish-coordinates-from-differences) · [domains](#domains-retain-useful-information-through-arithmetic) · [validation and conversions](#validation-and-explicit-conversions).
 
 ### 6. Quantity-aware mathematics
 
@@ -190,6 +190,105 @@ The same type propagation applies to dot products, cross products, determinants 
 
 **Explore:** [math library](../math/README.md) · [interoperability tests](../../tests/math/interop_physics.cpp).
 
+## Beyond dimensional analysis
+
+### References: distinguish coordinates from differences
+
+| Reference | Meaning | Examples |
+| --- | --- | --- |
+| `none` | Reference-independent value | Length, displacement, energy |
+| `zero` | Coordinate relative to an origin | Position, absolute temperature, electric potential |
+| `ratio` | Dimensionless relative or multiplicative value | Fraction, probability, factor |
+| `undefined` | Reference resolved by context | Linear unit literals such as `300_K` |
+
+~~~cpp
+// Using the temperature quantities in feature 5:
+auto warmer = cold + difference; // 100 °C
+
+// TemperatureDifference wrong = hot; // rejected
+// auto wrong = difference - hot;      // rejected
+~~~
+
+The Celsius offset applies to absolute temperature but not temperature differences. Both use Kelvin storage. Linear literals do not force an origin, so `5_K` can initialize either a temperature coordinate or a temperature difference.
+
+References are a lightweight algebraic distinction, not a complete affine-space type system: addition of two zero-reference coordinates is supported, for example, to enable averaging. Scaling preserves a dimensional operand's reference; products of dimensional quantities generally discard additive references, and equal-dimensional quotients form ratios. Coordinate ratios depend on the chosen origin.
+
+### Domains: retain useful information through arithmetic
+
+The available domains are `unrestricted`, `non_negative`, `positive`, `unit_interval` and `signed_unit_interval`. Named quantities use domains appropriate to their physical meaning. The result domain is inferred conservatively for admissible operands and finite, mathematically defined results.
+
+~~~cpp
+Length a = 5_nm;
+Length b = 8_nm;
+auto difference = a - b; // Displacement: may be negative
+
+a *= 2u;      // nonnegative integer scaling
+// a *= 2.0;  // rejected: signed scalar scaling has unrestricted domain
+~~~
+
+Use typed factors when they add useful information, but avoid unnecessary domain conversions. Ordinary signed scalars have unrestricted domains; unsigned integers are nonnegative. Products of positive values may underflow to zero, so their result is not necessarily typed as strictly positive.
+
+All quantities default to numerical zero, including ratios. Use `Factor{1.0}` when a multiplicative identity is required.
+
+### Validation and explicit conversions
+
+Construction, assignment and arithmetic are unchecked; validation is performed at meaningful invariant boundaries.
+
+~~~cpp
+AbsoluteTemperature temperature = 300_K;
+temperature.validate<Domain::positive>(); // required before dividing by kT
+
+Ratio measured = 0.8;
+auto fraction = ensure<Domain::unit_interval>(measured); // checked refinement
+
+Length radius = 5_nm;
+auto compact = radius.as<float>(); // change precision, retain semantics
+~~~
+
+| Operation | Purpose |
+| --- | --- |
+| `q.validate()` | Check finiteness and declared domain. |
+| `q.validate<D>()` | Check the declared domain and an additional domain. |
+| `q.validate<D, NumericalRange::normal>()` | Also reject subnormal values (zero remains allowed). |
+| `ensure<D>(q)` | Replace the domain and validate the result. |
+| `q.as<D>()`, `q.as<R>()`, `q.as<R,D>()` | Explicit unchecked semantic reinterpretation. |
+| `q.as<T>()` | Explicit conversion to a compatible quantity type or floating-point representation. |
+| `physics::validate<D>(raw)` | Validate a raw arithmetic value. |
+
+Validation throws `std::domain_error`. Implicit conversions permit compatible dimensions, reference resolution from undefined, domain widening and representation widening. Narrowing or deliberate semantic reinterpretation must be explicit. These conversions do not rescale the stored number. Angle dimensions are strict by default; optional angle decay can discard the angle exponent but cannot change the seven SI exponents.
+
+### Units at the boundaries
+
+Raw construction of dimensional quantities expects coherent SI values. Dimensionless quantities accept raw numbers implicitly.
+
+~~~cpp
+Length radius = 5_nm;
+auto si = radius.value();              // meters
+auto nm = (radius / 1_nm).value();     // numerical value in nanometers
+~~~
+
+Use an explicit unit for reproducible numerical output rather than relying on automatic display choices. Extraction with `value()` discards physical type information; keep quantities throughout physical calculations whenever possible.
+
+Affine and logarithmic literals defer conversion until their sign and context can be resolved. Unlike an ordinary number, a negative dB literal represents a positive attenuation ratio:
+
+~~~cpp
+Ratio gain = 20_dB;          // field ratio 10
+Ratio attenuation = -20_dB;  // field ratio 0.1
+auto combined = gain * attenuation; // linear ratio 1
+~~~
+
+The dB convention here is a field/amplitude ratio (20 log10), not a power ratio (10 log10). Arithmetic acts on the stored linear ratio. Literal wrappers validate when materialized; ordinary quantity construction and arithmetic remain unchecked.
+
+### Numerical conventions
+
+Approximate comparison requires compatible dimensions and references, with a dimensionally compatible absolute tolerance and a dimensionless relative tolerance. See [math](../math/README.md#numerical-comparisons) for the numerical criterion.
+
+Logarithms return reference-independent dimensionless values. Trigonometric functions accept angles, and inverse trigonometric functions return angles. `log1p` and `expm1` support stable transformations between small ratio increments and logarithmic values.
+
+Mathematical constants such as `constant::pi` are typed ratios. Standard uncertainties of physical constants are not represented.
+
+Equation functions assume physically admissible arguments.
+
 ## Design principles
 
 - **Readable scientific code:** use named physical quantities, natural units, conventional constants and recognizable equations.
@@ -199,9 +298,15 @@ The same type propagation applies to dot products, cross products, determinants 
 - **Reuse and maintainability:** put generally applicable equations and constants in the library; keep application-specific assumptions and parameters outside it.
 - **Verification:** maintain compile-time and runtime tests for algebra, conversions, constants, formatting and equations.
 
+## Design principles for extending the library
+
+- Use the canonical named quantity where dimensions, reference and domain already convey the intended meaning. Use variable names or module-local aliases for contextual concepts such as radius or thickness.
+- Keep named physical concepts such as pressure, stress and energy density even when their current C++ types coincide.
+- Define physical constants with `auto` when their defining expressions supply the correct type; avoid introducing an alias solely for one constant.
+- Prefer concrete quantity parameters and readable equations to unnecessarily restrictive concepts and conversions. The `quantity::Like` concept checks dimensions and references, not domains.
+
 ## Further documentation
 
-- [Quantity semantics](QUANTITY_SEMANTICS.md) — detailed semantics, validation, conversions and numerical conventions.
 - [Physics test suite](../../tests/physics/) — executable examples and regression tests.
 - [Literal generator](../../tools/README.md) — maintenance of the generated unit literals.
 - [Mathematics](../math/README.md) — complementary generic numerical infrastructure.
