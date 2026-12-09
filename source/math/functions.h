@@ -1,4 +1,5 @@
 #pragma once
+#include <magic_enum/magic_enum_bitwise.hpp>
 #include <algorithm>
 #include <cmath>
 #include <concepts>
@@ -24,34 +25,7 @@ namespace math
         w = 1 << 3,
     };
 
-    constexpr Axis operator~(Axis value) noexcept
-    {
-        return static_cast<Axis>(~std::to_underlying(value));
-    }
-    constexpr Axis operator|(Axis lhs, Axis rhs) noexcept
-    {
-        return static_cast<Axis>(std::to_underlying(lhs) | std::to_underlying(rhs));
-    }
-    constexpr Axis operator&(Axis lhs, Axis rhs) noexcept
-    {
-        return static_cast<Axis>(std::to_underlying(lhs) & std::to_underlying(rhs));
-    }
-    constexpr Axis operator^(Axis lhs, Axis rhs) noexcept
-    {
-        return static_cast<Axis>(std::to_underlying(lhs) ^ std::to_underlying(rhs));
-    }
-    constexpr Axis& operator|=(Axis& lhs, Axis rhs) noexcept
-    {
-        return lhs = lhs | rhs;
-    }
-    constexpr Axis& operator&=(Axis& lhs, Axis rhs) noexcept
-    {
-        return lhs = lhs & rhs;
-    }
-    constexpr Axis& operator^=(Axis& lhs, Axis rhs) noexcept
-    {
-        return lhs = lhs ^ rhs;
-    }
+    MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Axis);
 
     enum class Sign
     {

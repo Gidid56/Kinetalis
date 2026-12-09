@@ -18,6 +18,7 @@ namespace
         low = 1u << 0,
         high = 1u << 7
     };
+    MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(TestFlags);
 
     static_assert(magic_enum::enum_contains(Subscription::none));
     static_assert(magic_enum::enum_contains(Subscription::all));
@@ -26,7 +27,7 @@ namespace
     ut::suite<"utility.enums"> enum_tests = [] {
         "selected flags include high bits and exclude zero"_test = [] {
             using enum TestFlags;
-            auto flags{ enums::selected_flags(static_cast<TestFlags>(0x81)) };
+            auto flags{ enums::selected_flags(low | high) };
             auto it{ flags.begin() };
             ut::expect(it != flags.end());
             if (it == flags.end()) return;

@@ -241,17 +241,6 @@ namespace
 
             static_assert(is_dim<4>(Axis::w));
             static_assert(not is_dim<4>(static_cast<Axis>(1u << 7)));
-            static_assert((Axis::x | Axis::y) == static_cast<Axis>(3));
-            static_assert(((Axis::x | Axis::y) & Axis::y) == Axis::y);
-            static_assert(((Axis::x | Axis::y) ^ Axis::y) == Axis::x);
-            static_assert((~Axis::x & Axis::x) == Axis::none);
-            static_assert([] {
-                auto flags{ Axis::x };
-                flags |= Axis::y;
-                flags ^= Axis::x;
-                flags &= Axis::y;
-                return flags == Axis::y;
-            }());
         };
 
         "sign and ordinal text helpers produce familiar notation"_test = [] {
