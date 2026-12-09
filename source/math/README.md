@@ -11,6 +11,7 @@ Its central design principle is **expression-based algebra**: the result of an o
 | Fixed-size, inline storage | `Vector<3>`, `Matrix<3, 3>` | [Vectors](vector.h), [matrices](matrix.h) |
 | Linear algebra and geometry | `a.cross(b)`, `A.inverse()` | [Basic linear algebra](#basic-linear-algebra) |
 | Generic scalar types and inferred result types | `Vector<3, Length>{3_nm, 4_nm, 0_nm}.norm()` | [Physical quantities as scalar types](#physical-quantities-as-scalar-types) |
+| Axis-angle rotation | `Matrix<3>::rotation(math::Axis::z, angle)` (radians) | [Matrix implementation](matrix.h) |
 | Constant evaluation | `constexpr auto A = Matrix<3>::identity();` | [Matrix implementation](matrix.h) |
 | Explicit precision and representation conversion | `a.to<float>()`, `a.values()` | [Transforming versus modifying](#transforming-versus-modifying) |
 | Scalar utilities and numerical comparisons | `math::power<3>(x)`, `math::is_close(a, b)` | [Functions](functions.h), [numerical comparisons](#numerical-comparisons) |

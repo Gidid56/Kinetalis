@@ -6,6 +6,7 @@
 #include <format>
 #include <iterator>
 #include <limits>
+#include <numbers>
 #include <ranges>
 #include <string_view>
 #include <type_traits>
@@ -149,6 +150,40 @@ namespace
                     { 0, 1, 0 },
                     { 0, 0, 1 },
                 });
+        };
+
+        "rotation matrices follow the right-hand rule"_test = [] {
+            constexpr auto half_pi{ std::numbers::pi / 2 };
+            constexpr auto rx{ Matrix<3>::rotation(Axis::x, half_pi) };
+            constexpr auto ry{ Matrix<3>::rotation(Axis::y, half_pi) };
+            constexpr auto rz{ Matrix<3>::rotation(Axis::z, half_pi) };
+            constexpr auto identity{ Matrix<3>::identity() };
+
+            static_assert(rx.is_close(Matrix<3>{ { 1., 0., 0. }, { 0., 0., -1. }, { 0., 1., 0. } }, 1E-12, 0.0));
+            static_assert(ry.is_close(Matrix<3>{ { 0., 0., 1. }, { 0., 1., 0. }, { -1., 0., 0. } }, 1E-12, 0.0));
+            static_assert(rz.is_close(Matrix<3>{ { 0., -1., 0. }, { 1., 0., 0. }, { 0., 0., 1. } }, 1E-12, 0.0));
+
+            static_assert(Matrix<3>::rotation(Axis::x, 0.0) == identity);
+            static_assert(rz.dot(Matrix<3>::rotation(Axis::z, -half_pi)).is_close(identity, 1E-12, 0.0));
+
+            for (auto axis : { Axis::x, Axis::y, Axis::z })
+            {
+                const auto rotation{ Matrix<3>::rotation(axis, 0.37) };
+                expect_matrix_close(rotation.dot(rotation.transposed()), identity, 1E-12, "orthogonality");
+                expect_close(rotation.determinant(), 1.0, 1E-12, "proper rotation");
+            }
+
+            static_assert(std::same_as<decltype(Matrix<3, 3, float>::rotation(Axis::z, 0.0f)), Matrix<3, 3, float>>);
+
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)Matrix<3>::rotation(Axis::none, 0.0);
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)Matrix<3>::rotation(Axis::x | Axis::y, 0.0);
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                (void)Matrix<3>::rotation(Axis::w, 0.0);
+            }));
         };
 
         "matrices expose row-major range storage"_test = [] {

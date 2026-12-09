@@ -60,6 +60,22 @@ namespace math
             return matrix;
         }
 
+        // Angle in radians; positive rotation follows the right-hand rule for column vectors.
+        static constexpr Matrix rotation(Axis axis, T angle)
+            requires(N == 3 and M == 3 and std::floating_point<T>)
+        {
+            const auto c{ std::cos(angle) };
+            const auto s{ std::sin(angle) };
+
+            switch (axis)
+            {
+                case Axis::x: return { Row{ 1, 0, 0 }, Row{ 0, c, -s }, Row{ 0, s, c } };
+                case Axis::y: return { Row{ c, 0, s }, Row{ 0, 1, 0 }, Row{ -s, 0, c } };
+                case Axis::z: return { Row{ c, -s, 0 }, Row{ s, c, 0 }, Row{ 0, 0, 1 } };
+                default: throw std::invalid_argument{ "Invalid rotation axis." };
+            }
+        }
+
         constexpr Row& x() requires(N >= 1) { return data_[0]; }
         constexpr Row& y() requires(N >= 2) { return data_[1]; }
         constexpr Row& z() requires(N >= 3) { return data_[2]; }

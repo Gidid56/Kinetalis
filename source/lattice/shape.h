@@ -12,45 +12,6 @@
 
 // Local coordinates inside the shape range from [0, 0, 0] to (1, 1, 1)
 
-namespace lattice::shape
-{
-    namespace detail
-    {
-        inline constexpr auto is_inside = [](auto x) { return x >= 0 and x < 1; };
-    }
-
-    constexpr CoordinateBasis rotation(math::Axis axis, Angle angle)
-    {
-        auto c{ cos(angle).value() }, s{ sin(angle).value() };
-
-        switch (axis)
-        {
-            case math::Axis::x:
-                return {
-                    unit::x,
-                    Coordinate{ 0., c, -s },
-                    Coordinate{ 0., s, c },
-                };
-
-            case math::Axis::y:
-                return {
-                    Coordinate{ c, 0., s },
-                    unit::y,
-                    Coordinate{ -s, 0., c },
-                };
-
-            case math::Axis::z:
-                return {
-                    Coordinate{ c, -s, 0. },
-                    Coordinate{ s, c, 0. },
-                    unit::z,
-                };
-
-            default: throw std::logic_error{ "invalid axis of rotation" };
-        }
-    }
-}
-
 class lattice::shape::Shape
 {
 public:
@@ -79,16 +40,16 @@ public:
     // Counterclockwise rotation around the axis
     constexpr Shape& rotate(math::Axis axis, Angle angle)
     {
-        set_vectors(vectors_.dot(rotation(axis, angle)));
+        set_vectors(vectors_.dot(CoordinateBasis::rotation(axis, angle.value())));
         return *this;
     }
 
     // 3D rotation angles are alpha, beta, gamma (yaw, pitch, and roll), about axes z, y, x, respectively
     constexpr Shape& rotate(Angles const& angles)
     {
-        set_vectors(vectors_.dot(rotation(math::Axis::z, angles[math::Axis::z]))
-                .dot(rotation(math::Axis::y, angles[math::Axis::y]))
-                .dot(rotation(math::Axis::x, angles[math::Axis::x])));
+        set_vectors(vectors_.dot(CoordinateBasis::rotation(math::Axis::z, angles[math::Axis::z].value()))
+                .dot(CoordinateBasis::rotation(math::Axis::y, angles[math::Axis::y].value()))
+                .dot(CoordinateBasis::rotation(math::Axis::x, angles[math::Axis::x].value())));
         return *this;
     }
 
@@ -140,6 +101,8 @@ public:
     constexpr auto& reciprocal_basis() const { return reciprocal_basis_; }
 
 protected:
+    static constexpr bool is_inside(double x) { return x >= 0 and x < 1; }
+
     Position center_;
     Basis vectors_;
     // Cached for performance
@@ -154,7 +117,7 @@ public:
     using Shape::Shape;
     constexpr bool contains(Coordinate const& coordinate) const override
     {
-        return std::ranges::all_of(coordinate, detail::is_inside);
+        return std::ranges::all_of(coordinate, is_inside);
     }
     constexpr Volume volume() const override { return abs(vectors_.determinant()); }
 
@@ -216,7 +179,7 @@ public:
     using Shape::Shape;
     constexpr bool contains(Coordinate const& coordinate) const override
     {
-        return detail::is_inside(coordinate.z()) and
+        return is_inside(coordinate.z()) and
                (coordinate - site::center).r_squared<2>() < math::square(0.5);
     }
     constexpr Volume volume() const override { return physics::constant::pi / 4u * parameters_.product(); }
@@ -229,7 +192,7 @@ public:
     using Shape::Shape;
     constexpr bool contains(Coordinate const& coordinate) const override
     {
-        return detail::is_inside(coordinate.z()) and
+        return is_inside(coordinate.z()) and
                (coordinate - site::center).r_squared<2>() < math::square(0.5 * (1 - coordinate.z()));
     }
     constexpr Volume volume() const override { return physics::constant::pi / 12u * parameters_.product(); }
