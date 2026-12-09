@@ -28,7 +28,7 @@ namespace studies::dealloying::setups
     {
         Setup setup;
 
-        setup.initialization = configurations::internal_cavity(x0, side);
+        setup.initialization.emplace(configurations::internal_cavity(x0, side));
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
@@ -56,7 +56,7 @@ namespace studies::dealloying::setups
         Indices surface_orientation)
     {
         Setup setup;
-        setup.initialization = configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation);
+        setup.initialization.emplace(configurations::thin_film(x0, side, box_height, substrate_thickness, surface_orientation));
 
         setup.model.kinetics()
             .set_potential(potential)
@@ -82,8 +82,8 @@ namespace studies::dealloying::setups
 
         Setup setup;
         using enum chemistry::Element;
-        setup.initialization = configurations::nanoparticle(
-            chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding);
+        setup.initialization.emplace(configurations::nanoparticle(
+            chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding));
 
         setup.model.kinetics()
             .set_potential(potential)

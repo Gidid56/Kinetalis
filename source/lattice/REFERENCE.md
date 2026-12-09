@@ -10,7 +10,7 @@ For an introduction and practical examples, see the [Lattice README](README.md).
 
 Neighbor construction uses spatial bins and temporary periodic images within the distance cutoff. Images retain the original site index and are discarded after construction. Each site's neighbor range is stored in one contiguous array of 32-bit indices, rather than individually allocated lists. The bin width and distance test use the same tolerance-expanded cutoff.
 
-The constructor accepts a `Specification` and completes all construction before returning. The original specification is retained as immutable data, separately from the realized shape and effective neighbor cutoff. Site indices and topology are stable throughout the lifetime of a geometry; copy and move operations are disabled. Invalid specifications throw during construction.
+The constructor accepts a `Specification` and completes all construction before returning. The original specification is retained as immutable data, separately from the realized shape. The specification stores the concrete neighbor cutoff, defaulting to the nearest-neighbor distance of its immutable unit cell. Site indices and topology are stable throughout the lifetime of a geometry; copy and move operations are disabled. Invalid specifications throw during construction.
 
 ## Occupancy and geometry
 

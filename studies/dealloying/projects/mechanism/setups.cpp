@@ -26,8 +26,8 @@ namespace studies::dealloying::projects::mechanism
     {
         Setup setup;
 
-        setup.initialization = configurations::nanoparticle(
-                chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true);
+        setup.initialization.emplace(configurations::nanoparticle(
+                chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true));
         setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
 
         return setup;

@@ -32,11 +32,12 @@ See the [technical reference](REFERENCE.md) and [geometry tests](../../tests/lat
 ## Sharing geometry
 
 `Specification` describes the unit cell (including its ordered basis), Miller orientation,
-scaling, periodic axes and optional neighbor cutoff. Scaling accepts either minimum
+scaling, periodic axes and a neighbor cutoff that defaults to the nearest-neighbor distance
+of its immutable unit cell. Scaling accepts either minimum
 physical dimensions or explicit supercell scale factors. The constructor builds sites,
 aligns and orders them, and constructs topology. `Geometry` retains its original
 specification and exposes only read-only access; it cannot be copied or moved.
-The realized shape and effective cutoff may differ from the requested inputs.
+The realized shape may differ from the requested dimensions.
 
 ~~~cpp
 #include "lattice/geometry_pool.h"
@@ -54,5 +55,6 @@ auto second = pool.get(specification); // same immutable geometry
 
 The pool compares specifications exactly, serializes lookup/construction with a mutex,
 and stores weak references. It does not retain a geometry after its last owner releases it.
-Different specifications are not normalized or approximately matched. Use
+Specifications are compared by their concrete values (including the resolved cutoff),
+without approximate matching. Use
 `std::make_shared<lattice::Geometry const>(specification)` to construct a geometry without a pool.

@@ -251,7 +251,7 @@ namespace
 
             ut::expect(geometry.specification() == original);
             ut::expect(geometry.shape().parameters() == Parameters::all(1600_pm));
-            ut::expect(not geometry.specification().neighbor_cutoff.has_value());
+            ut::expect(geometry.neighbor_cutoff() == original.neighbor_cutoff);
             ut::expect(geometry.neighbor_cutoff() == geometry.unit_cell().nearest_neighbor_distance());
             ut::expect(geometry.topology().size() == geometry.sites().size());
         };

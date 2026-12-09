@@ -37,8 +37,8 @@ namespace studies::dealloying::projects::nanorod
                     using enum chemistry::Element;
                     chemistry::Composition alloy{{Ag,physics::complement(x0)},
                         {Au,x0}};
-                    setup.initialization = junction ? configurations::nanorod_junction(alloy,radius) :
-                        configurations::nanorod(alloy,radius);
+                    setup.initialization.emplace(junction ? configurations::nanorod_junction(alloy,radius) :
+                        configurations::nanorod(alloy,radius));
                     setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                         .set_potential(0.98_V).set_temperature(300_K);
                     setup.name = std::format("r = {:nm}; x_Au = {:.15g}; T = 300 K; E = 0.98 V",radius,x0.value() * 100.0);

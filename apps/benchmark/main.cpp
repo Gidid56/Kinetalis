@@ -41,7 +41,7 @@ namespace
         studies::dealloying::Setup setup;
         setup.name = "KMC benchmark";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.initialization = studies::dealloying::configurations::internal_cavity(0.10, box_side);
+        setup.initialization.emplace(studies::dealloying::configurations::internal_cavity(0.10, box_side));
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
 
         auto const init_start{ Clock::now() };

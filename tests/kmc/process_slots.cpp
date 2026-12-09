@@ -152,7 +152,7 @@ namespace
     {
         Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.initialization = configuration::Initialization<Atomic>{
+        setup.initialization.emplace(configuration::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -161,7 +161,7 @@ namespace
                 crystal.fill(Element::Au);
                 return crystal;
             }
-        };
+        });
         return setup;
     }
 

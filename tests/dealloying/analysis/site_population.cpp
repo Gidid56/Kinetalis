@@ -23,7 +23,7 @@ namespace
             Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
-            setup.initialization = configuration::Initialization<C>{
+            setup.initialization.emplace(configuration::Initialization<C>{
                 base_setup.initialization->geometry,
                 [initialize = base_setup.initialization->initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
                     auto initial{ initialize(geometry, rng) };
@@ -33,7 +33,7 @@ namespace
                     crystal.mark_pristine();
                     return crystal;
                 }
-            };
+            });
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
             AnalysisPlan<CompositionModel> plan;
             auto& site_population{ plan.add<output::SitePopulation<C>>() };

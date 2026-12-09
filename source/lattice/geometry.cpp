@@ -14,11 +14,9 @@ using namespace lattice;
 
 Geometry::Geometry(Specification specification)
     : specification_{ std::move(specification) },
-      shape_{ unit_cell().oriented_periodic_supercell(orientation()) },
-      neighbor_cutoff_{ specification_.neighbor_cutoff
-          ? *specification_.neighbor_cutoff : unit_cell().nearest_neighbor_distance() }
+      shape_{ unit_cell().oriented_periodic_supercell(orientation()) }
 {
-    neighbor_cutoff_.validate<physics::Domain::positive>();
+    neighbor_cutoff().validate<physics::Domain::positive>();
     std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
 
     construct_sites();
@@ -168,7 +166,7 @@ void Geometry::append_periodic_images()
     for (auto axis :
         enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
-        if (shape_.parameters()[axis] <= 2 * neighbor_cutoff_)
+        if (shape_.parameters()[axis] <= 2 * neighbor_cutoff())
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
         // For each site in the lattice, the function computes the periodicityFraction,
@@ -183,7 +181,7 @@ void Geometry::append_periodic_images()
 
         for (auto& site : sites_)
         {
-            auto periodicity_fraction{ (neighbor_cutoff_ / shape_.parameters()[axis]).value() };
+            auto periodicity_fraction{ (neighbor_cutoff() / shape_.parameters()[axis]).value() };
             const auto coordinate{ (shape_.coordinate(site.position()) - site::center)[axis] };
 
             // Include sites exactly one neighbor cutoff from a boundary, allowing
@@ -218,7 +216,7 @@ void Geometry::construct_topology()
         // Cell bins must cover the same tolerance-expanded cutoff as the
         // distance filter. Otherwise neighbors on rotated cell boundaries
         // can fall two bins apart through floating-point roundoff.
-        const auto cutoff{ neighbor_cutoff_ + epsilon::distance };
+        const auto cutoff{ neighbor_cutoff() + epsilon::distance };
         Cells const cells{ sites_, cutoff };
 
         auto const distance_squared{ math::square(cutoff) };

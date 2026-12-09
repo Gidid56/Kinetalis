@@ -209,7 +209,7 @@ namespace test::simulation_fixture
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.model = ModelT{ KineticsT{} };
-        setup.initialization = configuration::Initialization<Atomic>{
+        setup.initialization.emplace(configuration::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -226,7 +226,7 @@ namespace test::simulation_fixture
                 crystal.mark_pristine();
                 return crystal;
             }
-        };
+        });
         return setup;
     }
 

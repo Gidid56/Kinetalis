@@ -29,7 +29,7 @@ namespace studies::dealloying::projects::film_detachment
 
         Setup setup;
         using enum chemistry::Element;
-        setup.initialization = configuration::Initialization<configuration::Atomic<>>{
+        setup.initialization.emplace(configuration::Initialization<configuration::Atomic<>>{
             {
                 .unit_cell = configuration::atomic::UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }).geometry(),
                 .orientation = { 1, 1, 1 },
@@ -62,7 +62,7 @@ namespace studies::dealloying::projects::film_detachment
                 }
                 crystal.mark_pristine();
                 return crystal;
-        } };
+        } });
 
         setup.model.kinetics()
             .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)

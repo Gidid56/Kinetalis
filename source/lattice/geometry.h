@@ -18,7 +18,7 @@ public:
     auto const& orientation() const noexcept { return specification_.orientation; }
     auto const& shape() const noexcept { return shape_; }
     auto periodic_boundaries() const noexcept { return specification_.periodic_boundaries; }
-    auto neighbor_cutoff() const noexcept { return neighbor_cutoff_; }
+    auto neighbor_cutoff() const noexcept { return specification_.neighbor_cutoff; }
 
     auto const& sites() const noexcept { return sites_; }
     Position const& position(Index index) const { return sites_.at(index).position(); }
@@ -42,7 +42,6 @@ private:
 
     Specification const specification_;
     shape::Parallelepiped shape_;
-    Distance neighbor_cutoff_;
 
     Sites sites_;
     Topology topology_;

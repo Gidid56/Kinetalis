@@ -53,7 +53,7 @@ namespace
         kmc::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
-        setup.initialization = configuration::Initialization<Atomic>{
+        setup.initialization.emplace(configuration::Initialization<Atomic>{
             { .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1200_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z },
@@ -67,7 +67,7 @@ namespace
                         crystal.set_element(site.index(), Ag);
                 return crystal;
             }
-        };
+        });
         return setup;
     }
 
