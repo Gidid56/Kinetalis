@@ -2,7 +2,6 @@
 #include <type_traits>
 #include <magic_enum/magic_enum_flags.hpp>
 #include <magic_enum/magic_enum_containers.hpp>
-#include <magic_enum/magic_enum_bitwise.hpp>
 #include <magic_enum/magic_enum_format.hpp>
 
 #include <ranges>

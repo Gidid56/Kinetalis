@@ -1,4 +1,5 @@
 #pragma once
+#include <utility>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -32,7 +33,34 @@ public:
         arrested = 1 << 4,
     };
 
-    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Condition);
+    friend constexpr Condition operator~(Condition value) noexcept
+    {
+        return static_cast<Condition>(~std::to_underlying(value));
+    }
+    friend constexpr Condition operator|(Condition lhs, Condition rhs) noexcept
+    {
+        return static_cast<Condition>(std::to_underlying(lhs) | std::to_underlying(rhs));
+    }
+    friend constexpr Condition operator&(Condition lhs, Condition rhs) noexcept
+    {
+        return static_cast<Condition>(std::to_underlying(lhs) & std::to_underlying(rhs));
+    }
+    friend constexpr Condition operator^(Condition lhs, Condition rhs) noexcept
+    {
+        return static_cast<Condition>(std::to_underlying(lhs) ^ std::to_underlying(rhs));
+    }
+    friend constexpr Condition& operator|=(Condition& lhs, Condition rhs) noexcept
+    {
+        return lhs = lhs | rhs;
+    }
+    friend constexpr Condition& operator&=(Condition& lhs, Condition rhs) noexcept
+    {
+        return lhs = lhs & rhs;
+    }
+    friend constexpr Condition& operator^=(Condition& lhs, Condition rhs) noexcept
+    {
+        return lhs = lhs ^ rhs;
+    }
 
     explicit Regime(std::filesystem::path const& root = {})
         : Writer{ root },

@@ -1,9 +1,9 @@
 #pragma once
+#include <utility>
 #include <cstdint>
 #include <concepts>
 #include <string>
 #include "types.h"
-#include <magic_enum/magic_enum_bitwise.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,34 @@ public:
         all = 0x0f,
     };
 
-    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
+    friend constexpr Subscription operator~(Subscription value) noexcept
+    {
+        return static_cast<Subscription>(~std::to_underlying(value));
+    }
+    friend constexpr Subscription operator|(Subscription lhs, Subscription rhs) noexcept
+    {
+        return static_cast<Subscription>(std::to_underlying(lhs) | std::to_underlying(rhs));
+    }
+    friend constexpr Subscription operator&(Subscription lhs, Subscription rhs) noexcept
+    {
+        return static_cast<Subscription>(std::to_underlying(lhs) & std::to_underlying(rhs));
+    }
+    friend constexpr Subscription operator^(Subscription lhs, Subscription rhs) noexcept
+    {
+        return static_cast<Subscription>(std::to_underlying(lhs) ^ std::to_underlying(rhs));
+    }
+    friend constexpr Subscription& operator|=(Subscription& lhs, Subscription rhs) noexcept
+    {
+        return lhs = lhs | rhs;
+    }
+    friend constexpr Subscription& operator&=(Subscription& lhs, Subscription rhs) noexcept
+    {
+        return lhs = lhs & rhs;
+    }
+    friend constexpr Subscription& operator^=(Subscription& lhs, Subscription rhs) noexcept
+    {
+        return lhs = lhs ^ rhs;
+    }
 
     static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
     {
