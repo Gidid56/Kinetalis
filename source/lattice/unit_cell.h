@@ -176,7 +176,7 @@ public:
     // needed to fully cover a given shape.
     constexpr Coordinate multiples_to_cover(Shape const& shape) const;
 
-    constexpr Distance next_neighbor_distance() const;
+    constexpr Distance nearest_neighbor_distance() const;
 
     constexpr auto metric() const { return vectors_.dot(vectors_.transposed()); }
 
@@ -262,7 +262,7 @@ namespace lattice
     }
 
     template <class SiteT>
-    constexpr Distance BasicUnitCell<SiteT>::next_neighbor_distance() const
+    constexpr Distance BasicUnitCell<SiteT>::nearest_neighbor_distance() const
     {
         if (sites_.empty())
             throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };

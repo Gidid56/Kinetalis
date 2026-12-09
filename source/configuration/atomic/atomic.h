@@ -36,9 +36,8 @@ namespace configuration
         explicit Atomic(lattice::SharedGeometry geometry)
             : geometry_{ std::move(geometry) }
         {
-            if (not geometry_ or not geometry_->topology().constructed() or
-                geometry_->topology().size() != geometry_->sites().size())
-                throw std::invalid_argument{ "Atomic configuration requires constructed geometry and topology." };
+            if (not geometry_)
+                throw std::invalid_argument{ "Atomic configuration requires a geometry." };
 
             for (auto const& site : geometry_->sites())
                 if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
@@ -47,8 +46,8 @@ namespace configuration
             states_.resize(geometry_->sites().size());
         }
 
-        explicit Atomic(lattice::Geometry geometry)
-            : Atomic{ std::make_shared<lattice::Geometry const>(std::move(geometry)) } {}
+        explicit Atomic(lattice::Specification specification)
+            : Atomic{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }

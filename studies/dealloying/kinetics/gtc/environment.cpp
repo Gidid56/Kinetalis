@@ -198,7 +198,7 @@ constinit const std::array<FccEnvironment::Mapping, FccEnvironment::directions>
 
 FccEnvironment::FccEnvironment(lattice::SharedGeometry geometry)
     : geometry_{std::move(geometry)},
-      nearest_neighbor_distance_{geometry_->unit_cell().next_neighbor_distance().value()}
+      nearest_neighbor_distance_{geometry_->unit_cell().nearest_neighbor_distance().value()}
 {
     auto const& lattice{*geometry_};
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF)

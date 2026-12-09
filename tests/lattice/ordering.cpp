@@ -22,12 +22,10 @@ namespace
 
     Geometry make_fcc(Parameters dimensions = Parameters::all(1600_pm))
     {
-        auto cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
-        Geometry lattice{ cell };
-        lattice.scale_shape(dimensions);
-        lattice.construct_sites();
-        lattice.construct_neighbor_list();
-        return lattice;
+        return Geometry{ Specification{
+            .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+            .scale = dimensions
+        } };
     }
 
     ut::suite<"lattice.ordering"> ordering_tests = [] {

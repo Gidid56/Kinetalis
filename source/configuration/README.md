@@ -8,12 +8,10 @@ Physical configurations associate independently mutable state with shared immuta
 using namespace lattice;
 using enum chemistry::Element;
 
-Geometry geometry{ UnitCell::conventional<Bravais::cF>(408_pm) };
-geometry.scale_shape(Parameters::all(10_nm));
-geometry.construct_sites();
-geometry.construct_neighbor_list();
-
-configuration::Atomic<> crystal{ std::move(geometry) };
+configuration::Atomic<> crystal{ Specification{
+    .unit_cell = UnitCell::conventional<Bravais::cF>(408_pm),
+    .scale = Parameters::all(10_nm)
+} };
 crystal.fill(Au);
 crystal.fill(none, shape::sphere(2_nm));
 

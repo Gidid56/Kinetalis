@@ -36,11 +36,11 @@ namespace
         const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
         return cell.size() == 4 and
             physics::is_close(cell.volume(), Volume{ 64E-30 }) and
-            physics::is_close(cell.next_neighbor_distance(), 400_pm / std::numbers::sqrt2);
+            physics::is_close(cell.nearest_neighbor_distance(), 400_pm / std::numbers::sqrt2);
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cI>(400_pm);
-        return physics::is_close(cell.next_neighbor_distance(), 200_pm * std::numbers::sqrt3);
+        return physics::is_close(cell.nearest_neighbor_distance(), 200_pm * std::numbers::sqrt3);
     }());
     static_assert([] {
         const auto cell = AtomicUnitCell::conventional<Bravais::cF>(Atom{ Au });
@@ -164,9 +164,9 @@ namespace
             auto const face{ AtomicUnitCell::conventional<Bravais::cF>(400_pm).fill(Atom{ Au }) };
 
             ut::expect(ut::that %
-                std::abs((simple.next_neighbor_distance() / 1_pm).value() - 400.0) < 1E-10);
+                std::abs((simple.nearest_neighbor_distance() / 1_pm).value() - 400.0) < 1E-10);
             ut::expect(ut::that %
-                std::abs((face.next_neighbor_distance() / 1_pm).value() -
+                std::abs((face.nearest_neighbor_distance() / 1_pm).value() -
                     400.0 / std::numbers::sqrt2) < 1E-10);
 
             ut::expect(ut::that % simple.packing_fraction().value() > 0.0);

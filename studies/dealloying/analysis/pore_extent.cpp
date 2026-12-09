@@ -19,7 +19,7 @@ void PoreExtent::capture_init(kmc::Simulation const& kmc)
     auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).configuration() };
     auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF or
-        lattice.miller_indices() != lattice::Indices::unit_z() or
+        lattice.orientation() != lattice::Indices::unit_z() or
         not lattice.shape().is_rectangular() or
         lattice.periodic_boundaries() != (math::Axis::x | math::Axis::y | math::Axis::z))
         throw std::invalid_argument{
@@ -47,7 +47,7 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
     auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).configuration() };
     auto const& lattice{ crystal.geometry() };
     auto const& box{ lattice.shape() };
-    auto const margin{ lattice.unit_cell().next_neighbor_distance() };
+    auto const margin{ lattice.unit_cell().nearest_neighbor_distance() };
     auto const limit{ box.parameters().to<lattice::Displacement>() / 2 -
                       lattice::Displacement{ margin } };
     bool found{};

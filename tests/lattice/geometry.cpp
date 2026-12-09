@@ -1,3 +1,4 @@
+#include <type_traits>
 #include "lattice/geometry.h"
 
 #include <algorithm>
@@ -19,6 +20,12 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
+
+    static_assert(not std::is_copy_constructible_v<Geometry>);
+    static_assert(not std::is_move_constructible_v<Geometry>);
+    static_assert(not std::is_copy_assignable_v<Geometry>);
+    static_assert(not std::is_move_assignable_v<Geometry>);
+    static_assert(std::is_same_v<decltype(std::declval<Geometry&>().specification()), Specification const&>);
 
     static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
     static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
@@ -66,12 +73,12 @@ namespace
     Geometry make_geometry(math::Axis periodic = math::Axis::none,
         Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
     {
-        Geometry result{ UnitCell::conventional<bravais>(400_pm), orientation };
-        result.scale_shape(dimensions);
-        result.set_periodic_boundaries(periodic);
-        result.construct_sites();
-        result.construct_neighbor_list();
-        return result;
+        return Geometry{ Specification{
+            .unit_cell = UnitCell::conventional<bravais>(400_pm),
+            .orientation = orientation,
+            .scale = dimensions,
+            .periodic_boundaries = periodic
+        } };
     }
 
     // Independent distance-based nearest-neighbor oracle for rectangular boxes.
@@ -101,7 +108,7 @@ namespace
         auto const& sites{ lattice.sites() };
         auto const& neighbors{ lattice.topology().indices() };
         std::size_t offset{};
-        auto const cutoff{ lattice.unit_cell().next_neighbor_distance().value() };
+        auto const cutoff{ lattice.unit_cell().nearest_neighbor_distance().value() };
         auto const cutoff_squared{ cutoff * cutoff };
 
         for (std::size_t i{}; i < sites.size(); ++i)
@@ -167,26 +174,25 @@ namespace
 
         "topology supports larger neighbor shells and isolated sites"_test = [] {
             auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
-            Geometry geometry{ cell };
-            geometry.scale_shape(Parameters::all(1600_pm));
             using enum math::Axis;
-            geometry.set_periodic_boundaries(x | y | z);
-            geometry.set_neighbor_cutoff(600_pm);
-            geometry.construct_sites();
-            geometry.construct_neighbor_list();
+            Geometry geometry{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = x | y | z,
+                .neighbor_cutoff = 600_pm
+            } };
             ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
             for (auto const& site : geometry.sites())
                 ut::expect(ut::eq(geometry.neighbor_count(site.index()), std::size_t{ 18 }));
 
-            Geometry isolated{ cell };
-            isolated.scale_shape(Parameters::all(800_pm));
-            isolated.set_neighbor_cutoff(100_pm);
-            isolated.construct_sites();
-            isolated.construct_neighbor_list();
+            Geometry isolated{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(800_pm),
+                .neighbor_cutoff = 100_pm
+            } };
             ut::expect(not isolated.sites().empty());
             for (auto const& site : isolated.sites())
                 ut::expect(isolated.neighbors(site.index()).empty());
-            ut::expect(ut::throws<std::logic_error>([&] { isolated.construct_neighbor_list(); }));
         };
 
         "partial periodic boundaries wrap only selected axes"_test = [] {
@@ -218,18 +224,36 @@ namespace
             check_neighbor_graph(periodic, 12);
         };
 
-        "neighbor construction is not repeatable and too-small periodic boxes fail"_test = [] {
-            auto lattice{ make_geometry<Bravais::cF>() };
-            ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_sites(); }));
-            ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_neighbor_list(); }));
-
+        "invalid geometry specifications fail during construction"_test = [] {
             auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
-            Geometry too_small{ unit_cell };
-            too_small.set_periodic_boundaries(math::Axis::x);
-            too_small.construct_sites();
             ut::expect(ut::throws<std::domain_error>([&] {
-                too_small.construct_neighbor_list();
+                Geometry too_small{ Specification{
+                    .unit_cell = unit_cell,
+                    .periodic_boundaries = math::Axis::x
+                } };
             })) << "periodic box length must exceed twice the cutoff";
+            ut::expect(ut::throws<std::domain_error>([&] {
+                Geometry zero_cutoff{ Specification{
+                    .unit_cell = unit_cell,
+                    .neighbor_cutoff = 0_pm
+                } };
+            }));
+        };
+
+        "geometry retains the requested specification independently of its source"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1500_pm)
+            };
+            auto const original{ specification };
+            Geometry geometry{ specification };
+            specification.scale = Parameters::all(2000_pm);
+
+            ut::expect(geometry.specification() == original);
+            ut::expect(geometry.shape().parameters() == Parameters::all(1600_pm));
+            ut::expect(not geometry.specification().neighbor_cutoff.has_value());
+            ut::expect(geometry.neighbor_cutoff() == geometry.unit_cell().nearest_neighbor_distance());
+            ut::expect(geometry.topology().size() == geometry.sites().size());
         };
     };
 }

@@ -249,7 +249,7 @@ struct std::formatter<configuration::Atomic<EnvironmentT>> : std::formatter<std:
             "{} sites, {} atoms.\nTop surface miller indices {}.\n"
             "Periodic boundaries for {}-axes.\nMax path length {:nm}.\n\nSite composition\n",
             geometry.unit_cell(), geometry.shape(), crystal.size(), crystal.number_atoms(),
-            geometry.miller_indices(), magic_enum::enum_flags_name(geometry.periodic_boundaries()),
+            geometry.orientation(), magic_enum::enum_flags_name(geometry.periodic_boundaries()),
             geometry.neighbor_cutoff()) };
 
         std::map<chemistry::Element, std::size_t> populations;

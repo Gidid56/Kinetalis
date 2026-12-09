@@ -46,7 +46,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     const Distance nearest_neighbor_distance{ final.norm() };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) >
+        physics::abs(nearest_neighbor_distance - lattice.unit_cell().nearest_neighbor_distance()) >
             length_tolerance)
         return {};
 

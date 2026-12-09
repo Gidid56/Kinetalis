@@ -54,7 +54,7 @@ namespace studies::dealloying::configurations
     // unoccupied region above it. Adapted from the archived slab construction.
     //
     // Only x and y are periodic. The nominal box dimensions are rounded up
-    // to whole supercell periods by Geometry::scale_shape(), so the layer
+    // to whole supercell periods during geometry construction, so the layer
     // positions are calculated from the actual resulting box height.
     Initialization thin_film(
         physics::Fraction x0,

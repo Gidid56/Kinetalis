@@ -107,7 +107,7 @@ namespace
                 .scale = lattice::Parameters::all(1600_pm),
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
             };
-            auto geometry{ lattice::make_geometry(specification) };
+            auto geometry{ std::make_shared<lattice::Geometry const>(specification) };
             kinetics::CompositionDependent::ConfigurationType lattice{ geometry };
             kinetics::LinearBondBreaking::ConfigurationType ordinary{ geometry };
             lattice.fill(Au);

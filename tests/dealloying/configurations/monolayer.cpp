@@ -34,7 +34,7 @@ namespace
                 auto full{ configurations::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create(rng) };
                 auto empty{ configurations::monolayer(chemistry::Composition{none}, 4_nm, orientation).create(rng) };
                 ut::expect(full.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
-                ut::expect(full.geometry().miller_indices() == orientation);
+                ut::expect(full.geometry().orientation() == orientation);
                 const auto spacing{configurations::monolayer_spacing(orientation)};
                 static_assert(std::same_as<std::remove_cvref_t<decltype(spacing)>, Length>);
                 const auto height{(2*supporting_planes[i]+1)*spacing};

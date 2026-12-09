@@ -9,11 +9,11 @@ The lattice library defines Bravais lattices, unit cells, geometric shapes, peri
 
 using namespace lattice;
 
-Geometry geometry{ UnitCell::conventional<Bravais::cF>(408_pm) };
-geometry.scale_shape(Parameters::all(10_nm));
-geometry.set_periodic_boundaries(math::Axis::x | math::Axis::y | math::Axis::z);
-geometry.construct_sites();
-geometry.construct_neighbor_list();
+Geometry geometry{ Specification{
+    .unit_cell = UnitCell::conventional<Bravais::cF>(408_pm),
+    .scale = Parameters::all(10_nm),
+    .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
+} };
 
 for (auto const& site : geometry.sites())
 {
@@ -33,7 +33,10 @@ See the [technical reference](REFERENCE.md) and [geometry tests](../../tests/lat
 
 `Specification` describes the unit cell (including its ordered basis), Miller orientation,
 scaling, periodic axes and optional neighbor cutoff. Scaling accepts either minimum
-physical dimensions or explicit supercell scale factors.
+physical dimensions or explicit supercell scale factors. The constructor builds sites,
+aligns and orders them, and constructs topology. `Geometry` retains its original
+specification and exposes only read-only access; it cannot be copied or moved.
+The realized shape and effective cutoff may differ from the requested inputs.
 
 ~~~cpp
 #include "lattice/geometry_pool.h"
@@ -52,4 +55,4 @@ auto second = pool.get(specification); // same immutable geometry
 The pool compares specifications exactly, serializes lookup/construction with a mutex,
 and stores weak references. It does not retain a geometry after its last owner releases it.
 Different specifications are not normalized or approximately matched. Use
-`lattice::make_geometry(specification)` to construct a geometry without a pool.
+`std::make_shared<lattice::Geometry const>(specification)` to construct a geometry without a pool.

@@ -27,6 +27,7 @@ namespace
             auto a{ pool.get(specification()) };
             auto b{ pool.get(specification()) };
             ut::expect(a == b);
+            ut::expect(a->specification() == specification());
             ut::expect(not a->sites().empty());
             ut::expect(a->topology().size() == a->sites().size());
         };

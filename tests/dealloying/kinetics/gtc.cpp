@@ -216,12 +216,12 @@ namespace
         };
 
         "classify does not yet invent a path-specific saddle"_test = [] {
-            Atomic lattice{ lattice::make_geometry({
+            Atomic lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
-            }) };
+            } };
             lattice.fill(Au);
             auto source{lattice.site(0)};
             auto target{*lattice.neighbors(source).begin()};
@@ -237,12 +237,12 @@ namespace
         };
 
         "canonical eighteen-site mask is invariant across FCC hop directions"_test = [] {
-            Atomic lattice{ lattice::make_geometry({
+            Atomic lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
-            }) };
+            } };
             lattice.fill(Au);
 
             kinetics::gtc::FccEnvironment const mapping{lattice.shared_geometry()};
@@ -367,12 +367,12 @@ namespace
             using kinetics::gtc::FccEnvironment;
             for (auto indices : {lattice::Indices{0,0,1}, lattice::Indices{1,1,1}})
             {
-                Atomic lattice{ lattice::make_geometry({
+                Atomic lattice{ lattice::Specification{
                     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                     .orientation = indices,
                     .scale = lattice::Parameters::all(2400_pm),
                     .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
-                }) };
+                } };
                 lattice.fill(Au);
                 lattice.fill(chemistry::Element::none);
                 auto source{lattice.site(0)};
@@ -417,12 +417,12 @@ namespace
         };
 
         "reverse FCC diffusion satisfies detailed balance for asymmetric environments"_test = [] {
-            Atomic lattice{ lattice::make_geometry({
+            Atomic lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
-            }) };
+            } };
             lattice.fill(Au);
             auto source{lattice.site(0)};
             kinetics::gtc::GTC model;

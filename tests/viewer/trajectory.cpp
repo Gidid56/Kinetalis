@@ -15,13 +15,12 @@ namespace
 
     viewer::Atomic make_crystal()
     {
-        Geometry geometry{ UnitCell::conventional<Bravais::cF>(400_pm) };
-        geometry.scale_shape(Parameters::all(1600_pm));
         using enum math::Axis;
-        geometry.set_periodic_boundaries(x | y | z);
-        geometry.construct_sites();
-        geometry.construct_neighbor_list();
-        viewer::Atomic crystal{ std::move(geometry) };
+        viewer::Atomic crystal{ Specification{
+            .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+            .scale = Parameters::all(1600_pm),
+            .periodic_boundaries = x | y | z
+        } };
         crystal.fill(Au);
         crystal.mark_pristine();
         return crystal;

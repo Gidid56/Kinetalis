@@ -1,5 +1,5 @@
 #pragma once
-#include "specification.h"
+#include "geometry.h"
 #include <mutex>
 
 namespace lattice
@@ -17,12 +17,12 @@ namespace lattice
                     if (auto geometry{ entry.geometry.lock() })
                         return geometry;
 
-                    auto geometry{ make_geometry(specification) };
+                    auto geometry{ std::make_shared<Geometry const>(specification) };
                     entry.geometry = geometry;
                     return geometry;
                 }
 
-            auto geometry{ make_geometry(specification) };
+            auto geometry{ std::make_shared<Geometry const>(specification) };
             entries_.push_back({ specification, geometry });
             return geometry;
         }

@@ -81,7 +81,7 @@ private:
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 
-    lattice::Distance next_neighbor_distance_{};
+    lattice::Distance neighbor_cutoff_{};
     physics::quantity::Area outer_surface_area_{};
     std::size_t site_count_{};
 };

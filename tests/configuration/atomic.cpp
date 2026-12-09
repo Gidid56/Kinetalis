@@ -22,14 +22,12 @@ namespace
     template <class Environment = configuration::atomic::Coordination>
     Atomic<Environment> make_fcc()
     {
-        Geometry geometry{ UnitCell::conventional<Bravais::cF>(400_pm) };
-        geometry.scale_shape(Parameters::all(1600_pm));
         using enum math::Axis;
-        geometry.set_periodic_boundaries(x | y | z);
-        geometry.construct_sites();
-        geometry.construct_neighbor_list();
-
-        Atomic<Environment> crystal{ std::move(geometry) };
+        Atomic<Environment> crystal{ Specification{
+            .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+            .scale = Parameters::all(1600_pm),
+            .periodic_boundaries = x | y | z
+        } };
         crystal.fill(Au);
         return crystal;
     }
@@ -81,11 +79,7 @@ namespace
                 physics::Fraction{ 1.0 - vacancy_fraction }));
         };
 
-        "atomic state requires a constructed geometry"_test = [] {
-            Geometry incomplete{ UnitCell::conventional<Bravais::cF>(400_pm) };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
-                Atomic<> crystal{ incomplete };
-            }));
+        "atomic state requires a non-null geometry"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
                 Atomic<> crystal{ SharedGeometry{} };
             }));
@@ -165,12 +159,10 @@ namespace
         "populated unit cell initializes basis occupations"_test = [] {
             auto cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(400_pm).fill(chemistry::Atom{ Au }) };
             cell.set(0, chemistry::Atom{ Ag });
-            Geometry geometry{ cell.geometry() };
-            geometry.scale_shape(Parameters::all(1600_pm));
-            geometry.construct_sites();
-            geometry.construct_neighbor_list();
-
-            Atomic<> crystal{ std::move(geometry) };
+            Atomic<> crystal{ Specification{
+                .unit_cell = cell.geometry(),
+                .scale = Parameters::all(1600_pm)
+            } };
             crystal.fill_basis(cell);
 
             ut::expect(crystal.fraction(Ag) == 0.25);

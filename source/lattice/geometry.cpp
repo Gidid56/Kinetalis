@@ -12,31 +12,35 @@
 
 using namespace lattice;
 
-Geometry::Geometry(UnitCell const& unit_cell, Indices miller_indices)
-    : unit_cell_{ unit_cell },
-      miller_indices_{ miller_indices },
-      shape_{ unit_cell.oriented_periodic_supercell(miller_indices) },
-      neighbor_cutoff_{ unit_cell.next_neighbor_distance() }
-{ }
+Geometry::Geometry(Specification specification)
+    : specification_{ std::move(specification) },
+      shape_{ unit_cell().oriented_periodic_supercell(orientation()) },
+      neighbor_cutoff_{ specification_.neighbor_cutoff
+          ? *specification_.neighbor_cutoff : unit_cell().nearest_neighbor_distance() }
+{
+    neighbor_cutoff_.validate<physics::Domain::positive>();
+    std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
 
-// Enumerate unit-cell sites covering the box, retain those inside its shape,
-// then align and order the resulting lattice.
+    construct_sites();
+    rotate_up();
+    sort_sites_by_hilbert();
+    construct_topology();
+}
+
+// Enumerate unit-cell sites covering the box and retain those inside its shape.
 void Geometry::construct_sites()
 {
-    if (sites_constructed_)
-        throw std::logic_error{ "Lattice sites have already been constructed." };
-
-    Coordinate const dim{ unit_cell_.multiples_to_cover(shape_) };
+    Coordinate const dim{ unit_cell().multiples_to_cover(shape_) };
     Coordinate const center{ -0.5 * dim };
 
-    sites_.reserve(static_cast<std::size_t>((dim + 1).product() * unit_cell_.sites().size()));
+    sites_.reserve(static_cast<std::size_t>((dim + 1).product() * unit_cell().sites().size()));
 
     for (int x{}; x <= dim.x(); ++x)
         for (int y{}; y <= dim.y(); ++y)
             for (int z{}; z <= dim.z(); ++z)
-                for (auto&& [w, site] : unit_cell_.sites() | std::views::enumerate)
+                for (auto&& [w, site] : unit_cell().sites() | std::views::enumerate)
                 {
-                    auto position{ unit_cell_.position(
+                    auto position{ unit_cell().position(
                         site.coordinate + center + Coordinate{ x, y, z }) };
 
                     if (shape_.contains(position))
@@ -47,9 +51,6 @@ void Geometry::construct_sites()
     if (sites_.size() >= std::numeric_limits<Index>::max())
         throw std::overflow_error{ "Increase lattice::Index size." };
 
-    rotate_up();
-    sort_sites_by_hilbert();
-    sites_constructed_ = true;
 }
 
 void Geometry::rotate_up()
@@ -156,16 +157,16 @@ void Geometry::sort_sites_by_hilbert()
 // and then creates a list of translated sites that are no further than maxDistance
 // from the edges of the parallelepiped in the selected directions.
 // It then appends the translated sites to the list of sites in the lattice.
-void Geometry::make_periodic()
+void Geometry::append_periodic_images()
 {
-    if (periodic_boundaries_ != math::Axis::none and not shape_.is_rectangular())
+    if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
         throw std::domain_error{ std::format(
             "Periodic boundaries currently require a rectangular lattice shape."
             "\nShape: {}.",
             shape_) };
 
     for (auto axis :
-        enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
+        enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
         if (shape_.parameters()[axis] <= 2 * neighbor_cutoff_)
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
@@ -198,13 +199,8 @@ void Geometry::make_periodic()
     }
 }
 
-void Geometry::construct_neighbor_list()
+void Geometry::construct_topology()
 {
-    if (not sites_constructed_)
-        throw std::logic_error{ "Construct sites before constructing topology." };
-    if (topology_.constructed())
-        throw std::logic_error{ "The neighbor list has already been constructed." };
-
     auto const site_count{ sites_.size() };
 
     Topology topology;
@@ -214,7 +210,7 @@ void Geometry::construct_neighbor_list()
     {
         utility::SizeGuard original_sites{ sites_ };
 
-        make_periodic();
+        append_periodic_images();
 
         if (sites_.size() >= std::numeric_limits<Index>::max())
             throw std::overflow_error{ "Increase lattice::Index size." };
@@ -262,7 +258,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
     auto coordinate{ shape_.reciprocal_basis().dot(to - from).values() };
 
     for (auto axis :
-        enums::selected_flags(periodic_boundaries_) | std::views::filter(math::is_dim<3>))
+        enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
         coordinate[axis] -= round(coordinate[axis]);
     }

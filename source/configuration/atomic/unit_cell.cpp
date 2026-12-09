@@ -16,7 +16,7 @@ std::formatter<configuration::atomic::UnitCell>::format(configuration::atomic::U
         out = std::format_to(out, "{:>4} {:5.3g}\n", std::format("{}", atom), site);
 
     out =
-        std::format_to(out, "\nNext neighbor distance {:nm}\n", unitcell.next_neighbor_distance());
+        std::format_to(out, "\nNearest neighbor distance {:nm}\n", unitcell.nearest_neighbor_distance());
 
     return out;
 }

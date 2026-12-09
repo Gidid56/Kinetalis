@@ -1,5 +1,5 @@
 #pragma once
-#include "geometry.h"
+#include "unit_cell.h"
 #include <algorithm>
 #include <optional>
 #include <variant>
@@ -27,16 +27,4 @@ namespace lattice
                 neighbor_cutoff == other.neighbor_cutoff;
         }
     };
-
-    inline SharedGeometry make_geometry(Specification const& specification)
-    {
-        Geometry geometry{ specification.unit_cell, specification.orientation };
-        std::visit([&](auto const& scale) { geometry.scale_shape(scale); }, specification.scale);
-        geometry.set_periodic_boundaries(specification.periodic_boundaries);
-        if (specification.neighbor_cutoff)
-            geometry.set_neighbor_cutoff(*specification.neighbor_cutoff);
-        geometry.construct_sites();
-        geometry.construct_neighbor_list();
-        return std::make_shared<Geometry const>(std::move(geometry));
-    }
 }

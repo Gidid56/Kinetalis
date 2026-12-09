@@ -17,13 +17,11 @@ namespace studies::dealloying::schematics
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
         configuration::atomic::UnitCell unit_cell{ configuration::atomic::UnitCell::conventional<Bravais::cF>(chemistry::Atom{ Au }) };
-        Geometry geometry{ unit_cell.geometry() };
-        geometry.scale_shape(Parameters::all(1.5_nm));
-        geometry.set_periodic_boundaries(math::Axis::x | math::Axis::y | math::Axis::z);
-        geometry.construct_sites();
-        geometry.construct_neighbor_list();
-
-        configuration::Atomic<> crystal{ std::move(geometry) };
+        configuration::Atomic<> crystal{ lattice::Specification{
+            .unit_cell = unit_cell.geometry(),
+            .scale = Parameters::all(1.5_nm),
+            .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
+        } };
 
         simulation::RandomEngine rng{
             "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d"

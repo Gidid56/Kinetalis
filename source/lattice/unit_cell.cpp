@@ -17,7 +17,7 @@ std::formatter<UnitCell>::format(UnitCell const& unitcell, std::format_context& 
         out = std::format_to(out, "{:5.3g}\n", site.coordinate);
 
     out =
-        std::format_to(out, "\nNext neighbor distance {:nm}\n", unitcell.next_neighbor_distance());
+        std::format_to(out, "\nNearest neighbor distance {:nm}\n", unitcell.nearest_neighbor_distance());
 
     return out;
 }

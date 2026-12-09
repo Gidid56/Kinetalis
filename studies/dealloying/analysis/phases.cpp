@@ -32,7 +32,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
     last_data_ = {};
 
     crystal_ = &kmc::configuration_of<Configuration>(kmc);
-    next_neighbor_distance_ = crystal_->geometry().neighbor_cutoff();
+    neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     outer_surface_area_ = crystal_->geometry().shape().surface_area();
     site_count_ = crystal_->sites().size();
 
@@ -140,7 +140,7 @@ Length Phases::calculate_correlation_length(Phase phase)
 
     const Fraction auto_correlation{ static_cast<double>(correlation_[phase]) /
                                          (max_coordination * counts_[phase]) };
-    return next_neighbor_distance_ / physics::complement(auto_correlation);
+    return neighbor_cutoff_ / physics::complement(auto_correlation);
 }
 
 void Phases::write_init(kmc::Simulation const&)
