@@ -86,7 +86,7 @@ Passivation is evaluated from the inventory ratio
 
 $$f_{\rm pas}=\frac{x_0}{1-x_0}\frac{N_p}{N_s},$$
 
-where $x_0$ is the noble fraction of the master alloy, $N_p$ the number of vacant sites and $N_s$ the number of surface sites. In a binary alloy initially without appreciable porosity, selective dissolution of the less noble species releases a noble inventory proportional to $x_0 N_p/(1-x_0)$. The ratio compares that inventory with the number of sites available for a passivating layer. It is not a direct measurement of surface coverage.
+where $x_0=N_{\rm Au}/N_{\rm occupied}$ is the realized noble fraction among occupied sites at the start of the analysis session, $N_p$ the number of vacant sites and $N_s$ the number of surface sites. The reference fraction is fixed throughout the session; it excludes initial vacancies and is independent of the nominal filling composition. The criterion is not evaluated for pure Au or when no surface sites exist. In a binary alloy initially without appreciable porosity, selective dissolution of the less noble species releases a noble inventory proportional to $x_0 N_p/(1-x_0)$. The ratio compares that inventory with the number of sites available for a passivating layer. It is not a direct measurement of surface coverage.
 
 Porous is detected from the remaining pristine fraction; arrested is detected from the dissolution flux relative to its historical maximum. Arrest is an operational rate threshold, not a proof of zero future activity. These criteria presume internal dealloying of a binary alloy; external vacuum or unrelated cavities would contaminate the inventory and volume.
 

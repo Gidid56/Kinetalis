@@ -21,7 +21,7 @@ namespace
 
             ut::expect(lattice.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
             ut::expect(setup.model.kinetics().temperature() == 300_K);
-            ut::expect(lattice.master_alloy().fraction(chemistry::Element::Au) == 1.0);
+            ut::expect(lattice.fraction(chemistry::Element::Au) == lattice.solid_fraction());
 
             const double base{ -lattice.geometry().shape().parameters().z().value()/2 + (1_nm).value() };
             std::size_t substrate{}, shaft{}, cap{}, vacuum{};

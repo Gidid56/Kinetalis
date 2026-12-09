@@ -48,8 +48,6 @@ namespace
                 if (a.is_occupied())
                     ut::expect(a.element() == b.element());
             }
-            ut::expect(rod.master_alloy().fraction(Au) == 0.25);
-            ut::expect(junction.master_alloy().fraction(Au) == 0.25);
         };
 
         "nonpositive rod dimensions are rejected"_test = [] {

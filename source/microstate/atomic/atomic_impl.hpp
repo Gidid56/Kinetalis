@@ -5,8 +5,6 @@ namespace microstate
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::fill(Element element)
     {
-        master_alloy_ = Composition{ element };
-
         for (auto site : sites())
             set_element(site.index(), element);
     }
@@ -14,8 +12,6 @@ namespace microstate
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::fill(simulation::RandomEngine& rng, Composition const& composition)
     {
-        master_alloy_ = composition;
-
         for (auto site : sites())
             set_element(site.index(), rng.element(composition));
     }

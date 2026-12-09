@@ -144,7 +144,6 @@ namespace microstate
         std::size_t surface_atoms(std::size_t vacancies = 1) const;
         std::string to_xyz_file(bool bulk, std::size_t precision = 6) const;
 
-        auto const& master_alloy() const noexcept { return master_alloy_; }
         auto const& label() const noexcept { return label_; }
         void set_label(std::string label) { label_ = std::move(label); }
 
@@ -160,7 +159,6 @@ namespace microstate
 
         lattice::SharedGeometry geometry_;
         std::vector<State> states_;
-        Composition master_alloy_;
         std::string label_;
     };
 }

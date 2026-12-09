@@ -5,6 +5,7 @@
 #include "kmc/simulation.h"
 #include "physics/equations/geometry.h"
 #include "utility/file.h"
+#include <algorithm>
 
 using physics::Fraction;
 
@@ -55,8 +56,14 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     surface_.capture_init(kmc);
     event_flux_.capture_init(kmc);
 
-    master_alloy_fraction_ = kmc::microstate_of<Model::MicrostateType>(kmc).master_alloy().fraction(chemistry::Element::Au);
-    lattice_volume_ = kmc::microstate_of<Model::MicrostateType>(kmc).geometry().shape().volume();
+    auto const& crystal{ kmc::microstate_of<Model::MicrostateType>(kmc) };
+    const auto occupied{ phases_.count(solid) };
+    const auto gold{ std::ranges::count_if(crystal.sites(), [](auto site) {
+        return site.element() == chemistry::Element::Au;
+    }) };
+    master_alloy_fraction_ = occupied == 0 ? Fraction{} :
+        Fraction{ static_cast<double>(gold) / occupied };
+    lattice_volume_ = crystal.geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
 
     observer_conditions_ = marker_conditions_ | stop_conditions_;
@@ -193,6 +200,9 @@ bool Regime::is_passivated() const
     auto const x0{ master_alloy_fraction_.value() };
     auto const pore_sites{ static_cast<double>(phases_.count(pore)) };
     auto const surface_sites{ static_cast<double>(surface_.sites()) };
+
+    if (x0 >= 1.0 or surface_sites == 0.0)
+        return false;
 
     auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
 

@@ -39,6 +39,42 @@ namespace
             ut::expect(std::format("{}", Condition::none) == "none");
         };
 
+        "passivation uses the realized initial alloy fraction excluding vacancies"_test = [] {
+            using Regime = studies::dealloying::analysis::Regime;
+            using enum chemistry::Element;
+            auto setup{ make_setup() };
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Model::MicrostateType crystal{ std::move(geometry) };
+                crystal.fill(Ag);
+                for (auto site : crystal.sites())
+                    if (site.index() % 2 == 0)
+                        crystal.set_element(site.index(), Au);
+                crystal.set_element(crystal.center_site().index(), none);
+                crystal.mark_pristine();
+                return crystal;
+            };
+            TestSimulation simulation{ setup };
+            auto const& crystal{ simulation.microstate() };
+            const auto occupied{ crystal.number_atoms() };
+            const auto sites{ crystal.size() };
+            const auto surface{ crystal.surface_atoms() };
+            const auto gold_site_fraction{ crystal.fraction(Au).value() };
+            const auto x0{ gold_site_fraction * sites / occupied };
+            const auto inventory{ static_cast<double>(sites - occupied) / surface };
+            const auto expected{ x0 / (1 - x0) * inventory };
+            const auto diluted{ gold_site_fraction / (1 - gold_site_fraction) * inventory };
+            ut::expect(expected > diluted);
+
+            AnalysisPlan<Model> plan;
+            auto& regime{ plan.add<Regime>() };
+            regime.set_marker_conditions(Condition::passivated)
+                .set_threshold(Condition::passivated, (expected + diluted) / 2);
+            plan.add<control::StepLimit>(0);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(regime.has_reached(Condition::passivated));
+            ut::expect(simulation.step() == Step{0});
+        };
+
         "regime surface tracks events even without passivation detection"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
             auto setup{ make_setup() };

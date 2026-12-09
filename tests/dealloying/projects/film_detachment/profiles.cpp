@@ -51,7 +51,6 @@ namespace
                 if (lower and upper)
                     ut::expect(static_cast<double>(lower_au) / lower >
                         static_cast<double>(upper_au) / upper);
-                ut::expect(film.master_alloy().fraction(Au) == 0.0);
             }
         };
 
