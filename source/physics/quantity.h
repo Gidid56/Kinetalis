@@ -76,21 +76,6 @@ namespace physics
             return *this;
         }
 
-        // Incompatible quantity conversions require an explicit reinterpretation.
-        template <IsDimension OtherDimension, Reference other_reference,
-            Domain other_domain, std::floating_point Other>
-        requires (not dimension::Convertible<OtherDimension, Dimension> or
-            not reference_convertible(other_reference, reference) or not satisfies(other_domain, domain) or
-            not detail::representation_widens<Other, Value>)
-        constexpr Quantity(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
-
-        template <IsDimension OtherDimension, Reference other_reference,
-            Domain other_domain, std::floating_point Other>
-        requires (not dimension::Convertible<OtherDimension, Dimension> or
-            not reference_convertible(other_reference, reference) or not satisfies(other_domain, domain) or
-            not detail::representation_widens<Other, Value>)
-        constexpr Quantity& operator=(Quantity<OtherDimension, other_reference, other_domain, Other>) = delete;
-
         // Additional validation never relaxes the declared domain.
         template <Domain required = domain, NumericalRange range = NumericalRange::finite>
         constexpr void validate() const

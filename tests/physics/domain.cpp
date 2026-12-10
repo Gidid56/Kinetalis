@@ -215,6 +215,14 @@ namespace
     static_assert(LinearLength::reference_value == Reference::undefined);
     static_assert(LinearLength::domain_value == Domain::non_negative);
     static_assert(std::is_convertible_v<LinearLength, Length>);
+
+    // Incompatible dimensions must not participate in overload resolution.
+    constexpr int select_quantity(Length) { return 1; }
+    constexpr int select_quantity(ElectricPotential) { return 2; }
+    static_assert(select_quantity(10_nm) == 1);
+    static_assert(select_quantity(0.85_V) == 2);
+    static_assert(not std::is_constructible_v<ElectricPotential, LinearLength>);
+    static_assert(not std::is_constructible_v<Length, decltype(1_V)>);
     static_assert(std::is_convertible_v<decltype(-1_m), Displacement>);
     static_assert(not std::is_convertible_v<decltype(-1_m), Length>);
     static_assert(not std::is_convertible_v<Length, LinearLength>);
