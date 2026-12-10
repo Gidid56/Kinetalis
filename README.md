@@ -1,12 +1,14 @@
 # Kinetalis
 
-**Explore how microscopic processes shape materials.**
+**A C++ framework for exploring the dynamics of atomic systems through kinetic Monte Carlo simulations.**
 
-How does a dense metal develop a network of nanoscale pores? How do individual atomic movements give rise to complex structures? Kinetalis is an open-source C++ framework for investigating such questions using lattice-based kinetic Monte Carlo (KMC).
+How do materials evolve at the atomic scale? How do elementary processes such as atomic diffusion and dissolution give rise to changes in composition, morphology and microstructure over time?
 
-Starting from an atomic configuration, define how atoms can move or dissolve and how frequently these processes occur. The simulation follows the resulting evolution in physical time. For example, you can watch a pore grow and branch as atoms dissolve and diffuse along its surface, measure how its size and shape evolve, and investigate how alloy composition, temperature and electrode potential influence its morphology.
+Kinetalis provides a computational environment for investigating these questions. Define a crystalline system, specify the elementary processes and their physical rate laws, and simulate how the system evolves in physical time. Explore the evolving atomic structure in an interactive 3D viewer and measure its physical and structural properties.
 
-Explore individual simulations in an interactive 3D viewer, or run ensembles of independent simulations to study systematic trends and statistical variation. The framework provides reusable tools for building crystal structures, expressing physical quantities in familiar units and defining your own kinetic models.
+The same model can be used for exploratory simulations on a desktop computer or for large simulation campaigns on computing clusters, enabling systematic parameter studies and statistical analysis across independent realizations.
+
+Kinetalis is designed to accommodate different physical systems without requiring changes to the simulation engine. Its reusable libraries for mathematics, physics, chemistry and crystallography support the development of new models and scientific computing beyond kinetic Monte Carlo.
 
 [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
 
