@@ -178,6 +178,18 @@ namespace
             check_neighbor_graph(make_geometry<Bravais::cP>(periodic), 6);
         };
 
+        "uniform periodic geometry reserves only permanent site and neighbor storage"_test = [] {
+            using enum math::Axis;
+            auto geometry{ make_geometry<Bravais::cF>(x | y | z) };
+            auto const& sites{ geometry.sites() };
+            auto const& neighbors{ geometry.topology().indices() };
+            ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
+            // The supported standard libraries reserve the requested capacity.
+            ut::expect(ut::eq(sites.capacity(), sites.size()));
+            ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
+            check_neighbor_graph(geometry, 12);
+        };
+
         "topology supports larger neighbor shells and isolated sites"_test = [] {
             auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
             using enum math::Axis;

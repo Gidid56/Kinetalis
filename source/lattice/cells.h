@@ -12,41 +12,53 @@ class lattice::Cells
 public:
     static constexpr auto index_shifts{ Indices{ -1, 0, 1 }.cartesian_product() };
 
-    explicit Cells(Sites const& sites, Distance cell_size) : cell_size_{ cell_size }
+    explicit Cells(Sites const& sites, Distance cell_size) : Cells{ sites, Sites{}, cell_size } {}
+
+    Cells(Sites const& sites, Sites const& images, Distance cell_size) : cell_size_{ cell_size }
     {
         if (sites.empty())
             return;
 
-        if (sites.size() >= std::numeric_limits<Index>::max())
+        if (sites.size() + images.size() >= std::numeric_limits<Index>::max())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
-        determine_bounds(sites);
+        determine_bounds(sites, images);
 
         offsets_.assign(cell_count() + 1, Index{});
 
         count_sites(sites);
+        count_sites(images);
         accumulate_offsets();
-        assign_sites(sites);
+        sites_.resize(sites.size() + images.size());
+        assign_sites(sites, 0);
+        assign_sites(images, sites.size());
+
+        // Restore offsets after using them as insertion cursors.
+        for (std::size_t i{ offsets_.size() - 1 }; i > 0; --i)
+            offsets_[i] = offsets_[i - 1];
+
+        offsets_.front() = 0;
     }
 
 private:
-    void determine_bounds(Sites const& sites)
+    void determine_bounds(Sites const& sites, Sites const& images)
     {
         min_cell_ = indices(sites.front());
         auto max_cell{ min_cell_ };
 
-        for (auto const& site : sites)
-        {
-            auto const cell{ indices(site) };
+        for (auto const* group : { &sites, &images })
+            for (auto const& site : *group)
+            {
+                auto const cell{ indices(site) };
 
-            min_cell_ = { std::min(min_cell_.x(), cell.x()),
-                std::min(min_cell_.y(), cell.y()),
-                std::min(min_cell_.z(), cell.z()) };
+                min_cell_ = { std::min(min_cell_.x(), cell.x()),
+                    std::min(min_cell_.y(), cell.y()),
+                    std::min(min_cell_.z(), cell.z()) };
 
-            max_cell = { std::max(max_cell.x(), cell.x()),
-                std::max(max_cell.y(), cell.y()),
-                std::max(max_cell.z(), cell.z()) };
-        }
+                max_cell = { std::max(max_cell.x(), cell.x()),
+                    std::max(max_cell.y(), cell.y()),
+                    std::max(max_cell.z(), cell.z()) };
+            }
 
         dimensions_ = max_cell - min_cell_ + 1;
     }
@@ -63,22 +75,14 @@ private:
             offsets_[i] += offsets_[i - 1];
     }
 
-    void assign_sites(Sites const& sites)
+    void assign_sites(Sites const& sites, std::size_t first)
     {
-        sites_.resize(sites.size());
-
         // Use offsets as insertion cursors to avoid another cell-sized allocation.
         for (std::size_t site_index{}; site_index < sites.size(); ++site_index)
         {
             auto const cell{ linear_index(indices(sites[site_index])) };
-            sites_[offsets_[cell]++] = static_cast<Index>(site_index);
+            sites_[offsets_[cell]++] = static_cast<Index>(first + site_index);
         }
-
-        // Restore offsets after using them as cursors.
-        for (std::size_t i{ offsets_.size() - 1 }; i > 0; --i)
-            offsets_[i] = offsets_[i - 1];
-
-        offsets_.front() = 0;
     }
 
 public:

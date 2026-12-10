@@ -1,6 +1,5 @@
 #include "geometry.h"
 #include "cells.h"
-#include "utility/guards.h"
 
 #include <algorithm>
 #include <array>
@@ -150,7 +149,7 @@ void Geometry::sort_sites_by_hilbert()
         site.set_index(index++);
 }
 
-void Geometry::append_periodic_images(Distance cutoff)
+Sites Geometry::periodic_images(Distance cutoff) const
 {
     if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
         throw std::domain_error{ std::format(
@@ -158,28 +157,42 @@ void Geometry::append_periodic_images(Distance cutoff)
             "\nShape: {}.",
             shape_) };
 
+    Sites images;
     for (auto axis :
         enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
         if (shape_.parameters()[axis] <= 2 * cutoff)
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
-
-        std::vector<Site> translated;
         const auto margin{ shape_.parameters()[axis] / 2u - cutoff };
+        auto near_boundary = [&](Site const& site) {
+            return physics::abs(site.position()[axis] - shape_.center()[axis]) >= margin;
+        };
 
-        for (auto& site : sites_)
-        {
-            const auto coordinate{ site.position()[axis] - shape_.center()[axis] };
-            if (physics::abs(coordinate) >= margin)
+        const auto previous_count{ images.size() };
+        const auto additional{ static_cast<std::size_t>(std::ranges::count_if(sites_, near_boundary)) +
+            static_cast<std::size_t>(std::ranges::count_if(images, near_boundary)) };
+
+        if (sites_.size() + previous_count + additional >= std::numeric_limits<Index>::max())
+            throw std::overflow_error{ "Increase lattice::Index size." };
+
+        images.reserve(previous_count + additional);
+        auto append = [&](Site const& site) {
+            if (near_boundary(site))
             {
-                translated.emplace_back(
+                const auto coordinate{ site.position()[axis] - shape_.center()[axis] };
+                images.emplace_back(
                     site,
                     -math::binary_sign(coordinate.value()) * shape_.vectors()[axis]);
             }
-        }
-        std::ranges::move(translated, std::back_inserter(sites_));
+        };
+
+        for (auto const& site : sites_)
+            append(site);
+        for (std::size_t i{}; i < previous_count; ++i)
+            append(images[i]);
     }
+    return images;
 }
 
 void Geometry::construct_topology()
@@ -194,30 +207,21 @@ void Geometry::construct_topology()
 
     Topology topology;
     topology.offsets_.reserve(site_count + 1);
-    topology.neighbors_.reserve(site_count);
 
     {
-        utility::SizeGuard original_sites{ sites_ };
-
-        append_periodic_images(cutoff);
-
-        if (sites_.size() >= std::numeric_limits<Index>::max())
-            throw std::overflow_error{ "Increase lattice::Index size." };
-
-        // Cell bins and distance filtering use the same expanded cutoff.
-        Cells const cells{ sites_, cutoff };
-
+        auto const images{ periodic_images(cutoff) };
+        Cells const cells{ sites_, images, cutoff };
         auto const distance_squared{ math::square(cutoff) };
 
-        for (auto& site : sites_ | std::views::take(site_count))
-        {
-            topology.offsets_.push_back(topology.neighbors_.size());
+        // Keep the original traversal order, including temporary images.
+        auto for_each_neighbor = [&](Site const& site, auto&& visit) {
             auto const cell{ cells.indices(site) };
 
             for (Indices const& shift : Cells::index_shifts)
                 for (Index const temporary_index : cells.sites(cell + shift))
                 {
-                    auto& neighbor{ sites_[temporary_index] };
+                    auto const& neighbor{ temporary_index < site_count
+                        ? sites_[temporary_index] : images[temporary_index - site_count] };
 
                     if (site.index() == neighbor.index())
                         continue;
@@ -225,14 +229,38 @@ void Geometry::construct_topology()
                     if (distance_squared < (site.position() - neighbor.position()).norm_squared())
                         continue;
 
-                    topology.neighbors_.emplace_back(neighbor.index());
+                    visit(neighbor.index());
                 }
+        };
+
+        if (not sites_.empty())
+        {
+            // A bulk-like representative estimates the coordination without a
+            // second full neighbor search. Uniform periodic lattices are exact.
+            auto const& representative{ periodic_boundaries() == (math::Axis::x | math::Axis::y | math::Axis::z)
+                ? sites_.front() : center_site() };
+            std::size_t degree{};
+            for_each_neighbor(representative, [&](Index) { ++degree; });
+
+            if (degree > topology.neighbors_.max_size() / site_count)
+                throw std::length_error{ "Neighbor storage is too large." };
+            topology.neighbors_.reserve(site_count * degree);
+        }
+
+        for (auto const& site : sites_)
+        {
+            topology.offsets_.push_back(topology.neighbors_.size());
+            for_each_neighbor(site, [&](Index neighbor) {
+                topology.neighbors_.emplace_back(neighbor);
+            });
         }
     }
 
-    sites_.shrink_to_fit();
     topology.offsets_.push_back(topology.neighbors_.size());
-    topology.neighbors_.shrink_to_fit();
+
+    // Avoid copying the entire adjacency array to recover a small surplus.
+    if (topology.neighbors_.capacity() - topology.neighbors_.size() > topology.neighbors_.size() / 8)
+        topology.neighbors_.shrink_to_fit();
     topology_ = std::move(topology);
 }
 
