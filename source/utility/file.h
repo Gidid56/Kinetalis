@@ -25,9 +25,9 @@ namespace utility::file
     };
 
     template <typename Stream>
-    concept FileStream = std::same_as<Stream, std::ifstream> or std::same_as<Stream, std::ofstream>;
+    concept IsFileStream = std::same_as<Stream, std::ifstream> or std::same_as<Stream, std::ofstream>;
 
-    template <FileStream Stream>
+    template <IsFileStream Stream>
     [[nodiscard]]
     Stream wait_for_open(std::filesystem::path const& path, std::ios_base::openmode mode,
         std::chrono::steady_clock::duration timeout = std::chrono::minutes{ 10 })
@@ -72,18 +72,6 @@ namespace utility::file
         return wait_for_open<std::ifstream>(path, std::ios_base::in);
     }
 
-    [[nodiscard]] inline auto wait_for_write(std::filesystem::path const& path)
-    {
-        return wait_for_open<std::ofstream>(path, std::ios_base::out);
-    }
-
-    inline bool try_write(std::filesystem::path const& path, std::string_view text)
-    {
-        std::ofstream stream{ path, std::ios::binary | std::ios::trunc };
-        stream.write(text.data(), static_cast<std::streamsize>(text.size()));
-        return static_cast<bool>(stream);
-    }
-
     template <Type type>
     void save(std::filesystem::path path, std::ios_base::openmode mode, std::string_view output)
     {
@@ -91,6 +79,7 @@ namespace utility::file
 
         auto file{ wait_for_open<std::ofstream>(path, mode) };
         file << output;
+        file.close();
 
         if (not file)
             throw std::runtime_error{ std::format("Error while writing to '{}'.", path.string()) };

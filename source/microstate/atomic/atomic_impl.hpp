@@ -146,9 +146,10 @@ namespace microstate
     template <class EnvironmentT>
     std::size_t Atomic<EnvironmentT>::broken_bonds() const
     {
-        return utility::sum(
+        return std::ranges::fold_left(
             sites() | std::views::filter(&Site::is_occupied) |
-            std::views::transform(&Site::vacant_neighbors));
+            std::views::transform(&Site::vacant_neighbors),
+            std::size_t{}, std::plus{});
     }
 
     template <class EnvironmentT>

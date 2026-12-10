@@ -5,7 +5,8 @@
 #include <stdexcept>
 #include "bravais.h"
 #include "shape.h"
-#include "utility/ranges.h"
+#include <algorithm>
+#include <functional>
 
 #include <numeric>
 #include <optional>
@@ -177,7 +178,7 @@ public:
 
     constexpr auto center_of_sites() const
     {
-        return utility::sum(sites_) / std::size(sites_);
+        return std::ranges::fold_left(sites_, Coordinate{}, std::plus{}) / std::size(sites_);
     }
 
     constexpr auto begin() { return sites_.begin(); }

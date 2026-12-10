@@ -1,6 +1,5 @@
 #pragma once
 #include <chrono>
-#include <format>
 
 namespace utility
 {
@@ -16,8 +15,6 @@ namespace utility
         }
 
         bool is_running() const noexcept { return running_; }
-
-        void set(Timer const& other) noexcept { *this = other; }
 
         void start() noexcept
         {
@@ -50,21 +47,21 @@ namespace utility
         Clock::duration duration_{};
     };
 
-    class Guard
+    class TimerGuard
     {
     public:
-        explicit Guard(Timer& timer) : timer_{ timer }, owns_run_{ not timer.is_running() }
+        explicit TimerGuard(Timer& timer) : timer_{ timer }, owns_run_{ not timer.is_running() }
         {
             if (owns_run_)
                 timer_.start();
         }
 
-        Guard(Guard const&) = delete;
-        Guard& operator=(Guard const&) = delete;
-        Guard(Guard&&) = delete;
-        Guard& operator=(Guard&&) = delete;
+        TimerGuard(TimerGuard const&) = delete;
+        TimerGuard& operator=(TimerGuard const&) = delete;
+        TimerGuard(TimerGuard&&) = delete;
+        TimerGuard& operator=(TimerGuard&&) = delete;
 
-        ~Guard()
+        ~TimerGuard()
         {
             if (owns_run_)
                 timer_.stop();

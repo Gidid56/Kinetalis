@@ -17,7 +17,6 @@
 #include "utility/csv.h"
 #include "utility/file.h"
 #include "utility/build_info.h"
-#include "utility/format.h"
 
 #include <algorithm>
 #include <exception>

@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <stop_token>
 #include "analysis_plan.h"
-#include "utility/utility.h"
+#include "utility/timer.h"
 
 #include <cmath>
 
@@ -42,7 +42,7 @@ namespace kmc
         analysis_plan.observe_started(*this);
 
         status_ = simulation::Status::running;
-        utility::Guard guard{ timer_ };
+        utility::TimerGuard guard{ timer_ };
 
         while (not analysis_plan.stop_requested(*this))
         {

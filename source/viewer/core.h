@@ -4,7 +4,7 @@
 #include "chemistry/chemistry.h"
 #include "math/math.h"
 #include "physics/physics.h"
-#include "utility/utility.h"
+#include "utility/color.h"
 
 #include "viewer/types.h"
 
@@ -80,8 +80,7 @@ namespace viewer
 
     constexpr Magnum::Color3 to_magnum(utility::Color const& color)
     {
-        auto scaled{ color / 255.f };
-        return { scaled.x(), scaled.y(), scaled.z() };
+        return { color[0] / 255.f, color[1] / 255.f, color[2] / 255.f };
     }
 
     template <physics::Reference reference, physics::Domain domain, std::floating_point Value>

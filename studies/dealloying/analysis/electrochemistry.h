@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <string_view>
 #include "dealloying/types.h"
@@ -32,8 +34,15 @@ public:
         // Mean currents since previous snapshot
         enums::array<Event, ElectricCurrent> currents{};
 
-        auto net_charge_transfer() const { return utility::sum(charge_transfers); }
-        auto net_current() const { return utility::sum(currents); }
+        auto net_charge_transfer() const
+        {
+            return std::ranges::fold_left(charge_transfers, ChargeTransfer{}, std::plus{});
+        }
+
+        auto net_current() const
+        {
+            return std::ranges::fold_left(currents, ElectricCurrent{}, std::plus{});
+        }
     };
 
     static constexpr ChargeTransfer charge_transfer(Event event)
