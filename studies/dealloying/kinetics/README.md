@@ -2,7 +2,7 @@
 
 **Interchangeable atomistic rate laws for selective dissolution and surface transport.**
 
-The kinetic models share an electrochemical transition-state framework but differ in how they describe the local atomic environment and activation barriers. This allows controlled comparisons of physical approximations without replacing the KMC scheduler or elementary process rules.
+The kinetic models share an electrochemical transition-state framework but differ in how they describe the local atomic environment and activation barriers. The common scheduler and process rules support controlled comparisons of physical approximations.
 
 ## 1. Electrochemical rate conventions
 
@@ -55,7 +55,7 @@ LinearBondBreaking::Descriptor descriptor{
 auto rate = law.rate(descriptor);
 ~~~
 
-The alternative models introduce chemistry-dependent or nonlinear energetics motivated by effective-medium theory and geometric diffusion saddles. They are reduced physical models, not independently calculated electronic structures.
+The alternative models introduce chemistry-dependent or nonlinear energetics motivated by effective-medium theory and geometric diffusion saddles. They approximate local energetics using reduced physical descriptors.
 
 **Explore:** [physical derivations and parameters](#coordination-dependent-lattice-energies).
 
@@ -85,21 +85,21 @@ Construct a matching setup with a geometry specification, physical initializer a
 
 ## Design and scope
 
-Separate event eligibility from physical rates; use simple baselines before introducing more detailed approximations; make energetic references and unresolved effects explicit. The interface includes a deposition rate branch, but the default processes do not enable deposition. Electrolyte transport, lattice relaxation, equilibrium and field-assisted diffusion are not resolved.
+Event eligibility and physical rates are defined separately. The default process collection describes dissolution and vacancy-mediated diffusion; the rate interface also defines a deposition branch. Effective barriers describe the electrochemical interface on a fixed lattice.
 
 ## Transition-state rate framework
 
-Transition-state theory (TST) assigns a rate to crossing the dividing surface between initial and final basins. Its ideal prefactor $k_BT/h$ is a statistical flux scale, not the frequency of a particular vibrational mode. Replacing the full activation free energy by an effective energetic barrier absorbs unresolved entropy, solvent and recrossing effects into the parameters.
+Transition-state theory (TST) assigns a rate to crossing the dividing surface between initial and final basins. Its ideal prefactor $k_BT/h$ defines a statistical flux scale. Replacing the full activation free energy by an effective energetic barrier absorbs unresolved entropy, solvent and recrossing effects into the parameters.
 
-In the rate expression above, $m_i$ is optional rate modulation, $\nu_i$ is the specified prefactor (or $k_BT/h$), and $\tau_i=1$ for diffusion and dissolution. The quantity named activation Gibbs energy in code is an effective barrier, not an independently computed free energy.
+In the rate expression above, $m_i$ is optional rate modulation, $\nu_i$ is the specified prefactor (or $k_BT/h$), and $\tau_i=1$ for diffusion and dissolution. The activation Gibbs energy parameter represents an effective barrier.
 
 For a lattice barrier $B$ supplied by the kinetic model,
 
 $$G_{\rm dif}^\ddagger=B,\qquad G_{\rm dis}^\ddagger=B-\alpha e(E-E_0).$$
 
-For monovalent dissolution the ionic product shifts by $-e(E-E_0)$ relative to the metal; the saddle shifts by only $-\alpha e(E-E_0)$. Thus $\alpha$ is the dimensionless potential derivative of the barrier, not necessarily a literal fractional ionic charge. The expression is the local linear-barrier approximation underlying Butler–Volmer kinetics. The default $\alpha=1$ is a modeling choice.
+For monovalent dissolution the ionic product shifts by $-e(E-E_0)$ relative to the metal; the saddle shifts by only $-\alpha e(E-E_0)$. Thus $\alpha$ is the dimensionless potential derivative of the barrier, which describes the barrier's electrochemical response. The expression is the local linear-barrier approximation underlying Butler–Volmer kinetics. The default $\alpha=1$ is a modeling choice.
 
-The kinetic reference $E_0$ is distinct from the equilibrium potential $E_{\rm eq}$ (current balance), the potential of zero charge $E_{\rm PZC}$ (zero excess surface charge), and the critical potential $E_{\rm crit}$ (morphology-selection threshold). The dissolution-only model cannot establish an electrochemical equilibrium potential on its own.
+The kinetic reference $E_0$ is distinct from the equilibrium potential $E_{\rm eq}$ (current balance), the potential of zero charge $E_{\rm PZC}$ (zero excess surface charge), and the critical potential $E_{\rm crit}$ (morphology-selection threshold). Determining electrochemical equilibrium requires balancing forward and reverse charge-transfer rates.
 
 ## Historical and TST presets
 
@@ -107,11 +107,11 @@ The TST reference in code is 0.535737863990985 V. At fixed temperature and for a
 
 $$E_0=\frac{k_BT}{\alpha e}\ln\frac{\nu_{\rm dif}^{\rm hist}}{\nu_{\rm dis}^{\rm hist}}.$$
 
-At 300 K and $\alpha=1$ this gives 0.53574 V. This matches relative rates, not their absolute values: the common TST prefactor at 300 K is about $6.25\times10^{12}$ Hz rather than $10^{13}$ Hz. At other temperatures the fixed offset and fixed historical prefactors no longer give the same relative rates. Clamping also breaks equivalence when activation energies are negative; it sets the barrier to zero, whereas the historical convention permits rates exceeding the prefactor.
+At 300 K and $\alpha=1$ this gives 0.53574 V. This matches relative rates; absolute rates differ: the common TST prefactor at 300 K is about $6.25\times10^{12}$ Hz rather than $10^{13}$ Hz. At other temperatures the fixed offset and Erlebacher prefactors produce different relative rates. Clamping also breaks equivalence when activation energies are negative; it sets the barrier to zero, whereas the historical convention permits rates exceeding the prefactor.
 
 ## Coordination-dependent lattice energies
 
-For an ideal FCC lattice, adatoms on (111) and (100) terraces have three and four nearest neighbors, respectively; kinks typically have six, terrace atoms eight or nine, and bulk atoms twelve. Coordination is a useful reduced measure of binding but does not uniquely identify a local geometry.
+For an ideal FCC lattice, adatoms on (111) and (100) terraces have three and four nearest neighbors, respectively; kinks typically have six, terrace atoms eight or nine, and bulk atoms twelve. Coordination provides a reduced measure of local binding across geometric arrangements.
 
 ### LinearBondBreaking
 
@@ -133,7 +133,7 @@ The code uses positive bond-breaking costs, so favorable mixing increases the co
 
 $$b_{MN}=\frac{b_{MM}+b_{NN}}2-\frac{\Delta h_{\rm mix}}{12x_Mx_N}.$$
 
-At equiatomic composition the corrections to the positive cost are +0.016 eV (Ag–Au), +0.030 eV (Cu–Au), and -0.027 eV (Cu–Ag). These phenomenological corrections compress alloy thermodynamics into nearest-neighbor pairs, not independently measured bond energies.
+At equiatomic composition the corrections to the positive cost are +0.016 eV (Ag–Au), +0.030 eV (Cu–Au), and -0.027 eV (Cu–Ag). These phenomenological corrections compress alloy thermodynamics into nearest-neighbor pairs, as effective energetic parameters.
 
 The diffusion lattice barrier is $\sum_N n_N b_{MN}$; dissolution additionally costs $-\varepsilon_0^M$. The composition-dependent descriptor counts neighbors by element, using the stored counts when enabled or scanning the source's neighbor list otherwise.
 
@@ -155,9 +155,9 @@ The rate-law implementation includes the reverse deposition branch,
 
 $$G_{\rm dep}^\ddagger=E_{\rm solv}+(1-\alpha)e(E-E_0),\qquad \tau_{\rm dep}=c_M V_m^M,$$
 
-where $E_{\rm solv}$ is a positive effective solvation-energy parameter. The dimensionless concentration factor is the availability of an ion in a lattice-site-equivalent volume in the dilute-reservoir approximation (the implementation enforces a unit interval). Despite its code name, this is not a dynamical TST recrossing coefficient. Deposition is not enabled in the default process collection, and the historical preset specifies no deposition prefactor.
+where $E_{\rm solv}$ is a positive effective solvation-energy parameter. The dimensionless concentration factor is the availability of an ion in a lattice-site-equivalent volume in the dilute-reservoir approximation (the implementation enforces a unit interval). The factor describes reservoir concentration. Deposition parameters belong to the rate interface, while the default processes are dissolution and diffusion.
 
-The thesis also discusses a phenomenological field-assisted diffusion correction $-\beta e|E-E_{\rm PZC}|$. It would account for charging-dependent stabilization of the saddle without ion transfer. This is not implemented here; diffusion rates are potential independent. Neither the proposed symmetric field term nor a particular value of $\beta$ is a universal electrochemical law.
+The thesis also discusses a phenomenological field-assisted diffusion correction $-\beta e|E-E_{\rm PZC}|$. It would account for charging-dependent stabilization of the saddle without ion transfer. The implemented diffusion rates are potential independent. Applying the proposed field term requires a separate physical model and calibration.
 
 ## References
 

@@ -2,7 +2,7 @@
 
 **Directly populated atomic illustrations, independent of kinetic simulation.**
 
-The passivation schematic constructs a static lattice illustrating selective dissolution and noble-metal enrichment. It uses a fixed seed and is not a sampled KMC trajectory.
+The passivation schematic constructs a static lattice illustrating selective dissolution and noble-metal enrichment. A fixed seed makes the illustrative configuration reproducible.
 
 ~~~cpp
 #include "dealloying/schematics/schematics.h"

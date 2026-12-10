@@ -6,7 +6,7 @@ GTC extends nonlinear binding energetics by estimating how nearby spectators sta
 
 ## Physical idea
 
-Spectators contribute continuous Gaussian coordination weights centered on the nearest-neighbor separation. The preferred path maximizes its minimum effective coordination, with the saddle energy constrained by the final-site energy. This can distinguish terrace, step-edge and interlayer environments without relaxing the lattice.
+Spectators contribute continuous Gaussian coordination weights centered on the nearest-neighbor separation. The preferred path maximizes its minimum effective coordination, with the saddle energy constrained by the final-site energy. This can distinguish terrace, step-edge and interlayer environments on a fixed lattice.
 
 **Explore:** [physical derivation](#effective-coordination-and-barrier).
 
@@ -46,13 +46,13 @@ Supply a compatible FCC geometry specification and physical initializer and conf
 
 ## Scope
 
-The model is a local geometric approximation, not a relaxed minimum-energy-path calculation. It uses restricted spectator shells, sampled paths and occupancy-based weights, without spectator chemistry or relaxation. Thesis comparisons motivate the model but do not establish an error bound for this implementation. Viewer holograms represent candidate segment proposals, not validated transition states.
+The model approximates diffusion barriers on a fixed lattice using restricted spectator shells, sampled paths and occupancy-based weights. Thesis comparisons motivate the approximation; a quantitative error bound requires validation of this implementation. Viewer holograms depict geometric candidate path segments.
 
 ## Physical motivation
 
 Linear bond breaking assigns all hops from a given initial coordination the same saddle energy. The EMT tangent at kink coordination six suggests that this reference corresponds to a weakly coordinated atom ($n_{\rm TS}\approx2$), rather than a completely detached atom. This is plausible for an adatom hop across an FCC(100) terrace, but suppresses the additional stabilization provided by nearby step atoms. It also cannot distinguish interlayer motion from motion along a terrace. Such kinetic preferences matter during morphology selection even when the same equilibrium energetics are used.
 
-GTC retains a continuous, distance-weighted measure of local binding along geometrically admissible paths. The Gaussian weight is a descriptor motivated by relaxed EMT binding-energy curves, not a pair potential or a calculation of elastic relaxation.
+GTC retains a continuous, distance-weighted measure of local binding along geometrically admissible paths. The Gaussian weight describes local binding and is motivated by relaxed EMT binding-energy curves.
 
 ## Effective coordination and barrier
 
@@ -64,7 +64,7 @@ The binding energy is $-C n_{\rm eff}^{\,a}$, so the highest energy along a path
 
 $$n_{\rm TS}=\min\left(n_{\rm final},\max_p\min_{\mathbf{x}\in p}n_{\rm eff}(\mathbf{x})\right),\qquad B=\max(0,C[n_{\rm initial}^{a}-n_{\rm TS}^{a}]).$$
 
-If no supported arc is admissible, the direct-hop midpoint replaces the path bottleneck. The final coordination excludes the now-vacant source.
+If no supported arc is admissible, the direct-hop midpoint replaces the path bottleneck. Final coordination is evaluated with the source site vacant.
 
 ## Geometry and caching
 
@@ -72,14 +72,14 @@ The 18 spectator positions comprise seven source-only, four common and seven tar
 
 The path cache precomputes one-segment arcs supported by two common neighbors and two-segment paths with a persistent common support and a three-sphere hollow junction. Required and blocking occupancy masks determine admissibility; sampled Gaussian weights determine the bottleneck (64 subdivisions per arc, including endpoints). The calculation considers only the 18 spectators and truncates their Gaussian contributions beyond $1.5d_{\rm nn}$, where the weight is $\exp(-9)$. These are separate approximations.
 
-The lazy cache is mutex-protected and stores at most $2^{18}$ saddle coordinations. It caches geometry, not element-specific rates.
+The lazy cache is mutex-protected and stores at most $2^{18}$ saddle coordinations. The cache stores geometric saddle coordinations.
 
-[geometry.cpp](geometry.cpp) also exposes candidate segment midpoints for the viewer. These visual proposals are not the complete cached paths or validated saddle positions.
+[geometry.cpp](geometry.cpp) also exposes candidate segment midpoints for the viewer. These midpoints visualize geometric proposals for path segments.
 
 ## Interpretation and validation scope
 
 The thesis illustrates the mechanism with FCC(100) terrace and step-edge hops (effective saddle coordinations about 2 and 3.1 respectively) and with an FCC(111) path through an intermediate hollow site. Nearby spectators can stabilize the saddle even when they are not at exact nearest-neighbor distance. This is why integer midpoint coordination alone is insufficient.
 
-The thesis comparison with DFT barriers (Fig. 1.13) used $a=0.3$ for Au and Gaussian width $d_{\rm nn}/6$. The current implementation inherits the species-specific power-law exponent (0.25 for Au), and uses the restricted cached path construction described above. The thesis benchmark is motivation for the geometric model, not a validated error bound for this implementation.
+The thesis comparison with DFT barriers (Fig. 1.13) used $a=0.3$ for Au and Gaussian width $d_{\rm nn}/6$. The model uses the species-specific power-law exponent (0.25 for Au), and uses the restricted cached path construction described above. The thesis benchmark motivates the model; establishing a quantitative error bound for this path construction requires separate validation.
 
 References: Stoltze (1994), [EMT surface energetics](https://doi.org/10.1088/0953-8984/6/45/004); Pötting, Schmickler and Jacob (2010), [Au(100) diffusion barriers](https://doi.org/10.1002/cphc.200900807); Ferrando and Tréglia (1996), [Au(111) interlayer diffusion](https://doi.org/10.1103/PhysRevLett.76.2109).

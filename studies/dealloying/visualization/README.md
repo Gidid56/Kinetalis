@@ -20,7 +20,7 @@ window.create_simulation(setup, factory,
 
 Pass the configured diffusion rule so candidate geometry reflects the setup's
 coordination constraints. Available plots depend on the analysis observers.
-The extension currently interprets the standard dealloying kinetic descriptors.
-Use the core viewer without an extension for independent atomic models.
+The extension provides visualization for standard dealloying kinetic descriptors.
+The core viewer provides atomic visualization; independent models can supply their own scientific extension.
 
 See [viewer extension contracts](../../../source/viewer/REFERENCE.md).

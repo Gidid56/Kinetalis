@@ -2,7 +2,7 @@
 
 **Optional development, scientific postprocessing and visualization helpers.**
 
-These tools are not required for ordinary Kinetalis builds or simulations.
+These optional tools support development, scientific postprocessing and release management.
 
 | Tool | Purpose |
 | --- | --- |
@@ -25,7 +25,7 @@ The script writes `critical_potential_fits.csv`. It fits classified porous and a
 
 $$\operatorname{logit} P_{\rm porous}=\beta_0+\beta_1\,1000(E-E_{\rm ref}),\qquad E_{\rm crit}=E_{\rm ref}-\frac{\beta_0}{1000\beta_1}.$$
 
-Potentials are in volts; the regression predictor is in millivolts. The reported width is $1/(1000\beta_1)$ V (inverse slope, not a confidence interval). Groups with only one outcome class are skipped. Unclassified runs are excluded, not counted as arrested. The fitted transition is conditional on the classification and observation protocol.
+Potentials are in volts; the regression predictor is in millivolts. The reported width is $1/(1000\beta_1)$ V (inverse slope). The regression uses groups containing both outcome classes and classified runs. The fitted transition is conditional on the classification and observation protocol.
 
 See the [mechanism project](../studies/dealloying/projects/mechanism/README.md) for the physical context.
 
@@ -37,7 +37,7 @@ From the repository root, with a configured tests build:
 cmake --build build/windows-tests-debug --target generate_physics_literals
 ~~~
 
-The CMake target sets the required working directory and updates [literals.generated.h](../source/physics/literals.generated.h). Do not edit this generated header manually.
+The CMake target sets the required working directory and updates [literals.generated.h](../source/physics/literals.generated.h). Regenerate this header through the CMake target.
 
 ## Render and animate results
 
@@ -58,6 +58,6 @@ After release validation, on a clean, synchronized `main` branch:
 .\tools\git_version_release.ps1
 ~~~
 
-This pushes main and an annotated version tag. The optional `-PublishRelease` switch also publishes a GitHub release using an authenticated GitHub CLI. Inspect the version and intended commit before running it; this is not a dry run.
+This pushes main and an annotated version tag. The optional `-PublishRelease` switch also publishes a GitHub release using an authenticated GitHub CLI. Verify the version and intended commit before executing the release command, which publishes directly to the repository.
 
 See the [root README](../README.md) for ordinary build and usage instructions.

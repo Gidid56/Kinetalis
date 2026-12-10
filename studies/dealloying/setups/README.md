@@ -41,13 +41,13 @@ simulation::RandomEngine rng;
 auto crystal = particle.create_microstate(rng);
 ~~~
 
-Normal simulation construction handles this automatically. Do not prefill a setup merely to change its seeded initialization.
+Simulation construction calls the initializer with its assigned random engine. Customize the initializer to control the initial physical state.
 
 ## Geometry conventions
 
-Particle and rod radii and vacuum padding must be positive; periodic dimensions are rounded to compatible crystal periods. Both spherical configurations use fully periodic boundaries, with the optional `randomize_center` parameter controlling the sphere center. The straight rod and junction also use fully periodic boundaries; the rod's axial length is the rounded cube side, not a recovered historical setting. The monolayer defaults to (111). Its mobile-plane interval is lower-inclusive and upper-exclusive, consistent with the enclosing slab. Films can accept a custom composition-profile fill function. Monolayer geometry alone does not immobilize the support: use the [monolayer project's restricted processes](../projects/monolayer/campaigns.h).
+Particle and rod radii and vacuum padding must be positive; periodic dimensions are rounded to compatible crystal periods. Both spherical configurations use fully periodic boundaries, with the optional `randomize_center` parameter controlling the sphere center. The straight rod and junction also use fully periodic boundaries; the rounded cube side defines the rod's axial period. The monolayer defaults to (111). Its mobile-plane interval is lower-inclusive and upper-exclusive, consistent with the enclosing slab. Films can accept a custom composition-profile fill function. For an immobile monolayer support, use the [monolayer project's restricted processes](../projects/monolayer/campaigns.h).
 
-The FCC parameter is based on the Au display radius. The model does not relax the lattice or compute equilibrium particle shapes. Physical configurations support chemical occupations independently of the species supported by a given kinetic model.
+The FCC parameter is based on the Au display radius. The geometry defines idealized shapes on a fixed crystal lattice. Physical configurations support chemical occupations independently of the species supported by a given kinetic model.
 
 ## Factories with configured kinetics
 
@@ -71,7 +71,7 @@ auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 5_nm, 1_nm);
 | Thin film | TST preset |
 | Nanoparticle | Historical Erlebacher preset |
 
-These are explicit implementation defaults, not interchangeable potential scales. The model uses the default linear bond-breaking cost unless configured otherwise. Research projects can override conventions and process parameters.
+Each rate convention defines its own potential scale. The model uses the default linear bond-breaking cost unless configured otherwise. Research projects can override conventions and process parameters.
 
 ~~~cpp
 cavity.model.kinetics().set_temperature(350_K);
@@ -80,6 +80,6 @@ cavity.seed = simulation::Seed{1, 2, 3, 4, 5, 6, 7, 8};
 
 Include `simulation/types.h` for seed definitions if needed. Configure the setup before creating the simulation. Batch campaigns replace setup seeds with derived sample seeds.
 
-Critical-potential calibration and overpotential-based sizing do not belong to these general factories; see the [mechanism project](../projects/mechanism/README.md).
+For critical-potential calibration and overpotential-based sizing, see the [mechanism project](../projects/mechanism/README.md).
 
 **Explore:** [setup declarations](setups.h) · [implementation](setups.cpp) · [kinetic conventions](../kinetics/README.md) · [KMC setup interface](../../../source/kmc/setup.h).

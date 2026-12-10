@@ -6,9 +6,9 @@ The geometry is inspired by McCue et al., *Apparent Inverse Gibbs-Thomson Effect
 
 ## Campaign
 
-[`size_scan()`](campaigns.h) constructs spherical random FCC Ag–Au particles, with a fixed center and explicit vacuum padding in a fully periodic cubic lattice. No Wulff relaxation, initial pore or substrate is imposed.
+[`size_scan()`](campaigns.h) constructs spherical random FCC Ag–Au particles, with a fixed center and explicit vacuum padding in a fully periodic cubic lattice. The initial microstate is a dense spherical alloy with a free surface on a fixed lattice.
 
-| Parameter | Current setting |
+| Parameter | Setting |
 | --- | --- |
 | Radius | 8, 11, 18, 30 Au display diameters |
 | Au fraction | 15, 25, 35 at.% |
@@ -37,7 +37,7 @@ window.create_simulation(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 
-This illustrates the former viewer nanoparticle microstate without assuming that it is still the current application entry point.
+The example displays a particle with 25 at.% Au and nominal radius 8.64 nm.
 
 ## Run the scan
 
@@ -48,6 +48,6 @@ This illustrates the former viewer nanoparticle microstate without assuming that
 runner.run(studies::dealloying::projects::nanoparticle::size_scan);
 ~~~
 
-This is a geometry-oriented exploratory campaign, not a validated reproduction of the cited paper's kinetic results. The potential is illustrative; no mechanism-project calibration is used. Check process selection and kinetic parameters before quantitative comparisons, and increase replication and run duration as appropriate.
+This exploratory campaign uses illustrative kinetic parameters to investigate geometry effects. Quantitative comparison with the cited work requires matching its kinetic calibration, measurement protocol and ensemble statistics.
 
 **Explore:** [campaign implementation](campaigns.cpp) · [geometry factories](../../setups/README.md) · [viewer application](../../../../apps/viewer/README.md) · [batch application](../../../../apps/batch/README.md).
