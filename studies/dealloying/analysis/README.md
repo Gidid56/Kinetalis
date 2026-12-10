@@ -76,7 +76,7 @@ Phases counts lattice sites and directed same-phase nearest-neighbor pairs. With
 
 $$c_p=\frac{C_p}{zN_p},\qquad \ell_p=\frac{d}{1-c_p}.$$
 
-This is a nearest-neighbor interfacial-density proxy, not a decay length obtained by fitting a spatial correlation function. It is zero for an absent phase and can diverge for a fully correlated phase. Comparisons presume compatible lattice topology and cutoff. The phase definitions (pore, solid, pristine, silver) are specific to this study; pristine means occupied and with unchanged element identity since the start of the analysis session. The phase observer owns this history and permanently removes a site from the pristine phase when its occupation changes in an accepted event. Pausing and resuming the same session preserves that history; a new session establishes a new reference.
+This is a nearest-neighbor interfacial-density proxy, not a decay length obtained by fitting a spatial correlation function. It is zero for an absent phase and can diverge for a fully correlated phase. Comparisons presume compatible lattice topology and cutoff. The phase definitions (pore, solid, pristine, silver) are specific to this study; pristine means occupied and with unchanged element identity since the start of the analysis session. The phase observer owns this history and permanently removes event sites from the pristine phase after acceptance. For the study's dissolution and atom–vacancy diffusion processes, each event site changes occupation. Pausing and resuming the same session preserves that history; a new session establishes a new reference.
 
 ### Regime detection
 

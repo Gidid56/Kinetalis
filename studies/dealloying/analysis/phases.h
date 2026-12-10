@@ -79,13 +79,11 @@ private:
 
     Microstate const* crystal_{};
     std::vector<bool> pristine_;
-    std::array<chemistry::Element, kmc::event::Location::capacity> before_{};
     void update(kmc::event::Record const&, bool add);
     Count phase_neighbor_count(Microstate::Site const&, Phase) const;
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 
     lattice::Distance neighbor_cutoff_{};
-    physics::quantity::Area outer_surface_area_{};
     std::size_t site_count_{};
 };

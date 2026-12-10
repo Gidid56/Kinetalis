@@ -165,9 +165,6 @@ namespace kmc
     void RejectionTreeSimulation<ModelT>::update_site_rate(lattice::Index index)
     {
         auto& flags{ site_flags_[index] };
-        if (not flags.update_queued)
-            return;
-
         auto& old_rate{ site_rates_[index] };
         Rate new_rate{ update_site_classes(index) };
 

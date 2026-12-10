@@ -33,7 +33,6 @@ void Phases::capture_init(kmc::Simulation const& kmc)
 
     crystal_ = &kmc::microstate_of<Microstate>(kmc);
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
-    outer_surface_area_ = crystal_->geometry().shape().surface_area();
     site_count_ = crystal_->sites().size();
     pristine_.assign(site_count_, true);
 
@@ -75,7 +74,8 @@ Phases::Count Phases::phase_neighbor_count(Microstate::Site const& site, Phase p
 
 void Phases::update(kmc::event::Record const& record, bool add)
 {
-    // Count each directed bond incident to the event location exactly once.
+    // Dissolution changes one site; diffusion exchanges an atom and a vacancy.
+    // Event sites therefore never belong to the same phase.
     for (auto index : record.sites())
     {
         auto site{ crystal_->site(index) };
@@ -83,14 +83,7 @@ void Phases::update(kmc::event::Record const& record, bool add)
         {
             if (not is_phase(site, phase))
                 continue;
-            // External bonds contribute in both directions. Internal bonds
-            // also appear when the other event site is visited, so subtract
-            // their multiplicity here. For ordinary diffusion the two
-            // occupations are different and this correction is unnecessary.
-            auto bonds{ 2 * phase_neighbor_count(site, phase) };
-            for (auto other : record.sites())
-                if (other != index and is_phase(crystal_->site(other), phase))
-                    bonds -= std::ranges::count(crystal_->geometry().neighbors(index), other);
+            const auto bonds{ 2 * phase_neighbor_count(site, phase) };
 
             if (add)
             {
@@ -111,8 +104,6 @@ void Phases::observe_selected(kmc::event::Record const& record)
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
 
-    for (std::size_t i{}; i < record.sites().size(); ++i)
-        before_[i] = crystal_->element(record.sites()[i]);
     update(record, false);
 }
 
@@ -121,12 +112,8 @@ void Phases::observe_processed(kmc::event::Record const& record)
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
 
-    for (std::size_t i{}; i < record.sites().size(); ++i)
-    {
-        const auto index{ record.sites()[i] };
-        if (before_[i] != crystal_->element(index))
-            pristine_[index] = false;
-    }
+    for (auto index : record.sites())
+        pristine_[index] = false;
     update(record, true);
 }
 

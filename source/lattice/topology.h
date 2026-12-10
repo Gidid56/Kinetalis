@@ -17,12 +17,7 @@ public:
             first, offsets_[static_cast<std::size_t>(index) + 1] - first);
     }
 
-    std::size_t degree(Index index) const
-    {
-        if (index >= size())
-            throw std::out_of_range{ "Invalid topology site index." };
-        return offsets_[static_cast<std::size_t>(index) + 1] - offsets_[index];
-    }
+    std::size_t degree(Index index) const { return neighbors(index).size(); }
     Index offset(Index index) const { return offsets_.at(index); }
     Neighbors const& indices() const noexcept { return neighbors_; }
 

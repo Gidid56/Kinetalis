@@ -4,7 +4,6 @@
 #include "microstate/atomic/atomic.h"
 #include "utility/enums.h"
 #include "utility/file.h"
-#include <array>
 #include <limits>
 #include <vector>
 
@@ -44,19 +43,15 @@ namespace output
         void observe_selected(kmc::event::Record const& record) override
         {
             if (record.outcome == kmc::event::Outcome::accepted)
-                for (std::size_t i{}; i < record.sites().size(); ++i)
-                    before_[i] = crystal_->element(record.sites()[i]);
+                for (auto index : record.sites())
+                    --counts_[crystal_->element(index)];
         }
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            if (record.outcome != kmc::event::Outcome::accepted)
-                return;
-            for (std::size_t i{}; i < record.sites().size(); ++i)
-            {
-                --counts_[before_[i]];
-                ++counts_[crystal_->element(record.sites()[i])];
-            }
+            if (record.outcome == kmc::event::Outcome::accepted)
+                for (auto index : record.sites())
+                    ++counts_[crystal_->element(index)];
         }
 
         void write_init(kmc::Simulation const&) override
@@ -81,6 +76,5 @@ namespace output
         C const* crystal_{};
         std::vector<Element> elements_;
         enums::array<Element, std::size_t> counts_{};
-        std::array<Element, kmc::event::Location::capacity> before_{};
     };
 }

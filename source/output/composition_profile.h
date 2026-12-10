@@ -10,7 +10,6 @@
 #include "utility/enums.h"
 #include "kmc/event.h"
 #include "lattice/types.h"
-#include <array>
 #include <vector>
 
 template <microstate::IsAtomicMicrostate C>
@@ -58,12 +57,6 @@ private:
 
     std::size_t layer_index(Position coordinate) const;
 
-    struct Pending
-    {
-        std::size_t layer{};
-        Element element{};
-    };
-
     C const* crystal_{};
     std::vector<Element> elements_;
     math::Axis axis_;
@@ -71,8 +64,6 @@ private:
     Position origin_{};
     physics::Quantity<physics::dimension::Wavenumber> inverse_spacing_{};
     bool direct_{};
-    std::array<Pending, kmc::event::Location::capacity> pending_{};
-    std::size_t pending_count_{};
 };
 
 #include <cassert>
@@ -95,7 +86,6 @@ namespace output
     {
         crystal_ = &kmc::microstate_of<C>(simulation);
         layers_.clear();
-        pending_count_ = 0;
         origin_ = {};
         inverse_spacing_ = {};
         direct_ = false;
@@ -187,14 +177,15 @@ namespace output
     template <microstate::IsAtomicMicrostate C>
     void CompositionProfile<C>::observe_selected(kmc::event::Record const& record)
     {
-        pending_count_ = 0;
         if (record.outcome != kmc::event::Outcome::accepted)
             return;
 
         for (auto index : record.sites())
         {
             auto site{ crystal_->site(index) };
-            pending_[pending_count_++] = { layer_index(site.position()[axis_]), site.element() };
+            auto& count{ layers_[layer_index(site.position()[axis_])].populations[site.element()] };
+            assert(count > 0);
+            --count;
         }
     }
 
@@ -204,19 +195,11 @@ namespace output
         if (record.outcome != kmc::event::Outcome::accepted)
             return;
 
-        for (std::size_t i{}; i < pending_count_; ++i)
+        for (auto index : record.sites())
         {
-            auto const element{ crystal_->element(record.sites()[i]) };
-            auto const before{ pending_[i] };
-            if (element == before.element)
-                continue;
-            auto& populations{ layers_[before.layer].populations };
-            auto& previous{ populations[before.element] };
-            assert(previous > 0);
-            --previous;
-            ++populations[element];
+            auto site{ crystal_->site(index) };
+            ++layers_[layer_index(site.position()[axis_])].populations[site.element()];
         }
-        pending_count_ = 0;
     }
 
     template <microstate::IsAtomicMicrostate C>
