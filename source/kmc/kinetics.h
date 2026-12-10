@@ -9,6 +9,9 @@
 
 namespace kmc
 {
+    // The information needed to classify an eligible event.
+    enum class Classification { source, location };
+
     // Rates and process identities are cached by kinetics; populations are not.
     struct KineticClass
     {
@@ -25,6 +28,7 @@ namespace kmc
     public:
         // Storage width of per-site event slots; public class keys remain full-width.
         using SlotKey = RateClassKey;
+        static constexpr auto classification{ Classification::location };
 
         static constexpr Temperature standard_temperature{ 25_degC };
 

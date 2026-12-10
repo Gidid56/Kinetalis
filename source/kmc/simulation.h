@@ -123,7 +123,7 @@ private:
     Rate update_site_classes(lattice::Index);
 
     template <class P, class Site>
-    Rate update_process_slots(P const&, ProcessId, Site const&, lattice::Index, std::size_t first, bool eligible);
+    Rate update_process_slots(P const&, ProcessId, Site const&, lattice::Index, bool eligible);
 
     template <class P, class Site>
     RateClassKey classify_process_slot(P const&, ProcessId, Site const&, SlotId, RateClassKey& source_key);

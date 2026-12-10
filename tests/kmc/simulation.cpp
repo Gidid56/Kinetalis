@@ -28,6 +28,16 @@ namespace
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
+    struct LocationKinetics : TestKinetics
+    {
+        static constexpr auto classification{ Classification::location };
+
+        Descriptor classify(auto const& process, event::Location const& location, Atomic const& crystal) const
+        {
+            return TestKinetics::classify(process, crystal.site(location.source()));
+        }
+    };
+
     ut::suite<"kmc.simulation"> tests = [] {
         "setup realizes independent microstates with shared geometry"_test = [] {
             auto setup{ make_setup() };
@@ -404,14 +414,6 @@ namespace
         };
 
         "source-only classification preserves the full per-location trajectory"_test = [] {
-            struct LocationKinetics : TestKinetics
-            {
-                // Disable the source-only fast path without changing the rate law.
-                void classify_source(SiteRule const&, Atomic::Site const&) const = delete;
-                void classify_source(ClusterRule const&, Atomic::Site const&) const = delete;
-            };
-
-            // The inherited classify() calls TestKinetics::classify_source().
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
             RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
             TestSimulation optimized{ make_setup() };
@@ -476,9 +478,11 @@ namespace
             storage.resize(2);
             static_assert(decltype(storage)::bytes_per_site == 4);
 
-            storage.set_independent(0, 0, 12);
-            storage.set_independent(1, 0, 13);
-            storage.set_shared<ClusterRule>(0, 1, 19, { 0x81, 0x09 });
+            storage.get<SiteRule>(0).set(0, 12);
+            storage.get<SiteRule>(1).set(0, 13);
+            auto& diffusion{ storage.get<ClusterRule>(0) };
+            for (SlotId slot : { 0u, 7u, 8u, 11u })
+                diffusion.set(slot, 19);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
             {
                 const bool active{ slot == 0 or slot == 7 or slot == 8 or slot == 11 };
@@ -486,10 +490,12 @@ namespace
                 ut::expect(storage.key(1, slot + 1) == 0u);
             }
 
-            storage.set_shared<ClusterRule>(0, 1, 20, { 0x02, 0x04 });
+            diffusion = {};
+            diffusion.set(1, 20);
+            diffusion.set(10, 20);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == (slot == 1 or slot == 10 ? 20u : 0u));
-            storage.set_shared<ClusterRule>(0, 1, 0, {});
+            diffusion = {};
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == 0u);
             ut::expect(storage.key(0, 0) == 12u);

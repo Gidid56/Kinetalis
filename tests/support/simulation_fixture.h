@@ -136,6 +136,7 @@ namespace test::simulation_fixture
         };
 
         static constexpr std::size_t invalidation_hops{ 1 };
+        static constexpr auto classification{ Classification::source };
 
         static RateClassKey static_key(Descriptor const& desc)
         {
@@ -168,14 +169,9 @@ namespace test::simulation_fixture
             return { events[index / elements.size()], element, coordination };
         }
 
-        Descriptor classify_source(auto const& process, Atomic::Site const& source) const
+        Descriptor classify(auto const& process, Atomic::Site const& source) const
         {
             return { process.category, source.element(), source.coordination() };
-        }
-
-        Descriptor classify(auto const& process, event::Location const& location, Atomic const& crystal) const
-        {
-            return classify_source(process, crystal.site(location.source()));
         }
 
         Rate rate(Descriptor const& kinetic_class) const

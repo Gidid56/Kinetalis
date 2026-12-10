@@ -194,10 +194,10 @@ namespace kmc
         Rate total_rate{};
         bool is_candidate{};
 
-        model_.processes().for_each([&](auto const& process, SlotId offset, ProcessId id) {
+        model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
             const bool eligible{ process.is_candidate(site) };
             is_candidate |= eligible;
-            total_rate += update_process_slots(process, id, site, index, offset, eligible);
+            total_rate += update_process_slots(process, id, site, index, eligible);
         });
 
         site_flags_[index].source_eligible = is_candidate;
@@ -207,46 +207,31 @@ namespace kmc
     template <class ModelT>
     template <class P, class Site>
     Rate RejectionTreeSimulation<ModelT>::update_process_slots(
-        P const& process, ProcessId id, Site const& source, lattice::Index index, std::size_t first, bool eligible)
+        P const& process, ProcessId id, Site const& source, lattice::Index index, bool eligible)
     {
         if (not eligible and not site_flags_[index].source_eligible)
             return {};
 
-        using Storage = SlotStorage<ModelT>;
-        constexpr bool compressed{ Storage::template compressed<P> };
-        [[maybe_unused]] std::array<SlotKey, Storage::mask_words(P::slot_count)> masks{};
+        auto& current{ slot_storage_.template get<P>(index) };
+        std::remove_cvref_t<decltype(current)> next{};
         Rate total_rate{};
         RateClassKey source_key{};
+
         for (SlotId slot{}; slot < P::slot_count; ++slot)
         {
             const auto key{ eligible ?
                 classify_process_slot(process, id, source, slot, source_key) : RateClassKey{} };
 
-            if constexpr (compressed)
-            {
-                if (class_counts_enabled_)
-                    update_class_count(slot_storage_.key(index, first + slot), key);
-                if (key != RateClassKey{})
-                    masks[slot / Storage::word_bits] |= Storage::mask_bit(slot);
-            }
-            else
-            {
-                const auto old_key{ slot_storage_.key(index, first + slot) };
-                if (old_key != key)
-                {
-                    update_class_count(old_key, key);
-                    slot_storage_.set_independent(index, first + slot, key);
-                }
-            }
+            if (class_counts_enabled_)
+                update_class_count(current.key(slot), key);
 
-            // Preserve the original per-slot floating-point summation order.
+            next.set(slot, static_cast<SlotKey>(key));
+
             if (key != RateClassKey{})
                 total_rate += model_.kinetics().kinetic_classes()[key].rate;
         }
 
-        if constexpr (compressed)
-            slot_storage_.template set_shared<P>(index, first, source_key, masks);
-
+        current = next;
         return total_rate;
     }
 
@@ -264,12 +249,11 @@ namespace kmc
             return {};
 
         auto& kinetics{ model_.kinetics() };
-        // Explicit opt-in: all valid slots of this process at this source share
-        // a descriptor. Still evaluate every slot's candidate predicate.
-        if constexpr (IsSourceClassified<typename ModelT::KineticsType, P, MicrostateType, Site>)
+        // Source classification is shared by all eligible slots of this process.
+        if constexpr (ModelT::KineticsType::classification == Classification::source)
         {
             if (source_key == RateClassKey{})
-                source_key = register_descriptor(id, kinetics.classify_source(process, source));
+                source_key = register_descriptor(id, kinetics.classify(process, source));
             return source_key;
         }
         else
@@ -295,7 +279,6 @@ namespace kmc
                 changed_class_keys_.push_back(new_key);
             }
         }
-
     }
 
     template <class ModelT>

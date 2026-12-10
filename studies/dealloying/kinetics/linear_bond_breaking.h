@@ -17,6 +17,7 @@ namespace studies::dealloying::kinetics
     public:
         using MicrostateType = microstate::Atomic<>;
         using SlotKey = std::uint8_t;
+        static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
         static constexpr std::size_t coordination_count{ 12 };
 
@@ -46,22 +47,14 @@ namespace studies::dealloying::kinetics
 
         auto bond_parameters() const { return bond_parameters_; }
 
-        // This law depends only on process category and source occupation.
-        // Destination-dependent derived laws must hide this optimization.
-        Descriptor classify_source(auto const& process, MicrostateType::Site const& source) const
+        Descriptor classify(Event type, MicrostateType::Site const& source) const
         {
-            return { process.category, source.element(), source.coordination() };
-        }
-
-        Descriptor classify(Event type, kmc::event::Location const& location, MicrostateType const& crystal) const
-        {
-            auto const source{ crystal.site(location.source()) };
             return { type, source.element(), source.coordination() };
         }
-        Descriptor classify(auto const& process, kmc::event::Location const& location,
-            MicrostateType const& crystal) const
+
+        Descriptor classify(auto const& process, MicrostateType::Site const& source) const
         {
-            return classify(process.category, location, crystal);
+            return classify(process.category, source);
         }
         kmc::RateClassKey key(Descriptor const& desc) const { return static_key(desc); }
         std::size_t number_keys() const noexcept;

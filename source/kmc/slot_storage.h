@@ -3,146 +3,120 @@
 
 #include <array>
 #include <cassert>
-#include <concepts>
 #include <cstddef>
 #include <limits>
-#include <stdexcept>
+#include <tuple>
 #include <type_traits>
-#include <utility>
 #include <vector>
 
 namespace kmc
 {
-    // One descriptor for all eligible locations of a process at a source.
-    template <class K, class P, class C, class Site>
-    concept IsSourceClassified = requires(K& kinetics, P const& process,
-        C const& microstate, Site const& source, event::Location const& location)
+    template <class Key, std::size_t N>
+    struct IndependentSlots
     {
-        { kinetics.classify_source(process, source) } ->
-            std::same_as<decltype(kinetics.classify(process, location, microstate))>;
+        static constexpr auto slot_count{ N };
+        std::array<Key, N> keys{};
+
+        Key key(SlotId slot) const noexcept { return keys[slot]; }
+        void set(SlotId slot, Key key) noexcept { keys[slot] = key; }
+    };
+
+    // All eligible slots share one class. The mask identifies those slots.
+    // Build a fresh record when reclassifying a process.
+    template <class Key, std::size_t N>
+    struct SharedSlots
+    {
+        static constexpr auto slot_count{ N };
+        static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key>::digits) };
+        static constexpr auto words{ (N + bits - 1) / bits };
+
+        Key class_key{};
+        std::array<Key, words> masks{};
+
+        Key key(SlotId slot) const noexcept
+        {
+            return (masks[slot / bits] & bit(slot)) != 0 ? class_key : Key{};
+        }
+
+        void set(SlotId slot, Key key) noexcept
+        {
+            if (key == Key{})
+                return;
+
+            assert(class_key == Key{} or class_key == key);
+            class_key = key;
+            masks[slot / bits] |= bit(slot);
+        }
+
+    private:
+        static constexpr Key bit(SlotId slot) noexcept
+        {
+            return static_cast<Key>(Key{ 1 } << (slot % bits));
+        }
     };
 
     template <class ModelT, class ProcessesT = typename ModelT::ProcessesType>
     class SlotStorage;
 
-    // Fixed-stride site records. Mask words have the same unsigned type as
-    // keys, so records are contiguous with no padding or per-site allocations.
+    // One vector of typed site records per process, in process order.
     template <class ModelT, class... Ps>
     class SlotStorage<ModelT, Processes<Ps...>>
     {
-    public:
-        using SlotKey = typename ModelT::KineticsType::SlotKey;
-        using Microstate = typename ModelT::MicrostateType;
-        using Site = std::remove_cvref_t<decltype(std::declval<Microstate const&>().site(lattice::Index{}))>;
-
-        static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
-        static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
-
-        static constexpr auto word_bits{ static_cast<std::size_t>(std::numeric_limits<SlotKey>::digits) };
-        static constexpr std::size_t mask_words(std::size_t slots)
-        {
-            return slots / word_bits + (slots % word_bits != 0);
-        }
-
-        static constexpr SlotKey mask_bit(SlotId slot)
-        {
-            return static_cast<SlotKey>(SlotKey{ 1 } << (slot % word_bits));
-        }
+        using Key = typename ModelT::KineticsType::SlotKey;
 
         template <class P>
-        static constexpr bool compressed{
-            IsSourceClassified<typename ModelT::KineticsType, P, Microstate, Site> and
-            1 + mask_words(P::slot_count) < P::slot_count
-        };
+        using Independent = IndependentSlots<Key, P::slot_count>;
 
-    private:
-        struct Slot
+        template <class P>
+        using Shared = SharedSlots<Key, P::slot_count>;
+
+        template <class P>
+        using Record = std::conditional_t<
+            ModelT::KineticsType::classification == Classification::source and
+                (sizeof(Shared<P>) < sizeof(Independent<P>)),
+            Shared<P>, Independent<P>>;
+
+        template <class P>
+        struct ProcessStorage
         {
-            std::size_t key{};
-            std::size_t mask{};
-            SlotKey bit{}; // Zero for an independent key.
+            std::vector<Record<P>> sites;
         };
-
-        struct Layout
-        {
-            std::array<Slot, ModelT::slots_per_site> slots{};
-            std::size_t words{};
-        };
-
-        static constexpr Layout make_layout()
-        {
-            Layout result{};
-            std::size_t first{};
-            auto append = [&]<class P>() {
-                if constexpr (compressed<P>)
-                {
-                    for (SlotId slot{}; slot < P::slot_count; ++slot)
-                        result.slots[first + slot] = {
-                            result.words, result.words + 1 + slot / word_bits, mask_bit(slot)
-                        };
-                    result.words += 1 + mask_words(P::slot_count);
-                }
-                else
-                {
-                    for (SlotId slot{}; slot < P::slot_count; ++slot)
-                        result.slots[first + slot] = { result.words + slot, 0, 0 };
-                    result.words += P::slot_count;
-                }
-                first += P::slot_count;
-            };
-            (append.template operator()<Ps>(), ...);
-            return result;
-        }
-
-        static constexpr auto layout_{ make_layout() };
 
     public:
-        static constexpr std::size_t words_per_site{ layout_.words };
-        static constexpr std::size_t bytes_per_site{ words_per_site * sizeof(SlotKey) };
+        static constexpr std::size_t bytes_per_site{ (sizeof(Record<Ps>) + ... + std::size_t{}) };
 
         void resize(std::size_t site_count)
         {
-            if (words_per_site != 0 and site_count > words_.max_size() / words_per_site)
-                throw std::length_error{ "Event-slot storage exceeds maximum size." };
-            words_.resize(site_count * words_per_site);
+            std::apply([&](auto&... storage) { (storage.sites.resize(site_count), ...); }, processes_);
         }
 
+        template <class P>
+        auto& get(this auto& self, lattice::Index index) noexcept
+        {
+            return std::get<ProcessStorage<P>>(self.processes_).sites[index];
+        }
+
+        // Decode the global logical slot in process order, not physical offsets.
         RateClassKey key(lattice::Index index, SlotId slot) const noexcept
         {
-            const auto first{ static_cast<std::size_t>(index) * words_per_site };
-            if constexpr (words_per_site == ModelT::slots_per_site)
-                return words_[first + slot];
-            else
-            {
-                auto const& entry{ layout_.slots[slot] };
-                if (entry.bit != 0 and (words_[first + entry.mask] & entry.bit) == 0)
-                    return {};
-                return words_[first + entry.key];
-            }
-        }
-
-        void set_independent(lattice::Index index, SlotId slot, RateClassKey key) noexcept
-        {
-            auto const& entry{ layout_.slots[slot] };
-            assert(entry.bit == 0);
-            words_[static_cast<std::size_t>(index) * words_per_site + entry.key] =
-                static_cast<SlotKey>(key);
-        }
-
-        // Replace the entire shared process only after inspecting its old
-        // logical slots for population changes.
-        template <class P>
-        void set_shared(lattice::Index index, SlotId first, RateClassKey key,
-            std::array<SlotKey, mask_words(P::slot_count)> const& masks) noexcept
-        {
-            static_assert(compressed<P>);
-            const auto offset{ static_cast<std::size_t>(index) * words_per_site + layout_.slots[first].key };
-            words_[offset] = static_cast<SlotKey>(key);
-            for (std::size_t word{}; word < masks.size(); ++word)
-                words_[offset + 1 + word] = masks[word];
+            RateClassKey result{};
+            auto read = [&](auto const& storage) {
+                using SiteRecord = typename std::remove_cvref_t<decltype(storage.sites)>::value_type;
+                if (slot < SiteRecord::slot_count)
+                {
+                    result = storage.sites[index].key(slot);
+                    return true;
+                }
+                slot -= SiteRecord::slot_count;
+                return false;
+            };
+            [[maybe_unused]] const bool found{ std::apply(
+                [&](auto const&... storage) { return (read(storage) or ...); }, processes_) };
+            assert(found);
+            return result;
         }
 
     private:
-        std::vector<SlotKey> words_;
+        std::tuple<ProcessStorage<Ps>...> processes_;
     };
 }

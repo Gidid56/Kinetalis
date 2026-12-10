@@ -19,6 +19,7 @@ namespace studies::dealloying::kinetics::gtc
     {
     public:
         using SlotKey = kmc::RateClassKey;
+        static constexpr auto classification{ kmc::Classification::location };
         static constexpr std::size_t invalidation_hops{2};
 
         struct Descriptor
@@ -32,9 +33,6 @@ namespace studies::dealloying::kinetics::gtc
             std::uint32_t environment{};
             auto operator<=>(Descriptor const&) const = default;
         };
-
-        // GTC diffusion depends on the destination and spectator environment.
-        void classify_source(auto const&, MicrostateType::Site const&) const = delete;
 
         Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,

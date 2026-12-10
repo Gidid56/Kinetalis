@@ -126,7 +126,7 @@ namespace
             auto const first_composition{ composition.classify(
                 studies::dealloying::Event::diffusion, location, lattice) };
             auto const first_linear{ linear.classify(
-                studies::dealloying::Event::diffusion, location, ordinary) };
+                studies::dealloying::Event::diffusion, ordinary.site(source.index())) };
             auto const original_coordination{ source.coordination() };
 
             // The cached element counts distinguish environments with equal total coordination.
@@ -141,7 +141,7 @@ namespace
             auto const second_composition{ composition.classify(
                 studies::dealloying::Event::diffusion, location, lattice) };
             auto const second_linear{ linear.classify(
-                studies::dealloying::Event::diffusion, location, ordinary) };
+                studies::dealloying::Event::diffusion, ordinary.site(source.index())) };
 
             ut::expect(second_composition.element_neighbors[0] == 1);
             ut::expect(second_composition.element_neighbors[1] ==
