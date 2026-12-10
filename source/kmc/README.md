@@ -161,7 +161,7 @@ plan.add<control::WallTimeLimit>(10_min);
 plan.add<control::RejectionLimit>(4096);
 ~~~
 
-`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion uses computational runtime, not physical time. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
+`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion uses computational runtime, not physical time. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. Regular observer updates and snapshots inside the loop are timed; simulation construction and final output are not. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 

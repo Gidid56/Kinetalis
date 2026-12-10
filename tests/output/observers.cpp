@@ -45,6 +45,33 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"output.observers"> tests = [] {
+        "runtime excludes observer initialization and finalization"_test = [] {
+            struct Probe final : output::Writer
+            {
+                physics::quantity::Duration initial{}, terminal{};
+                std::string_view name() const override { return "runtime-probe"; }
+                void capture_init(Simulation const& simulation) override
+                {
+                    initial = simulation.run_duration();
+                }
+                void capture_final(Simulation const& simulation) override
+                {
+                    terminal = simulation.run_duration();
+                }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            ut::expect(simulation.run_duration() == physics::quantity::Duration{});
+            AnalysisPlan<TestModel> plan;
+            auto& probe{ plan.add<Probe>() };
+            plan.add<control::StepLimit>(20);
+            plan.add<control::RejectionLimit>(4096);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.step() == Step{20});
+            ut::expect(probe.initial == physics::quantity::Duration{});
+            ut::expect(probe.terminal == simulation.run_duration());
+        };
+
         "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
             struct Probe final : output::Writer
             {
