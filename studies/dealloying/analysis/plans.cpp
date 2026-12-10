@@ -20,7 +20,8 @@ namespace studies::dealloying::analysis::plans
 
         plan.add<output::Settings<>>(path);
         plan.add<output::RateClasses<Model>>(path);
-        plan.add<output::Composition<>>(path, std::vector{chemistry::Element::Ag, chemistry::Element::Au});
+        plan.add<output::Composition<>>(path)
+            .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
         plan.add<output::Performance>(path);
 
         return plan;
