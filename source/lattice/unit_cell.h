@@ -185,6 +185,10 @@ public:
     constexpr auto begin() const { return sites_.begin(); }
     constexpr auto end() const { return sites_.end(); }
     constexpr auto size() const { return sites_.size(); }
+    constexpr std::size_t dynamic_memory_bytes() const noexcept
+    {
+        return sites_.capacity() * sizeof(Coordinate);
+    }
 
     constexpr shape::Parallelepiped shape() const { return *this; }
     constexpr auto bravais() const { return bravais_; }

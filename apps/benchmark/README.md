@@ -1,6 +1,6 @@
 # Benchmark application
 
-**Measure lattice construction, simulation initialization and KMC execution under a reproducible workload.**
+**Measure geometry construction, memory footprint and KMC performance under a reproducible workload.**
 
 The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. It uses the same KMC and dealloying libraries as the other applications, without a third-party benchmarking framework.
 
@@ -47,11 +47,11 @@ There are no runtime benchmark parameters. A run fails if it does not reach the 
 | Reported metric | What it measures |
 | --- | --- |
 | Lattice construction | Geometry, sites and neighbor lists. |
-| Total simulation initialization | Lattice construction, randomized occupancy and initial kinetic/rate-tree state. |
-| KMC execution | Elapsed computational time of `simulation.run()`. |
+| Shared geometry memory | Retained geometry object, site positions, topology and unit-cell basis. |
+| Simulation memory | Retained independent simulation storage, including microstate, event slots, optional site-rate cache, allocated rate tree, class catalogue and update buffers. |
 | KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
 
-Lattice construction is part of total initialization, not an additional interval. The analysis plan is constructed outside the measured intervals. Warm-up measurements are excluded. Results are arithmetic mean ± sample standard deviation across repeated timings of the same seeded workload, not a statistical ensemble of independent physical trajectories.
+The analysis plan is constructed outside the measured intervals. Warm-up measurements are excluded. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is the largest retained footprint measured after execution across those runs, reported in MiB and bytes per lattice site. It uses object sizes and allocated container capacities (including allocated rate-tree branches), not process RSS or peak memory during construction. Shared geometry is excluded from independent simulation memory. Allocator metadata, shared-pointer control blocks, strings, observers and model-specific auxiliary allocations are excluded. The cache setting is printed in the benchmark header.
 
 Rejected selections contribute to execution time, even though the reported per-step denominator counts accepted events only.
 

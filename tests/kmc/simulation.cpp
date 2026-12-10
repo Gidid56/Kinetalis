@@ -468,6 +468,10 @@ namespace
                 CachedSimulation cached{ make_setup<KineticsT>(), &cache };
                 UncachedSimulation uncached{ make_setup<KineticsT, NoCacheModel>(), &cache };
                 expect_same_state(cached, uncached);
+                ut::expect(cached.memory_bytes() >= uncached.memory_bytes() +
+                    cached.microstate().sites().size() * sizeof(Rate));
+                ut::expect(cached.microstate().geometry().memory_bytes() >=
+                    cached.microstate().sites().size() * sizeof(lattice::Site));
 
                 for (Step target : { Step{1}, Step{20}, Step{120} })
                 {

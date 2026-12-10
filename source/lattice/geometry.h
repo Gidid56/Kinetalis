@@ -28,6 +28,13 @@ public:
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }
 
+    // Retained geometry storage, excluding allocator and shared_ptr control overhead.
+    std::size_t memory_bytes() const noexcept
+    {
+        return sizeof(*this) + sites_.capacity() * sizeof(Site) +
+            topology_.dynamic_memory_bytes() + unit_cell().dynamic_memory_bytes();
+    }
+
     Site const& center_site() const;
     DisplacementVector displacement(Position const& from, Position const& to) const;
     DisplacementVector displacement(Index from, Index to) const

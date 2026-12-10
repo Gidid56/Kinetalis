@@ -4,6 +4,7 @@
 #include "kmc/simulation.h"
 #include "kmc/control.h"
 
+#include <algorithm>
 #include <cmath>
 #include <array>
 #include <chrono>
@@ -28,9 +29,10 @@ namespace
     struct Measurement
     {
         double lattice_seconds{};
-        double initialization_seconds{};
         double execution_seconds{};
         std::size_t lattice_sites{};
+        std::size_t geometry_bytes{};
+        std::size_t simulation_bytes{};
         double rejection_fraction{};
     };
 
@@ -48,9 +50,6 @@ namespace
         auto const geometry{ cache.get(*setup.geometry) };
         lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
         kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
-        auto const initialization_seconds{
-            std::chrono::duration<double>{ Clock::now() - init_start }.count()
-        };
         auto const lattice_sites{ simulation.microstate().sites().size() };
 
         kmc::AnalysisPlan<studies::dealloying::Model> plan;
@@ -67,9 +66,10 @@ namespace
 
         return {
             .lattice_seconds = lattice_seconds,
-            .initialization_seconds = initialization_seconds,
             .execution_seconds = execution_seconds,
             .lattice_sites = lattice_sites,
+            .geometry_bytes = geometry->memory_bytes(),
+            .simulation_bytes = simulation.memory_bytes(),
             .rejection_fraction = simulation.rejection_fraction().value(),
         };
     }
@@ -97,6 +97,13 @@ namespace
         return { mean, std::sqrt(variance) };
     }
 
+    void print_memory(std::string_view label, std::size_t bytes, std::size_t sites)
+    {
+        std::println("  {:<25} {:.3f} MiB ({:.2f} B/site)",
+            label, static_cast<double>(bytes) / (1024.0 * 1024.0),
+            static_cast<double>(bytes) / static_cast<double>(sites));
+    }
+
     void print_timing(
         std::string_view label,
         std::vector<Measurement> const& samples,
@@ -122,6 +129,8 @@ int main()
         std::println("  Warm-up: {} accepted steps in a {:.0f} nm box",
             warmup_steps, static_cast<double>(box_sides.front() / 1_nm));
         std::println("  Measured runs per box: {}", measured_runs);
+        std::println("  Site-rate cache: {}",
+            studies::dealloying::Model::cache_site_rates ? "enabled" : "disabled");
         (void)run_simulation(box_sides.front(), warmup_steps);
 
         for (auto const box_side : box_sides)
@@ -135,25 +144,23 @@ int main()
 
             std::println("  Lattice sites: {}", samples.front().lattice_sites);
             print_timing("Lattice construction", samples, &Measurement::lattice_seconds);
-            print_timing("Total simulation init", samples, &Measurement::initialization_seconds);
-            print_timing("KMC execution", samples, &Measurement::execution_seconds);
+            const auto geometry_bytes{ std::ranges::max(samples, {}, &Measurement::geometry_bytes).geometry_bytes };
+            const auto simulation_bytes{ std::ranges::max(samples, {}, &Measurement::simulation_bytes).simulation_bytes };
+            print_memory("Shared geometry memory", geometry_bytes, samples.front().lattice_sites);
+            print_memory("Simulation memory", simulation_bytes, samples.front().lattice_sites);
 
-            std::vector<double> nanoseconds_per_step, nanoseconds_per_selection, rejection_fractions;
+            std::vector<double> nanoseconds_per_step, rejection_fractions;
             for (auto const& sample : samples)
             {
                 auto const per_step{ sample.execution_seconds * 1e9 / static_cast<double>(target_steps) };
                 nanoseconds_per_step.push_back(per_step);
-                nanoseconds_per_selection.push_back(per_step * (1.0 - sample.rejection_fraction));
                 rejection_fractions.push_back(sample.rejection_fraction);
             }
 
             auto const step_time{ summarize(nanoseconds_per_step) };
             std::println("  KMC time/step: {:.1f} ± {:.1f} ns/accepted step",
                 step_time.mean, step_time.standard_deviation);
-            auto const selection_time{ summarize(nanoseconds_per_selection) };
             auto const rejection{ summarize(rejection_fractions) };
-            std::println("  KMC time/selection: {:.1f} ± {:.1f} ns",
-                selection_time.mean, selection_time.standard_deviation);
             std::println("  Rejected selections: {:.2f} %",
                 100.0 * rejection.mean);
         }

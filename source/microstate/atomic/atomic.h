@@ -54,6 +54,12 @@ namespace microstate
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
 
         std::size_t size() const noexcept { return states_.size(); }
+
+        // Per-microstate allocation; geometry is shared and accounted for separately.
+        std::size_t dynamic_memory_bytes() const noexcept
+        {
+            return states_.capacity() * sizeof(State);
+        }
         Site site(Index index) const
         {
             if (index >= size())

@@ -23,6 +23,11 @@ public:
     Offset offset(Index index) const { return offsets_.at(index); }
     Neighbors const& indices() const noexcept { return neighbors_; }
 
+    std::size_t dynamic_memory_bytes() const noexcept
+    {
+        return offsets_.capacity() * sizeof(Offset) + neighbors_.capacity() * sizeof(Index);
+    }
+
 private:
     friend class Geometry;
     std::vector<Offset> offsets_;
