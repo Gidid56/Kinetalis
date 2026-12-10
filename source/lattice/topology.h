@@ -6,6 +6,8 @@
 class lattice::Topology
 {
 public:
+    using Offset = std::uint64_t;
+
     std::size_t size() const noexcept { return offsets_.empty() ? 0 : offsets_.size() - 1; }
 
     std::span<Index const> neighbors(Index index) const
@@ -18,11 +20,11 @@ public:
     }
 
     std::size_t degree(Index index) const { return neighbors(index).size(); }
-    Index offset(Index index) const { return offsets_.at(index); }
+    Offset offset(Index index) const { return offsets_.at(index); }
     Neighbors const& indices() const noexcept { return neighbors_; }
 
 private:
     friend class Geometry;
-    std::vector<Index> offsets_;
+    std::vector<Offset> offsets_;
     Neighbors neighbors_;
 };

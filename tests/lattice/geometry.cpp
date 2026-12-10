@@ -21,6 +21,8 @@ namespace
 {
     using namespace lattice;
 
+    static_assert(std::same_as<Index, std::uint32_t>);
+    static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::uint64_t>);
     static_assert(not std::is_copy_constructible_v<Geometry>);
     static_assert(not std::is_move_constructible_v<Geometry>);
     static_assert(not std::is_copy_assignable_v<Geometry>);
@@ -119,7 +121,7 @@ namespace
         {
             auto const& site{ sites[i] };
             ut::expect(ut::eq(site.index(), static_cast<Index>(i))) << "site index";
-            ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Index>(offset)))
+            ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Topology::Offset>(offset)))
                 << "contiguous neighbor offsets";
             offset += lattice.neighbor_count(site.index());
 

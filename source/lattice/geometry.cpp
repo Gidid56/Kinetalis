@@ -211,7 +211,7 @@ void Geometry::construct_topology()
 
         for (auto& site : sites_ | std::views::take(site_count))
         {
-            topology.offsets_.push_back(static_cast<Index>(topology.neighbors_.size()));
+            topology.offsets_.push_back(topology.neighbors_.size());
             auto const cell{ cells.indices(site) };
 
             for (Indices const& shift : Cells::index_shifts)
@@ -225,16 +225,13 @@ void Geometry::construct_topology()
                     if (distance_squared < (site.position() - neighbor.position()).norm_squared())
                         continue;
 
-                    if (topology.neighbors_.size() >= std::numeric_limits<Index>::max())
-                        throw std::overflow_error{ "Increase lattice::Index size." };
-
                     topology.neighbors_.emplace_back(neighbor.index());
                 }
         }
     }
 
     sites_.shrink_to_fit();
-    topology.offsets_.push_back(static_cast<Index>(topology.neighbors_.size()));
+    topology.offsets_.push_back(topology.neighbors_.size());
     topology.neighbors_.shrink_to_fit();
     topology_ = std::move(topology);
 }
