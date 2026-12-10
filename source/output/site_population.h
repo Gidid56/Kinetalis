@@ -25,8 +25,14 @@ namespace output
     {
     public:
         using MicrostateType = C;
-        explicit SitePopulation(std::filesystem::path const& root = {}, std::vector<chemistry::Element> selected_elements = {})
-            : Writer{ root }, elements_{ std::move(selected_elements) } {}
+        using Writer::Writer;
+
+        auto& set_elements(std::vector<chemistry::Element> elements)
+        {
+            elements_ = std::move(elements);
+            return *this;
+        }
+
         using SiteKey = std::pair<chemistry::Element, microstate::atomic::Count>;
         using Counts = std::map<SiteKey, std::size_t>;
 

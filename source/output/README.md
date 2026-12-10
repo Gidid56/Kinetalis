@@ -21,7 +21,8 @@ kmc::AnalysisPlan<Model> plan;
 
 plan.add<output::Settings<>>("results");
 plan.add<output::Time>("results");
-plan.add<output::Composition<>>("results");
+plan.add<output::Composition<>>("results")
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<output::Surface<>>("results")
     .set_resolution({ 100, 1.2 });
 plan.add<control::StepLimit>(10000);
@@ -83,9 +84,11 @@ Track changes in the microstate without repeatedly reconstructing the entire lat
 #include "dealloying/analysis/phases.h"
 #include "output/site_population.h"
 
-plan.add<output::CompositionProfile<>>("results", math::Axis::z);
+plan.add<output::CompositionProfile<>>("results", math::Axis::z)
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<studies::dealloying::analysis::Phases>("results");
-plan.add<output::SitePopulation<>>("results");
+plan.add<output::SitePopulation<>>("results")
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 ~~~
 
 These measurements answer distinct questions:

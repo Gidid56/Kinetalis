@@ -255,6 +255,7 @@ namespace
 
             AnalysisPlan<TestModel> plan;
             plan.add<output::Composition<>>(root)
+                .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<output::Time>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
@@ -265,6 +266,7 @@ namespace
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
             auto& site_population{ plan.add<output::SitePopulation<>>(root)
+                .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
             plan.add<CheckingObserver>(32, setup.model.processes());

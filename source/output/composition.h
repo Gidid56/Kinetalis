@@ -5,6 +5,7 @@
 #include "utility/enums.h"
 #include "utility/file.h"
 #include <limits>
+#include <utility>
 #include <vector>
 
 namespace output
@@ -16,9 +17,13 @@ namespace output
         using MicrostateType = C;
         using Element = chemistry::Element;
 
-        explicit Composition(std::filesystem::path const& root = {},
-            std::vector<Element> selected_elements = {})
-            : Writer{ root }, elements_{ std::move(selected_elements) } {}
+        using Writer::Writer;
+
+        auto& set_elements(std::vector<Element> elements)
+        {
+            elements_ = std::move(elements);
+            return *this;
+        }
 
     private:
         std::string_view name() const override { return "composition"; }

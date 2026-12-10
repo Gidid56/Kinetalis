@@ -62,7 +62,8 @@ namespace studies::dealloying::projects::film_detachment
                 .replicate_count = replicates,
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::CompositionProfile<>>(path, math::Axis::z, std::vector{chemistry::Element::Ag, chemistry::Element::Au});
+                    plan.add<output::CompositionProfile<>>(path, math::Axis::z)
+                         .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                     plan.add<analysis::Electrochemistry>(path);
                     plan.add<control::StepLimit>(steps);
                     plan.set_resolution({1000,1.5});
