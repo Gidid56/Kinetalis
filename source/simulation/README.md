@@ -20,13 +20,13 @@ auto index = rng.integer(99u);         // uniform integer on [0, 99]
 auto coin = rng.coin_flip();
 ~~~
 
-Probabilities are dimensionless, physically typed values. The generator constructs exactly representable binary64 fractions from its high 53 bits. Bounded integers use rejection sampling rather than modulo reduction, avoiding modulo bias.
+Probabilities are dimensionless, physically typed values. The generator constructs exactly representable binary64 fractions from its high 53 bits. Bounded integers use rejection sampling for unbiased uniform draws.
 
 **Explore:** [random engine](random_engine.h) · [reference sequences and numerical tests](../../tests/simulation/random_engine.cpp).
 
 ### 2. Seed serialization and hierarchical sampling
 
-Seeds are eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens. An all-zero seed is invalid. A recorded seed can initialize a new engine without relying on platform-specific standard-library distribution implementations.
+Seeds are eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens. An all-zero seed is invalid. A recorded seed initializes an engine using the library's sampling algorithms.
 
 ~~~cpp
 auto seed = simulation::RandomEngine::random_seed();
@@ -48,13 +48,13 @@ simulation::RandomEngine setup{ campaign.generate_seed() };
 simulation::RandomEngine replicate{ setup.generate_seed() };
 ~~~
 
-This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Separate instances own their own state; they need not share an RNG across concurrent workers. Generated seeds are deterministic for a given parent seed and draw sequence, not a mathematical guarantee of nonoverlapping streams.
+This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Each worker owns its random engine. Hierarchical seeds are deterministic for a given parent seed and draw sequence; statistical stream independence is a separate consideration.
 
 **Explore:** [seed types](types.h) · [serialization and seed generation](random_engine.cpp).
 
 ### 3. Random sampling in physical systems
 
-The engine also provides reusable sampling operations for atomic and geometric configurations, rather than requiring application code to implement its own transformations of uniform random numbers.
+The engine also provides reusable sampling operations for atomic and geometric configurations, using shared transformations of uniform random numbers.
 
 ~~~cpp
 #include "chemistry/chemistry.h"
@@ -101,7 +101,7 @@ Physical time and computational runtime are distinct quantities. The former belo
 - **Consistent initialization:** random filling is part of the seeded simulation.
 - **Separation of concerns:** computational timing and state ownership are independent of the event-selection algorithm.
 
-A seed is necessary but not sufficient for bitwise reproduction. Retain the original source revision, model, geometry, initialization procedure and build environment. The current engine is intended for scientific simulation, not cryptographic use.
+For bitwise reproduction, retain the seed, source revision, model, geometry, initialization procedure and build environment. The engine is designed for scientific simulation.
 
 ## Further documentation
 

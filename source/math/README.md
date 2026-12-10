@@ -1,8 +1,8 @@
 # Mathematics
 
-A compact, dependency-free numerical library for small, fixed-size scientific calculations. It provides scalar utilities, vectors and matrices without imposing a particular physical model or scalar representation.
+A compact, dependency-free numerical library for small, fixed-size scientific calculations. It provides scalar utilities, vectors and matrices for generic scalar representations.
 
-Its central design principle is **expression-based algebra**: the result of an operation is determined by the scalar expression, not by the type of its input container. This is particularly useful in scientific code, where multiplying two lengths produces an area and subtracting two positions produces a displacement.
+Its central design principle is **expression-based algebra**: the scalar expression determines the result type. This is particularly useful in scientific code, where multiplying two lengths produces an area and subtracting two positions produces a displacement.
 
 ## Key features
 
@@ -89,7 +89,7 @@ auto compact = a.to<float>(); // float-backed Length elements
 auto raw = a.values();        // double elements in coherent SI units
 ~~~
 
-`to<T>()` converts each element (using its `as<T>()` when available). Enum-template options such as `to<physics::Domain::unrestricted>()` are forwarded to scalar conversions without coupling math to physics. Container formatters also forward scalar format specifications.
+`to<T>()` converts each element (using its `as<T>()` when available). Enum-template options such as `to<physics::Domain::unrestricted>()` are forwarded to the scalar's conversion interface. Container formatters also forward scalar format specifications.
 
 ## Numerical comparisons
 
@@ -111,7 +111,7 @@ The comparison is symmetric: the allowed error is the larger of the absolute tol
 - **Range semantics:** vectors iterate over elements; row-major matrices iterate over rows. A matrix's `size()` is its row count, whereas `elements()` is the total scalar count.
 - **Numerical identities:** default construction is additive zero for built-in numbers and physical quantities. Products and identity matrices use explicit multiplicative identities.
 - **Powers:** prefer `square(x)`, `cube(x)` and `power<N>(x)` for generic algebra; runtime integer-exponent powers are restricted to arithmetic scalar bases.
-- **Numerical conditioning:** norms use the direct square-root-of-squares algorithm. Normalization rejects zero or nonfinite norms and inversion rejects zero or nonfinite determinants when the scalar supports finiteness checks. There is no arbitrary absolute singularity threshold; near-singular or poorly scaled problems still require care.
-- **Scope:** this is a small fixed-size algebra library, not a general-purpose numerical solver. Complex numbers support useful algebraic operations, but the vector norm is bilinear (no complex conjugation), not Hermitian. The approximate-comparison API does not support integral or complex scalars.
+- **Numerical conditioning:** norms use the direct square-root-of-squares algorithm. Normalization rejects zero or nonfinite norms and inversion rejects zero or nonfinite determinants when the scalar supports finiteness checks. Near-singular and poorly scaled problems require application-specific conditioning checks.
+- **Scope:** the library provides small, fixed-size algebra. Complex scalars support algebraic operations with a bilinear vector norm. Approximate comparison supports floating-point scalars and compatible physical quantities.
 
 For implementation details, see [functions.h](functions.h), [vector.h](vector.h) and [matrix.h](matrix.h). The [math tests](../../tests/math/) include compile-time checks, matrix algebra and [physical quantity interoperability](../../tests/math/interop_physics.cpp).

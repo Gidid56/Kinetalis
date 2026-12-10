@@ -96,15 +96,15 @@ These measurements answer distinct questions:
 - Global composition measures species fractions among occupied sites; a completely empty solid gives undefined fractions.
 - Composition profiles resolve actual crystallographic layers along a Cartesian axis, normalizing by all sites within each layer, including vacancies.
 - Surface and site-population observers characterize the local atomic environment. Their incremental updates assume at most one occupied event site before and after each accepted event (e.g. dissolution, deposition, substitution or a single-atom hop). They subtract the initial occupation and add the final occupation relative to an empty event location, without storing affected neighborhoods. Multi-atom occupied-site events are not supported by these two observers.
-- Phase observations provide phase fractions and nearest-neighbor interfacial-density proxies, not fitted spatial correlation lengths.
+- Phase observations provide phase fractions and characteristic lengths derived from nearest-neighbor interfacial densities.
 
-This distinction is important when interpreting porosity, enrichment and morphological evolution. Surface-site and broken-bond counts are not automatically continuum surface areas.
+This distinction is important when interpreting porosity, enrichment and morphological evolution. Converting surface-site and broken-bond counts to continuum areas requires a geometric model.
 
 **Explore:** [surface counts](surface.h) · [layer profiles](#composition-profile-conventions) · [dealloying-specific analysis](../../studies/dealloying/analysis/README.md).
 
 ### 4. Detailed kinetic measurements
 
-The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms rather than only track the overall evolution of a microstate.
+The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms alongside overall microstate evolution.
 
 ~~~cpp
 #include "dealloying/model.h"
@@ -126,13 +126,13 @@ plan.add<studies::dealloying::analysis::EventFlux>("results");
 
 For a kinetic class with $N_j$ candidate slots and rate $r_j$, its selection intensity is $\Gamma_j=N_jr_j$. This is different from the number of occupied surface sites and from the number of accepted transitions.
 
-Activity observers provide selection-weighted and residence-time-weighted statistics. Event flux measures the residence-time-averaged candidate intensity, not the measured accepted-event count divided by time. These observables can differ substantially for fluctuating rates and frequent rejection.
+Activity observers provide selection-weighted and residence-time-weighted statistics. Event flux measures the residence-time-averaged candidate intensity; accepted-event counts per elapsed time define realized flux. These observables can differ substantially for fluctuating rates and frequent rejection.
 
 **Explore:** [kinetic measurement definitions](#kinetic-measurement-conventions) · [descriptor formatting](types.h) · [study formatting example](../../studies/dealloying/analysis/descriptor_format.h).
 
-### 5. Measurements without file output
+### 5. In-memory measurements
 
-A writer may be instantiated without a destination. Its capture hooks still execute, but filesystem writing is skipped. This is useful for interactive analysis, programmatic stopping criteria and tests.
+A writer with an empty destination operates in memory through its capture hooks. This is useful for interactive analysis, programmatic stopping criteria and tests.
 
 ~~~cpp
 // With the default dealloying model and its phase observer header:
@@ -149,7 +149,7 @@ auto broken_bonds = surface.bonds();
 auto solid = phases.fraction(studies::dealloying::analysis::Phases::Phase::solid);
 ~~~
 
-Not every writer retains a complete measurement history in memory; inspect its public accessors for the state or most recent data it exposes. A writer that only implements filesystem hooks will not produce those files when its destination is empty.
+Consult each writer's public accessors for its retained data, typically the latest measurement or observer state. Filesystem hooks require an output destination.
 
 **Explore:** [writer interface](writer.h) · [observer tests](../../tests/output/observers.cpp).
 
@@ -181,7 +181,7 @@ private:
 };
 ~~~
 
-This example captures the latest fraction in memory; a `write_snapshot()` override could serialize it. For incremental observables, subscribe to selected and processed events and compare the relevant pre-event and post-event states. The model does not need to be changed.
+This example captures the latest fraction in memory; a `write_snapshot()` override could serialize it. For incremental observables, subscribe to selected and processed events and compare the relevant pre-event and post-event states. Observers extend the measurement protocol independently of the physical model.
 
 **Explore:** [writer hooks](writer.h) · [observer subscriptions](../kmc/observer.h) · [example incremental observer](surface.h).
 
@@ -198,17 +198,17 @@ key:step,time/s
 
 The leading `key:` fields identify rows for the [batch aggregation library](../batch/README.md). A composition profile additionally uses a layer key, so matching layers and accepted steps can be compared across replicates.
 
-Step-aligned aggregation does not imply physical-time alignment. Dynamically keyed rate models may produce different activity-column schemas across samples; verify compatibility before aggregating them.
+Step-aligned aggregation uses accepted steps as its common key; physical-time alignment requires a corresponding measurement protocol. Dynamically keyed rate models may produce different activity-column schemas across samples; verify compatibility before aggregating them.
 
 **Explore:** [batch statistics](../batch/README.md).
 
 ## Design principles
 
-- **Measurement independent of dynamics:** scientific observables do not prescribe event rates.
+- **Measurement independent of dynamics:** scientific observables measure the simulation independently of event-rate definitions.
 - **Explicit meaning:** distinguish counts, rates, occupancies, averages and numerical proxies.
 - **Selective overhead:** subscribe only to needed events and update locally where practical.
 - **Independent output:** separate capture from serialization, with configurable measurement schedules.
-- **Extensibility:** add new observers and descriptor formatters without modifying the scheduler.
+- **Extensibility:** extend measurement through observer and descriptor-format interfaces.
 - **Scientific reproducibility:** retain microstate metadata, units, keys and raw per-sample results.
 
 ## Kinetic measurement conventions
@@ -217,7 +217,7 @@ Step-aligned aggregation does not imply physical-time alignment. Dynamically key
 
 ## Composition profile conventions
 
-CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within a local roundoff tolerance derived from the box extent and coordinate origin. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. No per-site layer IDs or reverse lists are stored. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. Radial shells are not part of this observer. The geometry must remain fixed during observation.
+CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within a local roundoff tolerance derived from the box extent and coordinate origin. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. Layer indices are calculated from site coordinates on demand. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. The observer measures Cartesian monolayers. The geometry must remain fixed during observation.
 
 Generic stopping criteria live in [`kmc/control.h`](../kmc/control.h), independently of diagnostic output writers.
 

@@ -2,7 +2,7 @@
 
 **Reusable chemical identities, atomic data and composition models for scientific C++ software.**
 
-The chemistry library provides a common vocabulary for representing chemical elements, atoms, ions and elemental site fractions. It combines compact identities with physically typed data, so applications can share chemical information without duplicating tables, conversion factors or composition-handling logic.
+The chemistry library provides a common vocabulary for representing chemical elements, atoms, ions and elemental site fractions. It combines compact identities, physically typed data and reusable composition operations.
 
 It is independent of the KMC scheduler and works with the [physics](../physics/README.md) and [lattice](../lattice/README.md) libraries.
 
@@ -36,13 +36,13 @@ constexpr auto color = chemistry::element::color(element);
 
 The catalogue provides names, symbols, validity checks, a simplified metal/nonmetal classification, noble-gas identification and element colors based on the Jmol scheme where available. These are useful for scientific input and output, analysis and visualization.
 
-`Element::none` has value zero and represents an unoccupied or unassigned site; it is not a chemical element.
+`Element::none` is the zero-valued sentinel for an unoccupied or unassigned site.
 
 **Explore:** [element catalogue](element.h) · [element tests](../../tests/chemistry/element.cpp).
 
 ### 2. Atoms, ions and physical radii
 
-An `Atom` combines an element identity with an integer charge in multiples of the elementary charge. Neutral atoms and differently charged ions can be distinguished without inventing new element identifiers.
+An `Atom` combines an element identity with an integer charge in multiples of the elementary charge. Element identity and charge distinguish neutral atoms and ionic states.
 
 ~~~cpp
 constexpr Atom gold{ Au };
@@ -65,7 +65,7 @@ constexpr auto radius = gold.display_radius();
 constexpr auto volume = gold.display_volume();
 ~~~
 
-The display radius is a visualization convention, not necessarily a measured metallic or ionic radius for a particular environment. Ionic radii depend on coordination and chemical environment; the current table does not resolve those dependencies.
+The display radius provides a visualization convention. Tabulated ionic radii are representative values; physical radii depend on coordination and chemical environment.
 
 **Explore:** [atomic data and radius selection](atom.h) · [atomic data source](../../resources/codegen/chemistry.xlsx) · [atom tests](../../tests/chemistry/atom.cpp).
 
@@ -85,9 +85,9 @@ auto occupied = partial.solid_fraction(); // 0.25
 auto vacant = partial.vacancy_fraction(); // 0.75
 ~~~
 
-Fractions refer to **all available sites**, not just occupied sites. Missing occupancy is represented implicitly as vacancies. A partially occupied composition is not normalized to unity.
+Fractions refer to **all available sites**. The complement of the total elemental fraction represents vacancies.
 
-Components are immutable through the public interface. Construction validates component fractions and the total occupancy; only a small floating-point overshoot is corrected. Iteration visits positive elemental fractions, never implicit vacancies.
+Components are immutable through the public interface. Construction validates component fractions and the total occupancy; only a small floating-point overshoot is corrected. Iteration visits positive elemental fractions; the vacancy fraction is available separately.
 
 ~~~cpp
 for (auto const& [element, fraction] : alloy)
@@ -120,7 +120,7 @@ simulation::RandomEngine rng;
 Element sampled = rng.element(midpoint);
 ~~~
 
-This separates the chemical specification from the algorithm that realizes it. Random filling samples independent site occupations; when exact atom counts are required, use the lattice library's integer-inventory filling interface instead.
+This separates the chemical specification from the algorithm that realizes it. Random filling samples independent site occupations; when exact atom counts are required, use the [atomic microstate's](../microstate/README.md) exact-inventory filling interface.
 
 **Explore:** [interpolation](composition.h) · [random sampling](../simulation/random_engine.cpp) · [lattice filling](../lattice/README.md#5-flexible-chemical-configurations).
 
@@ -148,13 +148,13 @@ std::format("{:pm}", Atom{ Au }.display_radius()); // 144 pm
 
 ## Design principles and scope
 
-- **Compact chemical identity:** represent elements and integer charges explicitly, rather than as strings or untyped indices.
+- **Compact chemical identity:** represent elements and integer charges explicitly.
 - **Shared physical data:** centralize atomic data and use dimension-aware quantities for physical properties.
 - **Explicit missing data:** distinguish unavailable tabulated properties from visualization fallbacks.
 - **Meaningful compositions:** retain continuous physical site fractions, including implicit vacancies; keep exact integer inventories separate.
-- **Separation of concerns:** chemical identity and data do not prescribe a kinetic model, bonding law or thermodynamic description.
+- **Separation of concerns:** kinetic, bonding and thermodynamic models use the shared chemical data independently.
 
-The current library focuses on atomic species, basic atomic data and elemental compositions. It is a foundation for additional chemical properties and more general species representations, not a comprehensive chemical database or reaction engine. Molecules, fractional charges and chemical thermodynamics are not currently represented. The presence of an element in the catalogue does not imply support for it in a particular lattice or kinetic model.
+The library covers atomic species, integer ionic charges, basic atomic data and elemental compositions. Each physical model defines its supported species, reactions and thermodynamic parameters.
 
 ## Further documentation
 

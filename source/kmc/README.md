@@ -41,7 +41,7 @@ The analysis plan is bound to the simulation's model type. Observers that declar
 
 ### 1. Physical processes as composable C++ types
 
-A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; explicit names and optional physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
+A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; explicit names and optional physical categories remain model-defined. Processes satisfy a C++ concept and use static polymorphism.
 
 For example, a simplified single-site removal process:
 
@@ -76,7 +76,7 @@ struct Removal
 static_assert(kmc::IsProcess<Removal, microstate::Atomic<>>);
 ~~~
 
-This specifies a possible physical change, not its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
+The process specifies a possible physical change; kinetics assign its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
 
 **Explore:** [process concept and collections](process.h) · [event representation](event.h) · [dealloying processes](../../studies/dealloying/process.h).
 
@@ -96,13 +96,13 @@ kinetics.set_temperature(300_K);
 kinetics.set_bond_energy(0.15_eV);
 ~~~
 
-The scheduler caches the computed rate for each registered class. A kinetic model may select an unsigned `SlotKey` type for the per-site slot array (default: `RateClassKey`, 32 bits). Class identities, event records and observer interfaces retain the full-width key. The scheduler checks the key against the storage capacity before registering it; the linear bond-breaking model uses byte-sized keys. Physical rates use dimension-aware frequencies rather than untyped floating-point values. Static and dynamically registered class mappings are supported.
+The scheduler caches the computed rate for each registered class. A kinetic model may select an unsigned `SlotKey` type for the per-site slot array (default: `RateClassKey`, 32 bits). Class identities, event records and observer interfaces retain the full-width key. The scheduler checks the key against the storage capacity before registering it; the linear bond-breaking model uses byte-sized keys. Physical rates use dimension-aware frequencies. Static and dynamically registered class mappings are supported.
 
-A new kinetic model provides classification, key and descriptor mappings, rate evaluation, class-count information through `number_keys()`, and settings. Its invalidation radius must cover every source site whose eligibility or rate can change after an event.
+A kinetic model provides classification, key and descriptor mappings, rate evaluation, class-count information through `number_keys()`, and settings. Its invalidation radius must cover every source site whose eligibility or rate can change after an event.
 
 **Explore:** [kinetic class cache](kinetics.h) · [example rate laws](../../studies/dealloying/kinetics/) · [rate storage contracts](#rate-storage-and-updates).
 
-### 3. Compose models without changing the scheduler
+### 3. Compose physical models
 
 A concrete model combines a physical microstate type, a kinetic law and a compile-time collection of processes. For example, the existing dealloying model is defined as:
 
@@ -129,7 +129,7 @@ struct MemoryEfficientModel : BaseModel
 
 The dealloying study exposes this switch as `Model::cache_site_rates` in [model.h](../../studies/dealloying/model.h), enabled by default.
 
-A setup directly bundles the model, geometry specification (`geometry`), physical initializer (`initialize`), name and optional random seed. Configure physical parameters before constructing the simulation. `create_microstate(rng, cache)` realizes the initial state with the supplied RNG, optionally sharing immutable geometry through a cache.
+A setup bundles the model, geometry specification (`geometry`), physical initializer (`initialize`), name and optional random seed. Configure physical parameters before constructing the simulation. `create_microstate(rng, cache)` realizes the initial state with the supplied RNG, optionally sharing immutable geometry through a cache.
 
 ~~~cpp
 auto setup = dealloying::setups::internal_cavity(
@@ -138,7 +138,7 @@ auto setup = dealloying::setups::internal_cavity(
 setup.model.kinetics().set_temperature(350_K);
 ~~~
 
-Static dispatch keeps the model-specific event path independent of virtual process calls. A non-templated simulation interface is available to observers that do not need concrete model details.
+Static dispatch keeps the model-specific event path independent of virtual process calls. Generic observers use the non-templated simulation interface.
 
 **Explore:** [model](model.h) · [setup](setup.h) · [simulation interface](simulation.h) · [model example](../../studies/dealloying/model.h).
 
@@ -153,7 +153,7 @@ Independent uniform draws select the event and its waiting time. Optional postse
 
 The implementation uses a hierarchical rate-sum tree over blocks of sites and event-slot class keys. By default, models cache individual site rates. Override the concrete model's static `cache_site_rates` property to reconstruct site rates on demand. After an accepted change, only affected local environments and their rate-tree sums are updated. Binary64 interval selection is bounded to avoid indexing outside valid positive-rate intervals.
 
-This combines the convenience of rejection predicates with efficient weighted selection and local updates, without requiring the physical model to manage the scheduler.
+The scheduler combines rejection predicates, weighted selection and local updates through a common execution interface.
 
 **Explore:** [rate tree](rate_tree.h) · [scheduler implementation](simulation_impl.hpp) · [algorithm details](#algorithm).
 
@@ -176,7 +176,7 @@ plan.add<control::WallTimeLimit>(10_min);
 plan.add<control::RejectionLimit>(4096);
 ~~~
 
-`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion uses computational runtime, not physical time. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. Regular observer updates and snapshots inside the loop are timed; simulation construction and final output are not. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
+`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 
@@ -208,14 +208,14 @@ Accepted steps, physical time and rejection fraction describe different aspects 
 
 ## Design principles and scope
 
-- **Physical model independence:** process definitions and rate laws belong to studies, not to the scheduler.
+- **Physical model independence:** studies supply process definitions and rate laws.
 - **Physical correctness:** selection probabilities and waiting times use the same total candidate intensity, including rejected events.
 - **Locality:** reuse rate classes and update only the environments affected by accepted events.
 - **Static composition:** model and process types are resolved at compile time while observers use a shared interface.
-- **Independent measurements:** add observables and termination criteria without modifying physical processes.
+- **Independent measurements:** compose observables and termination criteria independently of physical processes.
 - **Explicit microstate:** the model and lattice topology remain fixed during a run; uncontrolled mutation would invalidate cached rates.
 
-The current scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Rates are constant between selections; continuously changing temperature or potential requires a different integrated-hazard treatment. Arbitrary multi-site reactions and controlled live model reconfiguration are not currently supported.
+The scheduler supports one- and two-site events on fixed lattice graphs, with process identities assigned by the process collection. Physical model parameters remain fixed during a run, and rates are constant between selections. Continuously varying external conditions require an integrated-hazard treatment.
 
 ## Algorithm
 
