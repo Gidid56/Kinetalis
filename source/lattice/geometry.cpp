@@ -23,6 +23,11 @@ Geometry::Geometry(Specification specification)
     rotate_up();
     sort_sites_by_hilbert();
     construct_topology();
+
+    if (not has_positions())
+        Positions{}.swap(positions_);
+    if (not has_basis_indices())
+        std::vector<BasisIndex>{}.swap(basis_indices_);
 }
 
 // Enumerate unit-cell sites covering the box and retain those inside its shape.
@@ -52,7 +57,7 @@ void Geometry::construct_sites()
                         basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }
-    if (size() >= std::numeric_limits<Index>::max())
+    if (positions_.size() >= std::numeric_limits<Index>::max())
         throw std::overflow_error{ "Increase lattice::Index size." };
 }
 
@@ -138,16 +143,16 @@ void Geometry::sort_sites_by_hilbert()
     };
 
     std::vector<std::pair<std::uint64_t, Index>> order;
-    order.reserve(size());
-    for (Index index{}; index < size(); ++index)
+    order.reserve(positions_.size());
+    for (Index index{}; index < positions_.size(); ++index)
         order.emplace_back(hilbert_key(positions_[index]), index);
     // Preserve deterministic ordering when quantization produces identical Hilbert keys.
     std::ranges::sort(order);
 
     Positions sorted_positions;
     std::vector<BasisIndex> sorted_basis_indices;
-    sorted_positions.reserve(size());
-    sorted_basis_indices.reserve(size());
+    sorted_positions.reserve(positions_.size());
+    sorted_basis_indices.reserve(positions_.size());
     for (auto const& entry : order)
     {
         sorted_positions.push_back(positions_[entry.second]);
@@ -181,7 +186,7 @@ std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) cons
         const auto additional{ static_cast<std::size_t>(std::ranges::count_if(positions_, near_boundary)) +
             static_cast<std::size_t>(std::ranges::count_if(images, near_boundary, &ImageSite::position)) };
 
-        if (size() + previous_count + additional >= std::numeric_limits<Index>::max())
+        if (positions_.size() + previous_count + additional >= std::numeric_limits<Index>::max())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
         images.reserve(previous_count + additional);
@@ -195,7 +200,7 @@ std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) cons
             }
         };
 
-        for (Index index{}; index < size(); ++index)
+        for (Index index{}; index < positions_.size(); ++index)
             append(positions_[index], index);
         for (std::size_t i{}; i < previous_count; ++i)
             append(images[i].position, images[i].source_index);
@@ -205,7 +210,7 @@ std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) cons
 
 void Geometry::construct_topology()
 {
-    auto const site_count{ size() };
+    auto const site_count{ positions_.size() };
 
     // Subtracting positions loses precision on the scale of the entire box.
     const auto scale{ std::max({ shape_.parameters().max(), neighbor_cutoff(),
@@ -251,7 +256,7 @@ void Geometry::construct_topology()
             // A bulk-like representative estimates the coordination without a
             // second full neighbor search. Uniform periodic lattices are exact.
             const auto representative{ periodic_boundaries() == (math::Axis::x | math::Axis::y | math::Axis::z)
-                ? Index{} : center_site().index() };
+                ? Index{} : center_index() };
             std::size_t degree{};
             for_each_neighbor(representative, [&](Index) { ++degree; });
 
@@ -303,7 +308,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
     return shape_.vectors().transpose_dot(coordinate);
 }
 
-Site Geometry::center_site() const
+Index Geometry::center_index() const
 {
     if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
@@ -311,7 +316,14 @@ Site Geometry::center_site() const
     auto const nearest{ std::ranges::min_element(positions_, {}, [this](auto const& position) {
         return (position - shape_.center()).norm_squared();
     }) };
-    return site(static_cast<Index>(nearest - positions_.begin()));
+    return static_cast<Index>(nearest - positions_.begin());
+}
+
+Site Geometry::center_site() const
+{
+    if (not has_positions())
+        throw std::logic_error{ "Geometry does not retain site positions." };
+    return site(center_index());
 }
 
 Position const& Site::position() const { return geometry_->position(index_); }
@@ -327,6 +339,8 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         "Periodic boundaries = {}\n"
         "Neighbor cutoff = {:nm}\n"
         "Site count = {}\n"
+        "Retain site positions = {}\n"
+        "Retain basis indices = {}\n"
         "Center = {:nm}\n"
         "Dimensions = {:nm}\n"
         "Shape vectors\n{:nm}\n"
@@ -334,7 +348,8 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         geometry.unit_cell(), geometry.orientation(),
         geometry.periodic_boundaries() == math::Axis::none
             ? std::string{ "none" } : std::string{ magic_enum::enum_flags_name(geometry.periodic_boundaries()) },
-        geometry.neighbor_cutoff(), geometry.sites().size(),
+        geometry.neighbor_cutoff(), geometry.size(),
+        geometry.has_positions(), geometry.has_basis_indices(),
         geometry.shape().center(), geometry.shape().parameters(), geometry.shape().vectors()) };
 
     std::map<std::size_t, std::size_t> degrees;

@@ -38,9 +38,11 @@ constexpr kmc::Step target_steps{ 100'000 };
 constexpr kmc::Step warmup_steps{ 1'000 };
 constexpr std::size_t measured_runs{ 5 };
 constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
+constexpr bool retain_positions{ true };
+constexpr bool retain_basis_indices{ true };
 ~~~
 
-There are no runtime benchmark parameters. A run fails if it does not reach the requested accepted-step limit.
+Both retention switches default to true. Disabling position retention moves the initial vacancy to site zero, so it changes the seeded workload. The switches are printed in the benchmark header. There are no runtime benchmark parameters. A run fails if it does not reach the requested accepted-step limit.
 
 ## Interpret the measurements
 

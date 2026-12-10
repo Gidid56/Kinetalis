@@ -2,6 +2,7 @@
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/setups/setups.h"
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
 #include "kmc/simulation.h"
@@ -32,6 +33,23 @@ namespace
     }
 
     ut::suite<"dealloying.project_campaigns"> campaign_tests = [] {
+        "internal cavity initialization supports topology-only geometry"_test = [] {
+            auto setup{ studies::dealloying::setups::internal_cavity(0.10, 5_nm) };
+            simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
+            simulation::RandomEngine rng{ seed };
+            auto const full{ setup.create_microstate(rng) };
+            ut::expect(full.center_site().element() == none);
+            ut::expect(count(full, none) == std::size_t{1});
+
+            setup.geometry->retain_positions = false;
+            setup.geometry->retain_basis_indices = false;
+            simulation::RandomEngine compact_rng{ seed };
+            auto const compact{ setup.create_microstate(compact_rng) };
+            ut::expect(compact.element(0) == none);
+            ut::expect(count(compact, none) == std::size_t{1});
+            ut::expect(compact.size() == full.size());
+        };
+
         "critical potential validation uses the reduced default scan"_test = [] {
             auto const campaign{ mechanism::critical_potential_validation() };
             ut::expect(campaign.replicate_count == 8u);

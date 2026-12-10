@@ -26,8 +26,16 @@ public:
 
     using BasisIndex = std::uint8_t;
 
-    std::size_t size() const noexcept { return positions_.size(); }
-    auto const& positions() const noexcept { return positions_; }
+    std::size_t size() const noexcept { return topology_.size(); }
+    bool has_positions() const noexcept { return specification_.retain_positions; }
+    bool has_basis_indices() const noexcept { return specification_.retain_basis_indices; }
+
+    auto const& positions() const
+    {
+        if (not has_positions())
+            throw std::logic_error{ "Geometry does not retain site positions." };
+        return positions_;
+    }
     Site site(Index index) const
     {
         if (index >= size())
@@ -43,8 +51,13 @@ public:
             });
     }
 
-    Position const& position(Index index) const { return positions_.at(index); }
-    Index basis_index(Index index) const { return basis_indices_.at(index); }
+    Position const& position(Index index) const { return positions().at(index); }
+    Index basis_index(Index index) const
+    {
+        if (not has_basis_indices())
+            throw std::logic_error{ "Geometry does not retain site basis indices." };
+        return basis_indices_.at(index);
+    }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }
@@ -69,6 +82,7 @@ private:
     void rotate_up();
     void sort_sites_by_hilbert();
     void construct_topology();
+    Index center_index() const;
     struct ImageSite
     {
         Position position;

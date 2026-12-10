@@ -39,6 +39,18 @@ aligns and orders them, and constructs topology. `Geometry` retains its original
 specification and exposes only read-only access; it cannot be copied or moved.
 The realized shape may differ from the requested dimensions.
 
+For topology-only workloads, set `Specification::retain_positions` and/or
+`Specification::retain_basis_indices` to `false` before construction. Both default
+to `true` and are part of the cache key. Construction and Hilbert ordering are
+unchanged; the corresponding allocations are released after topology construction.
+`size()`, site iteration and neighbor access remain available, while accessing
+discarded data (including center-site and index-based displacement queries without
+positions) throws. Use `has_positions()` and `has_basis_indices()` to check availability.
+Only discard data when initialization, kinetics and observers do not need it.
+Internal-cavity initialization uses site zero without positions and retains the
+central vacancy otherwise. This changes the initial seeded microstate when switching
+position retention; it is not a bitwise-reproducible switch for that initializer.
+
 ~~~cpp
 #include "lattice/geometry.h"
 

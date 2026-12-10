@@ -43,7 +43,8 @@ namespace studies::dealloying::setups
             chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("bulk with vacancy");
             crystal.fill(rng, composition);
-            crystal.set_element(crystal.center_site().index(), none);
+            crystal.set_element(crystal.geometry().has_positions()
+                ? crystal.center_site().index() : Index{}, none);
             return crystal;
         } };
     }

@@ -626,6 +626,27 @@ namespace
             expect_same_state(independent, another);
         };
 
+        "topology-only geometry preserves position-independent seeded trajectories"_test = [] {
+            auto setup{ make_setup() };
+            TestSimulation full{ setup };
+            setup.geometry->retain_positions = false;
+            setup.geometry->retain_basis_indices = false;
+            TestSimulation compact{ setup };
+            expect_same_state(full, compact);
+
+            auto run = [](TestSimulation& simulation) {
+                AnalysisPlan<TestModel> plan;
+                plan.add<control::StepLimit>(40);
+                plan.add<TrackClassCounts>();
+                plan.add<control::RejectionLimit>(4096);
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(simulation.step() == Step{40});
+            };
+            run(full);
+            run(compact);
+            expect_same_state(full, compact);
+        };
+
         "split and uninterrupted runs yield exactly the same final state"_test = [] {
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };

@@ -25,6 +25,8 @@ namespace
     constexpr kmc::Step warmup_steps{ 1'000 };
     constexpr std::size_t measured_runs{ 5 };
     constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
+    constexpr bool retain_positions{ true };
+    constexpr bool retain_basis_indices{ true };
 
     struct Measurement
     {
@@ -41,6 +43,8 @@ namespace
         double lattice_seconds{};
 
         auto setup{ studies::dealloying::setups::internal_cavity(0.10, box_side) };
+        setup.geometry->retain_positions = retain_positions;
+        setup.geometry->retain_basis_indices = retain_basis_indices;
         setup.name = "KMC benchmark";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
@@ -129,6 +133,8 @@ int main()
         std::println("  Warm-up: {} accepted steps in a {:.0f} nm box",
             warmup_steps, static_cast<double>(box_sides.front() / 1_nm));
         std::println("  Measured runs per box: {}", measured_runs);
+        std::println("  Retain positions: {}", retain_positions);
+        std::println("  Retain basis indices: {}", retain_basis_indices);
         std::println("  Site-rate cache: {}",
             studies::dealloying::Model::cache_site_rates ? "enabled" : "disabled");
         (void)run_simulation(box_sides.front(), warmup_steps);

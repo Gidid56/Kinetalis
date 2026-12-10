@@ -399,6 +399,74 @@ namespace
             }));
         };
 
+        "site data retention is independent of topology and cache identity"_test = [] {
+            using enum math::Axis;
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = x | y | z
+            };
+            GeometryCache cache;
+            auto const full{ cache.get(specification) };
+            for (bool positions : { false, true })
+                for (bool basis : { false, true })
+                {
+                    specification.retain_positions = positions;
+                    specification.retain_basis_indices = basis;
+                    auto const geometry{ cache.get(specification) };
+                    ut::expect(cache.get(specification) == geometry);
+                    ut::expect((geometry == full) == (positions and basis));
+                    ut::expect(geometry->has_positions() == positions);
+                    ut::expect(geometry->has_basis_indices() == basis);
+                    ut::expect(geometry->size() == full->size());
+                    ut::expect(geometry->sites().size() == full->size());
+                    ut::expect(geometry->topology().indices() == full->topology().indices());
+                    const auto saved{ full->size() *
+                        ((positions ? 0 : sizeof(Position)) +
+                         (basis ? 0 : sizeof(Geometry::BasisIndex))) };
+                    ut::expect(geometry->memory_bytes() + saved == full->memory_bytes());
+
+                    for (auto site : geometry->sites())
+                    {
+                        ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
+                            full->neighbors(site.index())));
+                        if (positions)
+                            ut::expect(site.position() == full->position(site.index()));
+                        if (basis)
+                            ut::expect(site.basis_index() == full->basis_index(site.index()));
+                    }
+
+                    if (positions)
+                        ut::expect(geometry->center_site().index() == full->center_site().index());
+                    else
+                    {
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->positions(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).position(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
+                    }
+                    if (not basis)
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
+                }
+        };
+
+        "nonuniform topology can discard all site data"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1600_pm)
+            };
+            Geometry full{ specification };
+            specification.retain_positions = false;
+            specification.retain_basis_indices = false;
+            Geometry compact{ specification };
+            ut::expect(not compact.topology().uniform_degree().has_value());
+            ut::expect(compact.size() == full.size());
+            ut::expect(compact.topology().indices() == full.topology().indices());
+            for (auto site : compact.sites())
+                ut::expect(std::ranges::equal(compact.neighbors(site.index()),
+                    full.neighbors(site.index())));
+        };
+
         "geometry retains the requested specification independently of its source"_test = [] {
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
