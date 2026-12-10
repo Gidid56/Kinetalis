@@ -23,6 +23,9 @@ namespace
     using namespace lattice;
 
     static_assert(std::same_as<Index, std::uint32_t>);
+    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>;
+    static_assert(std::signed_integral<SiteRangeDifference>);
+    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<Index>::max());
     static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::uint64_t>);
     static_assert(not std::is_copy_constructible_v<Geometry>);
     static_assert(not std::is_move_constructible_v<Geometry>);

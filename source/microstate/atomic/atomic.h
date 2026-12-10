@@ -69,9 +69,9 @@ namespace microstate
 
         auto sites() const
         {
-            return std::views::iota(std::size_t{}, size()) |
-                std::views::transform([this](std::size_t index) {
-                    return Site{ *this, static_cast<Index>(index) };
+            return std::views::iota(Index{}, static_cast<Index>(size())) |
+                std::views::transform([this](Index index) {
+                    return Site{ *this, index };
                 });
         }
 

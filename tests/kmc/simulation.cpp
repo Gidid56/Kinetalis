@@ -22,6 +22,9 @@ namespace
     template <class T>
     concept HasMutableLattice = requires(T& simulation) { simulation.mutable_lattice(); };
 
+    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Atomic const&>().sites())>;
+    static_assert(std::signed_integral<SiteRangeDifference>);
+    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<lattice::Index>::max());
     static_assert(not HasMutableLattice<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
