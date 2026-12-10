@@ -59,6 +59,9 @@ namespace
             for (std::size_t i{}; i < campaign.setups.size(); ++i)
             {
                 auto const& setup{ campaign.setups[i] };
+                ut::expect(setup.geometry.has_value());
+                ut::expect(not setup.geometry->retain_positions);
+                ut::expect(not setup.geometry->retain_basis_indices);
                 auto const& kinetics{ setup.model.kinetics() };
                 const auto expected{ reference + physics::quantity::Voltage{
                     -0.030 + 0.002 * static_cast<double>(i) } };

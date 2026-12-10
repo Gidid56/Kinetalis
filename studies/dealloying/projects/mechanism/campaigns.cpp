@@ -8,6 +8,7 @@
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
 #include "kmc/control.h"
+#include <utility>
 
 using namespace physics::unit::literals;
 
@@ -140,14 +141,21 @@ namespace studies::dealloying::projects::mechanism
 
     Campaign critical_potential_validation()
     {
+        auto setups{ internal_cavity_scan(
+            BoxSizePreset::bifurcation,
+            small_overpotential_range, // critical_overpotential_range,
+            { 0.10 }) };
+        for (auto& setup : setups)
+        {
+            setup.geometry->retain_positions = false;
+            setup.geometry->retain_basis_indices = false;
+        }
+
         return {
             .name = "critical potential validation",
             .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
             .replicate_count = 8,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::bifurcation,
-                small_overpotential_range, // critical_overpotential_range,
-                { 0.10 }),
+            .setups = std::move(setups),
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan{ plans::regime_outcome(path) };
                 plan.get<control::WallTimeLimit>().set_cap(1_min);
