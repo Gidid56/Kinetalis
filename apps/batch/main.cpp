@@ -15,7 +15,7 @@ int batch::run(Options const& options)
     std::println("Results directory = {}", options.results_directory.string());
 
     Runner<dealloying::Model> runner{ options.results_directory, options.concurrency_count };
-    const auto successful{ runner.run(dealloying::projects::mechanism::pore_growth) };
+    const auto successful{ runner.run(dealloying::projects::mechanism::critical_potential_validation) };
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }

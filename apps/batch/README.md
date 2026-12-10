@@ -26,7 +26,7 @@ See the [root build instructions](../../README.md#get-started) for prerequisites
 
 ## Select a campaign
 
-The current [entry point](main.cpp) selects the dealloying mechanism project's `pore_growth` campaign. Change the campaign factory passed to the runner to select a different scientific workload:
+The current [entry point](main.cpp) selects the dealloying mechanism project's `critical_potential_validation` campaign. Change the campaign factory passed to the runner to select a different scientific workload:
 
 ~~~cpp
 batch::Runner<dealloying::Model> runner{
@@ -42,6 +42,7 @@ The model and campaign are selected at compile time. Rebuild after changing the 
 
 | Example campaign | Scientific purpose |
 | --- | --- |
+| `critical_potential_validation` | Reduced transition scan at 10 at.% Au, eight replicates and a one-hour per-simulation limit. |
 | `pore_growth` | Investigate pore growth kinetics. |
 | `pore_morphology` | Record morphological evolution. |
 | `subcritical_passivation` | Investigate passivation below the critical potential. |

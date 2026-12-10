@@ -8,6 +8,7 @@ This project combines controlled kinetic perturbations, internal-pore geometry, 
 
 | Factory | Research question |
 | --- | --- |
+| `critical_potential_validation` | Reduced consistency and performance scan at 10 at.% Au |
 | `critical_potential_vs_composition` | Composition dependence of the transition |
 | `critical_potential_vs_temperature` | Temperature dependence of the transition |
 | `subcritical_passivation` | Arrest below the transition |
@@ -20,7 +21,7 @@ This project combines controlled kinetic perturbations, internal-pore geometry, 
 | `spherical_geometry_scan` | Particle and cavity geometry |
 | `regime_postprocessing` | Regime reduction workflow |
 
-Exact scans, seeds and replicate counts are in [campaigns.cpp](campaigns.cpp).
+Exact scans, seeds and replicate counts are in [campaigns.cpp](campaigns.cpp). The validation scan uses the default bifurcation box (40.7 nm), 300 K, overpotentials from −30 to +10 mV in 2 mV increments, eight replicates and the standard regime-outcome plan with its wall-time cap increased to one hour per simulation.
 
 ## 1. Project-local calibration
 

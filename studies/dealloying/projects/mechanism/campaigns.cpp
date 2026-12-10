@@ -7,6 +7,7 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
+#include "kmc/control.h"
 
 using namespace physics::unit::literals;
 
@@ -130,6 +131,25 @@ namespace studies::dealloying::projects::mechanism
                 subcritical_overpotentials,
                 full_composition_range),
             .analysis_plan = plans::regime_outcome,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
+        };
+    }
+
+    Campaign critical_potential_validation()
+    {
+        return {
+            .name = "critical potential validation",
+            .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
+            .replicate_count = 8,
+            .setups = internal_cavity_scan(
+                BoxSizePreset::bifurcation,
+                critical_overpotential_range,
+                { 0.10 }),
+            .analysis_plan = [](std::filesystem::path const& path) {
+                auto plan{ plans::regime_outcome(path) };
+                plan.get<control::WallTimeLimit>().set_cap(1_h);
+                return plan;
+            },
             .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }
