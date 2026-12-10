@@ -1,9 +1,12 @@
 #pragma once
-#include "atomic.h"
+#include "writer.h"
+#include "kmc/simulation.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/enums.h"
 #include "utility/file.h"
 #include <array>
 #include <limits>
+#include <vector>
 
 namespace output
 {

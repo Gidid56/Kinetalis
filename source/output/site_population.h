@@ -9,7 +9,7 @@
 #include <utility>
 #include "writer.h"
 #include "kmc/simulation.h"
-#include "atomic.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/file.h"
 
 #include <algorithm>
@@ -115,9 +115,18 @@ namespace output
             if (record.outcome != kmc::event::Outcome::accepted)
                 return;
 
-            affected_sites(indices_, crystal_->geometry(), record);
-            for (auto index : indices_)
+            auto capture = [&](lattice::Index index) {
+                if (std::ranges::contains(affected_, index, [](auto const& entry) { return entry.first; }))
+                    return;
                 affected_.emplace_back(index, classify_site(crystal_->site(index)));
+            };
+
+            for (auto index : record.sites())
+            {
+                capture(index);
+                for (auto neighbor : crystal_->geometry().neighbors(index))
+                    capture(neighbor);
+            }
         }
 
         void observe_processed(kmc::event::Record const&) override
@@ -206,7 +215,6 @@ namespace output
         C const* crystal_{};
         std::vector<chemistry::Element> elements_;
         std::size_t max_coordination_{};
-        std::vector<lattice::Index> indices_;
         kmc::Simulation const* simulation_{};
         kmc::Time last_time_{};
         Counts counts_;

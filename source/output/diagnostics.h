@@ -3,7 +3,8 @@
 #include <string>
 #include <string_view>
 #include "writer.h"
-#include "atomic.h"
+#include "kmc/simulation.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/file.h"
 #include "utility/build_info.h"
 

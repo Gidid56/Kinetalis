@@ -1,5 +1,9 @@
 #pragma once
-#include "atomic.h"
+#include <algorithm>
+#include <vector>
+#include "writer.h"
+#include "kmc/simulation.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/file.h"
 
 namespace output
@@ -25,9 +29,23 @@ namespace output
 
         void observe_selected(kmc::event::Record const& record) override
         {
-            affected_sites(affected_, crystal_->geometry(), record);
-            for (auto index : affected_)
+            affected_.clear();
+            if (record.outcome != kmc::event::Outcome::accepted)
+                return;
+
+            auto remove = [&](lattice::Index index) {
+                if (std::ranges::contains(affected_, index))
+                    return;
+                affected_.push_back(index);
                 update(crystal_->site(index), false);
+            };
+
+            for (auto index : record.sites())
+            {
+                remove(index);
+                for (auto neighbor : crystal_->geometry().neighbors(index))
+                    remove(neighbor);
+            }
         }
 
         void observe_processed(kmc::event::Record const&) override

@@ -3,7 +3,10 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include "atomic.h"
+#include <algorithm>
+#include "writer.h"
+#include "kmc/simulation.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/enums.h"
 #include "kmc/event.h"
 #include "lattice/types.h"
