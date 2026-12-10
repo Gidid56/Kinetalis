@@ -47,6 +47,8 @@ namespace
     using Atomic = microstate::Atomic<>;
     using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
     using GtcSimulation = kmc::RejectionTreeSimulation<GtcModel>;
+    static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
+    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
 
     kmc::Setup<GtcModel> gtc_setup()
     {
@@ -77,7 +79,6 @@ namespace
             auto const& model{simulation.model()};
             auto const& kinetics{model.kinetics()};
             auto const& classes{kinetics.kinetic_classes()};
-            auto const& stored{simulation.slot_class_keys()};
             auto const& processes{model.processes()};
             constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::baseLevel};
             std::vector<Rate> blocks((lattice.sites().size()+block_size-1)/block_size);
@@ -86,7 +87,6 @@ namespace
             {
             Rate site_total{};
             bool candidate{};
-            auto const first{static_cast<std::size_t>(site.index())*GtcModel::slots_per_site};
             processes.for_each([&](auto const& process,std::size_t offset, ProcessId) {
             using ProcessT = std::remove_cvref_t<decltype(process)>;
             const bool eligible{process.is_candidate(site)};
@@ -94,7 +94,7 @@ namespace
             Rate process_total{};
             for (std::size_t slot{};slot<ProcessT::slot_count;++slot)
             {
-            const auto position{first+offset+slot};
+            const auto stored{simulation.slot_class_key(site.index(),offset+slot)};
             kmc::RateClassKey expected{};
             if (eligible and kmc::has_slot(process,site,slot))
             {
@@ -103,7 +103,7 @@ namespace
             {
             const auto descriptor{
             kinetics.classify(process,location,lattice)};
-            expected=stored[position];
+            expected=stored;
             ut::expect(expected != kmc::RateClassKey{})
             << "nonzero GTC class for eligible slot";
             if (expected != kmc::RateClassKey{} and expected < classes.size())
@@ -119,7 +119,7 @@ namespace
             }
             }
             }
-            ut::expect(ut::eq(stored[position],expected))
+            ut::expect(ut::eq(stored,expected))
             << "slot key, step " << simulation.step();
             }
             site_total += process_total;

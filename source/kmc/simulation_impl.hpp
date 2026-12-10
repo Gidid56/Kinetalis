@@ -26,7 +26,7 @@ namespace kmc
         site_rates_.resize(site_count);
         site_flags_.resize(site_count);
         block_update_queued_.resize((site_count + block_size - 1) / block_size);
-        slot_class_keys_.resize(site_count * ModelT::slots_per_site);
+        slot_storage_.resize(site_count);
         model_.kinetics().resize_classes(model_.kinetics().number_keys());
         class_counts_.resize(model_.kinetics().kinetic_classes().size());
 
@@ -113,12 +113,11 @@ namespace kmc
         const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
             selected_rate, count, [&](std::size_t i) { return site_rates_[block + i]; })) };
 
-        const auto first{ static_cast<std::size_t>(site_index) * ModelT::slots_per_site };
         const auto slot{ rate_tree::select_interval(selected_rate, ModelT::slots_per_site,
             [&](std::size_t i) {
-                return model_.kinetics().kinetic_classes()[slot_class_keys_[first + i]].rate;
+                return model_.kinetics().kinetic_classes()[slot_storage_.key(site_index, i)].rate;
             }) };
-        return { site_index, slot, slot_class_keys_[first + slot] };
+        return { site_index, slot, slot_storage_.key(site_index, slot) };
     }
 
     template <class ModelT>
@@ -190,7 +189,6 @@ namespace kmc
     template <class ModelT>
     Rate RejectionTreeSimulation<ModelT>::update_site_classes(lattice::Index index)
     {
-        const auto first{ static_cast<std::size_t>(index) * ModelT::slots_per_site };
         auto const site{ microstate_.site(index) };
 
         Rate total_rate{};
@@ -199,7 +197,7 @@ namespace kmc
         model_.processes().for_each([&](auto const& process, SlotId offset, ProcessId id) {
             const bool eligible{ process.is_candidate(site) };
             is_candidate |= eligible;
-            total_rate += update_process_slots(process, id, site, index, first + offset, eligible);
+            total_rate += update_process_slots(process, id, site, index, offset, eligible);
         });
 
         site_flags_[index].source_eligible = is_candidate;
@@ -211,24 +209,44 @@ namespace kmc
     Rate RejectionTreeSimulation<ModelT>::update_process_slots(
         P const& process, ProcessId id, Site const& source, lattice::Index index, std::size_t first, bool eligible)
     {
-        if (not eligible)
-        {
-            if (site_flags_[index].source_eligible)
-                for (SlotId slot{}; slot < P::slot_count; ++slot)
-                    set_class_key(first + slot, RateClassKey{});
+        if (not eligible and not site_flags_[index].source_eligible)
             return {};
-        }
 
+        using Storage = SlotStorage<ModelT>;
+        constexpr bool compressed{ Storage::template compressed<P> };
+        [[maybe_unused]] std::array<SlotKey, Storage::mask_words(P::slot_count)> masks{};
         Rate total_rate{};
         RateClassKey source_key{};
         for (SlotId slot{}; slot < P::slot_count; ++slot)
         {
-            const auto key{ classify_process_slot(process, id, source, slot, source_key) };
-            set_class_key(first + slot, key);
+            const auto key{ eligible ?
+                classify_process_slot(process, id, source, slot, source_key) : RateClassKey{} };
 
+            if constexpr (compressed)
+            {
+                if (class_counts_enabled_)
+                    update_class_count(slot_storage_.key(index, first + slot), key);
+                if (key != RateClassKey{})
+                    masks[slot / Storage::word_bits] |= Storage::mask_bit(slot);
+            }
+            else
+            {
+                const auto old_key{ slot_storage_.key(index, first + slot) };
+                if (old_key != key)
+                {
+                    update_class_count(old_key, key);
+                    slot_storage_.set_independent(index, first + slot, key);
+                }
+            }
+
+            // Preserve the original per-slot floating-point summation order.
             if (key != RateClassKey{})
                 total_rate += model_.kinetics().kinetic_classes()[key].rate;
         }
+
+        if constexpr (compressed)
+            slot_storage_.template set_shared<P>(index, first, source_key, masks);
+
         return total_rate;
     }
 
@@ -248,10 +266,7 @@ namespace kmc
         auto& kinetics{ model_.kinetics() };
         // Explicit opt-in: all valid slots of this process at this source share
         // a descriptor. Still evaluate every slot's candidate predicate.
-        if constexpr (requires {
-            { kinetics.classify_source(process, source) } ->
-                std::same_as<decltype(kinetics.classify(process, location, microstate_))>;
-        })
+        if constexpr (IsSourceClassified<typename ModelT::KineticsType, P, MicrostateType, Site>)
         {
             if (source_key == RateClassKey{})
                 source_key = register_descriptor(id, kinetics.classify_source(process, source));
@@ -262,10 +277,8 @@ namespace kmc
     }
 
     template <class ModelT>
-    void RejectionTreeSimulation<ModelT>::set_class_key(std::size_t index, RateClassKey new_key)
+    void RejectionTreeSimulation<ModelT>::update_class_count(RateClassKey old_key, RateClassKey new_key)
     {
-        auto& old_key{ slot_class_keys_[index] };
-
         if (old_key == new_key)
             return;
 
@@ -283,7 +296,6 @@ namespace kmc
             }
         }
 
-        old_key = static_cast<SlotKey>(new_key);
     }
 
     template <class ModelT>
@@ -294,9 +306,10 @@ namespace kmc
 
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
         if (enabled)
-            for (auto const key : slot_class_keys_)
-                if (key != RateClassKey{})
-                    ++class_counts_[key];
+            for (lattice::Index index{}; index < site_rates_.size(); ++index)
+                for (SlotId slot{}; slot < ModelT::slots_per_site; ++slot)
+                    if (auto const key{ slot_storage_.key(index, slot) }; key != RateClassKey{})
+                        ++class_counts_[key];
         class_counts_enabled_ = enabled;
     }
 

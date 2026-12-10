@@ -344,7 +344,7 @@ namespace
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
 
-            auto const keys_before{ simulation.slot_class_keys() };
+            auto const keys_before{ logical_slot_keys(simulation) };
             auto const rate_before{ simulation.rate_tree().rate_sum() };
 
             AnalysisPlan<TestModel> counting;
@@ -353,7 +353,7 @@ namespace
             ut::expect(simulation.run(counting) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
-            ut::expect(simulation.slot_class_keys() == keys_before);
+            ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
             AnalysisPlan<TestModel> no_counting;
@@ -363,7 +363,7 @@ namespace
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
-            ut::expect(simulation.slot_class_keys() == keys_before);
+            ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
             AnalysisPlan<TestModel> counting_again;
@@ -415,6 +415,9 @@ namespace
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
             RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
             TestSimulation optimized{ make_setup() };
+            static_assert(TestSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
+            static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
+            expect_same_state(reference, optimized);
 
             AnalysisPlan<LocationModel> reference_plan;
             reference_plan.template add<control::StepLimit>(40);
@@ -440,6 +443,7 @@ namespace
             using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
             using CompactSimulation = RejectionTreeSimulation<CompactModel>;
             static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
+            static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
             static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
 
             lattice::GeometryCache cache;
@@ -460,6 +464,36 @@ namespace
             ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
             ut::expect(compact.step() == Step{120});
             expect_same_state(reference, compact);
+        };
+
+        "packed storage preserves independent keys and multiword masks"_test = [] {
+            struct CompactKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+            };
+            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            SlotStorage<CompactModel> storage;
+            storage.resize(2);
+            static_assert(decltype(storage)::bytes_per_site == 4);
+
+            storage.set_independent(0, 0, 12);
+            storage.set_independent(1, 0, 13);
+            storage.set_shared<ClusterRule>(0, 1, 19, { 0x81, 0x09 });
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+            {
+                const bool active{ slot == 0 or slot == 7 or slot == 8 or slot == 11 };
+                ut::expect(storage.key(0, slot + 1) == (active ? 19u : 0u));
+                ut::expect(storage.key(1, slot + 1) == 0u);
+            }
+
+            storage.set_shared<ClusterRule>(0, 1, 20, { 0x02, 0x04 });
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+                ut::expect(storage.key(0, slot + 1) == (slot == 1 or slot == 10 ? 20u : 0u));
+            storage.set_shared<ClusterRule>(0, 1, 0, {});
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+                ut::expect(storage.key(0, slot + 1) == 0u);
+            ut::expect(storage.key(0, 0) == 12u);
+            ut::expect(storage.key(1, 0) == 13u);
         };
 
         "compact slot keys reject out-of-range class keys"_test = [] {

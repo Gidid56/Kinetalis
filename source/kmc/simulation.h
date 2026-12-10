@@ -12,6 +12,7 @@
 #include "event.h"
 #include "rate_tree.h"
 #include "setup.h"
+#include "slot_storage.h"
 
 #include <stop_token>
 
@@ -93,7 +94,11 @@ public:
     // The model and rate tree are coupled to the cached site and class rates.
     ModelT const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
-    auto const& slot_class_keys() const noexcept { return slot_class_keys_; }
+    static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<ModelT>::bytes_per_site };
+    RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
+    {
+        return slot_storage_.key(index, slot);
+    }
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.
     bool source_eligible(lattice::Index index) const { return site_flags_.at(index).source_eligible; }
@@ -112,7 +117,7 @@ private:
     Rate block_rate(lattice::Index);
     template <class Descriptor>
     RateClassKey register_descriptor(ProcessId, Descriptor const&);
-    void set_class_key(std::size_t, RateClassKey);
+    void update_class_count(RateClassKey old_key, RateClassKey new_key);
     void configure_class_counts(bool);
 
     Rate update_site_classes(lattice::Index);
@@ -142,7 +147,7 @@ private:
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     Rates site_rates_;
-    std::vector<SlotKey> slot_class_keys_;
+    SlotStorage<ModelT> slot_storage_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
     std::vector<lattice::Index> affected_sites_;

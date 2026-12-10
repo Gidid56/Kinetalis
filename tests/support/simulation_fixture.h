@@ -468,6 +468,16 @@ namespace test::simulation_fixture
         lattice::Index source_index_{};
     };
 
+    template <class SimulationT>
+    std::vector<RateClassKey> logical_slot_keys(SimulationT const& simulation)
+    {
+        std::vector<RateClassKey> keys;
+        for (auto const& site : simulation.microstate().sites())
+            for (SlotId slot{}; slot < SimulationT::ModelType::slots_per_site; ++slot)
+                keys.push_back(simulation.slot_class_key(site.index(), slot));
+        return keys;
+    }
+
     template <class FirstSimulation, class SecondSimulation>
     void expect_same_state(FirstSimulation const& a, SecondSimulation const& b)
     {
@@ -481,7 +491,7 @@ namespace test::simulation_fixture
         ut::expect(a.kinetics().kinetic_classes() == b.kinetics().kinetic_classes())
             << "kinetic class rates after resume";
         ut::expect(a.class_counts() == b.class_counts()) << "class populations after resume";
-        ut::expect(std::ranges::equal(a.slot_class_keys(), b.slot_class_keys())) << "slot keys after resume";
+        ut::expect(logical_slot_keys(a) == logical_slot_keys(b)) << "slot keys after resume";
         for (std::size_t i{}; i < a.microstate().sites().size(); ++i)
         {
             ut::expect(a.microstate().site(static_cast<lattice::Index>(i)).element() ==

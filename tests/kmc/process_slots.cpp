@@ -152,6 +152,16 @@ namespace
 
     using ProbeModel = Model<Atomic, ProbeKinetics, Probes>;
     using ProbeSimulation = RejectionTreeSimulation<ProbeModel>;
+    static_assert(ProbeSimulation::slot_storage_bytes_per_site == Probes::slot_count * sizeof(RateClassKey));
+
+    std::vector<RateClassKey> logical_slot_keys(ProbeSimulation const& simulation)
+    {
+        std::vector<RateClassKey> keys;
+        for (auto const& site : simulation.microstate().sites())
+            for (SlotId slot{}; slot < Probes::slot_count; ++slot)
+                keys.push_back(simulation.slot_class_key(site.index(), slot));
+        return keys;
+    }
 
     Setup<ProbeModel> make_probe_setup()
     {
@@ -344,7 +354,7 @@ namespace
             // Only SparseProbe remains; the first five slots are inactive
             // even though their positions remain allocated at every site.
             ProbeSimulation sparse_only{ setup };
-            auto const& keys{ sparse_only.slot_class_keys() };
+            auto const& keys{ logical_slot_keys(sparse_only) };
             for (auto const& site : sparse_only.microstate().sites())
             {
                 const auto first{ static_cast<std::size_t>(site.index()) * Probes::slot_count };
@@ -364,7 +374,7 @@ namespace
             ut::expect(ut::eq(empty.class_counts().at(1), std::size_t{}));
             ut::expect(ut::eq(empty.class_counts().at(2), std::size_t{}));
             ut::expect(ut::eq(empty.class_counts().at(3), std::size_t{}));
-            for (auto const key : empty.slot_class_keys())
+            for (auto const key : logical_slot_keys(empty))
                 ut::expect(ut::eq(key, RateClassKey{}));
             for (auto const& site : empty.microstate().sites())
                 ut::expect(not empty.source_eligible(site.index()));
@@ -382,7 +392,7 @@ namespace
             ProbeSimulation simulation{ setup };
             for (auto const& site : simulation.microstate().sites())
                 ut::expect(simulation.source_eligible(site.index()));
-            for (auto const key : simulation.slot_class_keys())
+            for (auto const key : logical_slot_keys(simulation))
                 ut::expect(ut::eq(key, RateClassKey{}));
             ut::expect(simulation.rate_tree().rate_sum() == Rate{});
         };
@@ -408,7 +418,7 @@ namespace
         "homogeneous class-key slots preserve permanently absent geometries"_test = [] {
             ProbeSimulation simulation{ make_probe_setup() };
             auto const& lattice{ simulation.microstate() };
-            auto const& keys{ simulation.slot_class_keys() };
+            auto const& keys{ logical_slot_keys(simulation) };
             auto const site_count{ lattice.sites().size() };
 
             ut::expect(ut::eq(keys.size(), site_count * Probes::slot_count));
@@ -447,7 +457,7 @@ namespace
 
         "selection never chooses absent slots and decodes all active processes"_test = [] {
             ProbeSimulation simulation{ make_probe_setup() };
-            auto const initial_keys{ simulation.slot_class_keys() };
+            auto const initial_keys{ logical_slot_keys(simulation) };
             auto const initial_classes{ simulation.kinetics().kinetic_classes() };
             AnalysisPlan<ProbeModel> plan;
             auto& selected{ plan.add<SelectedSlots>() };
@@ -457,7 +467,7 @@ namespace
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), Step{ 320 }));
-            ut::expect(simulation.slot_class_keys() == initial_keys);
+            ut::expect(logical_slot_keys(simulation) == initial_keys);
             ut::expect(simulation.kinetics().kinetic_classes() == initial_classes);
             ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
 
