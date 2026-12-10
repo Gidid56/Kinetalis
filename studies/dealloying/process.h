@@ -15,11 +15,15 @@ namespace studies::dealloying::process
     {
         static constexpr auto category = Event::dissolution;
         static constexpr std::string_view name{ "dissolution" };
-        static constexpr std::size_t cluster_size{ 1 };
         static constexpr std::size_t slot_count{ 1 };
 
         chemistry::Element element{ chemistry::Element::Ag };
         Coordination max_coordination{ 11 };
+
+        auto location(auto const& source, kmc::SlotId, auto const&) const
+        {
+            return kmc::event::Location{ source.index() };
+        }
 
         bool is_candidate(auto const& source) const
         {
@@ -45,7 +49,6 @@ namespace studies::dealloying::process
     {
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
-        static constexpr std::size_t cluster_size{ 2 };
         static constexpr std::size_t slot_count{ 12 };
 
         static constexpr bool allow_isolated_atom_diffusion{ true };

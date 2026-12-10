@@ -22,29 +22,29 @@ namespace studies::dealloying::projects::film_detachment
         }
     }
 
-    configurations::FillFunction linear(physics::Fraction x0,
+    setups::FillFunction linear(physics::Fraction x0,
         lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=, target = alloy(x0)](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=, target = alloy(x0)](setups::Atomic& lattice, simulation::RandomEngine& rng) {
             lattice.gradient_fill(rng, alloy(0.50), bottom, target, top);
         };
     }
 
-    configurations::FillFunction exponential(physics::Fraction x0,
+    setups::FillFunction exponential(physics::Fraction x0,
         lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=, target = alloy(x0)](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=, target = alloy(x0)](setups::Atomic& lattice, simulation::RandomEngine& rng) {
             lattice.gradient_fill(rng, alloy(0.50), bottom, target, top,
                 [](double x) { return 1 - std::exp(-4 * x); });
         };
     }
 
-    configurations::FillFunction stepped(lattice::Displacement bottom, lattice::Displacement top)
+    setups::FillFunction stepped(lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=](setups::Atomic& lattice, simulation::RandomEngine& rng) {
             constexpr std::array<physics::Fraction, 5> compositions{ 0.30, 0.35, 0.40, 0.45, 0.50 };
             const auto thickness{ (top - bottom) / compositions.size() };
             auto sheet{ lattice::shape::sheet(thickness.as<Length>()) };

@@ -16,7 +16,7 @@ class studies::dealloying::analysis::Phases : public output::Writer
 {
 public:
     using ModelType = Model;
-    using Microstate = Model::MicrostateType;
+    using MicrostateType = Model::MicrostateType;
     enum class Phase
     {
         pore,
@@ -44,7 +44,7 @@ public:
 
     using Writer::Writer;
 
-    bool is_phase(Microstate::Site const&, Phase) const;
+    bool is_phase(MicrostateType::Site const&, Phase) const;
 
     void capture_init(kmc::Simulation const&) override;
     void capture_snapshot(kmc::Simulation const&) override;
@@ -77,10 +77,10 @@ private:
 
     physics::quantity::Length calculate_correlation_length(Phase phase);
 
-    Microstate const* crystal_{};
+    MicrostateType const* crystal_{};
     std::vector<bool> pristine_;
     void update(kmc::event::Record const&, bool add);
-    Count phase_neighbor_count(Microstate::Site const&, Phase) const;
+    Count phase_neighbor_count(MicrostateType::Site const&, Phase) const;
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 

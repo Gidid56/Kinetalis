@@ -37,12 +37,17 @@ namespace test::simulation_fixture
 
     struct SiteRule
     {
+        static constexpr std::string_view name{ "site_rule" };
         static constexpr Category category{ Category::dissolution };
         static constexpr std::size_t slot_count{ 1 };
-        static constexpr std::size_t cluster_size{ 1 };
         bool enabled{ true };
         bool allow_gold{ false };
         std::vector<std::size_t>* source_checks{};
+
+        event::Location location(Site const& source, SlotId, Atomic const&) const
+        {
+            return event::Location{ source.index() };
+        }
 
         bool is_candidate(Site const& site) const
         {
@@ -70,9 +75,9 @@ namespace test::simulation_fixture
 
     struct ClusterRule
     {
+        static constexpr std::string_view name{ "cluster_rule" };
         static constexpr Category category{ Category::diffusion };
         static constexpr std::size_t slot_count{ max_coordination };
-        static constexpr std::size_t cluster_size{ 2 };
         bool enabled{ true };
         Coordination min_target_coordination{ 9 };
 
@@ -112,8 +117,8 @@ namespace test::simulation_fixture
         std::string settings() const { return "test cluster rule"; }
     };
 
-    static_assert(kmc::Process<SiteRule, Atomic>);
-    static_assert(kmc::Process<ClusterRule, Atomic>);
+    static_assert(kmc::IsProcess<SiteRule, Atomic>);
+    static_assert(kmc::IsProcess<ClusterRule, Atomic>);
 
     using TestProcesses = kmc::Processes<SiteRule, ClusterRule>;
 

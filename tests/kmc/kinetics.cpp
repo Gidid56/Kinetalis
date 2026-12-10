@@ -28,9 +28,13 @@ namespace
 
     struct Probe
     {
-        static constexpr std::size_t cluster_size{ 1 };
         static constexpr std::size_t slot_count{ 2 };
         static constexpr std::string_view name{ "probe" };
+
+        event::Location location(lattice::Index source, SlotId, ProbeState const&) const
+        {
+            return event::Location{ source };
+        }
 
         bool is_candidate(lattice::Index) const { return true; }
         void execute(event::Location const& location, ProbeState& state) const
@@ -42,10 +46,11 @@ namespace
 
     struct SecondProbe : Probe
     {
+        static constexpr std::string_view name{ "second_probe" };
         static constexpr std::size_t slot_count{ 1 };
     };
 
-    static_assert(Process<Probe, ProbeState>);
+    static_assert(IsProcess<Probe, ProbeState>);
     static_assert(Processes<Probe, SecondProbe>::compatible<ProbeState>);
 
     ut::suite<"kmc.kinetics"> tests = [] {

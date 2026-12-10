@@ -2,7 +2,7 @@
 #include "campaigns.h"
 #include "setups.h"
 #include "profiles.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "output/composition_profile.h"
@@ -21,8 +21,8 @@ namespace studies::dealloying::projects::film_detachment
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             // Bounds use the rounded cell dimensions, not nominal dimensions.
-            auto setup{ configurations::thin_film(0.25, side, height, base, {1,1,1},
-                [=](configurations::Atomic& lattice, simulation::RandomEngine& rng) {
+            auto setup{ setups::thin_film(0.25, side, height, base, {1,1,1},
+                [=](setups::Atomic& lattice, simulation::RandomEngine& rng) {
                     const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                     const auto substrate{ base };
                     const auto bottom{ substrate - half_height };
@@ -67,7 +67,7 @@ namespace studies::dealloying::projects::film_detachment
                     plan.add<control::StepLimit>(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
-                        plan.add<output::Lattice<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                        plan.add<output::Microstate<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
                     return plan;
                 },
             };

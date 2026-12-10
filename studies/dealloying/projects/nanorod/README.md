@@ -35,4 +35,4 @@ runner.run(studies::dealloying::projects::nanorod::junction_scan);
 
 The parameters are exploratory reconstruction defaults, not recovered historical settings. A wall-clock cap does not fix physical simulation time; use appropriate scientific stopping conditions before quantitative comparisons.
 
-**Explore:** [campaigns](campaigns.cpp) · [geometry factories](../../configurations/README.md) · [batch application](../../../../apps/batch/README.md).
+**Explore:** [campaigns](campaigns.cpp) · [geometry factories](../../setups/README.md) · [batch application](../../../../apps/batch/README.md).

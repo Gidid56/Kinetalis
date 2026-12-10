@@ -29,15 +29,20 @@ namespace
     // every selected slot can be checked against the original homogeneous layout.
     struct SiteProbe
     {
+        static constexpr std::string_view name{ "site_probe" };
         static constexpr Category category{ Category::dissolution };
         static constexpr std::size_t slot_count{ 2 };
-        static constexpr std::size_t cluster_size{ 1 };
 
         bool enabled{ true };
         bool slot_enabled{ true };
         std::size_t* source_checks{};
 
         bool has_slot(Site const&, SlotId slot) const { return slot_enabled and slot == 0; }
+
+        event::Location location(Site const& source, SlotId, Atomic const&) const
+        {
+            return event::Location{ source.index() };
+        }
 
         bool is_candidate(Site const&) const
         {
@@ -50,9 +55,9 @@ namespace
 
     struct NeighborProbe
     {
+        static constexpr std::string_view name{ "neighbor_probe" };
         static constexpr Category category{ Category::diffusion };
         static constexpr std::size_t slot_count{ 3 };
-        static constexpr std::size_t cluster_size{ 2 };
 
         bool enabled{ true };
         std::size_t* source_checks{};
@@ -79,9 +84,9 @@ namespace
 
     struct SparseProbe
     {
+        static constexpr std::string_view name{ "sparse_probe" };
         static constexpr Category category{ Category::deposition };
         static constexpr std::size_t slot_count{ 5 };
-        static constexpr std::size_t cluster_size{ 1 };
 
         bool enabled{ true };
         std::size_t* source_checks{};
@@ -107,9 +112,9 @@ namespace
         std::string settings() const { return "sparse probe"; }
     };
 
-    static_assert(kmc::Process<SiteProbe, Atomic>);
-    static_assert(kmc::Process<NeighborProbe, Atomic>);
-    static_assert(kmc::Process<SparseProbe, Atomic>);
+    static_assert(kmc::IsProcess<SiteProbe, Atomic>);
+    static_assert(kmc::IsProcess<NeighborProbe, Atomic>);
+    static_assert(kmc::IsProcess<SparseProbe, Atomic>);
 
     using Probes = kmc::Processes<SiteProbe, NeighborProbe, SparseProbe>;
     static_assert(Probes::slot_count == 10);
@@ -183,10 +188,10 @@ namespace
             ut::expect(record.sites().front() == record.location().source());
             ++selected[key];
             if (record.process == 1)
-            ut::expect(ut::eq(record.sites().size(), SiteProbe::cluster_size));
+            ut::expect(ut::eq(record.sites().size(), std::size_t{ 1 }));
             else if (record.process == 2)
             {
-            ut::expect(ut::eq(record.sites().size(), NeighborProbe::cluster_size));
+            ut::expect(ut::eq(record.sites().size(), std::size_t{ 2 }));
             if (record.sites().size() != 2) return;
             auto neighbors{ lattice_->geometry().neighbors(record.location().source()) };
             auto it{ neighbors.begin() };
@@ -263,14 +268,14 @@ namespace
 
             const event::Location single{ source.index() };
             const event::Location pair{ source.index(), neighbor.index() };
-            ut::expect(ut::eq(single.sites().size(), SiteProbe::cluster_size));
-            ut::expect(ut::eq(pair.sites().size(), NeighborProbe::cluster_size));
+            ut::expect(ut::eq(single.sites().size(), std::size_t{ 1 }));
+            ut::expect(ut::eq(pair.sites().size(), std::size_t{ 2 }));
             ut::expect(single.source() == source.index());
             ut::expect(pair.sites()[1] == neighbor.index());
 
             SiteProbe process;
-            auto location{ kmc::make_location(process, source.index(), 0, lattice) };
-            ut::expect(ut::eq(location.sites().size(), SiteProbe::cluster_size));
+            auto location{ process.location(source, 0, lattice) };
+            ut::expect(ut::eq(location.sites().size(), std::size_t{ 1 }));
             ut::expect(location.source() == source.index());
             ut::expect(kmc::is_location_candidate(process, location, lattice));
             ut::expect(not kmc::is_rejected(process, location, lattice));

@@ -38,13 +38,13 @@ public:
     auto& gui() const { return *gui_; }
     Extension* extension() const noexcept { return extension_.get(); }
 
-    Geometry const* lattice() const noexcept { return lattice_; }
+    Geometry const* geometry() const noexcept { return geometry_; }
     kmc::Simulation const* simulation() const noexcept { return simulation_.get(); }
     Trajectory const* trajectory() const noexcept { return trajectory_; }
 
 private:
     void reset_scene();
-    void display_lattice(Geometry const&);
+    void display_geometry(Geometry const&);
     void stop_worker();
     void consume_control_request();
 
@@ -81,7 +81,7 @@ private:
     Trajectory* trajectory_{};
 
     std::jthread worker_;
-    Geometry const* lattice_{ nullptr };
+    Geometry const* geometry_{ nullptr };
 };
 
 template <class ModelT>
@@ -124,7 +124,7 @@ viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_ide
     session_completed_ = [plan] { return plan->status() == kmc::AnalysisPlan<ModelT>::Status::completed; };
 
     simulation_ = std::move(simulation);
-    display_lattice(crystal.geometry());
+    display_geometry(crystal.geometry());
 
     std::print(
         "\nCreated KMC simulation.\n\n{}\n{}\n[Kinetics]\n{}\n[Processes]\n{}\n[Random engine]\n{}\n",

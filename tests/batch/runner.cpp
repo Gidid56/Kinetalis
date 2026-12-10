@@ -52,7 +52,7 @@ namespace
                     campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     AnalysisPlan<TestModel> plan;
-                    plan.add<output::Config<TestModel>>(path);
+                    plan.add<output::Settings<>>(path);
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;

@@ -50,4 +50,4 @@ runner.run(studies::dealloying::projects::nanoparticle::size_scan);
 
 This is a geometry-oriented exploratory campaign, not a validated reproduction of the cited paper's kinetic results. The potential is illustrative; no mechanism-project calibration is used. Check process selection and kinetic parameters before quantitative comparisons, and increase replication and run duration as appropriate.
 
-**Explore:** [campaign implementation](campaigns.cpp) · [geometry factories](../../configurations/README.md) · [viewer application](../../../../apps/viewer/README.md) · [batch application](../../../../apps/batch/README.md).
+**Explore:** [campaign implementation](campaigns.cpp) · [geometry factories](../../setups/README.md) · [viewer application](../../../../apps/viewer/README.md) · [batch application](../../../../apps/batch/README.md).

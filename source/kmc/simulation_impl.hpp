@@ -221,7 +221,7 @@ namespace kmc
         RateClassKey source_key{};
         for (SlotId slot{}; slot < P::slot_count; ++slot)
         {
-            const auto key{ classify_process_slot(process, id, source, index, slot, source_key) };
+            const auto key{ classify_process_slot(process, id, source, slot, source_key) };
             set_class_key(first + slot, key);
 
             if (key != RateClassKey{})
@@ -233,13 +233,12 @@ namespace kmc
     template <class ModelT>
     template <class P, class Site>
     RateClassKey RejectionTreeSimulation<ModelT>::classify_process_slot(
-        P const& process, ProcessId id, Site const& source, lattice::Index index, SlotId slot, RateClassKey& source_key)
+        P const& process, ProcessId id, Site const& source, SlotId slot, RateClassKey& source_key)
     {
         if (not kmc::has_slot(process, source, slot))
             return {};
 
-        auto location{ kmc::make_location_from_site(process, source, index, slot, microstate_) };
-        assert(location.size() == P::cluster_size);
+        auto location{ process.location(source, slot, microstate_) };
 
         if (not kmc::is_location_candidate(process, location, microstate_))
             return {};

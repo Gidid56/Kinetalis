@@ -136,7 +136,7 @@ private:
 namespace kmc
 {
     template <class ObserverT, class ModelT>
-    concept ObserverFor = std::derived_from<ObserverT, Observer> and
+    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
         (not requires { typename ObserverT::ModelType; } or
             std::same_as<typename ObserverT::ModelType, ModelT>) and
         (not requires { typename ObserverT::MicrostateType; } or

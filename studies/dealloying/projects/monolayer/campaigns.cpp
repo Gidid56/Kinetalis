@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "campaigns.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/random_engine.h"
 #include "kmc/control.h"
@@ -25,12 +25,12 @@ namespace studies::dealloying::projects::monolayer
             const auto composition = gas
                 ? chemistry::Composition{ { Au, x0 } }
                 : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-            auto initial{ configurations::monolayer(composition, side, surface_orientation) };
+            auto initial{ setups::monolayer(composition, side, surface_orientation) };
             setup.geometry.emplace(*initial.geometry);
             setup.initialize = std::move(initial.initialize);
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
-            const auto spacing{ configurations::monolayer_spacing(surface_orientation) };
+            const auto spacing{ setups::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };
             dissolution.max_coordination = 9;
             dissolution.spacing = spacing;
@@ -48,13 +48,13 @@ namespace studies::dealloying::projects::monolayer
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
                     kmc::AnalysisPlan<Model> plan;
-                    plan.add<output::Config<Model>>(path);
+                    plan.add<output::Settings<>>(path);
                     plan.add<output::RateClasses<Model>>(path);
                     plan.add<output::Time>(path);
                     plan.add<output::Performance>(path);
                     plan.add<control::StepLimit>(1'000'000);
                     plan.set_resolution({1000,1.5});
-                    plan.add<output::Lattice<>>(path).set_resolution({10000,2.0});
+                    plan.add<output::Microstate<>>(path).set_resolution({10000,2.0});
                     return plan;
                 },
             };

@@ -89,7 +89,7 @@ public:
     Observer const& back() const { return *observers_.back(); }
 
     template <class ObserverType, typename... Arguments>
-    requires ObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType& add(Arguments&&... arguments)
     {
         require_created();
@@ -102,7 +102,7 @@ public:
     }
 
     template <class ObserverType>
-    requires ObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType* find()
     {
         for (auto& observer : observers_)
@@ -113,7 +113,7 @@ public:
     }
 
     template <class ObserverType>
-    requires ObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType& get()
     {
         if (auto* observer{ find<ObserverType>() })

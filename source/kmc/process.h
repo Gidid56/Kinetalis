@@ -19,21 +19,16 @@
 namespace kmc
 {
     template <class T, class C>
-    concept Process = requires(T const& process, C& microstate, C const& state,
+    concept IsProcess = requires(T const& process, C& microstate, C const& state,
         lattice::Index source, event::Location const& location)
     {
-        { T::cluster_size } -> std::convertible_to<std::size_t>;
+        { std::string_view{ T::name } } -> std::same_as<std::string_view>;
         { T::slot_count } -> std::convertible_to<std::size_t>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
         { process.execute(location, microstate) } -> std::same_as<void>;
         { process.settings() } -> std::convertible_to<std::string>;
-    } and (T::slot_count > 0) and
-        (T::cluster_size > 0 and T::cluster_size <= event::Location::capacity) and
-        (T::cluster_size == 1 or requires(T const& process, C const& microstate,
-            lattice::Index source, SlotId slot)
-        {
-            { process.location(microstate.site(source), slot, microstate) } -> std::same_as<event::Location>;
-        });
+        { process.location(state.site(source), SlotId{}, state) } -> std::same_as<event::Location>;
+    } and (T::slot_count > 0);
 
     bool has_slot(auto const& process, auto const& source, SlotId slot)
     {
@@ -41,21 +36,6 @@ namespace kmc
             return process.has_slot(source, slot);
         else
             return true;
-    }
-
-    event::Location make_location_from_site(auto const& process, auto const& source, lattice::Index index, SlotId slot,
-        auto const& microstate)
-    {
-        if constexpr (requires { process.location(source, slot, microstate); })
-            return process.location(source, slot, microstate);
-        else
-            return event::Location{ index };
-    }
-
-    event::Location make_location(auto const& process, lattice::Index source, SlotId slot,
-        auto const& microstate)
-    {
-        return make_location_from_site(process, microstate.site(source), source, slot, microstate);
     }
 
     // The source predicate has already been checked once per process and site.
@@ -84,7 +64,7 @@ namespace kmc
         static constexpr std::size_t slot_count{ (Ts::slot_count + ... + std::size_t{}) };
 
         template <class C>
-        static constexpr bool compatible{ (Process<Ts, C> and ...) };
+        static constexpr bool compatible{ (IsProcess<Ts, C> and ...) };
 
         // Process IDs are one-based tuple indices, independent of the slot layout.
         static constexpr auto categories()
@@ -149,8 +129,7 @@ namespace kmc
             std::optional<event::Record> record;
             visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
                 assert(kmc::has_slot(process, microstate.site(source), local_slot));
-                auto location{ kmc::make_location(process, source, local_slot, microstate) };
-                assert(location.size() == std::remove_cvref_t<decltype(process)>::cluster_size);
+                auto location{ process.location(microstate.site(source), local_slot, microstate) };
                 const bool rejected{ kmc::is_rejected(process, location, microstate) };
                 record.emplace(std::move(location), id, rejected, class_key);
             });
@@ -161,7 +140,6 @@ namespace kmc
         void execute(SlotId slot, event::Location const& location, auto& microstate) const
         {
             visit(slot, [&](auto const& process, SlotId, ProcessId) {
-                assert(location.size() == std::remove_cvref_t<decltype(process)>::cluster_size);
                 process.execute(location, microstate);
             });
         }
@@ -171,7 +149,7 @@ namespace kmc
             std::string result;
             for_each([&](auto const& process, SlotId, ProcessId current) {
                 if (id == current)
-                    result = process_name(process, id);
+                    result = std::string_view{ std::remove_cvref_t<decltype(process)>::name };
             });
             return result;
         }
@@ -179,22 +157,13 @@ namespace kmc
         std::string settings() const
         {
             std::string result;
-            for_each([&](auto const& process, SlotId, ProcessId id) {
-                result += std::format("[{}]\n{}\n\n", process_name(process, id), process.settings());
+            for_each([&](auto const& process, SlotId, ProcessId) {
+                result += std::format("[{}]\n{}\n\n", std::remove_cvref_t<decltype(process)>::name, process.settings());
             });
             return result;
         }
 
     private:
-        static std::string process_name(auto const& process, ProcessId id)
-        {
-            using P = std::remove_cvref_t<decltype(process)>;
-            if constexpr (requires { std::string_view{ P::name }; })
-                return std::string{ P::name };
-            else
-                return std::format("process_{}", id);
-        }
-
         std::tuple<Ts...> processes_{};
     };
 }

@@ -18,7 +18,7 @@ namespace studies::dealloying::analysis::plans
     {
         kmc::AnalysisPlan<Model> plan;
 
-        plan.add<output::Config<Model>>(path);
+        plan.add<output::Settings<>>(path);
         plan.add<output::RateClasses<Model>>(path);
         plan.add<output::Composition<>>(path, std::vector{chemistry::Element::Ag, chemistry::Element::Au});
         plan.add<output::Performance>(path);

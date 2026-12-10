@@ -39,4 +39,4 @@ For a custom setup, include the same header and use the physical-unit literals:
 auto setup = monolayer::gas(0.25, 30_nm, {1, 1, 1});
 ~~~
 
-**Explore:** [restricted processes and setup factories](campaigns.h) · [campaigns](campaigns.cpp) · [geometry](../../configurations/README.md) · [batch application](../../../../apps/batch/README.md).
+**Explore:** [restricted processes and setup factories](campaigns.h) · [campaigns](campaigns.cpp) · [geometry](../../setups/README.md) · [batch application](../../../../apps/batch/README.md).

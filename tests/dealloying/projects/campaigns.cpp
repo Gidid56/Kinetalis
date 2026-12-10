@@ -57,12 +57,12 @@ namespace
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;
                 before.reserve(crystal.sites().size());
-                const auto spacing{ studies::dealloying::configurations::monolayer_spacing(orientation) };
+                const auto spacing{ studies::dealloying::setups::monolayer_spacing(orientation) };
                 std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
                     before.push_back(site.element());
-                    if (studies::dealloying::configurations::is_monolayer_site(site, spacing))
+                    if (studies::dealloying::setups::is_monolayer_site(site, spacing))
                         mobile_gold += site.element() == Au;
                 }
                 ut::expect(mobile_gold > 0u);
@@ -76,7 +76,7 @@ namespace
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);
                 for (auto const& site : crystal.sites())
-                    if (not studies::dealloying::configurations::is_monolayer_site(site, spacing))
+                    if (not studies::dealloying::setups::is_monolayer_site(site, spacing))
                         ut::expect(site.element() == before[site.index()]);
             }
         };

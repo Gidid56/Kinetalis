@@ -19,7 +19,7 @@ public:
     void show_viewer_controls();
     void show_simulation_controls();
     void show_simulation_status();
-    void show_lattice_stats(Geometry const&);
+    void show_geometry_stats(Geometry const&);
     void show_selection(lattice::Index, Geometry const&);
 
     void highlight(lattice::Index index) { selected_site_ = index; }

@@ -2,17 +2,17 @@
 #include <format>
 #include <string>
 #include "dealloying/model.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 
 namespace studies::dealloying::projects::monolayer
 {
     struct Dissolution : process::Dissolution
     {
-        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return configurations::is_monolayer_site(site, spacing) and
+            return setups::is_monolayer_site(site, spacing) and
                 process::Dissolution::is_candidate(site);
         }
 
@@ -24,17 +24,17 @@ namespace studies::dealloying::projects::monolayer
 
     struct Diffusion : process::Diffusion
     {
-        Length spacing{ configurations::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return configurations::is_monolayer_site(site, spacing) and
+            return setups::is_monolayer_site(site, spacing) and
                 process::Diffusion::is_candidate(site);
         }
 
         bool is_candidate(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto const& crystal) const
         {
-            return configurations::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
+            return setups::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
                 process::Diffusion::is_candidate(location, crystal);
         }
 

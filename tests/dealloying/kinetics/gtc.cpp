@@ -98,7 +98,7 @@ namespace
             kmc::RateClassKey expected{};
             if (eligible and kmc::has_slot(process,site,slot))
             {
-            auto location{kmc::make_location(process,site.index(),slot,lattice)};
+            auto location{process.location(site,slot,lattice)};
             if (kmc::is_location_candidate(process,location,lattice))
             {
             const auto descriptor{

@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "setups.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "microstate/atomic/atomic.h"
 #include <algorithm>
 #include <cmath>
@@ -31,7 +31,7 @@ namespace studies::dealloying::projects::film_detachment
         Setup setup;
         using enum chemistry::Element;
         setup.geometry.emplace(lattice::Specification{
-            .unit_cell = configurations::fcc_unit_cell(),
+            .unit_cell = setups::fcc_unit_cell(),
             .orientation = { 1, 1, 1 },
             .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
             .periodic_boundaries = math::Axis::x | math::Axis::y

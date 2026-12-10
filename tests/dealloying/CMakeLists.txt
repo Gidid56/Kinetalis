@@ -1,9 +1,9 @@
 kinetalis_add_test_suite(dealloying Kinetalis::dealloying
-    configurations/internal_cavity.cpp
-    configurations/thin_film.cpp
-    configurations/nanoparticle.cpp
-    configurations/nanorod.cpp
-    configurations/monolayer.cpp
+    setups/internal_cavity.cpp
+    setups/thin_film.cpp
+    setups/nanoparticle.cpp
+    setups/nanorod.cpp
+    setups/monolayer.cpp
     projects/film_detachment/profiles.cpp
     projects/film_detachment/supported_pillar.cpp
     projects/campaigns.cpp

@@ -1,4 +1,4 @@
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
 #include "physics/physics.h"
@@ -13,7 +13,7 @@ namespace
 {
     ut::suite<"dealloying.internal_cavity"> cavity_tests = [] {
         "invalid internal-cavity concentration and dimensions are rejected"_test = [] {
-            using studies::dealloying::configurations::internal_cavity;
+            using studies::dealloying::setups::internal_cavity;
             ut::expect(ut::throws<std::domain_error>([] {
                 (void)internal_cavity(Fraction{1.01}, 4_nm);
             }));

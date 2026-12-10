@@ -45,33 +45,33 @@ void GUI::synchronize()
 
 void GUI::draw()
 {
-    if (viewer_.simulation() and viewer_.lattice())
+    if (viewer_.simulation() and viewer_.geometry())
         synchronize();
     newFrame();
 
     ImGui::SetNextWindowPos(ImVec2{ 4, 8 });
     ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    if (viewer_.simulation() and viewer_.lattice())
+    if (viewer_.simulation() and viewer_.geometry())
     {
         show_simulation_controls();
         show_simulation_status();
     }
 
-    if (viewer_.lattice())
+    if (viewer_.geometry())
     {
         show_viewer_controls();
-        show_lattice_stats(*viewer_.lattice());
+        show_geometry_stats(*viewer_.geometry());
     }
 
-    if (viewer_.simulation() and viewer_.lattice())
+    if (viewer_.simulation() and viewer_.geometry())
         if (auto const* extension{ viewer_.extension() })
             extension->draw();
 
     ImGui::End();
 
-    if (selected_site_ and viewer_.lattice())
-        show_selection(*selected_site_, *viewer_.lattice());
+    if (selected_site_ and viewer_.geometry())
+        show_selection(*selected_site_, *viewer_.geometry());
 
     updateApplicationCursor(viewer_);
 
@@ -279,7 +279,7 @@ void GUI::show_viewer_controls()
     }
 }
 
-void GUI::show_lattice_stats(Geometry const& lattice)
+void GUI::show_geometry_stats(Geometry const& lattice)
 {
     if (CollapsingHeader("Lattice", opened))
     {

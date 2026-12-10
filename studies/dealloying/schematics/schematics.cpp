@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "schematics.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "simulation/random_engine.h"
 #include <stdexcept>
 
@@ -18,7 +18,7 @@ namespace studies::dealloying::schematics
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
         microstate::Atomic<> crystal{ lattice::Specification{
-            .unit_cell = configurations::fcc_unit_cell(),
+            .unit_cell = setups::fcc_unit_cell(),
             .scale = Parameters::all(1.5_nm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         } };

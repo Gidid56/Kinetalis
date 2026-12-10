@@ -1,5 +1,4 @@
 #include "dealloying/setups/setups.h"
-#include "dealloying/configurations/configurations.h"
 #include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
@@ -15,7 +14,7 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    namespace configurations = studies::dealloying::configurations;
+    
     namespace setups = studies::dealloying::setups;
 
     using enum chemistry::Element;
@@ -33,7 +32,7 @@ namespace
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
             simulation::RandomEngine rng{ seed };
-            auto particle{ configurations::nanoparticle(make_alloy(), radius).create_microstate(rng) };
+            auto particle{ setups::nanoparticle(make_alloy(), radius).create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
 
             const auto sphere{ lattice::shape::sphere(radius) };
@@ -72,8 +71,8 @@ namespace
             constexpr auto radius{ 2_nm };
             const chemistry::Composition gold{ Au };
             simulation::RandomEngine particle_rng{ seed }, pore_rng{ seed };
-            auto particle{ configurations::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
-            auto pore{ configurations::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
+            auto particle{ setups::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
+            auto pore{ setups::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
             ut::expect(pore.geometry().periodic_boundaries() == periodic);
             ut::expect(particle.sites().size() == pore.sites().size());
@@ -89,19 +88,19 @@ namespace
             for (bool inverted : { false, true })
                 for (auto radius : std::initializer_list<physics::quantity::Length>{ 0_nm, (-1_nm).as<physics::quantity::Length>() })
                     ut::expect(ut::throws<std::domain_error>([=] {
-                        (void)configurations::nanoparticle(make_alloy(), radius, 1_nm, inverted);
+                        (void)setups::nanoparticle(make_alloy(), radius, 1_nm, inverted);
                     }));
         };
 
         "invalid nanoparticle dimensions and composition are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::nanoparticle(chemistry::Composition{}, 2_nm);
+                (void)setups::nanoparticle(chemistry::Composition{}, 2_nm);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
                 (void)setups::nanoparticle(Fraction{1.01}, 0.98_V, 300_K, 2_nm);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)configurations::nanoparticle(make_alloy(), 2_nm, 0_nm);
+                (void)setups::nanoparticle(make_alloy(), 2_nm, 0_nm);
             }));
         };
     };

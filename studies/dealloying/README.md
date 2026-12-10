@@ -33,8 +33,7 @@ This example studies an initially single-vacancy cavity in a small periodic allo
 | --- | --- |
 | [Processes](process.h) and [model](model.h) | Elementary events and compile-time model composition. |
 | [Kinetics](kinetics/README.md) | Electrochemical rate conventions, binding-energy models and geometry-dependent diffusion. |
-| [Configurations](configurations/README.md) | Internal cavities, films, particles, rods and monolayers. |
-| [Setups](setups/README.md) | Reusable simulation definitions with explicit physical parameters. |
+| [Setups](setups/README.md) | Internal cavities, films, particles, rods and monolayers, with optional explicit kinetic parameters. |
 | [Analysis](analysis/README.md) | Regime detection, directional pore extent, charge transfer and analysis plans. |
 | [Schematics](schematics/README.md) | Directly populated scientific illustrations. |
 | [Postprocessing](postprocess/README.md) | Reusable campaign-level outcome summaries. |
@@ -86,6 +85,6 @@ The present study is not a general electrochemical reaction or transport solver.
 
 ## Code organization
 
-Study namespaces follow the directory structure under `studies::dealloying`: configurations, setups, kinetics (including GTC), analysis (including plans), projects, schematics, visualization and postprocess. The root `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations remain in `output`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
+Study namespaces follow the directory structure under `studies::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics, visualization and postprocess. The root `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations remain in `output`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
 
-For geometry and initialization details, see [configurations](configurations/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).
+For geometry and initialization details, see [setups](setups/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).

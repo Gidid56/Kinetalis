@@ -95,7 +95,7 @@ Viewer& Viewer::load(Atomic const& crystal, std::unique_ptr<Extension> scene_ext
     extension_ = std::move(scene_extension);
     standalone_bridge_ = std::make_unique<Bridge>(crystal);
     visual_bridge_ = standalone_bridge_.get();
-    display_lattice(crystal.geometry());
+    display_geometry(crystal.geometry());
     return *this;
 }
 
@@ -106,7 +106,7 @@ void Viewer::reset_scene()
     // Destroy scene objects before releasing their lattice and bridge references.
     atoms_.reset();
     frame_.reset();
-    lattice_ = nullptr;
+    geometry_ = nullptr;
     visual_bridge_ = nullptr;
     trajectory_ = nullptr;
     run_session_ = {};
@@ -118,14 +118,14 @@ void Viewer::reset_scene()
     gui_->reset();
 }
 
-void Viewer::display_lattice(Geometry const& lattice)
+void Viewer::display_geometry(Geometry const& geometry)
 {
-    lattice_ = &lattice;
+    geometry_ = &geometry;
 
     align_camera_to(math::Vector<3>::unit_x());
 
-    atoms_ = std::make_unique<scene::Atoms>(lattice, *visual_bridge_, extension_.get());
-    frame_ = std::make_unique<scene::Frame>(lattice.shape());
+    atoms_ = std::make_unique<scene::Atoms>(geometry, *visual_bridge_, extension_.get());
+    frame_ = std::make_unique<scene::Frame>(geometry.shape());
 
     gui_->reset();
 }
@@ -216,16 +216,16 @@ void Viewer::consume_control_request()
 
 Viewer& Viewer::align_camera_to(math::Vector<3> axis)
 {
-    if (not lattice_)
+    if (not geometry_)
         return *this;
 
     auto up_axis{ axis.cross(math::Vector<3>::unit_z()) == math::Vector<3>{}
                      ? math::Vector<3>::unit_y()
                      : math::Vector<3>::unit_z() };
-    auto top_surface{ lattice_->shape().vectors().dot(axis).normalized() *
-                     lattice_->shape().vectors().dot(up_axis).norm() /
+    auto top_surface{ geometry_->shape().vectors().dot(axis).normalized() *
+                     geometry_->shape().vectors().dot(up_axis).norm() /
                      Magnum::Math::tan(camera_->field_of_view() / 2) };
-    const auto center{ to_magnum(lattice_->shape().center()) };
+    const auto center{ to_magnum(geometry_->shape().center()) };
 
     camera_->set_view_parameters(center + to_magnum(top_surface), center, to_magnum(up_axis));
 
@@ -341,7 +341,7 @@ void Viewer::pointerReleaseEvent(PointerEvent& event)
 
 void Viewer::double_click_event(PointerEvent& event)
 {
-    if (not atoms_ or not visual_bridge_ or not lattice_)
+    if (not atoms_ or not visual_bridge_ or not geometry_)
         return;
 
     index_buffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth).bind();
@@ -363,7 +363,7 @@ void Viewer::double_click_event(PointerEvent& event)
             .rgb() };
     auto index{ (color.r() << 16) + (color.g() << 8) + (color.b() << 0) - 1 };
 
-    if (index >= 0 and index < lattice_->sites().size())
+    if (index >= 0 and index < geometry_->sites().size())
     {
         auto const site_index{ static_cast<lattice::Index>(index) };
         visual_bridge_->toggle_highlighted(site_index);

@@ -1,5 +1,5 @@
 #include "dealloying/model.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "kmc/control.h"
@@ -38,7 +38,7 @@ namespace
     {
         double lattice_seconds{};
 
-        auto setup{ studies::dealloying::configurations::internal_cavity(0.10, box_side) };
+        auto setup{ studies::dealloying::setups::internal_cavity(0.10, box_side) };
         setup.name = "KMC benchmark";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);

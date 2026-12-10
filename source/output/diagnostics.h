@@ -8,21 +8,21 @@
 #include "utility/file.h"
 #include "utility/build_info.h"
 
-template <class ModelT>
-class output::Config : public output::Writer
+template <microstate::IsMicrostate C>
+class output::Settings : public output::Writer
 {
 public:
-    using ModelType = ModelT;
+    using MicrostateType = C;
     using Writer::Writer;
 
 private:
-    std::string_view name() const override { return "config"; }
+    std::string_view name() const override { return "settings"; }
     bool uses_snapshot_resolution() const override { return false; }
 
     void write_init(kmc::Simulation const& kmc) override
     {
         utility::file::write<utility::file::Type::txt>(root_path() / "kinetics", kmc.kinetics_settings());
-        auto const& microstate{ kmc::microstate_of<typename ModelT::MicrostateType>(kmc) };
+        auto const& microstate{ kmc::microstate_of<C>(kmc) };
         utility::file::write<utility::file::Type::txt>(root_path() / "geometry", std::format("{}", microstate.geometry()));
         utility::file::write<utility::file::Type::txt>(root_path() / "microstate", std::format("{}", microstate));
         utility::file::write<utility::file::Type::txt>(root_path() / "seed", std::format("{}", kmc.rng()));
@@ -56,7 +56,7 @@ private:
 };
 
 template <microstate::IsAtomicMicrostate C>
-class output::Lattice : public output::Writer
+class output::Microstate : public output::Writer
 {
 public:
     using MicrostateType = C;
@@ -69,7 +69,7 @@ public:
     }
 
 private:
-    std::string_view name() const override { return "lattice"; }
+    std::string_view name() const override { return "microstate"; }
     std::string settings() const override { return std::format("save_bulk = {}", save_bulk_); }
 
     void write_init(kmc::Simulation const&) override

@@ -6,9 +6,9 @@
 namespace output
 {
 	class Writer;
-	template <class ModelT> class Config;
+	template <microstate::IsMicrostate C = microstate::Atomic<>> class Settings;
 	class Time;
-	template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Lattice;
+	template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Microstate;
 	class Performance;
 	template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class Composition;
     template <microstate::IsAtomicMicrostate C = microstate::Atomic<>> class CompositionProfile;

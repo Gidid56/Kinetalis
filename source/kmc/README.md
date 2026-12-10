@@ -41,7 +41,7 @@ The analysis plan is bound to the simulation's model type. Observers that declar
 
 ### 1. Physical processes as composable C++ types
 
-A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; optional names and physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
+A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; explicit names and optional physical categories remain model-defined. Processes satisfy a C++ concept rather than inheriting from a virtual base class.
 
 For example, a simplified single-site removal process:
 
@@ -52,8 +52,12 @@ For example, a simplified single-site removal process:
 struct Removal
 {
     static constexpr std::string_view name{ "removal" };
-    static constexpr std::size_t cluster_size = 1;
     static constexpr std::size_t slot_count = 1;
+
+    auto location(auto const& site, kmc::SlotId, auto const&) const
+    {
+        return kmc::event::Location{ site.index() };
+    }
 
     bool is_candidate(auto const& site) const
     {
@@ -69,10 +73,10 @@ struct Removal
     std::string settings() const { return "surface removal"; }
 };
 
-static_assert(kmc::Process<Removal, microstate::Atomic<>>);
+static_assert(kmc::IsProcess<Removal, microstate::Atomic<>>);
 ~~~
 
-This specifies a possible physical change, not its rate. Multi-site processes supply a location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
+This specifies a possible physical change, not its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
 
 **Explore:** [process concept and collections](process.h) · [event representation](event.h) · [dealloying processes](../../studies/dealloying/process.h).
 

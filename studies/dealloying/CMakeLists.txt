@@ -19,7 +19,6 @@ target_sources(
         analysis/pore_extent.cpp
         analysis/plans.cpp
         postprocess/outcomes.cpp
-        configurations/configurations.cpp
         setups/setups.cpp
         schematics/schematics.cpp
         projects/mechanism/setups.cpp

@@ -1,5 +1,4 @@
 #include "dealloying/setups/setups.h"
-#include "dealloying/configurations/configurations.h"
 #include "simulation/random_engine.h"
 
 #include <boost/ut.hpp>
@@ -18,7 +17,7 @@ namespace
 {
     using chemistry::Element;
     namespace setups = studies::dealloying::setups;
-    namespace configurations = studies::dealloying::configurations;
+    
 
     constexpr auto test_seed = "00000001-00000002-00000003-00000004-"
                                "00000005-00000006-00000007-00000008";
@@ -30,7 +29,7 @@ namespace
         constexpr auto substrate{ 1_nm };
 
         simulation::RandomEngine rng{ test_seed };
-        auto film{ configurations::thin_film(0.25, side, box_height, substrate, orientation).create_microstate(rng) };
+        auto film{ setups::thin_film(0.25, side, box_height, substrate, orientation).create_microstate(rng) };
         ut::expect(film.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
         ut::expect(film.geometry().shape().parameters().z().value() >= box_height.value());
 
@@ -81,13 +80,13 @@ namespace
 
         "film dimensions and composition are validated"_test = [] {
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)configurations::thin_film(Fraction{1.01}, 4_nm, 6_nm, 1_nm);
+                (void)setups::thin_film(Fraction{1.01}, 4_nm, 6_nm, 1_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)configurations::thin_film(0.25, 4_nm, 6_nm, 3_nm);
+                (void)setups::thin_film(0.25, 4_nm, 6_nm, 3_nm);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)configurations::thin_film(0.25, 0_nm, 6_nm, 1_nm);
+                (void)setups::thin_film(0.25, 0_nm, 6_nm, 1_nm);
             }));
         };
 
