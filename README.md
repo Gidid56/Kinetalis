@@ -1,12 +1,12 @@
 # Kinetalis
 
-**An extensible C++ framework for lattice-based kinetic Monte Carlo and scientific computing.**
+**Explore how microscopic processes shape materials.**
 
-Kinetalis combines atomistic simulation, dimensionally consistent physical calculations, crystallographic modeling, scientific measurements and reproducible research workflows in a modular framework.
+How does a dense metal develop a network of nanoscale pores? How do individual atomic movements give rise to complex structures? Kinetalis is an open-source C++ framework for investigating such questions using lattice-based kinetic Monte Carlo (KMC).
 
-Its architecture separates **lattice geometry, physical microstates, kinetic models and simulation algorithms**. Shared immutable geometry and efficient local event updates support large-scale simulations and parallel ensembles. The KMC engine supports interchangeable physical models, process definitions and kinetic laws, while the mathematics, physics and chemistry libraries provide reusable scientific computing facilities.
+Starting from an atomic configuration, define how atoms can move or dissolve and how frequently these processes occur. The simulation follows the resulting evolution in physical time. For example, you can watch a pore grow and branch as atoms dissolve and diffuse along its surface, measure how its size and shape evolve, and investigate how alloy composition, temperature and electrode potential influence its morphology.
 
-Write scientific code in physical units, define the elementary processes of interest, explore their dynamics interactively, and scale the same model to parallel simulation campaigns.
+Explore individual simulations in an interactive 3D viewer, or run ensembles of independent simulations to study systematic trends and statistical variation. The framework provides reusable tools for building crystal structures, expressing physical quantities in familiar units and defining your own kinetic models.
 
 [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
 
