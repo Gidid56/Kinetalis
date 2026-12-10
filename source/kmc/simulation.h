@@ -113,14 +113,15 @@ public:
             changed_class_keys_.capacity() * sizeof(RateClassKey) +
             block_updates_.capacity() * sizeof(rate_tree::BlockUpdate) +
             affected_sites_.capacity() * sizeof(lattice::Index) +
-            site_flags_.capacity() * sizeof(SiteFlags) +
+            (source_eligible_.capacity() + CHAR_BIT - 1) / CHAR_BIT +
+            (site_update_queued_.capacity() + CHAR_BIT - 1) / CHAR_BIT +
             (block_update_queued_.capacity() + CHAR_BIT - 1) / CHAR_BIT;
     }
 
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.
-    bool source_eligible(lattice::Index index) const { return site_flags_.at(index).source_eligible; }
-    bool site_update_queued(lattice::Index index) const { return site_flags_.at(index).update_queued; }
+    bool source_eligible(lattice::Index index) const { return source_eligible_.at(index); }
+    bool site_update_queued(lattice::Index index) const { return site_update_queued_.at(index); }
     bool block_update_queued(lattice::Index index) const { return block_update_queued_.at(index >> rate_tree::baseLevel); }
     auto const& changed_class_keys() const noexcept { return changed_class_keys_; }
 
@@ -156,12 +157,6 @@ private:
     template <std::size_t RemainingHops>
     void collect_affected_sites(lattice::Index);
 
-    struct SiteFlags
-    {
-        bool source_eligible : 1 {};
-        bool update_queued : 1 {};
-    };
-
     MicrostateType microstate_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
@@ -169,7 +164,8 @@ private:
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
     std::vector<lattice::Index> affected_sites_;
-    std::vector<SiteFlags> site_flags_;
+    std::vector<bool> source_eligible_;
+    std::vector<bool> site_update_queued_;
     std::vector<bool> block_update_queued_;
 };
 

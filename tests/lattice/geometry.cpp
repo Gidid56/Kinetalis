@@ -151,6 +151,8 @@ namespace
                     << "periodic bulk coordination";
         }
         ut::expect(ut::eq(offset, neighbors.size())) << "neighbor storage length";
+        ut::expect(lattice.topology().offset(static_cast<Index>(sites.size())) == offset)
+            << "terminal offset";
     }
 
     ut::suite<"lattice.geometry"> geometry_tests = [] {
@@ -158,6 +160,10 @@ namespace
             auto lattice{ make_geometry<Bravais::cF>() };
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))
                 << "4x4x4 conventional fcc cells";
+            ut::expect(not lattice.topology().uniform_degree().has_value());
+            ut::expect(lattice.topology().dynamic_memory_bytes() >=
+                lattice.topology().indices().capacity() * sizeof(Index) +
+                (lattice.sites().size() + 1) * sizeof(Topology::Offset));
             check_neighbor_graph(lattice);
         };
 
@@ -187,6 +193,15 @@ namespace
             // The supported standard libraries reserve the requested capacity.
             ut::expect(ut::eq(sites.capacity(), sites.size()));
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
+            ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
+            ut::expect(geometry.topology().dynamic_memory_bytes() ==
+                neighbors.capacity() * sizeof(Index));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)geometry.topology().neighbors(static_cast<Index>(sites.size()));
+            }));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)geometry.topology().offset(static_cast<Index>(sites.size() + 1));
+            }));
             check_neighbor_graph(geometry, 12);
         };
 
@@ -209,6 +224,10 @@ namespace
                 .neighbor_cutoff = 100_pm
             } };
             ut::expect(not isolated.sites().empty());
+            ut::expect(isolated.topology().size() == isolated.sites().size());
+            ut::expect(isolated.topology().uniform_degree() == Topology::Offset{ 0 });
+            ut::expect(isolated.topology().dynamic_memory_bytes() == 0u);
+            ut::expect(isolated.topology().offset(static_cast<Index>(isolated.sites().size())) == 0u);
             for (auto const& site : isolated.sites())
                 ut::expect(isolated.neighbors(site.index()).empty());
         };

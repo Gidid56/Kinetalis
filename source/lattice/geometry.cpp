@@ -206,7 +206,7 @@ void Geometry::construct_topology()
     const auto cutoff{ neighbor_cutoff() + tolerance };
 
     Topology topology;
-    topology.offsets_.reserve(site_count + 1);
+    topology.site_count_ = site_count;
 
     {
         auto const images{ periodic_images(cutoff) };
@@ -245,18 +245,32 @@ void Geometry::construct_topology()
             if (degree > topology.neighbors_.max_size() / site_count)
                 throw std::length_error{ "Neighbor storage is too large." };
             topology.neighbors_.reserve(site_count * degree);
+            topology.uniform_degree_ = static_cast<Topology::Offset>(degree);
         }
 
         for (auto const& site : sites_)
         {
-            topology.offsets_.push_back(topology.neighbors_.size());
+            const auto first{ topology.neighbors_.size() };
             for_each_neighbor(site, [&](Index neighbor) {
                 topology.neighbors_.emplace_back(neighbor);
             });
+
+            // Only allocate explicit offsets on the first degree mismatch.
+            // Every previously visited site has the representative degree.
+            const auto degree{ topology.neighbors_.size() - first };
+            if (topology.uniform_degree_ and degree != *topology.uniform_degree_)
+            {
+                topology.offsets_.reserve(site_count + 1);
+                for (std::size_t i{}; i <= site.index(); ++i)
+                    topology.offsets_.push_back(static_cast<Topology::Offset>(i) *
+                        *topology.uniform_degree_);
+                topology.uniform_degree_.reset();
+            }
+
+            if (not topology.uniform_degree_)
+                topology.offsets_.push_back(topology.neighbors_.size());
         }
     }
-
-    topology.offsets_.push_back(topology.neighbors_.size());
 
     // Avoid copying the entire adjacency array to recover a small surplus.
     if (topology.neighbors_.capacity() - topology.neighbors_.size() > topology.neighbors_.size() / 8)
