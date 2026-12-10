@@ -97,7 +97,7 @@ For a lattice barrier $B$ supplied by the kinetic model,
 
 $$G_{\rm dif}^\ddagger=B,\qquad G_{\rm dis}^\ddagger=B-\alpha e(E-E_0).$$
 
-For monovalent dissolution the ionic product shifts by $-e(E-E_0)$ relative to the metal; the saddle shifts by only $-\alpha e(E-E_0)$. Thus $\alpha$ is the dimensionless potential derivative of the barrier, which describes the barrier's electrochemical response. The expression is the local linear-barrier approximation underlying Butler–Volmer kinetics. The default $\alpha=1$ is a modeling choice.
+For monovalent dissolution the ionic product shifts by $-e(E-E_0)$ relative to the metal; the saddle shifts by only $-\alpha e(E-E_0)$. Thus $\alpha$ is the dimensionless coefficient of the barrier's electrochemical response. The expression is the local linear-barrier approximation underlying Butler–Volmer kinetics. The default $\alpha=1$ is a modeling choice.
 
 The kinetic reference $E_0$ is distinct from the equilibrium potential $E_{\rm eq}$ (current balance), the potential of zero charge $E_{\rm PZC}$ (zero excess surface charge), and the critical potential $E_{\rm crit}$ (morphology-selection threshold). Determining electrochemical equilibrium requires balancing forward and reverse charge-transfer rates.
 
@@ -133,7 +133,7 @@ The code uses positive bond-breaking costs, so favorable mixing increases the co
 
 $$b_{MN}=\frac{b_{MM}+b_{NN}}2-\frac{\Delta h_{\rm mix}}{12x_Mx_N}.$$
 
-At equiatomic composition the corrections to the positive cost are +0.016 eV (Ag–Au), +0.030 eV (Cu–Au), and -0.027 eV (Cu–Ag). These phenomenological corrections compress alloy thermodynamics into nearest-neighbor pairs, as effective energetic parameters.
+At equiatomic composition the corrections to the positive cost are +0.016 eV (Ag–Au), +0.030 eV (Cu–Au), and -0.027 eV (Cu–Ag). These phenomenological corrections represent alloy thermodynamics through effective nearest-neighbor pair energies.
 
 The diffusion lattice barrier is $\sum_N n_N b_{MN}$; dissolution additionally costs $-\varepsilon_0^M$. The composition-dependent descriptor counts neighbors by element, using the stored counts when enabled or scanning the source's neighbor list otherwise.
 
@@ -155,7 +155,7 @@ The rate-law implementation includes the reverse deposition branch,
 
 $$G_{\rm dep}^\ddagger=E_{\rm solv}+(1-\alpha)e(E-E_0),\qquad \tau_{\rm dep}=c_M V_m^M,$$
 
-where $E_{\rm solv}$ is a positive effective solvation-energy parameter. The dimensionless concentration factor is the availability of an ion in a lattice-site-equivalent volume in the dilute-reservoir approximation (the implementation enforces a unit interval). The factor describes reservoir concentration. Deposition parameters belong to the rate interface, while the default processes are dissolution and diffusion.
+where $E_{\rm solv}$ is a positive effective solvation-energy parameter. The dimensionless concentration factor is the availability of an ion in a lattice-site-equivalent volume in the dilute-reservoir approximation (the implementation enforces a unit interval). Deposition parameters belong to the rate interface, while the default processes are dissolution and diffusion.
 
 The thesis also discusses a phenomenological field-assisted diffusion correction $-\beta e|E-E_{\rm PZC}|$. It would account for charging-dependent stabilization of the saddle without ion transfer. The implemented diffusion rates are potential independent. Applying the proposed field term requires a separate physical model and calibration.
 

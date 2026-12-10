@@ -18,7 +18,7 @@ Versions before 1.0 are development milestones, not fixed release dates.
 
 ## 0.7.2 — Performance and API stabilization
 
-- [ ] Run the [comparative performance tests](apps/benchmark/README.md#planned-performance-evaluation-for-072) on the tagged baseline and candidate implementations. Measure individual changes before testing combined configurations.
+- [ ] Run the [comparative performance tests](apps/benchmark/PLAN.md) on the tagged baseline and candidate implementations. Measure individual changes before testing combined configurations.
 - [ ] Select throughput-oriented defaults and a memory-efficiency configuration from the measurements; preserve independent control where useful. Keep geometry data retention separate from computational storage policy.
 - [ ] Perform a final, focused API review across lattice, microstate, KMC, setup, analysis, output, batch, viewer and foundational libraries. Define public interfaces and model-extension contracts separately from replaceable implementation details.
 - [ ] Strengthen end-to-end and independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay restoration, seed provenance and geometry sharing.
