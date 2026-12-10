@@ -54,7 +54,6 @@ void Geometry::construct_sites()
                 }
     if (size() >= std::numeric_limits<Index>::max())
         throw std::overflow_error{ "Increase lattice::Index size." };
-
 }
 
 void Geometry::rotate_up()

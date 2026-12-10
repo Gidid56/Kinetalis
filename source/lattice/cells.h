@@ -59,7 +59,6 @@ private:
                     std::max(max_cell.y(), cell.y()),
                     std::max(max_cell.z(), cell.z()) };
             }
-
         };
         include(sites);
         include(images);

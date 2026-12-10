@@ -171,6 +171,7 @@ namespace
         "basis indices survive geometric construction"_test = [] {
             auto geometry{ make_geometry<Bravais::cF>() };
             std::array<std::size_t, 4> counts{};
+            const auto origin{ -0.5 * geometry.unit_cell().multiples_to_cover(geometry.shape()) };
             for (auto const& site : geometry.sites())
             {
                 ++counts.at(site.basis_index());
@@ -180,7 +181,7 @@ namespace
                 auto const basis{ geometry.unit_cell().sites().at(site.basis_index()) };
                 for (std::size_t axis{}; axis < 3; ++axis)
                 {
-                    const auto delta{ coordinate[axis] - basis[axis] };
+                    const auto delta{ coordinate[axis] - basis[axis] - origin[axis] };
                     ut::expect(std::abs(delta - std::round(delta)) < 1e-7);
                 }
             }
