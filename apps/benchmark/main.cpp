@@ -25,8 +25,8 @@ namespace
     constexpr kmc::Step warmup_steps{ 1'000 };
     constexpr std::size_t measured_runs{ 5 };
     constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
-    constexpr bool retain_positions{ true };
-    constexpr bool retain_basis_indices{ true };
+    constexpr bool retain_positions{ false };
+    constexpr bool retain_basis_indices{ false };
 
     struct Measurement
     {
