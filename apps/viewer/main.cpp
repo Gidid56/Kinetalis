@@ -26,7 +26,7 @@ int run_viewer()
     );
     //setup.seed = simulation::RandomEngine::parse_seed();
 
-    viewer.create_simulation(setup, analysis::plans::basic,
+    viewer.create_simulation(setup, analysis::plans::statistics,
         std::make_unique<visualization::Visualization>(
             setup.model.processes().get<process::Diffusion>()));
 

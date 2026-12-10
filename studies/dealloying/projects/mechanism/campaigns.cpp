@@ -37,6 +37,9 @@ namespace studies::dealloying::projects::mechanism
 
         std::vector const temperature_range{ sequence::linear<kmc::Temperature>(250_K, 350_K, 25_K) };
 
+        std::vector const small_overpotential_range{
+            sequence::linear<physics::quantity::Voltage>(-4_mV, 4_mV, 2_mV)
+        };
         std::vector const critical_overpotential_range{
             sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
         };
@@ -143,11 +146,11 @@ namespace studies::dealloying::projects::mechanism
             .replicate_count = 8,
             .setups = internal_cavity_scan(
                 BoxSizePreset::bifurcation,
-                critical_overpotential_range,
+                small_overpotential_range, // critical_overpotential_range,
                 { 0.10 }),
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan{ plans::regime_outcome(path) };
-                plan.get<control::WallTimeLimit>().set_cap(1_h);
+                plan.get<control::WallTimeLimit>().set_cap(1_min);
                 return plan;
             },
             .postprocessor = dealloying::postprocess::summarize_regimes,

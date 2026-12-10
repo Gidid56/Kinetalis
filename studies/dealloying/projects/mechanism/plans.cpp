@@ -18,7 +18,7 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         kmc::AnalysisPlan<Model> plan = analysis::plans::basic(path);
 
-        plan.add<control::WallTimeLimit>(1_min);
+        plan.add<control::WallTimeLimit>(24_h);
 
         using enum analysis::Regime::Condition;
 
@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::mechanism::plans
             .set_resolution({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
             .set_save_lattice(false)
             .set_stop_conditions(porous | arrested)
-            .set_marker_conditions(bifurcated | passivated | porous | arrested)
+            //.set_marker_conditions(bifurcated | passivated | porous | arrested)
 
             // Mechanism-investigation regime-detection thresholds.
             .set_threshold(bifurcated, 1.0) // R_vol / ℓ_ac
