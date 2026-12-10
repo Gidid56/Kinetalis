@@ -1,6 +1,6 @@
 # Microstate
 
-Physical microstates associate independently mutable state with shared immutable lattice geometry. They can be constructed, analyzed and exported without a KMC simulation.
+Physical microstates associate independently mutable state with shared immutable lattice geometry. The library supports standalone construction, analysis and export as well as KMC integration.
 
 ~~~cpp
 #include "microstate/atomic/atomic.h"
@@ -32,14 +32,14 @@ for (auto neighbor : crystal.neighbors(site))
 }
 ~~~
 
-The default environment stores occupied-neighbor counts. Models requiring frequent element-specific queries can select a corresponding cache without restricting allowed occupations:
+The default environment stores occupied-neighbor counts. Models requiring frequent element-specific queries can select a cache for frequently queried species:
 
 ~~~cpp
 using Microstate = microstate::Atomic<
     microstate::atomic::ElementCoordination<Ag, Au>>;
 ~~~
 
-Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. The microstate stores elements, not ionic charges.
+Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
 
 For example, initialize an ordered FCC alloy:
 
@@ -50,11 +50,10 @@ crystal.fill_basis(basis);
 
 The basis ordering must match the unit cell's coordinate ordering. A mismatched number of entries is rejected before filling.
 
-The [microstate concepts](concepts.h) define the common geometry interface without requiring a common state representation.
+The [microstate concepts](concepts.h) define a common geometry interface for model-specific state representations.
 
 ## Initial conditions
 
 Construct a microstate directly from its geometry and populate its physical state through
 the filling interface. For simulation construction, [kmc::Setup](../kmc/setup.h) stores
-the geometry specification and seeded initializer; no simulation setup is required to
-construct or inspect a standalone microstate.
+the geometry specification and seeded initializer. Standalone microstates use the same filling interface directly.

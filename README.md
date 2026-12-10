@@ -2,9 +2,9 @@
 
 **An extensible C++ framework for lattice-based kinetic Monte Carlo and scientific computing.**
 
-Kinetalis brings together efficient atomistic simulation, strongly typed physical calculations, crystallographic modeling, scientific measurements and reproducible research workflows in a single modular framework.
+Kinetalis combines atomistic simulation, dimensionally consistent physical calculations, crystallographic modeling, scientific measurements and reproducible research workflows in a modular framework.
 
-Originally developed to investigate electrochemical dealloying and the formation of nanoporous metals, Kinetalis separates the **physical model from the simulation machinery**. Immutable lattice geometry can be shared across independent physical configurations and batch samples. Its KMC engine is not tied to a particular alloy or rate law, and its foundational mathematics, physics and chemistry libraries are useful independently of KMC.
+Its architecture separates **lattice geometry, physical microstates, kinetic models and simulation algorithms**. Shared immutable geometry and efficient local event updates support large-scale simulations and parallel ensembles. The KMC engine supports interchangeable physical models, process definitions and kinetic laws, while the mathematics, physics and chemistry libraries provide reusable scientific computing facilities.
 
 Write scientific code in physical units, define the elementary processes of interest, explore their dynamics interactively, and scale the same model to parallel simulation campaigns.
 
@@ -47,7 +47,7 @@ constexpr auto distance = displacement.norm(); // 5 nm
 constexpr auto area = displacement.norm_squared(); // 25 nm²
 ~~~
 
-This reduces manual conversion and formula duplication while making numerical code easier to read, maintain and verify. The growing equation catalogue provides shared, tested implementations of standard physical relations.
+This reduces manual conversion and formula duplication while making numerical code easier to read, maintain and verify. The equation catalogue provides shared, tested implementations of standard physical relations.
 
 ### Crystallography and atomistic modeling
 
@@ -77,7 +77,7 @@ using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
 using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 
-New physical models can reuse the scheduler, analysis framework and batch infrastructure. Current event abstractions target one- and two-site occupancy changes on fixed lattice graphs; more general reactions may require extensions.
+Physical models reuse the scheduler, analysis framework and batch infrastructure. Event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
 
 ### From individual events to reproducible ensembles
 
@@ -86,7 +86,7 @@ New physical models can reuse the scheduler, analysis framework and batch infras
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned random engines, hierarchical seed derivation, recorded sample seeds and build provenance.
 
-The [benchmark application](apps/benchmark/README.md) measures construction and execution costs separately. Historical measurements on a fixed Ag–Au workload reported approximately 0.9 microseconds per accepted step for boxes containing up to 500,000 sites; these are hardware- and workload-specific results, not a guarantee for the current revision.
+The [benchmark application](apps/benchmark/README.md) measures geometry construction, retained memory and KMC execution under controlled workloads.
 
 ## Get started
 
@@ -94,7 +94,7 @@ The [benchmark application](apps/benchmark/README.md) measures construction and 
 
 - A compiler and standard library supporting the C++26 features used by Kinetalis: MSVC Build Tools 14.52+ (Visual Studio 2026) or GCC 14+.
 - CMake 3.25+, Ninja and Git.
-- No separately installed C++ libraries for the core and batch application.
+- The core and batch application use bundled C++ dependencies.
 
 The optional viewer requires OpenGL and the graphical Git submodules. Tests use the header-only Boost.UT library.
 
@@ -162,7 +162,7 @@ To run a predefined batch campaign, select its factory in [apps/batch/main.cpp](
 kinetalis_batch --concurrency 8
 ~~~
 
-Campaign selection currently takes place in C++, not through a runtime menu. Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
+Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
 
 ## Applications
 
@@ -186,11 +186,11 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
-The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; some analysis panels remain specific to dealloying. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
+The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; the dealloying extension supplies study-specific analysis panels. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests
 
-Build and run the ten module suites using the supplied presets. For example, on Linux:
+Build and run the module suites using the supplied presets. For example, on Linux:
 
 ~~~sh
 cmake --preset ubuntu-tests-debug
@@ -257,7 +257,7 @@ The [electrochemical dealloying study](studies/dealloying/README.md) investigate
 | [Monolayer](studies/dealloying/projects/monolayer/README.md) | Lateral dealloying and lattice-gas coarsening |
 | [Ternary](studies/dealloying/projects/ternary/README.md) | Planned Ag–Cu–Au extension |
 
-The project documentation distinguishes implemented research campaigns, reconstructed publication workflows and exploratory or planned studies. Model calibration and scientific validation remain specific to each investigation.
+The project guides describe scientific objectives, simulation protocols, parameter provenance and the applicable validation scope.
 
 ## Citation
 
@@ -266,7 +266,7 @@ Kinetalis is available under the MIT License. For scientific work based on the s
 - **G. Henkelmann, D. Waldow, M. Liu, L. Lührs, Y. Li, and J. Weissmüller**, “Self-Detachment and Subsurface Densification of Dealloyed Nanoporous Thin Films,” *Nano Letters* **22**(16), 6787–6793 (2022). https://doi.org/10.1021/acs.nanolett.2c02666
 - **G. Henkelmann, X. Wu, and J. Weissmüller**, “Mitigating the Film–Substrate Decohesion in Nanoporous Metals,” *APL Materials* **13**, 091116 (2025). https://doi.org/10.1063/5.0287477
 
-GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff). The publication on pore growth, passivation, and bifurcation will be added after publication.
+GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff).
 
 ## License
 

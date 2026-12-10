@@ -26,7 +26,7 @@ See the [root build instructions](../../README.md#get-started) for prerequisites
 
 ## Select a campaign
 
-The current [entry point](main.cpp) selects the dealloying mechanism project's `critical_potential_validation` campaign. Change the campaign factory passed to the runner to select a different scientific workload:
+Select a scientific workload by passing a campaign factory to the runner in the [entry point](main.cpp):
 
 ~~~cpp
 batch::Runner<dealloying::Model> runner{
@@ -38,11 +38,11 @@ const auto successful = runner.run(
     dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
-The model and campaign are selected at compile time. Rebuild after changing the entry point; the executable does not accept a campaign name at runtime.
+The model and campaign are selected in C++. Rebuild the executable after configuring the entry point.
 
 | Example campaign | Scientific purpose |
 | --- | --- |
-| `critical_potential_validation` | Reduced transition scan at 10 at.% Au, eight replicates and a one-hour per-simulation limit. |
+| `critical_potential_validation` | Reduced transition scan at 10 at.% Au, eight replicates and a one-minute per-simulation limit. |
 | `pore_growth` | Investigate pore growth kinetics. |
 | `pore_morphology` | Record morphological evolution. |
 | `subcritical_passivation` | Investigate passivation below the critical potential. |
@@ -68,7 +68,7 @@ kinetalis_batch --version
 | `--version` | Print embedded build provenance without running the campaign. |
 | `--help`, `-h` | Show available options. |
 
-Explicit relative results paths are resolved under `HOME`, unlike the default path. The current parser requires `HOME` to be set whenever `--results-dir` is supplied, even for an absolute path. See [options.h](options.h).
+Set `HOME` when supplying `--results-dir`. Explicit relative paths are resolved under `HOME`; absolute paths identify their destination directly. See [options.h](options.h).
 
 ## Start with a small campaign
 
@@ -99,6 +99,6 @@ This runs two independently seeded samples, each capped at 1,000 accepted steps.
 
 Each run creates a unique campaign directory. Campaign metadata records the software build, setup descriptions, sample seeds and measurement protocol; individual results remain available alongside aggregated data. A failed sample prevents automatic postprocessing and causes the application to return a failure exit code.
 
-For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner uses threads within one process; it does not distribute samples through MPI or automatically submit scheduler jobs. The repository also provides a site-specific `tuhh-hpc-batch-release` preset.
+For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner executes independent samples concurrently using threads within one process. Submit the executable through the HPC scheduler for cluster execution. The repository also provides a site-specific `tuhh-hpc-batch-release` preset.
 
 **Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/README.md#5-statistical-aggregation-of-replicates) · [output observers](../../source/output/README.md) · [simulation and seeds](../../source/simulation/README.md).

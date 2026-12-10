@@ -22,7 +22,7 @@ Run from the executable's output directory so the copied shader and font resourc
 
 ## Choose the simulation
 
-The current [main.cpp](main.cpp) runs an internal-cavity Ag–Au dealloying simulation with 10 at.% Au, a model potential of 0.85 V, a temperature of 300 K and a nominal box side of 30 nm.
+The [application entry point](main.cpp) configures an internal-cavity Ag–Au dealloying simulation with 10 at.% Au, a model potential of 0.85 V, a temperature of 300 K and a nominal box side of 30 nm.
 
 Change the setup and analysis-plan factory to explore other geometries or measurements:
 
@@ -57,13 +57,13 @@ Use the same setup definitions in the batch application when exploring a microst
 | Double-click | Select a site and inspect its local atomic state. |
 | X, Y, Z / Home | Align the camera to an axis or reset it. |
 
-The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic microstate. Include `dealloying/visualization/visualization.h` to use it. Historical replay does not rewind physical time, RNG state or the analysis plots.
+The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic microstate. Include `dealloying/visualization/visualization.h` to use it. Playback displays recorded microstates; physical time, RNG state and analysis plots describe the live simulation.
 
 See the [viewer feature overview](../../source/viewer/README.md) for details and [synchronization and replay contracts](../../source/viewer/README.md#synchronization-and-replay-contracts) for synchronization and trajectory semantics.
 
 ## Display a static lattice
 
-A simulation is not required for geometry inspection. For example, use a preconstructed passivation schematic:
+The viewer supports standalone inspection of static microstates. For example, display a passivation schematic:
 
 ~~~cpp
 #include "dealloying/schematics/schematics.h"
@@ -77,8 +77,8 @@ window.load(crystal);
 return window.exec();
 ~~~
 
-The external lattice must outlive the viewer. In standalone mode, the camera and site-inspection controls remain available without a KMC model or trajectory.
+Keep the external microstate alive for the viewer's lifetime. Standalone mode provides camera and site-inspection controls.
 
 ## Scope
 
-The executable currently selects configurations in C++, not through a runtime campaign menu. The executable supplies dealloying-specific analysis panels through the optional study extension; the viewer library itself is study-independent. Full trajectory recording grows with the number of accepted events (12 bytes per event, plus small block overhead). For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
+Configure the application in C++. The optional dealloying extension supplies scientific analysis panels through the generic viewer interface. Full trajectory recording grows with the number of accepted events (12 bytes per event, plus small block overhead). For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
