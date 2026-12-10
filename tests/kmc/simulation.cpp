@@ -28,7 +28,17 @@ namespace
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
-    struct LocationKinetics : TestKinetics
+    // Exact binary rates isolate classification/storage equivalence from the
+    // intentional rounding change between multiplication and repeated addition.
+    struct ExactKinetics : TestKinetics
+    {
+        Rate rate(Descriptor const& descriptor) const
+        {
+            return descriptor.event == Category::dissolution ? 4_Hz : 1_Hz;
+        }
+    };
+
+    struct LocationKinetics : ExactKinetics
     {
         static constexpr auto classification{ Classification::location };
 
@@ -413,19 +423,23 @@ namespace
                 << "diffusion update path exercised";
         };
 
-        "source-only classification preserves the full per-location trajectory"_test = [] {
+        "source and location classification preserve the trajectory for exact rates"_test = [] {
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
             RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
-            TestSimulation optimized{ make_setup() };
-            static_assert(TestSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
+            using ExactModel = Model<Atomic, ExactKinetics, TestProcesses>;
+            using ExactSimulation = RejectionTreeSimulation<ExactModel>;
+            ExactSimulation optimized{ make_setup<ExactKinetics>() };
+            static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
+            static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0);
             static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
+            static_assert(RejectionTreeSimulation<LocationModel>::site_rate_cache_bytes_per_site == sizeof(Rate));
             expect_same_state(reference, optimized);
 
             AnalysisPlan<LocationModel> reference_plan;
             reference_plan.template add<control::StepLimit>(40);
             reference_plan.template add<control::RejectionLimit>(4096);
             reference_plan.template add<TrackClassCounts>();
-            AnalysisPlan<TestModel> optimized_plan;
+            AnalysisPlan<ExactModel> optimized_plan;
             optimized_plan.add<control::StepLimit>(40);
             optimized_plan.add<control::RejectionLimit>(4096);
             optimized_plan.add<TrackClassCounts>();
@@ -446,6 +460,7 @@ namespace
             using CompactSimulation = RejectionTreeSimulation<CompactModel>;
             static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
             static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
+            static_assert(CompactSimulation::site_rate_cache_bytes_per_site == 0);
             static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
 
             lattice::GeometryCache cache;
@@ -478,6 +493,12 @@ namespace
             storage.resize(2);
             static_assert(decltype(storage)::bytes_per_site == 4);
 
+            std::vector<KineticClass> classes(21);
+            classes[12].rate = 0.3_Hz;
+            classes[13].rate = 0.7_Hz;
+            classes[19].rate = 0.1_Hz;
+            classes[20].rate = 0.2_Hz;
+
             storage.get<SiteRule>(0).set(0, 12);
             storage.get<SiteRule>(1).set(0, 13);
             auto& diffusion{ storage.get<ClusterRule>(0) };
@@ -490,12 +511,17 @@ namespace
                 ut::expect(storage.key(1, slot + 1) == 0u);
             }
 
+            ut::expect(storage.rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
+            ut::expect(storage.rate(1, classes) == classes[13].rate);
+
             diffusion = {};
             diffusion.set(1, 20);
             diffusion.set(10, 20);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == (slot == 1 or slot == 10 ? 20u : 0u));
+            ut::expect(storage.rate(0, classes) == classes[12].rate + classes[20].rate * 2u);
             diffusion = {};
+            ut::expect(storage.rate(0, classes) == classes[12].rate);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == 0u);
             ut::expect(storage.key(0, 0) == 12u);

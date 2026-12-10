@@ -48,7 +48,9 @@ namespace
     using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
     using GtcSimulation = kmc::RejectionTreeSimulation<GtcModel>;
     static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
+    static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
     static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
+    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site == 0);
 
     kmc::Setup<GtcModel> gtc_setup()
     {

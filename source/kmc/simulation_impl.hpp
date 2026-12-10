@@ -2,9 +2,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
-#include <functional>
 #include <ranges>
-#include <span>
 #include <stdexcept>
 #include <stop_token>
 #include "analysis_plan.h"
@@ -23,7 +21,8 @@ namespace kmc
         const auto site_count{ microstate_.geometry().sites().size() };
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
         rate_tree_ = rate_tree::make_entry(site_count);
-        site_rates_.resize(site_count);
+        if constexpr (caches_site_rates)
+            site_rates_.resize(site_count);
         site_flags_.resize(site_count);
         block_update_queued_.resize((site_count + block_size - 1) / block_size);
         slot_storage_.resize(site_count);
@@ -107,11 +106,11 @@ namespace kmc
         Rate selected_rate{ total_rate * rng_.probability() };
         const auto block{ rate_tree_->index(selected_rate) };
         constexpr auto block_size{ std::size_t{1} << rate_tree::baseLevel };
-        if (block >= site_rates_.size())
+        if (block >= site_flags_.size())
             throw std::logic_error{ "Selected block is outside the microstate." };
-        const auto count{ std::min(block_size, site_rates_.size() - block) };
+        const auto count{ std::min(block_size, site_flags_.size() - block) };
         const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
-            selected_rate, count, [&](std::size_t i) { return site_rates_[block + i]; })) };
+            selected_rate, count, [&](std::size_t i) { return site_rate(static_cast<lattice::Index>(block + i)); })) };
 
         const auto slot{ rate_tree::select_interval(selected_rate, ModelT::slots_per_site,
             [&](std::size_t i) {
@@ -166,12 +165,13 @@ namespace kmc
     void RejectionTreeSimulation<ModelT>::update_site_rate(lattice::Index index)
     {
         auto& flags{ site_flags_[index] };
-        auto& old_rate{ site_rates_[index] };
-        Rate new_rate{ update_site_classes(index) };
+        const auto old_rate{ site_rate(index) };
+        const auto new_rate{ update_site_classes(index) };
 
         if (new_rate != old_rate)
         {
-            old_rate = new_rate;
+            if constexpr (caches_site_rates)
+                site_rates_[index] = new_rate;
 
             constexpr lattice::Index block_mask{ (lattice::Index{ 1 } << rate_tree::baseLevel) - 1 };
             auto const block_start{ index & ~block_mask };
@@ -214,7 +214,6 @@ namespace kmc
 
         auto& current{ slot_storage_.template get<P>(index) };
         std::remove_cvref_t<decltype(current)> next{};
-        Rate total_rate{};
         RateClassKey source_key{};
 
         for (SlotId slot{}; slot < P::slot_count; ++slot)
@@ -226,13 +225,10 @@ namespace kmc
                 update_class_count(current.key(slot), key);
 
             next.set(slot, static_cast<SlotKey>(key));
-
-            if (key != RateClassKey{})
-                total_rate += model_.kinetics().kinetic_classes()[key].rate;
         }
 
         current = next;
-        return total_rate;
+        return current.rate(model_.kinetics().kinetic_classes());
     }
 
     template <class ModelT>
@@ -289,7 +285,7 @@ namespace kmc
 
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
         if (enabled)
-            for (lattice::Index index{}; index < site_rates_.size(); ++index)
+            for (lattice::Index index{}; index < site_flags_.size(); ++index)
                 for (SlotId slot{}; slot < ModelT::slots_per_site; ++slot)
                     if (auto const key{ slot_storage_.key(index, slot) }; key != RateClassKey{})
                         ++class_counts_[key];
@@ -297,15 +293,29 @@ namespace kmc
     }
 
     template <class ModelT>
-    Rate RejectionTreeSimulation<ModelT>::block_rate(lattice::Index index)
+    Rate RejectionTreeSimulation<ModelT>::site_rate(lattice::Index index) const
+    {
+        if constexpr (caches_site_rates)
+            return site_rates_[index];
+        else
+        {
+            if (not site_flags_[index].source_eligible)
+                return {};
+            return slot_storage_.rate(index, model_.kinetics().kinetic_classes());
+        }
+    }
+
+    template <class ModelT>
+    Rate RejectionTreeSimulation<ModelT>::block_rate(lattice::Index index) const
     {
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
 
         const auto start{ index & ~(block_size - 1) };
-        const auto count{ std::min(block_size, site_rates_.size() - start) };
-        const auto rates{ std::span{ site_rates_ }.subspan(start, count) };
-
-        return std::ranges::fold_left(rates, Rate{}, std::plus{});
+        const auto count{ std::min(block_size, site_flags_.size() - start) };
+        Rate total{};
+        for (std::size_t i{}; i < count; ++i)
+            total += site_rate(static_cast<lattice::Index>(start + i));
+        return total;
     }
 
     template <class ModelT>
@@ -338,15 +348,17 @@ namespace kmc
             return kinetics.rate(kinetics.descriptor(key));
         });
 
-        for (lattice::Index index{}; index < site_rates_.size(); ++index)
+        for (lattice::Index index{}; index < site_flags_.size(); ++index)
         {
-            site_rates_[index] = update_site_classes(index);
+            [[maybe_unused]] const auto rate{ update_site_classes(index) };
+            if constexpr (caches_site_rates)
+                site_rates_[index] = rate;
             site_flags_[index].update_queued = false;
         }
         std::fill(block_update_queued_.begin(), block_update_queued_.end(), false);
 
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
-        for (std::size_t index{}; index < site_rates_.size(); index += block_size)
+        for (std::size_t index{}; index < site_flags_.size(); index += block_size)
         {
             const auto block_index{ static_cast<rate_tree::Index>(index) };
             rate_tree_->update_rate(block_index, block_rate(block_index));

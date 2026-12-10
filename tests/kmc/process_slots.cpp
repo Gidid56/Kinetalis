@@ -153,6 +153,7 @@ namespace
     using ProbeModel = Model<Atomic, ProbeKinetics, Probes>;
     using ProbeSimulation = RejectionTreeSimulation<ProbeModel>;
     static_assert(ProbeSimulation::slot_storage_bytes_per_site == Probes::slot_count * sizeof(RateClassKey));
+    static_assert(ProbeSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
 
     std::vector<RateClassKey> logical_slot_keys(ProbeSimulation const& simulation)
     {

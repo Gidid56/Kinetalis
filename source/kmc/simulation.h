@@ -91,10 +91,12 @@ public:
     Temperature temperature() const override { return model_.kinetics().temperature(); }
     Kinetics const& kinetics() const noexcept override { return model_.kinetics(); }
 
-    // The model and rate tree are coupled to the cached site and class rates.
+    // The model and rate tree are coupled to the stored event classes.
     ModelT const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<ModelT>::bytes_per_site };
+    static constexpr bool caches_site_rates{ ModelT::KineticsType::classification == Classification::location };
+    static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
         return slot_storage_.key(index, slot);
@@ -114,7 +116,8 @@ private:
         RateClassKey class_key;
     };
 
-    Rate block_rate(lattice::Index);
+    Rate site_rate(lattice::Index) const;
+    Rate block_rate(lattice::Index) const;
     template <class Descriptor>
     RateClassKey register_descriptor(ProcessId, Descriptor const&);
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
@@ -146,7 +149,7 @@ private:
     MicrostateType microstate_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
-    Rates site_rates_;
+    Rates site_rates_; // Empty for source-classified kinetics.
     SlotStorage<ModelT> slot_storage_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;

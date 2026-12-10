@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cassert>
+#include <bit>
 #include <cstddef>
 #include <limits>
 #include <tuple>
@@ -19,6 +20,15 @@ namespace kmc
 
         Key key(SlotId slot) const noexcept { return keys[slot]; }
         void set(SlotId slot, Key key) noexcept { keys[slot] = key; }
+
+        Rate rate(std::vector<KineticClass> const& classes) const
+        {
+            Rate total{};
+            for (auto key : keys)
+                if (key != Key{})
+                    total += classes[key].rate;
+            return total;
+        }
     };
 
     // All eligible slots share one class. The mask identifies those slots.
@@ -46,6 +56,18 @@ namespace kmc
             assert(class_key == Key{} or class_key == key);
             class_key = key;
             masks[slot / bits] |= bit(slot);
+        }
+
+        Rate rate(std::vector<KineticClass> const& classes) const
+        {
+            if (class_key == Key{})
+                return {};
+
+            std::size_t count{};
+            for (auto mask : masks)
+                count += static_cast<std::size_t>(std::popcount(mask));
+
+            return classes[class_key].rate * count;
         }
 
     private:
@@ -94,6 +116,15 @@ namespace kmc
         auto& get(this auto& self, lattice::Index index) noexcept
         {
             return std::get<ProcessStorage<P>>(self.processes_).sites[index];
+        }
+
+        Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
+        {
+            Rate total{};
+            std::apply([&](auto const&... storage) {
+                ((total += storage.sites[index].rate(classes)), ...);
+            }, processes_);
+            return total;
         }
 
         // Decode the global logical slot in process order, not physical offsets.

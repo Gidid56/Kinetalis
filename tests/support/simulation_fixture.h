@@ -237,12 +237,12 @@ namespace test::simulation_fixture
         std::vector<Rate> block_sums((lattice.sites().size() + block_size - 1) / block_size);
         std::vector<std::size_t> expected_counts(classes.size());
 
-        auto add = [&](Rate& site_sum, Descriptor const& descriptor) {
+        auto add = [&](Descriptor const& descriptor) -> Rate {
             auto const key{ ModelBase::static_key(descriptor) };
             ut::expect(ut::that % key > 0) << "active class has nonzero key, step " << step;
             ut::expect(ut::that % key < classes.size()) << "class key within table, step " << step;
             if (key == 0 or key >= classes.size())
-                return;
+                return {};
             auto const* model{ &simulation.model().kinetics() };
             ut::expect(model != nullptr and model->descriptor(key) == descriptor)
                 << "model descriptor matches rebuilt class, step " << step;
@@ -251,7 +251,7 @@ namespace test::simulation_fixture
             ut::expect(ut::eq(classes[key].rate.value(), simulation.model().kinetics().rate(descriptor).value()))
                 << "cached model rate, step " << step;
             ++expected_counts[key];
-            site_sum += simulation.model().kinetics().rate(descriptor);
+            return simulation.model().kinetics().rate(descriptor);
         };
 
         for (auto const& site : lattice.sites())
@@ -261,16 +261,17 @@ namespace test::simulation_fixture
             const bool cluster_eligible{ processes.get<ClusterRule>().is_candidate(site) };
             const event::Location source{ site.index() };
 
-            // Match the production summation hierarchy: accumulate rates within
-            // each process before adding its total to the site's rate. A flat
-            // sum of all event rates can differ by a few floating-point ULPs.
+            // Reconstruct from the physical predicates, not the cached slots.
+            // Source-classified diffusion uses one class rate times its multiplicity.
             Rate site_process_rate{};
             if (site_eligible and kmc::is_location_candidate(processes.get<SiteRule>(), source, lattice))
-                add(site_process_rate, Descriptor{ SiteRule::category, site.element(),
+                site_process_rate = add(Descriptor{ SiteRule::category, site.element(),
                     site.coordination() });
             site_sum += site_process_rate;
 
             Rate cluster_process_rate{};
+            Rate cluster_class_rate{};
+            std::size_t cluster_count{};
             if (cluster_eligible)
                 for (auto target : lattice.neighbors(site))
                 {
@@ -278,9 +279,15 @@ namespace test::simulation_fixture
                         site.index(), target.index()
                     };
                     if (kmc::is_location_candidate(processes.get<ClusterRule>(), location, lattice))
-                        add(cluster_process_rate, Descriptor{ ClusterRule::category,
+                    {
+                        cluster_class_rate = add(Descriptor{ ClusterRule::category,
                             site.element(), site.coordination() });
+                        ++cluster_count;
+                        cluster_process_rate += cluster_class_rate;
+                    }
                 }
+            if constexpr (not SimulationT::caches_site_rates)
+                cluster_process_rate = cluster_class_rate * cluster_count;
             site_sum += cluster_process_rate;
 
             block_sums[site.index() / block_size] += site_sum;
