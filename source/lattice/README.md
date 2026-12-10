@@ -35,7 +35,7 @@ See the [geometry tests](../../tests/lattice/) for regression checks.
 scaling, periodic axes and a neighbor cutoff that defaults to the nearest-neighbor distance
 of its immutable unit cell. Scaling accepts either minimum
 physical dimensions or explicit supercell scale factors. The constructor builds sites,
-aligns and orders them, and constructs topology. `Geometry` is immutable, with read-only access to its construction specification and realized geometry.
+aligns and orders them, and constructs topology. `Geometry` is immutable and accessed through stable object identities and shared references; its construction specification and realized geometry are read-only. Copy and move operations are disabled.
 The realized shape may differ from the requested dimensions.
 
 For topology-only workloads, set `Specification::retain_positions` and/or

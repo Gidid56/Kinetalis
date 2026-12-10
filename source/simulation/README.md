@@ -89,7 +89,7 @@ auto runtime = sim.run_duration();
 auto physical_time = sim.time();
 ~~~
 
-Physical time and computational runtime are distinct quantities. The former belongs to the KMC scheduler; the latter measures execution on the computer. The read-only public state interface helps keep lattice occupancy, cached rates and random-number consumption consistent.
+Physical time describes stochastic evolution under the KMC scheduler; computational runtime measures execution on the computer. The read-only public state interface helps keep lattice occupancy, cached rates and random-number consumption consistent.
 
 **Explore:** [base state](base.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
 

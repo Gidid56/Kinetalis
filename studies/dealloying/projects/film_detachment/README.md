@@ -25,7 +25,7 @@ The pure-Au microstate evolves through diffusion at 300 K using linear bond-brea
 ### Alloy films
 
 - `uniform_film()`: Ag75Au25 film, nominal 40 × 40 × 60 nm box, 5 nm substrate and vacuum, and 100 independent replicates. Measurements include layer-resolved elemental occupancies and accepted dissolution currents.
-- `composition_profiles()`: uniform, stepped, linear and exponential alloy profiles in a nominal 60 × 60 × 90 nm box with 7.5 nm substrate and vacuum. The stepped profile has five layers from 50 to 30 at.% Au. Linear and stepped transitions span the lower half of the alloy. The exponential profile follows $x_{\\rm Au}(d)=0.25+0.25\\exp(-d/\\lambda)$, with $\\lambda=18.8$ nm for the principal profile.
+- `composition_profiles()`: uniform, stepped, linear and exponential alloy profiles in a nominal 60 × 60 × 90 nm box with 7.5 nm substrate and vacuum. The stepped profile has five layers from 50 to 30 at.% Au. Linear and stepped transitions span the lower half of the alloy. The exponential profile follows $x_{\rm Au}(d)=0.25+0.25\exp(-d/\lambda)$, with $\lambda=18.8$ nm for the principal profile.
 - `decay_length_scan()`: uniform reference and exponential profiles with decay lengths 2.3, 4.7, 9.4 and 18.8 nm.
 
 All alloy films use the (111) orientation, 300 K, 1.1 V, Erlebacher prefactors, a 0.15 eV bond cost and a maximum dissolution coordination of nine. The diffusion rules include a dedicated treatment of isolated atoms.

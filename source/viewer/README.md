@@ -148,11 +148,11 @@ Incremental rendering and synchronized scientific snapshots support interactive 
 - **Reversible microstate playback:** restore recorded physical site states directly.
 - **Independent geometry exploration:** inspect standalone atomic microstates.
 
-The reusable viewer supports `microstate::Atomic<>` through a study-independent interface. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static microstate. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. The rendering and trajectory interfaces target atomic microstates. Full in-memory trajectory recording uses storage proportional to the number of accepted events; use the batch application for long production campaigns.
+The reusable viewer supports `microstate::Atomic<>` through a study-independent interface. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static microstate. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. The rendering and trajectory interfaces target atomic microstates. Trajectory recording retains the full accepted-event history in memory, with storage proportional to the event count. Use the batch application for long production campaigns.
 
 ## Synchronization and replay contracts
 
-Code that inspects live microstate rather than bridge snapshots must respect the paused-state boundary. Replay uses recorded occupations; physical time, RNG, rate caches and measurement accumulators describe the live simulation. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; continuing after plan completion requires a fresh analysis plan.
+Inspect live microstate only while the worker is paused; use synchronized bridge snapshots during execution. Replay uses recorded occupations; physical time, RNG, rate caches and measurement accumulators describe the live simulation. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; continuing after plan completion requires a fresh analysis plan.
 
 The viewer overrides the snapshot resolution with a minimum step interval of 100 and scale factor of 1.05, appending its own trajectory and bridge observers. When replacing a scene, the worker is stopped before the old rendering objects and analysis plan are destroyed.
 
@@ -165,7 +165,7 @@ The viewer overrides the snapshot resolution with a minimum step interval of 100
 - `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
 - `append_holograms()` executes on the rendering thread only while paused, using the displayed microstate (live or replay). It appends non-pickable hologram points independently of the atomic point collection.
 
-These holograms visualize geometric segment proposals.
+These holograms visualize geometric segment proposals. Determining physical transition states requires independent energetic validation.
 
 ## Further documentation
 

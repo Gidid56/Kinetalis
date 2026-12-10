@@ -50,7 +50,7 @@ The model approximates diffusion barriers on a fixed lattice using restricted sp
 
 ## Physical motivation
 
-Linear bond breaking assigns all hops from a given initial coordination the same saddle energy. The EMT tangent at kink coordination six suggests that this reference corresponds to a weakly coordinated atom ($n_{\rm TS}\approx2$), rather than a completely detached atom. This is plausible for an adatom hop across an FCC(100) terrace, but suppresses the additional stabilization provided by nearby step atoms. It also cannot distinguish interlayer motion from motion along a terrace. Such kinetic preferences matter during morphology selection even when the same equilibrium energetics are used.
+Linear bond breaking assigns all hops from a given initial coordination the same saddle energy. The EMT tangent at kink coordination six suggests that this reference corresponds to a weakly coordinated atom ($n_{\rm TS}\approx2$), rather than a completely detached atom. This reference is plausible for an adatom hop across an FCC(100) terrace. GTC additionally resolves stabilization by nearby step atoms and differences between interlayer and terrace motion. Such kinetic preferences influence morphology selection even at fixed equilibrium energetics.
 
 GTC retains a continuous, distance-weighted measure of local binding along geometrically admissible paths. The Gaussian weight describes local binding and is motivated by relaxed EMT binding-energy curves.
 
@@ -64,7 +64,7 @@ The binding energy is $-C n_{\rm eff}^{\,a}$, so the highest energy along a path
 
 $$n_{\rm TS}=\min\left(n_{\rm final},\max_p\min_{\mathbf{x}\in p}n_{\rm eff}(\mathbf{x})\right),\qquad B=\max(0,C[n_{\rm initial}^{a}-n_{\rm TS}^{a}]).$$
 
-If no supported arc is admissible, the direct-hop midpoint replaces the path bottleneck. Final coordination is evaluated with the source site vacant.
+The direct-hop midpoint serves as the fallback when supported arcs are inadmissible. Final coordination is evaluated with the source site vacant.
 
 ## Geometry and caching
 
@@ -78,7 +78,7 @@ The lazy cache is mutex-protected and stores at most $2^{18}$ saddle coordinatio
 
 ## Interpretation and validation scope
 
-The thesis illustrates the mechanism with FCC(100) terrace and step-edge hops (effective saddle coordinations about 2 and 3.1 respectively) and with an FCC(111) path through an intermediate hollow site. Nearby spectators can stabilize the saddle even when they are not at exact nearest-neighbor distance. This is why integer midpoint coordination alone is insufficient.
+The thesis illustrates the mechanism with FCC(100) terrace and step-edge hops (effective saddle coordinations about 2 and 3.1 respectively) and with an FCC(111) path through an intermediate hollow site. Nearby spectators can stabilize the saddle even when they are not at exact nearest-neighbor distance. Continuous distance weights capture this additional stabilization.
 
 The thesis comparison with DFT barriers (Fig. 1.13) used $a=0.3$ for Au and Gaussian width $d_{\rm nn}/6$. The model uses the species-specific power-law exponent (0.25 for Au), and uses the restricted cached path construction described above. The thesis benchmark motivates the model; establishing a quantitative error bound for this path construction requires separate validation.
 

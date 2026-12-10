@@ -2,7 +2,7 @@
 
 **Composable scientific measurements, diagnostics and data export for lattice-based simulations.**
 
-The output library separates the measurement of a simulation from its physical model and event-selection algorithm. Observers can track structural evolution, kinetic activity, chemical composition and performance without embedding analysis logic into the scheduler.
+The output library separates the measurement of a simulation from its physical model and event-selection algorithm. Observers track structural evolution, kinetic activity, chemical composition and performance through a common measurement interface.
 
 The goal is to make scientific observables reusable, independently testable and consistently defined across different studies.
 
@@ -71,13 +71,13 @@ plan.add<output::Performance>("results");
 
 The schedule uses accepted steps, with a minimum step interval and a multiplicative growth factor. Writers capture an initial snapshot and, where applicable, a final snapshot at a distinct accepted step. Finalization remains separate, so a rejection-only tail can advance the terminal physical time without creating a duplicate snapshot key.
 
-XYZ output can omit bulk sites from intermediate snapshots while retaining a full final microstate. Diagnostic metadata records the scientific microstate independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `microstate.txt` describes the model-specific physical occupation. These replace the former combined `lattice.txt` settings file. XYZ snapshots are written under `microstate/`; the settings observer is named `settings`.
+XYZ output can omit bulk sites from intermediate snapshots while retaining a full final microstate. Diagnostic metadata records the scientific microstate independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `microstate.txt` describes the model-specific physical occupation. XYZ snapshots are written under `microstate/`; the settings observer is named `settings`.
 
 **Explore:** [writer lifecycle](writer.cpp) · [snapshot scheduling](../kmc/observer.h) · [diagnostics](diagnostics.cpp).
 
 ### 3. Structural and chemical evolution
 
-Track changes in the microstate without repeatedly reconstructing the entire lattice. Several observers update their populations incrementally from accepted events.
+Several structural observers track microstate evolution by updating populations incrementally from accepted events.
 
 ~~~cpp
 #include "output/composition_profile.h"
@@ -95,7 +95,7 @@ These measurements answer distinct questions:
 
 - Global composition measures species fractions among occupied sites; a completely empty solid gives undefined fractions.
 - Composition profiles resolve actual crystallographic layers along a Cartesian axis, normalizing by all sites within each layer, including vacancies.
-- Surface and site-population observers characterize the local atomic environment. Their incremental updates assume at most one occupied event site before and after each accepted event (e.g. dissolution, deposition, substitution or a single-atom hop). They subtract the initial occupation and add the final occupation relative to an empty event location, without storing affected neighborhoods. Multi-atom occupied-site events are not supported by these two observers.
+- Surface and site-population observers characterize the local atomic environment. Their incremental updates assume at most one occupied event site before and after each accepted event (e.g. dissolution, deposition, substitution or a single-atom hop). They subtract the initial occupation and add the final occupation relative to an empty event location, deriving neighborhood changes locally. This update rule applies to single-atom occupancy changes.
 - Phase observations provide phase fractions and characteristic lengths derived from nearest-neighbor interfacial densities.
 
 This distinction is important when interpreting porosity, enrichment and morphological evolution. Converting surface-site and broken-bond counts to continuum areas requires a geometric model.

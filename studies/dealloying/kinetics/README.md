@@ -30,7 +30,7 @@ law.set_temperature(300_K)
 | `tst` | $k_BT/h$ unless overridden | 0.53574 V | Enabled |
 | `erlebacher` | Diffusion $10^{13}$ Hz; dissolution $10^4$ Hz | 0 V | Disabled |
 
-These conventions can match relative rates at a reference temperature under specific assumptions, but are not generally equivalent. Model potentials require their associated convention and energetic calibration.
+The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
 
 **Explore:** [interface and presets](electrochemical_interface.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
 
@@ -81,7 +81,7 @@ using AlternativeModel = kmc::Model<
     studies::dealloying::Processes>;
 ~~~
 
-Construct a matching setup with a geometry specification, physical initializer and model parameters. The default setup factories use LinearBondBreaking; existing calibrations and observer compatibility must be reviewed when switching models.
+Construct a matching setup with a geometry specification, physical initializer and model parameters. The default setup factories use LinearBondBreaking; select the calibration and observers appropriate to the chosen model.
 
 ## Design and scope
 
@@ -103,7 +103,7 @@ The kinetic reference $E_0$ is distinct from the equilibrium potential $E_{\rm e
 
 ## Historical and TST presets
 
-The TST reference in code is 0.535737863990985 V. At fixed temperature and for a single dissolving species, an energy offset or a constant prefactor ratio can be absorbed into the potential reference. For equal lattice barriers and unclamped rates, matching the historical dissolution/diffusion rate ratio to the TST convention requires
+The TST reference potential is 0.535737863990985 V. At fixed temperature and for a single dissolving species, an energy offset or a constant prefactor ratio can be absorbed into the potential reference. For equal lattice barriers and unclamped rates, matching the historical dissolution/diffusion rate ratio to the TST convention requires
 
 $$E_0=\frac{k_BT}{\alpha e}\ln\frac{\nu_{\rm dif}^{\rm hist}}{\nu_{\rm dis}^{\rm hist}}.$$
 
@@ -117,7 +117,7 @@ For an ideal FCC lattice, adatoms on (111) and (100) terraces have three and fou
 
 The default uses a common positive bond-breaking cost $b=0.15$ eV for Ag and Au, giving $B=nb$ for both diffusion and dissolution. This is an ideal-alloy approximation. Its descriptor contains event type, moving element and initial coordination; modulation multiplies the rate of a matching descriptor.
 
-The underlying linear energy can be interpreted as $\varepsilon_{\rm lat}(n)=\varepsilon_0-nb$. For diffusion, assigning the saddle energy $\varepsilon_0$ makes the offset cancel. For dissolution, a lattice-free saddle at zero energy instead costs $nb-\varepsilon_0$ before the electrochemical term. LinearBondBreaking uses a shifted reference without an explicit offset: its dissolution calibration absorbs any such contribution.
+The underlying linear energy can be interpreted as $\varepsilon_{\rm lat}(n)=\varepsilon_0-nb$. For diffusion, assigning the saddle energy $\varepsilon_0$ makes the offset cancel. For dissolution, a lattice-free saddle at zero energy instead costs $nb-\varepsilon_0$ before the electrochemical term. LinearBondBreaking absorbs the lattice-energy offset into its dissolution calibration.
 
 ### CompositionDependent
 
@@ -141,7 +141,7 @@ The diffusion lattice barrier is $\sum_N n_N b_{MN}$; dissolution additionally c
 
 EMT binding energies are nonlinear in coordination. A power law $\varepsilon_{\rm lat}^M(n)=-C_M n^{a_M}$ better captures this behavior. The species exponents fitted to kink and bulk energies are 0.32 (Ag), 0.27 (Cu) and 0.25 (Au).
 
-The EMT tangent's intercept lies near a weakly coordinated state ($n\approx2$), not the isolated atom. This motivates a fixed effective saddle coordination of two in the power-law model:
+The EMT tangent's intercept corresponds to a weakly coordinated state ($n\approx2$). This motivates a fixed effective saddle coordination of two in the power-law model:
 
 $$B_{\rm dif}=\max(0,C_M[n^{a_M}-2^{a_M}]),\qquad B_{\rm dis}=C_M n^{a_M}.$$
 
