@@ -281,7 +281,7 @@ namespace kmc
             }
         }
 
-        old_key = new_key;
+        old_key = static_cast<SlotKey>(new_key);
     }
 
     template <class ModelT>
@@ -317,6 +317,10 @@ namespace kmc
     {
         auto& kinetics{ model_.kinetics() };
         const auto key{ kinetics.key(descriptor) };
+        if constexpr (std::numeric_limits<SlotKey>::max() < std::numeric_limits<RateClassKey>::max())
+            if (key > std::numeric_limits<SlotKey>::max())
+                throw std::overflow_error{ "Kinetic class key exceeds SlotKey capacity." };
+
         const auto registered{ kinetics.register_class(key, id, [&] {
             return kinetics.rate(descriptor);
         }) };

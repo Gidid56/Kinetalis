@@ -18,6 +18,7 @@ namespace studies::dealloying::kinetics::gtc
     class GTC : public PowerLawBondEnergy
     {
     public:
+        using SlotKey = kmc::RateClassKey;
         static constexpr std::size_t invalidation_hops{2};
 
         struct Descriptor

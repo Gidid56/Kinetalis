@@ -1,5 +1,7 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <span>
 #include <string>
 #include "electrochemical_interface.h"
@@ -14,6 +16,7 @@ namespace studies::dealloying::kinetics
     {
     public:
         using MicrostateType = microstate::Atomic<>;
+        using SlotKey = std::uint8_t;
         static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
         static constexpr std::size_t coordination_count{ 12 };
 
@@ -96,6 +99,7 @@ namespace studies::dealloying::kinetics
         static constexpr std::size_t key_count{
             1 + 3 * coordination_count * elements.size()
         };
+        static_assert(key_count - 1 <= std::numeric_limits<SlotKey>::max());
         std::optional<Modulation> modulation_{};
         BondParameters bond_parameters_{};
     };

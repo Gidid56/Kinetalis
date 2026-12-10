@@ -96,7 +96,7 @@ kinetics.set_temperature(300_K);
 kinetics.set_bond_energy(0.15_eV);
 ~~~
 
-The scheduler caches the computed rate for each registered class. Physical rates use dimension-aware frequencies rather than untyped floating-point values. Static and dynamically registered class mappings are supported.
+The scheduler caches the computed rate for each registered class. A kinetic model may select an unsigned `SlotKey` type for the per-site slot array (default: `RateClassKey`, 32 bits). Class identities, event records and observer interfaces retain the full-width key. The scheduler checks the key against the storage capacity before registering it; the linear bond-breaking model uses one byte per slot. Physical rates use dimension-aware frequencies rather than untyped floating-point values. Static and dynamically registered class mappings are supported.
 
 A new kinetic model provides classification, key and descriptor mappings, rate evaluation, class-count information through `number_keys()`, and settings. Its invalidation radius must cover every source site whose eligibility or rate can change after an event.
 

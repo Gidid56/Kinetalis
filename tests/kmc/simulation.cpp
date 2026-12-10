@@ -432,6 +432,51 @@ namespace
             expect_same_state(reference, optimized);
         };
 
+        "compact slot keys preserve the seeded trajectory and class populations"_test = [] {
+            struct CompactKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+            };
+            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            using CompactSimulation = RejectionTreeSimulation<CompactModel>;
+            static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
+            static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
+
+            lattice::GeometryCache cache;
+            TestSimulation reference{ make_setup(), &cache };
+            CompactSimulation compact{ make_setup<CompactKinetics>(), &cache };
+            expect_same_state(reference, compact);
+
+            AnalysisPlan<TestModel> reference_plan;
+            reference_plan.add<control::StepLimit>(120);
+            reference_plan.add<TrackClassCounts>();
+            reference_plan.add<control::RejectionLimit>(4096);
+            AnalysisPlan<CompactModel> compact_plan;
+            compact_plan.add<control::StepLimit>(120);
+            compact_plan.add<TrackClassCounts>();
+            compact_plan.add<control::RejectionLimit>(4096);
+
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
+            ut::expect(compact.step() == Step{120});
+            expect_same_state(reference, compact);
+        };
+
+        "compact slot keys reject out-of-range class keys"_test = [] {
+            struct OverflowKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+                RateClassKey key(Descriptor const& desc) const
+                {
+                    return TestKinetics::key(desc) + 256;
+                }
+            };
+            using OverflowModel = Model<Atomic, OverflowKinetics, TestProcesses>;
+            ut::expect(ut::throws<std::overflow_error>([] {
+                RejectionTreeSimulation<OverflowModel> simulation{ make_setup<OverflowKinetics>() };
+            }));
+        };
+
         "shared geometry preserves independent state and seeded trajectories"_test = [] {
             auto setup{ make_setup() };
             lattice::GeometryCache cache;

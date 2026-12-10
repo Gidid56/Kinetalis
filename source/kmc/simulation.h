@@ -1,5 +1,8 @@
 #pragma once
 #include <cstddef>
+#include <concepts>
+#include <limits>
+#include <type_traits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -67,6 +70,9 @@ class kmc::RejectionTreeSimulation final : public Simulation,
 public:
     using ModelType = ModelT;
     using MicrostateType = typename ModelT::MicrostateType;
+    using SlotKey = typename ModelT::KineticsType::SlotKey;
+    static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
+    static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
     explicit RejectionTreeSimulation(Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
     MicrostateType const& microstate() const noexcept override { return microstate_; }
@@ -136,7 +142,7 @@ private:
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     Rates site_rates_;
-    RateClassKeys slot_class_keys_;
+    std::vector<SlotKey> slot_class_keys_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
     std::vector<lattice::Index> affected_sites_;

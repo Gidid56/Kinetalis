@@ -23,6 +23,9 @@ namespace kmc
     class Kinetics
     {
     public:
+        // Storage width of per-site event slots; public class keys remain full-width.
+        using SlotKey = RateClassKey;
+
         static constexpr Temperature standard_temperature{ 25_degC };
 
         auto& set_temperature(this auto& self, Temperature temperature)
