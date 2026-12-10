@@ -18,68 +18,126 @@ Kinetalis is designed to accommodate different physical systems without requirin
 
 The [physics library](source/physics/README.md) provides **170+ named physical quantity aliases, 1,000+ unit-literal suffixes, typed physical constants, unit-aware formatting and reusable physical equations**. Dimensional analysis and reference semantics are enforced at compile time; unit conversion is handled by the library.
 
+For example, how strongly does an additional activation barrier of 150 meV suppress an elementary atomic transition at room temperature? Transition-state theory gives the rate and the characteristic waiting time for each transition:
+
 ~~~cpp
 #include "physics/physics.h"
 #include "physics/equations/kinetics.h"
-#include "math/math.h"
 #include <format>
 
 using namespace physics;
 using namespace physics::quantity;
 using namespace physics::unit::literals;
+using equations::kinetics::tst_rate;
 
-constexpr Length thickness = 5_nm + 0.02_um;
 constexpr AbsoluteTemperature temperature = 300_K;
-constexpr Energy barrier = 0.85_eV;
+constexpr Energy barrier = 0.60_eV;
+constexpr Energy additional_barrier = 150_meV;
 
-auto thermal_energy = constant::k_B * temperature;
-auto rate = equations::kinetics::tst_rate(barrier, temperature);
+const auto fast_rate = tst_rate(barrier, temperature);
+const auto slow_rate = tst_rate(barrier + additional_barrier, temperature);
+const auto waiting_time = 1u / slow_rate;
+const auto suppression = fast_rate / slow_rate;
 
-std::format("{:nm}", thickness);    // 25 nm
-std::format("{:eV;.3f}", barrier);  // 0.850 eV
-
-// auto invalid = thickness + barrier; // compile-time error
+auto report = std::format(
+    "Rate: {:Hz;.3g}, waiting time: {:s;.3g}, suppression: {:.3g}",
+    slow_rate, waiting_time, suppression.value());
+// Rate: ~1.57 Hz, waiting time: ~0.64 s, suppression: ~331
 ~~~
 
-The generic [math library](source/math/README.md) works directly with physical quantities. A vector norm returns a length, its squared norm an area, and a matrix inverse carries the appropriate reciprocal dimensions.
+The generic [math library](source/math/README.md) works directly with physical quantities. To estimate the atomic site density on an ideal FCC (111) terrace, construct two nearest-neighbor translation vectors and calculate the area of their primitive surface cell:
 
 ~~~cpp
-constexpr math::Vector<3, Length> displacement{3_nm, 4_nm, 0_nm};
-constexpr auto distance = displacement.norm(); // 5 nm
-constexpr auto area = displacement.norm_squared(); // 25 nm²
+#include "math/math.h"
+#include "physics/physics.h"
+
+using namespace physics::quantity;
+using namespace physics::unit::literals;
+
+constexpr Length a = 408_pm;
+constexpr auto half = a / 2u;
+
+constexpr math::Vector<3, Displacement> u{ half, -half, 0_pm };
+constexpr math::Vector<3, Displacement> v{ half, 0_pm, -half };
+
+constexpr auto hop_distance = u.norm();          // ~289 pm
+constexpr auto surface_vector = u.cross(v);
+constexpr auto surface_normal = surface_vector.normalized();
+constexpr auto area_per_atom = surface_vector.norm(); // ~0.0721 nm²
+constexpr auto site_density = 1u / area_per_atom;      // ~13.9 nm⁻²
 ~~~
 
-This reduces manual conversion and formula duplication while making numerical code easier to read, maintain and verify. The equation catalogue provides shared, tested implementations of standard physical relations.
+The vector norm returns a length, the cross product an area vector, and its normalization a dimensionless direction. The compiler tracks these dimensions throughout the calculation, without manual conversion to SI numbers.
 
 ### Crystallography and atomistic modeling
 
 The [lattice library](source/lattice/README.md) combines crystallographic unit cells, arbitrary atomic bases, physically typed geometry, periodic boundary conditions and compact neighbor topology. It supports all 14 Bravais lattice types at the unit-cell level, together with reusable shapes for constructing films, particles, pores and other atomic configurations.
 
-The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies.
+To resolve a (111)-oriented FCC crystal atom by atom, construct its unit cell, obtain the interplanar spacing from the reciprocal lattice, and generate a finite lattice with periodic in-plane boundaries:
 
 ~~~cpp
 #include "lattice/geometry.h"
-#include "chemistry/chemistry.h"
 
 using namespace lattice;
-using enum chemistry::Element;
+using namespace physics::unit::literals;
 
-auto fcc = UnitCell::conventional<Bravais::cF>(408_pm);
-auto pore = shape::sphere(2_nm);
-chemistry::Composition alloy{{Ag, 0.75}, {Au, 0.25}};
+auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
+const Indices orientation{ 1, 1, 1 };
+
+auto atomic_volume = cell.volume() / cell.size();
+auto plane_spacing = 1u / cell.miller_plane(orientation).norm(); // ~236 pm
+
+Geometry geometry{ Specification{
+    .unit_cell = cell,
+    .orientation = orientation,
+    .scale = Parameters{ 10_nm, 10_nm, 15_nm },
+    .periodic_boundaries = math::Axis::x | math::Axis::y
+} };
+
+auto site_count = geometry.size();
+auto center = geometry.center_site();
+auto neighbors = geometry.neighbors(center.index());
 ~~~
+
+The lattice generator constructs the sites and their neighbor topology, including periodic connections. Geometry remains independent of physical occupation. The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies for assigning physical states to lattice sites.
 
 ### Extensible, efficient KMC
 
-The [KMC engine](source/kmc/README.md) combines compile-time process definitions and interchangeable kinetic laws with a continuous-time stochastic scheduler. Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates are designed for efficient execution in large lattice systems.
+The [KMC engine](source/kmc/README.md) samples elementary processes in continuous physical time. A model combines a physical microstate, a kinetic law and a collection of allowed processes. For example, the dealloying study combines selective dissolution and surface diffusion with a linear bond-breaking rate law.
+
+To investigate how a (111)-oriented Ag–Au film evolves during dealloying, configure the initial system and select the measurements of interest. Here the simulation records physical time, surface-site populations and the layer-resolved redistribution of silver and gold:
 
 ~~~cpp
-// The default dealloying model:
-using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
+#include "dealloying/setups/setups.h"
+#include "kmc/simulation.h"
+#include "kmc/analysis_plan.h"
+#include "kmc/control.h"
+#include "output/diagnostics.h"
+#include "output/surface.h"
+#include "output/composition_profile.h"
+
+using namespace physics::unit::literals;
+namespace dealloying = studies::dealloying;
+using Model = dealloying::Model;
+
+auto setup = dealloying::setups::thin_film(
+    0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
+
+kmc::RejectionTreeSimulation<Model> simulation{ setup };
+kmc::AnalysisPlan<Model> plan;
+
+plan.add<output::Time>("results");
+plan.add<output::Surface<>>("results");
+plan.add<output::CompositionProfile<>>("results", math::Axis::z)
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+plan.add<control::StepLimit>(10000);
+
+simulation.run(plan);
 ~~~
 
-Physical models reuse the scheduler, analysis framework and batch infrastructure. Event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
+This is an illustrative configuration with a nominal gold fraction of 25%, a lateral size of 10 nm and a 3 nm gold substrate. The setup factory constructs the geometry and the initial atomic occupation; the model determines which transitions can occur and their rates. The measurements are independent of those rate definitions and can be reused with other compatible models.
+
+Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates support efficient simulation of large lattice systems. Physical models reuse the scheduler, analysis framework and batch infrastructure; event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
 
 ### From individual events to reproducible ensembles
 
