@@ -5,6 +5,7 @@
 #include "output/kinetic_activity.h"
 #include "output/kinetic_statistics.h"
 #include "output/site_population.h"
+#include "output/surface.h"
 #include "utility/csv.h"
 #include <chrono>
 #include <filesystem>
@@ -187,6 +188,56 @@ namespace
             ut::expect(all.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(c).subscriptions(), Subscription::selected));
+        };
+
+        "occupation-based measurements agree with full scans after every event"_test = [] {
+            struct Verify final : Observer
+            {
+                Verify(TestSimulation const& sim, output::Surface<> const& surface,
+                    output::SitePopulation<> const& populations)
+                    : sim_{ sim }, surface_{ surface }, populations_{ populations } {}
+                std::string_view name() const override { return "verify_local_measurements"; }
+                Subscription subscriptions() const override { return Subscription::processed; }
+                void observe_processed(event::Record const&) override
+                {
+                    auto const& crystal{ sim_.microstate() };
+                    ut::expect(ut::eq(surface_.sites(), crystal.surface_atoms()));
+                    ut::expect(ut::eq(surface_.bonds(), crystal.broken_bonds()));
+
+                    output::SitePopulation<>::Counts expected;
+                    for (auto site : crystal.sites())
+                        if (site.is_occupied() and site.is_surface())
+                            ++expected[{ site.element(), site.coordination() }];
+
+                    for (auto const& [key, count] : expected)
+                        ut::expect(ut::eq(populations_.counts().at(key), count));
+                    for (auto const& [key, count] : populations_.counts())
+                        ut::expect(ut::eq(count, expected[key]));
+                    ++events;
+                }
+                TestSimulation const& sim_;
+                output::Surface<> const& surface_;
+                output::SitePopulation<> const& populations_;
+                std::size_t events{};
+            };
+
+            for (bool diffusion : { false, true })
+            {
+                auto setup{ make_setup() };
+                setup.model.processes().get<SiteRule>().enabled = not diffusion;
+                setup.model.processes().get<ClusterRule>().enabled = diffusion;
+                setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
+                TestSimulation simulation{ setup };
+                AnalysisPlan<TestModel> plan;
+                auto& surface{ plan.add<output::Surface<>>() };
+                auto& populations{ plan.add<output::SitePopulation<>>() };
+                auto& verify{ plan.add<Verify>(simulation, surface, populations) };
+                plan.add<control::StepLimit>(8);
+                plan.add<control::RejectionLimit>(4096);
+
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(ut::eq(verify.events, std::size_t{8}));
+            }
         };
 
         "legacy output observers write consistent predefined CSV columns"_test = [] {

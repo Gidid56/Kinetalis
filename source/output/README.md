@@ -92,7 +92,7 @@ These measurements answer distinct questions:
 
 - Global composition measures species fractions among occupied sites; a completely empty solid gives undefined fractions.
 - Composition profiles resolve actual crystallographic layers along a Cartesian axis, normalizing by all sites within each layer, including vacancies.
-- Surface and site-population observers characterize the local atomic environment.
+- Surface and site-population observers characterize the local atomic environment. Their incremental updates assume at most one occupied event site before and after each accepted event (e.g. dissolution, deposition, substitution or a single-atom hop). They subtract the initial occupation and add the final occupation relative to an empty event location, without storing affected neighborhoods. Multi-atom occupied-site events are not supported by these two observers.
 - Phase observations provide phase fractions and nearest-neighbor interfacial-density proxies, not fitted spatial correlation lengths.
 
 This distinction is important when interpreting porosity, enrichment and morphological evolution. Surface-site and broken-bond counts are not automatically continuum surface areas.

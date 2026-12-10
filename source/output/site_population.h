@@ -65,7 +65,6 @@ namespace output
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
-            affected_.clear();
             counts_.clear();
 
             std::set<chemistry::Element> encountered;
@@ -111,43 +110,56 @@ namespace output
             accumulation_.residence_time += delta;
             ++accumulation_.samples;
 
-            affected_.clear();
-            if (record.outcome != kmc::event::Outcome::accepted)
+            update(record, false);
+        }
+
+        void observe_processed(kmc::event::Record const& record) override
+        {
+            update(record, true);
+        }
+
+        void adjust(auto const& site, microstate::atomic::Count coordination, bool add)
+        {
+            if (coordination == site.max_neighbors())
                 return;
-
-            auto capture = [&](lattice::Index index) {
-                if (std::ranges::contains(affected_, index, [](auto const& entry) { return entry.first; }))
-                    return;
-                affected_.emplace_back(index, classify_site(crystal_->site(index)));
-            };
-
-            for (auto index : record.sites())
+            const SiteKey key{ site.element(), coordination };
+            if (add)
+                ++counts_[key];
+            else
             {
-                capture(index);
-                for (auto neighbor : crystal_->geometry().neighbors(index))
-                    capture(neighbor);
+                auto& count{ counts_.at(key) };
+                if (count == 0)
+                    throw std::logic_error{ "Site population counter underflow." };
+                --count;
             }
         }
 
-        void observe_processed(kmc::event::Record const&) override
+        // Remove the initial occupation and insert the final occupation.
+        // Common neighbors pass through the same intermediate coordination.
+        void update(kmc::event::Record const& record, bool add)
         {
-            for (auto const& [site, before] : affected_)
+            if (record.outcome != kmc::event::Outcome::accepted)
+                return;
+            auto const locations{ record.sites() };
+            if (locations.size() == 2 and crystal_->site(locations[0]).is_occupied()
+                and crystal_->site(locations[1]).is_occupied())
+                throw std::logic_error{ "SitePopulation requires at most one occupied event site." };
+
+            for (auto index : locations)
             {
-                auto const after{ classify_site(crystal_->site(site)) };
-                if (before == after)
+                auto const site{ crystal_->site(index) };
+                if (not site.is_occupied())
                     continue;
 
-                if (before)
-                {
-                    auto& count{ counts_.at(*before) };
-                    if (count == 0)
-                        throw std::logic_error{ "Site population counter underflow." };
-                    --count;
-                }
-                if (after)
-                    ++counts_[*after];
+                adjust(site, site.coordination(), add);
+                for (auto neighbor : crystal_->neighbors(site))
+                    if (neighbor.is_occupied())
+                    {
+                        adjust(neighbor, neighbor.coordination(), add);
+                        adjust(neighbor, static_cast<microstate::atomic::Count>(
+                            neighbor.coordination() - 1), not add);
+                    }
             }
-            affected_.clear();
         }
 
         void capture_snapshot(kmc::Simulation const&) override
@@ -218,7 +230,6 @@ namespace output
         kmc::Simulation const* simulation_{};
         kmc::Time last_time_{};
         Counts counts_;
-        std::vector<std::pair<lattice::Index, std::optional<SiteKey>>> affected_;
         Data last_data_{}, accumulation_{};
     };
 }

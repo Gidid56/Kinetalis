@@ -1,6 +1,6 @@
 #pragma once
 #include <algorithm>
-#include <vector>
+#include <stdexcept>
 #include "writer.h"
 #include "kmc/simulation.h"
 #include "microstate/atomic/atomic.h"
@@ -29,30 +29,12 @@ namespace output
 
         void observe_selected(kmc::event::Record const& record) override
         {
-            affected_.clear();
-            if (record.outcome != kmc::event::Outcome::accepted)
-                return;
-
-            auto remove = [&](lattice::Index index) {
-                if (std::ranges::contains(affected_, index))
-                    return;
-                affected_.push_back(index);
-                update(crystal_->site(index), false);
-            };
-
-            for (auto index : record.sites())
-            {
-                remove(index);
-                for (auto neighbor : crystal_->geometry().neighbors(index))
-                    remove(neighbor);
-            }
+            update(record, false);
         }
 
-        void observe_processed(kmc::event::Record const&) override
+        void observe_processed(kmc::event::Record const& record) override
         {
-            for (auto index : affected_)
-                update(crystal_->site(index), true);
-            affected_.clear();
+            update(record, true);
         }
 
         void write_init(kmc::Simulation const&) override
@@ -73,25 +55,46 @@ namespace output
     private:
         std::string_view name() const override { return "surface"; }
 
-        void update(auto site, bool add)
+        // Account for removal from the initial state and insertion into the
+        // final state separately. Both use an empty event location as reference.
+        void update(kmc::event::Record const& record, bool add)
         {
-            if (not site.is_occupied())
+            if (record.outcome != kmc::event::Outcome::accepted)
                 return;
-            const auto vacancies{ site.vacant_neighbors() };
-            if (add)
+            auto const locations{ record.sites() };
+            if (locations.size() == 2 and crystal_->site(locations[0]).is_occupied()
+                and crystal_->site(locations[1]).is_occupied())
+                throw std::logic_error{ "Surface requires at most one occupied event site." };
+
+            for (auto index : locations)
             {
-                sites_ += vacancies != 0;
-                bonds_ += vacancies;
-            }
-            else
-            {
-                sites_ -= vacancies != 0;
-                bonds_ -= vacancies;
+                auto const site{ crystal_->site(index) };
+                if (not site.is_occupied())
+                    continue;
+
+                const auto bulk_neighbors{ static_cast<std::size_t>(
+                    std::ranges::count_if(crystal_->neighbors(site), [](auto neighbor) {
+                        return neighbor.is_occupied() and neighbor.is_bulk();
+                    })) };
+
+                if (add)
+                {
+                    sites_ += site.is_surface();
+                    sites_ -= bulk_neighbors;
+                    bonds_ += site.vacant_neighbors();
+                    bonds_ -= site.coordination();
+                }
+                else
+                {
+                    sites_ += bulk_neighbors;
+                    sites_ -= site.is_surface();
+                    bonds_ += site.coordination();
+                    bonds_ -= site.vacant_neighbors();
+                }
             }
         }
 
         C const* crystal_{};
-        std::vector<lattice::Index> affected_;
         std::size_t sites_{}, bonds_{};
     };
 }
