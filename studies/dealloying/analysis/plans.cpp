@@ -20,9 +20,8 @@ namespace studies::dealloying::analysis::plans
 
         plan.add<output::Settings<>>(path);
         plan.add<output::RateClasses<Model>>(path);
-        plan.add<output::Composition<>>(path)
-            .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
         plan.add<output::Performance>(path);
+        plan.add<output::Time>(path);
 
         return plan;
     }
@@ -31,12 +30,13 @@ namespace studies::dealloying::analysis::plans
     {
         kmc::AnalysisPlan<Model> plan = basic(path);
 
-        plan.add<output::Time>(path);
         plan.add<Phases>(path);
-        plan.add<output::Surface<>>(path);
         plan.add<EventFlux>(path);
+        plan.add<output::Surface<>>(path);
         plan.add<output::KineticStatistics<Model>>(path).set_resolution(
             { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
+        plan.add<output::Composition<>>(path).set_elements(
+            { chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;
     }
