@@ -426,9 +426,9 @@ namespace
         "source and location classification preserve the trajectory for exact rates"_test = [] {
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
             RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
-            using ExactModel = Model<Atomic, ExactKinetics, TestProcesses>;
+            using ExactModel = Model<Atomic, ExactKinetics, TestProcesses, false>;
             using ExactSimulation = RejectionTreeSimulation<ExactModel>;
-            ExactSimulation optimized{ make_setup<ExactKinetics>() };
+            ExactSimulation optimized{ make_setup<ExactKinetics, false>() };
             static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
             static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0);
             static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
@@ -451,6 +451,48 @@ namespace
             expect_same_state(reference, optimized);
         };
 
+        "site rate caching is optional and preserves seeded trajectories"_test = [] {
+            auto compare = []<class KineticsT>() {
+                using CachedModel = Model<Atomic, KineticsT, TestProcesses>;
+                using UncachedModel = Model<Atomic, KineticsT, TestProcesses, false>;
+                using CachedSimulation = RejectionTreeSimulation<CachedModel>;
+                using UncachedSimulation = RejectionTreeSimulation<UncachedModel>;
+                static_assert(CachedModel::cache_site_rates);
+                static_assert(not UncachedModel::cache_site_rates);
+                static_assert(CachedSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
+                static_assert(UncachedSimulation::site_rate_cache_bytes_per_site == 0);
+                static_assert(CachedSimulation::slot_storage_bytes_per_site ==
+                    UncachedSimulation::slot_storage_bytes_per_site);
+
+                lattice::GeometryCache cache;
+                CachedSimulation cached{ make_setup<KineticsT>(), &cache };
+                UncachedSimulation uncached{ make_setup<KineticsT, false>(), &cache };
+                expect_same_state(cached, uncached);
+
+                for (Step target : { Step{1}, Step{20}, Step{120} })
+                {
+                    AnalysisPlan<CachedModel> cached_plan;
+                    cached_plan.template add<control::StepLimit>(target);
+                    cached_plan.template add<control::RejectionLimit>(4096);
+                    cached_plan.template add<TrackClassCounts>();
+
+                    AnalysisPlan<UncachedModel> uncached_plan;
+                    uncached_plan.template add<control::StepLimit>(target);
+                    uncached_plan.template add<control::RejectionLimit>(4096);
+                    uncached_plan.template add<TrackClassCounts>();
+
+                    ut::expect(cached.run(cached_plan) == simulation::Status::analysed);
+                    ut::expect(uncached.run(uncached_plan) == simulation::Status::analysed);
+                    ut::expect(cached.step() == target);
+                    ut::expect(uncached.step() == target);
+                    expect_same_state(cached, uncached);
+                    expect_reference_state(uncached, uncached.model().processes(), target);
+                }
+            };
+            compare.template operator()<TestKinetics>();
+            compare.template operator()<LocationKinetics>();
+        };
+
         "compact slot keys preserve the seeded trajectory and class populations"_test = [] {
             struct CompactKinetics : TestKinetics
             {
@@ -460,7 +502,7 @@ namespace
             using CompactSimulation = RejectionTreeSimulation<CompactModel>;
             static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
             static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
-            static_assert(CompactSimulation::site_rate_cache_bytes_per_site == 0);
+            static_assert(CompactSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
             static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
 
             lattice::GeometryCache cache;

@@ -202,10 +202,10 @@ namespace test::simulation_fixture
     using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
 
-    template <class KineticsT = TestKinetics>
-    Setup<kmc::Model<Atomic, KineticsT, TestProcesses>> make_setup()
+    template <class KineticsT = TestKinetics, bool CacheSiteRates = true>
+    Setup<kmc::Model<Atomic, KineticsT, TestProcesses, CacheSiteRates>> make_setup()
     {
-        using ModelT = kmc::Model<Atomic, KineticsT, TestProcesses>;
+        using ModelT = kmc::Model<Atomic, KineticsT, TestProcesses, CacheSiteRates>;
         Setup<ModelT> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
@@ -286,7 +286,7 @@ namespace test::simulation_fixture
                         cluster_process_rate += cluster_class_rate;
                     }
                 }
-            if constexpr (not SimulationT::caches_site_rates)
+            if constexpr (SimulationT::ModelType::KineticsType::classification == Classification::source)
                 cluster_process_rate = cluster_class_rate * cluster_count;
             site_sum += cluster_process_rate;
 

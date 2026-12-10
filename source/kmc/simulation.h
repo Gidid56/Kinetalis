@@ -95,7 +95,7 @@ public:
     ModelT const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<ModelT>::bytes_per_site };
-    static constexpr bool caches_site_rates{ ModelT::KineticsType::classification == Classification::location };
+    static constexpr bool caches_site_rates{ ModelT::cache_site_rates };
     static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
@@ -149,7 +149,7 @@ private:
     MicrostateType microstate_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
-    Rates site_rates_; // Empty for source-classified kinetics.
+    Rates site_rates_; // Empty when caching is disabled.
     SlotStorage<ModelT> slot_storage_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
