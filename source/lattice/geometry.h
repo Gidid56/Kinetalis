@@ -1,5 +1,7 @@
 #pragma once
 #include <format>
+#include <ranges>
+#include <stdexcept>
 #include <string_view>
 #include "site.h"
 #include "topology.h"
@@ -22,8 +24,27 @@ public:
     auto periodic_boundaries() const noexcept { return specification_.periodic_boundaries; }
     auto neighbor_cutoff() const noexcept { return specification_.neighbor_cutoff; }
 
-    auto const& sites() const noexcept { return sites_; }
-    Position const& position(Index index) const { return sites_.at(index).position(); }
+    using BasisIndex = std::uint8_t;
+
+    std::size_t size() const noexcept { return positions_.size(); }
+    auto const& positions() const noexcept { return positions_; }
+    Site site(Index index) const
+    {
+        if (index >= size())
+            throw std::out_of_range{ "Invalid geometry site index." };
+        return Site{ *this, index };
+    }
+
+    auto sites() const
+    {
+        return std::views::iota(std::size_t{}, size()) |
+            std::views::transform([this](std::size_t index) {
+                return Site{ *this, static_cast<Index>(index) };
+            });
+    }
+
+    Position const& position(Index index) const { return positions_.at(index); }
+    Index basis_index(Index index) const { return basis_indices_.at(index); }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }
@@ -31,11 +52,12 @@ public:
     // Retained geometry storage, excluding allocator and shared_ptr control overhead.
     std::size_t memory_bytes() const noexcept
     {
-        return sizeof(*this) + sites_.capacity() * sizeof(Site) +
+        return sizeof(*this) + positions_.capacity() * sizeof(Position) +
+            basis_indices_.capacity() * sizeof(BasisIndex) +
             topology_.dynamic_memory_bytes() + unit_cell().dynamic_memory_bytes();
     }
 
-    Site const& center_site() const;
+    Site center_site() const;
     DisplacementVector displacement(Position const& from, Position const& to) const;
     DisplacementVector displacement(Index from, Index to) const
     {
@@ -47,12 +69,19 @@ private:
     void rotate_up();
     void sort_sites_by_hilbert();
     void construct_topology();
-    Sites periodic_images(Distance cutoff) const;
+    struct ImageSite
+    {
+        Position position;
+        Index source_index;
+    };
+
+    std::vector<ImageSite> periodic_images(Distance cutoff) const;
 
     Specification const specification_;
     shape::Parallelepiped shape_;
 
-    Sites sites_;
+    Positions positions_;
+    std::vector<BasisIndex> basis_indices_;
     Topology topology_;
 };
 

@@ -70,6 +70,7 @@ namespace
                 auto const& b{ second.sites()[i] };
                 ut::expect(a.position() == b.position()) << "position and index reproducibility";
                 ut::expect(ut::eq(a.index(), b.index()));
+                ut::expect(ut::eq(a.basis_index(), b.basis_index()));
                 std::vector<Index> left, right;
                 for (auto n : first.neighbors(a.index()))
                     left.push_back(n);

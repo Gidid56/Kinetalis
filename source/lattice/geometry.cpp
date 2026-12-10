@@ -31,7 +31,12 @@ void Geometry::construct_sites()
     Coordinate const dim{ unit_cell().multiples_to_cover(shape_) };
     Coordinate const center{ -0.5 * dim };
 
-    sites_.reserve(static_cast<std::size_t>((dim + 1).product() * unit_cell().sites().size()));
+    if (unit_cell().sites().size() > std::size_t{ std::numeric_limits<BasisIndex>::max() } + 1)
+        throw std::length_error{ "Unit-cell basis exceeds BasisIndex capacity." };
+
+    const auto capacity{ static_cast<std::size_t>((dim + 1).product() * unit_cell().sites().size()) };
+    positions_.reserve(capacity);
+    basis_indices_.reserve(capacity);
 
     for (int x{}; x <= dim.x(); ++x)
         for (int y{}; y <= dim.y(); ++y)
@@ -43,10 +48,11 @@ void Geometry::construct_sites()
 
                     if (shape_.contains(position))
                     {
-                        sites_.emplace_back(position, static_cast<Index>(w));
+                        positions_.push_back(position);
+                        basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }
-    if (sites_.size() >= std::numeric_limits<Index>::max())
+    if (size() >= std::numeric_limits<Index>::max())
         throw std::overflow_error{ "Increase lattice::Index size." };
 
 }
@@ -58,8 +64,8 @@ void Geometry::rotate_up()
 
     auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
 
-    for (auto& site : sites_)
-        site.set_position(shape_.center() + transform.dot(site.position().to<Displacement>()));
+    for (auto& position : positions_)
+        position = shape_.center() + transform.dot(position.to<Displacement>());
 
     shape_.set_vectors(math::Matrix<3>::identity() * shape_.parameters());
 }
@@ -67,17 +73,17 @@ void Geometry::rotate_up()
 // Order sites along a 3D Hilbert curve to improve locality of neighborhood updates.
 void Geometry::sort_sites_by_hilbert()
 {
-    if (sites_.empty())
+    if (positions_.empty())
         return;
 
     std::array<double, 3> lower{}, upper{};
     for (std::size_t axis{}; axis < 3; ++axis)
-        lower[axis] = upper[axis] = sites_.front().position()[axis].value();
+        lower[axis] = upper[axis] = positions_.front()[axis].value();
 
-    for (auto const& site : sites_)
+    for (auto const& position : positions_)
         for (std::size_t axis{}; axis < 3; ++axis)
         {
-            const auto value{ site.position()[axis].value() };
+            const auto value{ position[axis].value() };
             lower[axis] = std::min(lower[axis], value);
             upper[axis] = std::max(upper[axis], value);
         }
@@ -87,11 +93,11 @@ void Geometry::sort_sites_by_hilbert()
     const auto extent{ std::max({ upper[0] - lower[0], upper[1] - lower[1], upper[2] - lower[2] }) };
     const auto scale{ extent > 0 ? static_cast<double>(max_coordinate) / extent : 0.0 };
 
-    auto hilbert_key = [&](Site const& site) {
+    auto hilbert_key = [&](Position const& position) {
         std::array<std::uint64_t, 3> xyz{};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
-            const auto value{ (site.position()[axis].value() - lower[axis]) * scale };
+            const auto value{ (position[axis].value() - lower[axis]) * scale };
             xyz[axis] = static_cast<std::uint64_t>(
                 std::clamp(value, 0.0, static_cast<double>(max_coordinate)));
         }
@@ -133,23 +139,26 @@ void Geometry::sort_sites_by_hilbert()
     };
 
     std::vector<std::pair<std::uint64_t, Index>> order;
-    order.reserve(sites_.size());
-    for (Index index{}; index < sites_.size(); ++index)
-        order.emplace_back(hilbert_key(sites_[index]), index);
+    order.reserve(size());
+    for (Index index{}; index < size(); ++index)
+        order.emplace_back(hilbert_key(positions_[index]), index);
     // Preserve deterministic ordering when quantization produces identical Hilbert keys.
     std::ranges::sort(order);
 
-    Sites sorted;
-    sorted.reserve(sites_.size());
-    for (auto [key, index] : order)
-        sorted.push_back(std::move(sites_[index]));
-    sites_ = std::move(sorted);
-
-    for (Index index{}; auto& site : sites_)
-        site.set_index(index++);
+    Positions sorted_positions;
+    std::vector<BasisIndex> sorted_basis_indices;
+    sorted_positions.reserve(size());
+    sorted_basis_indices.reserve(size());
+    for (auto const& entry : order)
+    {
+        sorted_positions.push_back(positions_[entry.second]);
+        sorted_basis_indices.push_back(basis_indices_[entry.second]);
+    }
+    positions_ = std::move(sorted_positions);
+    basis_indices_ = std::move(sorted_basis_indices);
 }
 
-Sites Geometry::periodic_images(Distance cutoff) const
+std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) const
 {
     if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
         throw std::domain_error{ std::format(
@@ -157,7 +166,7 @@ Sites Geometry::periodic_images(Distance cutoff) const
             "\nShape: {}.",
             shape_) };
 
-    Sites images;
+    std::vector<ImageSite> images;
     for (auto axis :
         enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
     {
@@ -165,39 +174,39 @@ Sites Geometry::periodic_images(Distance cutoff) const
             throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
 
         const auto margin{ shape_.parameters()[axis] / 2u - cutoff };
-        auto near_boundary = [&](Site const& site) {
-            return physics::abs(site.position()[axis] - shape_.center()[axis]) >= margin;
+        auto near_boundary = [&](Position const& position) {
+            return physics::abs(position[axis] - shape_.center()[axis]) >= margin;
         };
 
         const auto previous_count{ images.size() };
-        const auto additional{ static_cast<std::size_t>(std::ranges::count_if(sites_, near_boundary)) +
-            static_cast<std::size_t>(std::ranges::count_if(images, near_boundary)) };
+        const auto additional{ static_cast<std::size_t>(std::ranges::count_if(positions_, near_boundary)) +
+            static_cast<std::size_t>(std::ranges::count_if(images, near_boundary, &ImageSite::position)) };
 
-        if (sites_.size() + previous_count + additional >= std::numeric_limits<Index>::max())
+        if (size() + previous_count + additional >= std::numeric_limits<Index>::max())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
         images.reserve(previous_count + additional);
-        auto append = [&](Site const& site) {
-            if (near_boundary(site))
+        auto append = [&](Position const& position, Index source_index) {
+            if (near_boundary(position))
             {
-                const auto coordinate{ site.position()[axis] - shape_.center()[axis] };
-                images.emplace_back(
-                    site,
-                    -math::binary_sign(coordinate.value()) * shape_.vectors()[axis]);
+                const auto coordinate{ position[axis] - shape_.center()[axis] };
+                images.push_back({
+                    position + (-math::binary_sign(coordinate.value()) * shape_.vectors()[axis]),
+                    source_index });
             }
         };
 
-        for (auto const& site : sites_)
-            append(site);
+        for (Index index{}; index < size(); ++index)
+            append(positions_[index], index);
         for (std::size_t i{}; i < previous_count; ++i)
-            append(images[i]);
+            append(images[i].position, images[i].source_index);
     }
     return images;
 }
 
 void Geometry::construct_topology()
 {
-    auto const site_count{ sites_.size() };
+    auto const site_count{ size() };
 
     // Subtracting positions loses precision on the scale of the entire box.
     const auto scale{ std::max({ shape_.parameters().max(), neighbor_cutoff(),
@@ -210,35 +219,40 @@ void Geometry::construct_topology()
 
     {
         auto const images{ periodic_images(cutoff) };
-        Cells const cells{ sites_, images, cutoff };
+        auto const image_positions{ images | std::views::transform(&ImageSite::position) };
+        Cells const cells{ positions_, image_positions, cutoff };
         auto const distance_squared{ math::square(cutoff) };
 
         // Keep the original traversal order, including temporary images.
-        auto for_each_neighbor = [&](Site const& site, auto&& visit) {
-            auto const cell{ cells.indices(site) };
+        auto for_each_neighbor = [&](Index index, auto&& visit) {
+            auto const& source{ positions_[index] };
+            auto const cell{ cells.indices(source) };
 
             for (Indices const& shift : Cells::index_shifts)
                 for (Index const temporary_index : cells.sites(cell + shift))
                 {
-                    auto const& neighbor{ temporary_index < site_count
-                        ? sites_[temporary_index] : images[temporary_index - site_count] };
+                    const bool is_image{ temporary_index >= site_count };
+                    const auto neighbor_index{ is_image
+                        ? images[temporary_index - site_count].source_index : temporary_index };
 
-                    if (site.index() == neighbor.index())
+                    if (index == neighbor_index)
                         continue;
 
-                    if (distance_squared < (site.position() - neighbor.position()).norm_squared())
+                    auto const& neighbor_position{ is_image
+                        ? images[temporary_index - site_count].position : positions_[temporary_index] };
+                    if (distance_squared < (source - neighbor_position).norm_squared())
                         continue;
 
-                    visit(neighbor.index());
+                    visit(neighbor_index);
                 }
         };
 
-        if (not sites_.empty())
+        if (site_count != 0)
         {
             // A bulk-like representative estimates the coordination without a
             // second full neighbor search. Uniform periodic lattices are exact.
-            auto const& representative{ periodic_boundaries() == (math::Axis::x | math::Axis::y | math::Axis::z)
-                ? sites_.front() : center_site() };
+            const auto representative{ periodic_boundaries() == (math::Axis::x | math::Axis::y | math::Axis::z)
+                ? Index{} : center_site().index() };
             std::size_t degree{};
             for_each_neighbor(representative, [&](Index) { ++degree; });
 
@@ -248,10 +262,10 @@ void Geometry::construct_topology()
             topology.uniform_degree_ = static_cast<Topology::Offset>(degree);
         }
 
-        for (auto const& site : sites_)
+        for (Index index{}; index < site_count; ++index)
         {
             const auto first{ topology.neighbors_.size() };
-            for_each_neighbor(site, [&](Index neighbor) {
+            for_each_neighbor(index, [&](Index neighbor) {
                 topology.neighbors_.emplace_back(neighbor);
             });
 
@@ -261,7 +275,7 @@ void Geometry::construct_topology()
             if (topology.uniform_degree_ and degree != *topology.uniform_degree_)
             {
                 topology.offsets_.reserve(site_count + 1);
-                for (std::size_t i{}; i <= site.index(); ++i)
+                for (std::size_t i{}; i <= index; ++i)
                     topology.offsets_.push_back(static_cast<Topology::Offset>(i) *
                         *topology.uniform_degree_);
                 topology.uniform_degree_.reset();
@@ -290,15 +304,19 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
     return shape_.vectors().transpose_dot(coordinate);
 }
 
-Site const& Geometry::center_site() const
+Site Geometry::center_site() const
 {
-    if (sites_.empty())
+    if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
 
-    return *std::ranges::min_element(sites_, {}, [this](auto& site) {
-        return (site.position() - shape_.center()).norm_squared();
-    });
+    auto const nearest{ std::ranges::min_element(positions_, {}, [this](auto const& position) {
+        return (position - shape_.center()).norm_squared();
+    }) };
+    return site(static_cast<Index>(nearest - positions_.begin()));
 }
+
+Position const& Site::position() const { return geometry_->position(index_); }
+Index Site::basis_index() const { return geometry_->basis_index(index_); }
 
 std::format_context::iterator std::formatter<lattice::Geometry>::format(
     lattice::Geometry const& geometry, std::format_context& context) const

@@ -5,16 +5,16 @@
 #include <span>
 #include <stdexcept>
 #include <vector>
-#include "site.h"
+#include "types.h"
 
 class lattice::Cells
 {
 public:
     static constexpr auto index_shifts{ Indices{ -1, 0, 1 }.cartesian_product() };
 
-    explicit Cells(Sites const& sites, Distance cell_size) : Cells{ sites, Sites{}, cell_size } {}
+    explicit Cells(Positions const& sites, Distance cell_size) : Cells{ sites, Positions{}, cell_size } {}
 
-    Cells(Sites const& sites, Sites const& images, Distance cell_size) : cell_size_{ cell_size }
+    Cells(Positions const& sites, auto const& images, Distance cell_size) : cell_size_{ cell_size }
     {
         if (sites.empty())
             return;
@@ -41,13 +41,13 @@ public:
     }
 
 private:
-    void determine_bounds(Sites const& sites, Sites const& images)
+    void determine_bounds(Positions const& sites, auto const& images)
     {
         min_cell_ = indices(sites.front());
         auto max_cell{ min_cell_ };
 
-        for (auto const* group : { &sites, &images })
-            for (auto const& site : *group)
+        auto include = [&](auto const& group) {
+            for (auto const& site : group)
             {
                 auto const cell{ indices(site) };
 
@@ -60,10 +60,14 @@ private:
                     std::max(max_cell.z(), cell.z()) };
             }
 
+        };
+        include(sites);
+        include(images);
+
         dimensions_ = max_cell - min_cell_ + 1;
     }
 
-    void count_sites(Sites const& sites)
+    void count_sites(auto const& sites)
     {
         for (auto const& site : sites)
             ++offsets_[linear_index(indices(site)) + 1];
@@ -75,7 +79,7 @@ private:
             offsets_[i] += offsets_[i - 1];
     }
 
-    void assign_sites(Sites const& sites, std::size_t first)
+    void assign_sites(auto const& sites, std::size_t first)
     {
         // Use offsets as insertion cursors to avoid another cell-sized allocation.
         for (std::size_t site_index{}; site_index < sites.size(); ++site_index)
@@ -86,9 +90,9 @@ private:
     }
 
 public:
-    Indices indices(Site const& site) const
+    Indices indices(Position const& position) const
     {
-        return (site.position() / cell_size_).values().to<int>();
+        return (position / cell_size_).values().to<int>();
     }
 
     std::span<Index const> sites(Indices const& cell) const

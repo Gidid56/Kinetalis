@@ -44,7 +44,7 @@ namespace microstate
                 if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
                     throw std::overflow_error{ "Increase atomic::Count size." };
 
-            states_.resize(geometry_->sites().size());
+            states_.resize(geometry_->size());
         }
 
         explicit Atomic(lattice::Specification specification)
@@ -69,9 +69,10 @@ namespace microstate
 
         auto sites() const
         {
-            return geometry().sites() | std::views::transform([this](auto const& site) {
-                return Site{ *this, site.index() };
-            });
+            return std::views::iota(std::size_t{}, size()) |
+                std::views::transform([this](std::size_t index) {
+                    return Site{ *this, static_cast<Index>(index) };
+                });
         }
 
         auto neighbors(Index index) const

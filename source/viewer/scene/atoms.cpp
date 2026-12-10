@@ -28,7 +28,7 @@ Atoms::Atoms(Geometry const& lattice, Bridge& bridge, Extension const* extension
 
     points_.reserve(std::size(lattice.sites()));
 
-    for (auto& site : lattice.sites())
+    for (auto const& site : lattice.sites())
         points_.emplace_back(site);
     update_all();
 

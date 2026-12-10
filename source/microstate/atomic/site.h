@@ -11,7 +11,7 @@ namespace microstate::atomic
     public:
         auto index() const noexcept { return index_; }
         auto const& position() const { return microstate_->geometry().position(index_); }
-        auto basis_index() const { return microstate_->geometry().sites()[index_].basis_index(); }
+        auto basis_index() const { return microstate_->geometry().basis_index(index_); }
 
         auto element() const noexcept { return microstate_->states_[index_].element; }
         auto coordination() const noexcept { return microstate_->states_[index_].environment.occupied; }

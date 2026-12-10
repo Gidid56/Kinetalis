@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <limits>
 #include <numbers>
 #include <ranges>
 #include <vector>
@@ -91,7 +92,7 @@ namespace
     // It does not use Geometry::neighbors(), Geometry::displacement(), or cell lists.
     bool nearest_neighbor(Geometry const& lattice, Site const& a, Site const& b, double cutoff_squared)
     {
-        if (&a == &b)
+        if (a.index() == b.index())
             return false;
 
         auto distance_squared{ 0.0 };
@@ -171,7 +172,18 @@ namespace
             auto geometry{ make_geometry<Bravais::cF>() };
             std::array<std::size_t, 4> counts{};
             for (auto const& site : geometry.sites())
+            {
                 ++counts.at(site.basis_index());
+                ut::expect(site.position() == geometry.position(site.index()));
+                ut::expect(site.basis_index() == geometry.basis_index(site.index()));
+                auto const coordinate{ geometry.unit_cell().coordinate(site.position()) };
+                auto const basis{ geometry.unit_cell().sites().at(site.basis_index()) };
+                for (std::size_t axis{}; axis < 3; ++axis)
+                {
+                    const auto delta{ coordinate[axis] - basis[axis] };
+                    ut::expect(std::abs(delta - std::round(delta)) < 1e-7);
+                }
+            }
             for (auto count : counts)
                 ut::expect(ut::eq(count, std::size_t{ 64 }));
         };
@@ -191,7 +203,10 @@ namespace
             auto const& neighbors{ geometry.topology().indices() };
             ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
             // The supported standard libraries reserve the requested capacity.
-            ut::expect(ut::eq(sites.capacity(), sites.size()));
+            ut::expect(ut::eq(geometry.positions().capacity(), sites.size()));
+            ut::expect(geometry.memory_bytes() == sizeof(Geometry) +
+                sites.size() * (sizeof(Position) + sizeof(Geometry::BasisIndex)) +
+                geometry.topology().dynamic_memory_bytes() + geometry.unit_cell().dynamic_memory_bytes());
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
             ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
             ut::expect(geometry.topology().dynamic_memory_bytes() ==
@@ -355,6 +370,16 @@ namespace
                 ut::expect(not region->contains(upper));
                 ut::expect(not region->contains(region->position(upper)));
             }
+        };
+
+        "geometry rejects basis indices that exceed compact storage"_test = [] {
+            auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            while (cell.size() <= std::size_t{ std::numeric_limits<Geometry::BasisIndex>::max() })
+                cell.insert(Coordinate{});
+            cell.insert(Coordinate{});
+            ut::expect(ut::throws<std::length_error>([&] {
+                Geometry geometry{ Specification{ .unit_cell = cell, .neighbor_cutoff = 100_pm } };
+            }));
         };
 
         "invalid geometry specifications fail during construction"_test = [] {

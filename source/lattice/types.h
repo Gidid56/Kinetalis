@@ -67,6 +67,5 @@ namespace lattice
     using GeometryCache = utility::SharedCache<Geometry, Specification>;
     class Topology;
     class Site;
-    using Sites = std::vector<Site>;
     class Cells;
 }

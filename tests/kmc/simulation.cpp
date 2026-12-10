@@ -471,7 +471,8 @@ namespace
                 ut::expect(cached.memory_bytes() >= uncached.memory_bytes() +
                     cached.microstate().sites().size() * sizeof(Rate));
                 ut::expect(cached.microstate().geometry().memory_bytes() >=
-                    cached.microstate().sites().size() * sizeof(lattice::Site));
+                    cached.microstate().sites().size() *
+                    (sizeof(lattice::Position) + sizeof(lattice::Geometry::BasisIndex)));
 
                 for (Step target : { Step{1}, Step{20}, Step{120} })
                 {

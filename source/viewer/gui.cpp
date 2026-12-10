@@ -172,7 +172,7 @@ void GUI::show_simulation_status()
 
 void GUI::show_selection(lattice::Index index, Geometry const& lattice)
 {
-    auto const& site{ lattice.sites().at(index) };
+    auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
 
     ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 230.f, 8 });
