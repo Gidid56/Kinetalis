@@ -8,7 +8,7 @@
 namespace kmc
 {
     // A model contains the kinetic model and its statically typed processes.
-    template <class MicrostateT, class KineticsT, class ProcessesT, bool CacheSiteRates>
+    template <class MicrostateT, class KineticsT, class ProcessesT>
     class Model
     {
         static_assert(microstate::IsMicrostate<MicrostateT>);
@@ -20,7 +20,7 @@ namespace kmc
         using ProcessesType = ProcessesT;
 
         static constexpr std::size_t slots_per_site{ ProcessesT::slot_count };
-        static constexpr bool cache_site_rates{ CacheSiteRates };
+        static constexpr bool cache_site_rates{ true };
 
         explicit Model(KineticsT kinetics = KineticsT{}, ProcessesT processes = ProcessesT{})
             : kinetics_{ std::move(kinetics) },

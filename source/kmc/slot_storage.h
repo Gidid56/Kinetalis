@@ -80,7 +80,7 @@ namespace kmc
     template <class ModelT, class ProcessesT = typename ModelT::ProcessesType>
     class SlotStorage;
 
-    // One vector of typed site records per process, in process order.
+    // One vector of typed site records per process, plus optional cached site rates.
     template <class ModelT, class... Ps>
     class SlotStorage<ModelT, Processes<Ps...>>
     {
@@ -106,10 +106,14 @@ namespace kmc
 
     public:
         static constexpr std::size_t bytes_per_site{ (sizeof(Record<Ps>) + ... + std::size_t{}) };
+        static constexpr bool caches_site_rates{ ModelT::cache_site_rates };
+        static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
 
         void resize(std::size_t site_count)
         {
             std::apply([&](auto&... storage) { (storage.sites.resize(site_count), ...); }, processes_);
+            if constexpr (caches_site_rates)
+                site_rates_.resize(site_count);
         }
 
         template <class P>
@@ -120,11 +124,19 @@ namespace kmc
 
         Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
         {
-            Rate total{};
-            std::apply([&](auto const&... storage) {
-                ((total += storage.sites[index].rate(classes)), ...);
-            }, processes_);
-            return total;
+            if constexpr (caches_site_rates)
+                return site_rates_[index];
+            else
+                return calculate_rate(index, classes);
+        }
+
+        // Call after updating all process records at a site.
+        Rate refresh_rate(lattice::Index index, std::vector<KineticClass> const& classes)
+        {
+            const auto rate{ calculate_rate(index, classes) };
+            if constexpr (caches_site_rates)
+                site_rates_[index] = rate;
+            return rate;
         }
 
         // Decode the global logical slot in process order, not physical offsets.
@@ -148,6 +160,16 @@ namespace kmc
         }
 
     private:
+        Rate calculate_rate(lattice::Index index, std::vector<KineticClass> const& classes) const
+        {
+            Rate total{};
+            std::apply([&](auto const&... storage) {
+                ((total += storage.sites[index].rate(classes)), ...);
+            }, processes_);
+            return total;
+        }
+
         std::tuple<ProcessStorage<Ps>...> processes_;
+        Rates site_rates_;
     };
 }

@@ -95,8 +95,8 @@ public:
     ModelT const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<ModelT>::bytes_per_site };
-    static constexpr bool caches_site_rates{ ModelT::cache_site_rates };
-    static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
+    static constexpr bool caches_site_rates{ SlotStorage<ModelT>::caches_site_rates };
+    static constexpr std::size_t site_rate_cache_bytes_per_site{ SlotStorage<ModelT>::site_rate_cache_bytes_per_site };
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
         return slot_storage_.key(index, slot);
@@ -123,10 +123,10 @@ private:
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
     void configure_class_counts(bool);
 
-    Rate update_site_classes(lattice::Index);
+    void update_site_classes(lattice::Index);
 
     template <class P, class Site>
-    Rate update_process_slots(P const&, ProcessId, Site const&, lattice::Index, bool eligible);
+    void update_process_slots(P const&, ProcessId, Site const&, lattice::Index, bool eligible);
 
     template <class P, class Site>
     RateClassKey classify_process_slot(P const&, ProcessId, Site const&, SlotId, RateClassKey& source_key);
@@ -149,7 +149,6 @@ private:
     MicrostateType microstate_;
     ModelT model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
-    Rates site_rates_; // Empty when caching is disabled.
     SlotStorage<ModelT> slot_storage_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;

@@ -51,7 +51,7 @@ namespace
     static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
     static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
     static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site ==
-        (studies::dealloying::cache_site_rates ? sizeof(Rate) : 0));
+        (studies::dealloying::Model::cache_site_rates ? sizeof(Rate) : 0));
 
     kmc::Setup<GtcModel> gtc_setup()
     {

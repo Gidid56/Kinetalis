@@ -117,11 +117,17 @@ using Setup = kmc::Setup<Model>;
 Site-rate caching is a compile-time memory/performance choice, independent of kinetic classification:
 
 ~~~cpp
-using MemoryEfficientModel = kmc::Model<microstate::Atomic<>,
-    kinetics::LinearBondBreaking, Processes, false>;
+using BaseModel = kmc::Model<microstate::Atomic<>,
+    kinetics::LinearBondBreaking, Processes>;
+
+struct MemoryEfficientModel : BaseModel
+{
+    using BaseModel::BaseModel;
+    static constexpr bool cache_site_rates{ false };
+};
 ~~~
 
-The dealloying study exposes this switch as `cache_site_rates` in [model.h](../../studies/dealloying/model.h), enabled by default.
+The dealloying study exposes this switch as `Model::cache_site_rates` in [model.h](../../studies/dealloying/model.h), enabled by default.
 
 A setup directly bundles the model, geometry specification (`geometry`), physical initializer (`initialize`), name and optional random seed. Configure physical parameters before constructing the simulation. `create_microstate(rng, cache)` realizes the initial state with the supplied RNG, optionally sharing immutable geometry through a cache.
 
@@ -145,7 +151,7 @@ $$P(i)=\frac{r_i}{\Gamma},\qquad
 
 Independent uniform draws select the event and its waiting time. Optional postselection rejection produces a null transition: physical time advances, but occupancy and the accepted-step count do not change.
 
-The implementation uses a hierarchical rate-sum tree over blocks of sites and event-slot class keys. By default, models cache individual site rates. Disable caching at compile time with the fourth template argument of `kmc::Model` to reconstruct site rates on demand. After an accepted change, only affected local environments and their rate-tree sums are updated. Binary64 interval selection is bounded to avoid indexing outside valid positive-rate intervals.
+The implementation uses a hierarchical rate-sum tree over blocks of sites and event-slot class keys. By default, models cache individual site rates. Override the concrete model's static `cache_site_rates` property to reconstruct site rates on demand. After an accepted change, only affected local environments and their rate-tree sums are updated. Binary64 interval selection is bounded to avoid indexing outside valid positive-rate intervals.
 
 This combines the convenience of rejection predicates with efficient weighted selection and local updates, without requiring the physical model to manage the scheduler.
 
@@ -228,7 +234,7 @@ A kinetic law explicitly declares its classification scope using the static memb
 - `Classification::source`: implement `classify(process, site)`. All eligible slots of a process at the source have the same descriptor.
 - `Classification::location` (default): implement `classify(process, location, microstate)`. The descriptor can differ between locations.
 
-The scheduler checks each slot's eligibility in either case. [Slot storage](slot_storage.h) holds one vector of typed records per process. Source-classified processes use a shared key and packed eligibility masks when smaller than independent keys. The linear bond-breaking model needs four bytes per site for thirteen logical slots. Logical keys are available through `slot_class_key(site, slot)`, and total record size through `slot_storage_bytes_per_site`. Updates build a new record before replacing the old one, preserving class populations. Shared records compute their process rate as the class rate times the population count of their eligibility mask; independent records sum their individual slot rates. The same record-rate calculation is used during updates and on-demand reconstruction. The model's fourth template argument, `CacheSiteRates`, defaults to `true` independently of classification scope. Setting it to `false` leaves the site-rate vector empty, saving eight bytes per site with binary64 rates. Both modes use identical rate arithmetic. `site_rate_cache_bytes_per_site` exposes the cache cost at compile time. Multiplication can round differently from repeated addition, so trajectories need not be bitwise identical to versions that used repeated addition. Class populations count candidate slots, not distinct atoms or accepted transitions. Scheduler eligibility and invalidation flags are stored independently of physical state.
+The scheduler checks each slot's eligibility in either case. [Slot storage](slot_storage.h) holds one vector of typed records per process. Source-classified processes use a shared key and packed eligibility masks when smaller than independent keys. The linear bond-breaking model needs four bytes per site for thirteen logical slots. Logical keys are available through `slot_class_key(site, slot)`, and total record size through `slot_storage_bytes_per_site`. Updates build a new record before replacing the old one, preserving class populations. Shared records compute their process rate as the class rate times the population count of their eligibility mask; independent records sum their individual slot rates. The same record-rate calculation is used during updates and on-demand reconstruction. Slot storage owns the optional site-rate cache. The model's static `cache_site_rates` property defaults to `true` independently of classification scope; a concrete derived model can override it with `false`. This leaves the site-rate vector empty, saving eight bytes per site with binary64 rates. After classification updates all process records at a site, the scheduler calls `refresh_rate()`; `rate()` reads the cached value or reconstructs it. Both modes use identical rate arithmetic. `site_rate_cache_bytes_per_site` exposes the cache cost at compile time. Multiplication can round differently from repeated addition, so trajectories need not be bitwise identical to versions that used repeated addition. Class populations count candidate slots, not distinct atoms or accepted transitions. Scheduler eligibility and invalidation flags are stored independently of physical state.
 
 ### Numerical event selection
 

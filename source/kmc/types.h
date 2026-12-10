@@ -30,7 +30,7 @@ namespace kmc
     namespace event { class Record; }
 
     class Kinetics;
-    template <class MicrostateT, class KineticsT, class ProcessesT, bool CacheSiteRates = true> class Model;
+    template <class MicrostateT, class KineticsT, class ProcessesT> class Model;
     class Simulation;
 
     using SlotId = std::size_t;

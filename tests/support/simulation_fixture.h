@@ -202,10 +202,18 @@ namespace test::simulation_fixture
     using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
 
-    template <class KineticsT = TestKinetics, bool CacheSiteRates = true>
-    Setup<kmc::Model<Atomic, KineticsT, TestProcesses, CacheSiteRates>> make_setup()
+    template <class KineticsT>
+    struct UncachedModel : kmc::Model<Atomic, KineticsT, TestProcesses>
     {
-        using ModelT = kmc::Model<Atomic, KineticsT, TestProcesses, CacheSiteRates>;
+        using Base = kmc::Model<Atomic, KineticsT, TestProcesses>;
+        using Base::Base;
+        static constexpr bool cache_site_rates{ false };
+    };
+
+    template <class KineticsT = TestKinetics,
+        class ModelT = kmc::Model<Atomic, KineticsT, TestProcesses>>
+    Setup<ModelT> make_setup()
+    {
         Setup<ModelT> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };

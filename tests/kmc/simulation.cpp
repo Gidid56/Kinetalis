@@ -426,9 +426,9 @@ namespace
         "source and location classification preserve the trajectory for exact rates"_test = [] {
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
             RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
-            using ExactModel = Model<Atomic, ExactKinetics, TestProcesses, false>;
+            using ExactModel = UncachedModel<ExactKinetics>;
             using ExactSimulation = RejectionTreeSimulation<ExactModel>;
-            ExactSimulation optimized{ make_setup<ExactKinetics, false>() };
+            ExactSimulation optimized{ make_setup<ExactKinetics, ExactModel>() };
             static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
             static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0);
             static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
@@ -454,11 +454,11 @@ namespace
         "site rate caching is optional and preserves seeded trajectories"_test = [] {
             auto compare = []<class KineticsT>() {
                 using CachedModel = Model<Atomic, KineticsT, TestProcesses>;
-                using UncachedModel = Model<Atomic, KineticsT, TestProcesses, false>;
+                using NoCacheModel = UncachedModel<KineticsT>;
                 using CachedSimulation = RejectionTreeSimulation<CachedModel>;
-                using UncachedSimulation = RejectionTreeSimulation<UncachedModel>;
+                using UncachedSimulation = RejectionTreeSimulation<NoCacheModel>;
                 static_assert(CachedModel::cache_site_rates);
-                static_assert(not UncachedModel::cache_site_rates);
+                static_assert(not NoCacheModel::cache_site_rates);
                 static_assert(CachedSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
                 static_assert(UncachedSimulation::site_rate_cache_bytes_per_site == 0);
                 static_assert(CachedSimulation::slot_storage_bytes_per_site ==
@@ -466,7 +466,7 @@ namespace
 
                 lattice::GeometryCache cache;
                 CachedSimulation cached{ make_setup<KineticsT>(), &cache };
-                UncachedSimulation uncached{ make_setup<KineticsT, false>(), &cache };
+                UncachedSimulation uncached{ make_setup<KineticsT, NoCacheModel>(), &cache };
                 expect_same_state(cached, uncached);
 
                 for (Step target : { Step{1}, Step{20}, Step{120} })
@@ -476,7 +476,7 @@ namespace
                     cached_plan.template add<control::RejectionLimit>(4096);
                     cached_plan.template add<TrackClassCounts>();
 
-                    AnalysisPlan<UncachedModel> uncached_plan;
+                    AnalysisPlan<NoCacheModel> uncached_plan;
                     uncached_plan.template add<control::StepLimit>(target);
                     uncached_plan.template add<control::RejectionLimit>(4096);
                     uncached_plan.template add<TrackClassCounts>();
@@ -553,6 +553,9 @@ namespace
                 ut::expect(storage.key(1, slot + 1) == 0u);
             }
 
+            ut::expect(storage.rate(0, classes) == Rate{});
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
+            ut::expect(storage.refresh_rate(1, classes) == classes[13].rate);
             ut::expect(storage.rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
             ut::expect(storage.rate(1, classes) == classes[13].rate);
 
@@ -561,8 +564,10 @@ namespace
             diffusion.set(10, 20);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == (slot == 1 or slot == 10 ? 20u : 0u));
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate + classes[20].rate * 2u);
             ut::expect(storage.rate(0, classes) == classes[12].rate + classes[20].rate * 2u);
             diffusion = {};
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate);
             ut::expect(storage.rate(0, classes) == classes[12].rate);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
                 ut::expect(storage.key(0, slot + 1) == 0u);
