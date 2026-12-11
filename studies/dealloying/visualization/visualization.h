@@ -6,7 +6,7 @@
 #include "dealloying/analysis/phases.h"
 #include "dealloying/analysis/event_flux.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "output/kinetic_statistics.h"
+#include "kmc/observers/kinetic_statistics.h"
 #include "utility/enums.h"
 #include <optional>
 #include <vector>
@@ -31,7 +31,7 @@ namespace studies::dealloying::visualization
         struct StatusData
         {
             std::optional<analysis::Regime::Condition> reached_conditions;
-            output::KineticStatistics<Model>::Counts kinetic_counts{};
+            kmc::observers::KineticStatistics<Model>::Counts kinetic_counts{};
         };
 
         struct SampleData

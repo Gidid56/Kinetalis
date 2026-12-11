@@ -4,21 +4,21 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "writer.h"
-#include "types.h"
+#include "output/writer.h"
+#include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
 #include <concepts>
 
-namespace output
+namespace kmc::observers
 {
     template <class ModelT>
-    class RateClasses : public Writer
+    class RateClasses : public output::Writer
     {
     public:
         using ModelType = ModelT;
-        using Writer::Writer;
+        using output::Writer::Writer;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
     private:

@@ -6,8 +6,8 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "writer.h"
-#include "types.h"
+#include "output/writer.h"
+#include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
@@ -16,14 +16,14 @@
 #include <vector>
 #include <stdexcept>
 
-namespace output
+namespace kmc::observers
 {
     template <class ModelT>
-    class KineticActivity : public Writer
+    class KineticActivity : public output::Writer
     {
     public:
         using ModelType = ModelT;
-        using Writer::Writer;
+        using output::Writer::Writer;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
         struct Accumulation
@@ -68,7 +68,7 @@ namespace output
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected;
+            return output::Writer::subscriptions() | Subscription::selected;
         }
 
         void observe_selected(kmc::event::Record const&) override
@@ -115,7 +115,7 @@ namespace output
 
         static std::string header(kmc::Simulation const& simulation, ModelT const& model)
         {
-            std::string text{ Writer::default_header };
+            std::string text{ output::Writer::default_header };
             auto const& classes{ simulation.kinetics().kinetic_classes() };
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
             {

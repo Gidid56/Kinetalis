@@ -43,18 +43,6 @@ private:
     void write_snapshot(kmc::Simulation const&) override;
 };
 
-class output::Time : public output::Writer
-{
-public:
-    using Writer::Writer;
-
-private:
-    std::string_view name() const override { return "time"; }
-
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
-};
-
 template <microstate::IsAtomicMicrostate C>
 class output::Microstate : public output::Writer
 {

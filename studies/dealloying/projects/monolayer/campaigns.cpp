@@ -5,7 +5,8 @@
 #include "simulation/random_engine.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
-#include "output/rate_classes.h"
+#include "kmc/observers/time.h"
+#include "kmc/observers/rate_classes.h"
 #include <stdexcept>
 
 using namespace physics::unit::literals;
@@ -49,8 +50,8 @@ namespace studies::dealloying::projects::monolayer
                 .analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
                     plan.add<output::Settings<>>(path);
-                    plan.add<output::RateClasses<Model>>(path);
-                    plan.add<output::Time>(path);
+                    plan.add<kmc::observers::RateClasses<Model>>(path);
+                    plan.add<kmc::observers::Time>(path);
                     plan.add<output::Performance>(path);
                     plan.add<control::StepLimit>(1'000'000);
                     plan.set_resolution({1000,1.5});

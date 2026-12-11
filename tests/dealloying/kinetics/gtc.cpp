@@ -9,8 +9,8 @@
 #include "dealloying/process.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "output/grouped_kinetic_activity.h"
-#include "output/kinetic_activity.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
+#include "kmc/observers/kinetic_activity.h"
 #include "physics/equations/kinetics.h"
 
 #include <boost/ut.hpp>
@@ -206,7 +206,7 @@ namespace
             ut::expect(model.key(refined) != model.key(baseline));
             ut::expect(model.number_keys() == std::size_t{3});
             ut::expect(model.descriptor(model.key(refined)) == refined);
-            ut::expect(output::DescriptorFormat<kinetics::gtc::GTC::Descriptor>::row(refined).find(
+            ut::expect(kmc::observers::DescriptorFormat<kinetics::gtc::GTC::Descriptor>::row(refined).find(
                 "nTS=3.1") != std::string::npos);
 
             kinetics::PowerLawBondEnergy reference;
@@ -488,8 +488,8 @@ namespace
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(8);
             plan.add<control::RejectionLimit>(4096);
-            auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};
-            auto& detailed{plan.add<output::KineticActivity<GtcModel>>()};
+            auto& grouped{plan.add<kmc::observers::GroupedKineticActivity<GtcModel>>()};
+            auto& detailed{plan.add<kmc::observers::KineticActivity<GtcModel>>()};
             grouped.set_resolution({1,1.0});
             detailed.set_resolution({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
@@ -501,7 +501,7 @@ namespace
             ut::expect(std::abs(grouped_data.residence_time.value()-
                 detailed_data.residence_time.value())<1e-12);
 
-            using Group = output::GroupedKineticActivity<GtcModel>::Group;
+            using Group = kmc::observers::GroupedKineticActivity<GtcModel>::Group;
             std::map<Group,std::pair<double,double>> expected;
             for (std::size_t key{1};key<detailed_data.classes.size();++key)
             {
@@ -534,8 +534,8 @@ namespace
             Descriptor first{studies::dealloying::Event::diffusion,Au,6,std::nullopt,1u<<14};
             auto second{first};
             second.environment=1u<<9;
-            const auto label_a{output::DescriptorFormat<Descriptor>::label(first)};
-            const auto label_b{output::DescriptorFormat<Descriptor>::label(second)};
+            const auto label_a{kmc::observers::DescriptorFormat<Descriptor>::label(first)};
+            const auto label_b{kmc::observers::DescriptorFormat<Descriptor>::label(second)};
             ut::expect(label_a!=label_b);
             ut::expect(label_a.find("mask=0x")!=std::string::npos);
             ut::expect(label_a.find("nTS=")!=std::string::npos);

@@ -149,11 +149,11 @@ namespace
             ut::expect(first_composition != second_composition)
                 << "composition descriptor distinguishes changed neighbor chemistry";
             ut::expect(first_composition.event == studies::dealloying::Event::diffusion);
-            ut::expect(output::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(first_composition) !=
-                output::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(second_composition))
+            ut::expect(kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(first_composition) !=
+                kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(second_composition))
                 << "model-owned class labels distinguish neighbor chemistry";
-            ut::expect(output::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(first_composition) !=
-                output::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(second_composition))
+            ut::expect(kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(first_composition) !=
+                kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(second_composition))
                 << "CSV metadata preserves model-specific descriptors";
             ut::expect(first_linear == second_linear)
                 << "coordination descriptor ignores irrelevant neighbor chemistry";

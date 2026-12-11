@@ -1,9 +1,10 @@
 #include "../support/simulation_fixture.h"
 #include "output/diagnostics.h"
+#include "kmc/observers/time.h"
 #include "kmc/control.h"
 #include "output/composition.h"
-#include "output/kinetic_activity.h"
-#include "output/kinetic_statistics.h"
+#include "kmc/observers/kinetic_activity.h"
+#include "kmc/observers/kinetic_statistics.h"
 #include "output/site_population.h"
 #include "output/surface.h"
 #include "utility/csv.h"
@@ -21,7 +22,7 @@ using namespace physics::unit::literals;
 
 // Test descriptors have their own CSV presentation contract; production
 // descriptor formats are covered by the dealloying kinetic-model tests.
-namespace output
+namespace kmc::observers
 {
     template <>
     struct DescriptorFormat<test::simulation_fixture::Descriptor>
@@ -173,7 +174,7 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<output::KineticActivity<TestModel>>(root);
+            plan.add<kmc::observers::KineticActivity<TestModel>>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
             auto const activity{ utility::csv::Table{}.read(root / "kinetic_activity/activity") };
@@ -186,7 +187,7 @@ namespace
             {
                 auto const descriptor{ simulation.model().kinetics().descriptor(
                     static_cast<RateClassKey>(key)) };
-                auto const label{ output::DescriptorFormat<Descriptor>::label(descriptor) };
+                auto const label{ kmc::observers::DescriptorFormat<Descriptor>::label(descriptor) };
                 ut::expect(activity.front()[key + 1] == label);
                 ut::expect(weighted.front()[key + 1] == label);
                 ut::expect(not simulation.kinetics().kinetic_classes()[key].is_initialized());
@@ -194,7 +195,7 @@ namespace
         };
 
         "kinetic statistics request only the necessary observer services"_test = [] {
-            using Statistics = output::KineticStatistics<TestModel>;
+            using Statistics = kmc::observers::KineticStatistics<TestModel>;
             using Outcome = event::Outcome;
             using Subscription = Observer::Subscription;
 
@@ -300,11 +301,11 @@ namespace
             plan.add<output::Composition<>>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<output::Time>(root)
+            plan.add<kmc::observers::Time>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<output::KineticActivity<TestModel>>(root)
+            plan.add<kmc::observers::KineticActivity<TestModel>>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            using Statistics = output::KineticStatistics<TestModel>;
+            using Statistics = kmc::observers::KineticStatistics<TestModel>;
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
@@ -375,7 +376,7 @@ namespace
             ut::expect(weighted_table.rows_match_header());
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
             {
-                auto const label{ output::DescriptorFormat<Descriptor>::label(
+                auto const label{ kmc::observers::DescriptorFormat<Descriptor>::label(
                     simulation.model().kinetics().descriptor(static_cast<RateClassKey>(key))) };
                 ut::expect(activity_table.front()[key + 1] == label)
                     << "class key has a stable label, including uninitialized classes " << key;

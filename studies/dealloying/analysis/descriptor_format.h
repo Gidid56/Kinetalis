@@ -3,7 +3,7 @@
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
-#include "output/types.h"
+#include "kmc/observers/descriptor_format.h"
 
 #include <algorithm>
 #include <format>
@@ -33,7 +33,7 @@ namespace studies::dealloying::analysis::descriptor_format
     }
 }
 
-namespace output
+namespace kmc::observers
 {
     template <>
     struct DescriptorFormat<studies::dealloying::kinetics::gtc::GTC::Descriptor>

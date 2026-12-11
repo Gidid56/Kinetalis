@@ -14,13 +14,14 @@ Create an analysis plan by combining the measurements needed for a particular sc
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
+#include "kmc/observers/time.h"
 #include "output/composition.h"
 #include "output/surface.h"
 
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
 plan.add<output::Settings<>>("results");
-plan.add<output::Time>("results");
+plan.add<kmc::observers::Time>("results");
 plan.add<output::Composition<>>("results")
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<output::Surface<>>("results")
@@ -46,10 +47,10 @@ The library provides observers for common structural, chemical and kinetic quest
 | `Surface<>` | Surface-site counts and broken bonds | [Surface](surface.h) |
 | `dealloying::analysis::Phases` | Phase populations and nearest-neighbor length proxies | [Phases](../../studies/dealloying/analysis/phases.h) |
 | `SitePopulation<>` | Physical surface-site populations by species and coordination | [Site populations](site_population.h) |
-| `RateClasses<Model>` | Registered descriptors and rate values | [Rate classes](rate_classes.h) |
-| `KineticStatistics<Model>` | Active slots and accepted/rejected selections | [Statistics](kinetic_statistics.h) |
-| `KineticActivity<Model>` | Selection- and time-weighted class activity | [Activity](kinetic_activity.h) |
-| `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](grouped_kinetic_activity.h) |
+| `RateClasses<Model>` | Registered descriptors and rate values | [Rate classes](../kmc/observers/rate_classes.h) |
+| `KineticStatistics<Model>` | Active slots and accepted/rejected selections | [Statistics](../kmc/observers/kinetic_statistics.h) |
+| `KineticActivity<Model>` | Selection- and time-weighted class activity | [Activity](../kmc/observers/kinetic_activity.h) |
+| `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](../kmc/observers/grouped_kinetic_activity.h) |
 | `dealloying::analysis::EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](../../studies/dealloying/analysis/event_flux.h) |
 
 Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. Atomic observers declare their microstate requirements, and dealloying-specific phase and flux observers live in the study. Atomic composition outputs accept an explicit species list (otherwise inferred from the initial occupation).
@@ -59,7 +60,7 @@ Generic observers can be registered with any model. Model-specific kinetic obser
 Different observables can use different measurement schedules. For example, record inexpensive time measurements more frequently than full atomic configurations.
 
 ~~~cpp
-plan.add<output::Time>("results")
+plan.add<kmc::observers::Time>("results")
     .set_resolution({ 100, 1.1 });
 
 plan.add<output::Microstate<>>("results")
@@ -109,18 +110,18 @@ The library distinguishes physical populations, candidate event intensities and 
 ~~~cpp
 #include "dealloying/model.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "output/rate_classes.h"
-#include "output/kinetic_statistics.h"
-#include "output/grouped_kinetic_activity.h"
+#include "kmc/observers/rate_classes.h"
+#include "kmc/observers/kinetic_statistics.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
 #include "dealloying/analysis/event_flux.h"
 
 using Model = studies::dealloying::Model;
 
-plan.add<output::RateClasses<Model>>("results");
-plan.add<output::KineticStatistics<Model>>("results")
+plan.add<kmc::observers::RateClasses<Model>>("results");
+plan.add<kmc::observers::KineticStatistics<Model>>("results")
     .set_outcomes({ kmc::event::Outcome::accepted,
                     kmc::event::Outcome::rejected });
-plan.add<output::GroupedKineticActivity<Model>>("results");
+plan.add<kmc::observers::GroupedKineticActivity<Model>>("results");
 plan.add<studies::dealloying::analysis::EventFlux>("results");
 ~~~
 

@@ -6,8 +6,8 @@
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
 #include "kmc/control.h"
-#include "output/kinetic_statistics.h"
-#include "output/grouped_kinetic_activity.h"
+#include "kmc/observers/kinetic_statistics.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
 #include "output/site_population.h"
 
 namespace studies::dealloying::projects::mechanism::plans
@@ -56,7 +56,7 @@ namespace studies::dealloying::projects::mechanism::plans
         auto& extent{ plan.add<analysis::PoreExtent>(path) };
 
         using enum kmc::event::Outcome;
-        plan.add<output::KineticStatistics<Model>>(path)
+        plan.add<kmc::observers::KineticStatistics<Model>>(path)
             .set_outcomes({ active, accepted })
             .set_resolution(extent.resolution());
 
@@ -70,7 +70,7 @@ namespace studies::dealloying::projects::mechanism::plans
         plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
 
         // Group kinetic-class activity without scanning all environments at each event.
-        plan.add<output::GroupedKineticActivity<Model>>(path);
+        plan.add<kmc::observers::GroupedKineticActivity<Model>>(path);
         plan.add<output::SitePopulation<>>(path)
             .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 

@@ -1,8 +1,8 @@
 #pragma once
 #include <cstddef>
 #include <string_view>
-#include "writer.h"
-#include "types.h"
+#include "output/writer.h"
+#include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
@@ -16,15 +16,15 @@
 #include <utility>
 #include <vector>
 
-namespace output
+namespace kmc::observers
 {
     // Integrate group intensities lazily using global time/rate and inverse-rate sums.
     template <class ModelT>
-    class GroupedKineticActivity : public Writer
+    class GroupedKineticActivity : public output::Writer
     {
     public:
         using ModelType = ModelT;
-        using Writer::Writer;
+        using output::Writer::Writer;
         using SimulationT = kmc::RejectionTreeSimulation<ModelT>;
 
         using Descriptor = typename ModelT::KineticsType::Descriptor;
@@ -66,7 +66,7 @@ namespace output
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+            return output::Writer::subscriptions() | Subscription::selected | Subscription::processed;
         }
 
         static Group group_of(typename ModelT::KineticsType::Descriptor const& descriptor)

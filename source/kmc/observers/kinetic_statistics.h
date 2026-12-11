@@ -4,8 +4,8 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "writer.h"
-#include "types.h"
+#include "output/writer.h"
+#include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 #include "utility/enums.h"
@@ -15,10 +15,10 @@
 #include <stdexcept>
 #include <vector>
 
-namespace output
+namespace kmc::observers
 {
     template <class ModelT>
-    class KineticStatistics : public Writer
+    class KineticStatistics : public output::Writer
     {
     public:
         using ModelType = ModelT;
@@ -28,7 +28,7 @@ namespace output
         using CountMap = std::map<Descriptor, std::size_t>;
         using Counts = enums::array<Outcome, CountMap>;
 
-        using Writer::Writer;
+        using output::Writer::Writer;
 
         auto& set_outcomes(Outcomes outcomes)
         {
@@ -103,7 +103,7 @@ namespace output
 
         Subscription subscriptions() const override
         {
-            auto flags{ Writer::subscriptions() };
+            auto flags{ output::Writer::subscriptions() };
             if (enabled_[Outcome::accepted] or enabled_[Outcome::rejected])
                 flags |= Subscription::selected;
             return flags;

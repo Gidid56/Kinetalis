@@ -46,14 +46,14 @@ namespace
             model.set_bond_energy(0.20_eV);
             ut::expect(model.bond_parameters().bond_energy == Energy{ 0.20_eV });
             ut::expect(model.settings().find("Linear bond breaking") != std::string::npos);
-            ut::expect(output::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==
+            ut::expect(kmc::observers::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==
                 std::string_view{ "key:event,key:element,key:coordination,key:details" });
         };
 
         "static keys and CSV labels distinguish all production descriptors"_test = [] {
             kinetics::LinearBondBreaking model;
             using Descriptor = kinetics::LinearBondBreaking::Descriptor;
-            using Format = output::DescriptorFormat<Descriptor>;
+            using Format = kmc::observers::DescriptorFormat<Descriptor>;
             std::set<RateClassKey> keys;
             std::set<std::string> labels;
             constexpr std::array events{ studies::dealloying::Event::diffusion, studies::dealloying::Event::dissolution,

@@ -137,6 +137,7 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
+#include "kmc/observers/time.h"
 #include "output/surface.h"
 #include "output/composition_profile.h"
 
@@ -150,7 +151,7 @@ auto setup = dealloying::setups::thin_film(
 kmc::RejectionTreeSimulation<Model> simulation{ setup };
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
-plan.add<output::Time>("results");
+plan.add<kmc::observers::Time>("results");
 plan.add<output::Surface<>>("results");
 plan.add<output::CompositionProfile<>>("results", math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });

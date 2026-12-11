@@ -64,7 +64,7 @@ The observer counts accepted charge-transfer events and measures interval curren
 
 ### 5. Kinetic descriptor presentation
 
-Study-owned `output::DescriptorFormat` specializations provide CSV keys, rows and labels for linear, composition-dependent and GTC kinetic descriptors through the observer's descriptor-format interface.
+Study-owned `kmc::observers::DescriptorFormat` specializations provide CSV keys, rows and labels for linear, composition-dependent and GTC kinetic descriptors through the observer's descriptor-format interface.
 
 **Explore:** [descriptor formatting](descriptor_format.h).
 

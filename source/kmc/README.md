@@ -16,6 +16,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
+#include "kmc/observers/time.h"
 
 using namespace physics::unit::literals;
 namespace dealloying = studies::dealloying;
@@ -27,7 +28,7 @@ auto setup = dealloying::setups::internal_cavity(
 kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
 
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
-plan.add<output::Time>("results");
+plan.add<kmc::observers::Time>("results");
 plan.add<control::StepLimit>(100);
 
 auto status = simulation.run(plan);
