@@ -96,7 +96,7 @@ window.create_simulation(setup, analysis::plans::statistics,
 return window.run().exec();
 ~~~
 
-The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The left panel contains simulation controls and system information. The right-hand Inspection panel combines selected-site geometry and microstate properties with Observables, which displays scientific measurements from the optional dealloying extension depending on the configured observers. Both sections can be collapsed independently, and plots fit the available panel width:
+The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The left panel contains simulation controls and system information, followed by an Inspection section for selected-site geometry and microstate properties when a site is selected. The equally wide right-hand Observables panel displays scientific measurements from the optional dealloying extension depending on the configured observers. Plots fit the available panel width:
 
 - Phase fractions and nearest-neighbor correlation-length proxies.
 - Event fluxes as functions of physical time.
