@@ -15,6 +15,12 @@ using chemistry::Element;
 
 namespace
 {
+    ImVec2 plot_size()
+    {
+        // Use the remaining width at the current tree indentation, not the default plot width.
+        return { std::max(1.0f, GetContentRegionAvail().x), 13.0f * GetFontSize() };
+    }
+
     template <class T>
     T& payload(std::any& value)
     {
@@ -117,7 +123,7 @@ void Visualization::show_dealloying_analysis() const
 {
     if (TreeNode("Event fluxes"))
     {
-        if (ImPlot::BeginPlot("Event fluxes", {}))
+        if (ImPlot::BeginPlot("Event fluxes", plot_size(), ImPlotFlags_NoTitle))
         {
             ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
             ImPlot::SetupAxis(ImAxis_Y1, "Rate (Hz)", ImPlotAxisFlags_AutoFit);
@@ -149,7 +155,7 @@ void Visualization::show_dealloying_analysis() const
 
     if (TreeNode("Phase fractions"))
     {
-        if (ImPlot::BeginPlot("Phase fractions", {}))
+        if (ImPlot::BeginPlot("Phase fractions", plot_size(), ImPlotFlags_NoTitle))
         {
             ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
             ImPlot::SetupAxis(ImAxis_Y1, "Fraction");
@@ -175,7 +181,7 @@ void Visualization::show_dealloying_analysis() const
 
     if (TreeNode("Phase correlation lengths"))
     {
-        if (ImPlot::BeginPlot("Phase correlation lengths", {}))
+        if (ImPlot::BeginPlot("Phase correlation lengths", plot_size(), ImPlotFlags_NoTitle))
         {
             ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
             ImPlot::SetupAxis(ImAxis_Y1, "Correlation length (nm)", ImPlotAxisFlags_AutoFit);
@@ -228,7 +234,7 @@ void Visualization::show_kinetic_statistics() const
                     count_map[descriptor.element][descriptor.coordination] += static_cast<double>(count);
                 }
 
-                if (ImPlot::BeginPlot(title, {}))
+                if (ImPlot::BeginPlot(title, plot_size(), ImPlotFlags_NoTitle))
                 {
                     ImPlot::SetupAxis(ImAxis_X1, "Coordination");
                     ImPlot::SetupAxis(ImAxis_Y1, "Count");
