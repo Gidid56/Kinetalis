@@ -1,6 +1,8 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <stdexcept>
@@ -16,10 +18,12 @@ public:
 
     Cells(Positions const& sites, auto const& images, Distance cell_size) : cell_size_{ cell_size }
     {
+        cell_size_.validate<physics::Domain::positive>();
         if (sites.empty())
             return;
 
-        if (sites.size() + images.size() >= std::numeric_limits<Index>::max())
+        constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
+        if (sites.size() > max_sites or images.size() > max_sites - sites.size())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
         determine_bounds(sites, images);
@@ -44,7 +48,7 @@ private:
     void determine_bounds(Positions const& sites, auto const& images)
     {
         min_cell_ = indices(sites.front());
-        auto max_cell{ min_cell_ };
+        max_cell_ = min_cell_;
 
         auto include = [&](auto const& group) {
             for (auto const& site : group)
@@ -55,15 +59,23 @@ private:
                     std::min(min_cell_.y(), cell.y()),
                     std::min(min_cell_.z(), cell.z()) };
 
-                max_cell = { std::max(max_cell.x(), cell.x()),
-                    std::max(max_cell.y(), cell.y()),
-                    std::max(max_cell.z(), cell.z()) };
+                max_cell_ = { std::max(max_cell_.x(), cell.x()),
+                    std::max(max_cell_.y(), cell.y()),
+                    std::max(max_cell_.z(), cell.z()) };
             }
         };
         include(sites);
         include(images);
 
-        dimensions_ = max_cell - min_cell_ + 1;
+        // Widen before subtraction: individual valid cell indices need not
+        // have a difference representable as int.
+        for (std::size_t axis{}; axis < 3; ++axis)
+        {
+            const auto dimension{ static_cast<std::int64_t>(max_cell_[axis]) - min_cell_[axis] + 1 };
+            if (dimension > std::numeric_limits<int>::max())
+                throw std::overflow_error{ "Cell grid dimension exceeds the integer range." };
+            dimensions_[axis] = static_cast<int>(dimension);
+        }
     }
 
     void count_sites(auto const& sites)
@@ -91,15 +103,22 @@ private:
 public:
     Indices indices(Position const& position) const
     {
-        return (position / cell_size_).values().to<int>();
+        return (position / cell_size_).values().transform([](double value) {
+            // Preserve truncation toward zero and leave room for neighbor shifts.
+            const auto index{ math::round<int>(std::trunc(value)) };
+            if (index == std::numeric_limits<int>::min() or index == std::numeric_limits<int>::max())
+                throw std::out_of_range{ "Cell index leaves no room for neighbor shifts." };
+            return index;
+        });
     }
 
     std::span<Index const> sites(Indices const& cell) const
     {
-        auto const relative{ cell - min_cell_ };
-
-        if (relative.x() < 0 or relative.x() >= dimensions_.x() or relative.y() < 0 or
-            relative.y() >= dimensions_.y() or relative.z() < 0 or relative.z() >= dimensions_.z())
+        // Check absolute bounds before subtracting to avoid signed overflow
+        // for neighboring cells outside the grid.
+        if (offsets_.empty() or cell.x() < min_cell_.x() or cell.x() > max_cell_.x() or
+            cell.y() < min_cell_.y() or cell.y() > max_cell_.y() or
+            cell.z() < min_cell_.z() or cell.z() > max_cell_.z())
             return {};
 
         auto const index{ linear_index(cell) };
@@ -126,8 +145,9 @@ private:
         auto const y{ static_cast<std::size_t>(dimensions_.y()) };
         auto const z{ static_cast<std::size_t>(dimensions_.z()) };
 
-        if (x > std::numeric_limits<std::size_t>::max() / y or
-            x * y > std::numeric_limits<std::size_t>::max() / z)
+        // Reserve one extra entry for the terminal offset.
+        const auto limit{ offsets_.max_size() - 1 };
+        if (x > limit / y or x * y > limit / z)
             throw std::overflow_error{ "Cell list is too large." };
 
         return x * y * z;
@@ -135,6 +155,7 @@ private:
 
     Distance cell_size_;
     Indices min_cell_{};
+    Indices max_cell_{};
     Indices dimensions_{};
 
     std::vector<Index> offsets_;
