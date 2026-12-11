@@ -39,7 +39,7 @@ namespace studies::dealloying::projects::mechanism
         std::vector const temperature_range{ sequence::linear<kmc::Temperature>(250_K, 350_K, 25_K) };
 
         std::vector const small_overpotential_range{
-            sequence::linear<physics::quantity::Voltage>(-4_mV, 4_mV, 2_mV)
+            sequence::linear<physics::quantity::Voltage>(-6_mV, 6_mV, 2_mV)
         };
         std::vector const critical_overpotential_range{
             sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
@@ -144,7 +144,7 @@ namespace studies::dealloying::projects::mechanism
         auto setups{ internal_cavity_scan(
             BoxSizePreset::bifurcation,
             small_overpotential_range, // critical_overpotential_range,
-            { 0.10 }) };
+            { 0.02 }) };
         for (auto& setup : setups)
         {
             setup.geometry->retain_positions = false;
@@ -154,11 +154,11 @@ namespace studies::dealloying::projects::mechanism
         return {
             .name = "critical potential validation",
             .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
-            .replicate_count = 8,
+            .replicate_count = 4,
             .setups = std::move(setups),
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan{ plans::regime_outcome(path) };
-                plan.get<control::WallTimeLimit>().set_cap(1_min);
+                plan.get<control::WallTimeLimit>().set_cap(8_h);
                 return plan;
             },
             .postprocessor = dealloying::postprocess::summarize_regimes,
