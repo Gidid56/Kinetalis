@@ -523,9 +523,9 @@ namespace
             reference_plan.add<TrackClassCounts>();
             reference_plan.add<control::RejectionLimit>(4096);
             AnalysisPlan<CompactModel> compact_plan;
-            compact_plan.add<control::StepLimit>(120);
-            compact_plan.add<TrackClassCounts>();
-            compact_plan.add<control::RejectionLimit>(4096);
+            compact_plan.template add<control::StepLimit>(120);
+            compact_plan.template add<TrackClassCounts>();
+            compact_plan.template add<control::RejectionLimit>(4096);
 
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
@@ -549,9 +549,9 @@ namespace
             classes[19].rate = 0.1_Hz;
             classes[20].rate = 0.2_Hz;
 
-            storage.get<SiteRule>(0).set(0, 12);
-            storage.get<SiteRule>(1).set(0, 13);
-            auto& diffusion{ storage.get<ClusterRule>(0) };
+            storage.template get<SiteRule>(0).set(0, 12);
+            storage.template get<SiteRule>(1).set(0, 13);
+            auto& diffusion{ storage.template get<ClusterRule>(0) };
             for (SlotId slot : { 0u, 7u, 8u, 11u })
                 diffusion.set(slot, 19);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
