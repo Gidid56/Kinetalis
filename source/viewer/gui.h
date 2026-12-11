@@ -16,10 +16,13 @@ public:
 
     void reset();
 
-    void show_viewer_controls();
-    void show_simulation_controls();
+    void show_simulation();
     void show_simulation_status();
-    void show_geometry_stats(Geometry const&);
+    void show_model();
+    void show_geometry(Geometry const&);
+    void show_microstate();
+    void show_view();
+    void show_observables();
     void show_selection(lattice::Index, Geometry const&);
 
     void highlight(lattice::Index index) { selected_site_ = index; }
