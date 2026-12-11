@@ -1,5 +1,5 @@
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
 #include <boost/ut.hpp>
 #include <initializer_list>
@@ -31,7 +31,7 @@ namespace
     ut::suite<"dealloying.nanoparticle"> nanoparticle_tests = [] {
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
-            simulation::RandomEngine rng{ seed };
+            simulation::RNG rng{ seed };
             auto particle{ setups::nanoparticle(make_alloy(), radius).create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
 
@@ -62,7 +62,7 @@ namespace
             auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
-            simulation::RandomEngine rng{ setup.seed };
+            simulation::RNG rng{ setup.seed };
             auto particle{ setup.create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
         };
@@ -70,7 +70,7 @@ namespace
         "inversion produces complementary particle and pore geometries"_test = [] {
             constexpr auto radius{ 2_nm };
             const chemistry::Composition gold{ Au };
-            simulation::RandomEngine particle_rng{ seed }, pore_rng{ seed };
+            simulation::RNG particle_rng{ seed }, pore_rng{ seed };
             auto particle{ setups::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
             auto pore{ setups::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);

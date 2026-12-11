@@ -10,7 +10,7 @@
 namespace studies::dealloying::setups
 {
     using Atomic = microstate::Atomic<>;
-    using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
+    using FillFunction = std::function<void(Atomic&, simulation::RNG&)>;
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
     {

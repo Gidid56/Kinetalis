@@ -3,7 +3,7 @@
 #include "kmc/process.h"
 #include "simulation/analysis_plan.h"
 #include "microstate/atomic/atomic.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
@@ -221,7 +221,7 @@ namespace test::simulation_fixture
         setup.geometry.emplace(lattice::Specification{ .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
-        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
             Atomic crystal{ std::move(geometry) };
             crystal.fill(Element::Au);
             for (auto site : crystal.sites())

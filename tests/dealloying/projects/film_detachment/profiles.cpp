@@ -1,6 +1,6 @@
 #include "dealloying/projects/film_detachment/profiles.h"
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
 #include "physics/physics.h"
@@ -23,7 +23,7 @@ namespace
                     gradient::exponential(0, -3_nm, 2_nm),
                     gradient::stepped(-3_nm, 2_nm) })
             {
-                simulation::RandomEngine rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
+                simulation::RNG rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
                 auto film{ setups::thin_film(0, 12_nm, 10_nm, 1_nm,
                     lattice::Indices::unit_z(), profile).create_microstate(rng) };
                 const auto half_height{ film.geometry().shape().parameters().z().value() / 2 };

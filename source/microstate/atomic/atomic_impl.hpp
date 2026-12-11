@@ -10,7 +10,7 @@ namespace microstate
     }
 
     template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill(simulation::RandomEngine& rng, Composition const& composition)
+    void Atomic<EnvironmentT>::fill(simulation::RNG& rng, Composition const& composition)
     {
         for (auto site : sites())
             set_element(site.index(), rng.element(composition));
@@ -30,7 +30,7 @@ namespace microstate
 
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::fill(
-        simulation::RandomEngine& rng,
+        simulation::RNG& rng,
         Composition const& composition,
         lattice::Shape const& shape,
         bool place_inside)
@@ -46,7 +46,7 @@ namespace microstate
 
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::fill_exact(
-        simulation::RandomEngine& rng,
+        simulation::RNG& rng,
         std::map<Element, std::size_t> const& counts,
         lattice::Shape const& shape,
         bool place_inside)
@@ -86,7 +86,7 @@ namespace microstate
 
     template <class EnvironmentT>
     void Atomic<EnvironmentT>::gradient_fill(
-        simulation::RandomEngine& rng,
+        simulation::RNG& rng,
         Composition const& bottom,
         lattice::Displacement bottom_pos,
         Composition const& top,

@@ -89,7 +89,7 @@ Campaign seed
     └── Replicate seed 1
 ~~~
 
-Each parent engine generates its child seeds deterministically. Sample identities, seed indices and metadata rows follow replicate-major order; worker dispatch follows setup-major order.
+Each parent RNG generates its child seeds deterministically. Sample identities, seed indices and metadata rows follow replicate-major order; worker dispatch follows setup-major order.
 
 To fix a campaign's starting seed, set its serialized seed:
 
@@ -101,11 +101,11 @@ campaign.seed =
     "00000005-00000006-00000007-00000008";
 ~~~
 
-If no seed is specified, the runner initializes the campaign engine from the random device and records the resulting seed. The runner supplies the derived sample seed to each copied setup.
+If no seed is specified, the runner initializes the campaign RNG from the random device and records the resulting seed. The runner supplies the derived sample seed to each copied setup.
 
 Changing setup order can change derived seeds; retain the recorded sample seed for reproducing an individual trajectory. Bitwise reproduction requires matching seeds, physical models, software revisions and build environments.
 
-**Explore:** [seed derivation](runner_impl.hpp) · [random engine](../simulation/README.md).
+**Explore:** [seed derivation](runner_impl.hpp) · [RNG](../simulation/README.md).
 
 ### 4. Automatically organized results and provenance
 
@@ -135,13 +135,13 @@ This is a simplified example with two replicates per setup. For a single replica
 
 | Metadata | Purpose |
 | --- | --- |
-| `campaign.txt` | Campaign seed, sample counts and completion summary |
+| `campaign.txt` | Campaign RNG and seed, sample counts and completion summary |
 | `provenance.txt` | Embedded software revision and build metadata (Git metadata refreshed in batch-enabled builds) |
 | `setups.csv` | Mapping from setup indices to descriptions |
 | `samples.csv` | Mapping from samples to setups, replicates and seeds |
 | Observer metadata | Measurement schedules and analysis settings |
 
-The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, seed and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
+The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, RNG (`rng.txt`) and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
 
 **Explore:** [output organization](runner_impl.hpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake).
 

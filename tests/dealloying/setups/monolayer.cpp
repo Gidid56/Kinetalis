@@ -1,5 +1,5 @@
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <optional>
@@ -30,7 +30,7 @@ namespace
             for (std::size_t i{}; i < orientations.size(); ++i)
             {
                 auto const orientation{ orientations[i] };
-                simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
+                simulation::RNG rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
                 auto full{ setups::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create_microstate(rng) };
                 auto empty{ setups::monolayer(chemistry::Composition{none}, 4_nm, orientation).create_microstate(rng) };
                 ut::expect(full.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "random_engine.h"
+#include "rng.h"
 
 #include "chemistry/composition.h"
 #include "lattice/shape.h"
@@ -10,11 +10,11 @@ using namespace simulation;
 /*
 	xoshiro256+ 1.0 was written by David Blackman and Sebastiano Vigna and
 	dedicated to the public domain. The state transition and output function
-	used by RandomEngine::next() are adapted from their reference
+	used by RNG::next() are adapted from their reference
 	implementation to an instance-owned C++ state.
 */
 
-auto RandomEngine::parse_seed(std::string_view text) -> Seed
+auto RNG::parse_seed(std::string_view text) -> Seed
 {
     constexpr std::size_t word_digits{ 8 };
     constexpr std::size_t expected_size{ seed_words * word_digits + seed_words - 1 };
@@ -42,7 +42,7 @@ auto RandomEngine::parse_seed(std::string_view text) -> Seed
     return seed;
 }
 
-Seed RandomEngine::generate_seed() noexcept
+Seed RNG::generate_seed() noexcept
 {
     Seed seed;
 
@@ -56,7 +56,7 @@ Seed RandomEngine::generate_seed() noexcept
     return seed;
 }
 
-math::Vector<3> RandomEngine::direction()
+math::Vector<3> RNG::direction()
 {
     const double polar_angle{ 2 * std::numbers::pi * probability().value() };
     const double z_projection{ 2 * probability().value() - 1 };
@@ -69,7 +69,7 @@ math::Vector<3> RandomEngine::direction()
     };
 }
 
-chemistry::Element RandomEngine::element(chemistry::Composition const& composition)
+chemistry::Element RNG::element(chemistry::Composition const& composition)
 {
     using enum chemistry::Element;
     if (composition.empty())
@@ -88,7 +88,7 @@ chemistry::Element RandomEngine::element(chemistry::Composition const& compositi
     return none;
 }
 
-lattice::Position RandomEngine::position(lattice::Shape const& shape)
+lattice::Position RNG::position(lattice::Shape const& shape)
 {
     lattice::Position position;
     do
@@ -97,7 +97,7 @@ lattice::Position RandomEngine::position(lattice::Shape const& shape)
     return position;
 }
 
-std::string RandomEngine::seed_to_string(Seed const& seed, std::string_view separator)
+std::string RNG::seed_to_string(Seed const& seed, std::string_view separator)
 {
     std::string text;
     text.reserve(seed_words * 8 + (seed_words - 1) * separator.size());
@@ -112,13 +112,13 @@ std::string RandomEngine::seed_to_string(Seed const& seed, std::string_view sepa
     return text;
 }
 
-std::format_context::iterator std::formatter<simulation::RandomEngine>::format(
-    simulation::RandomEngine const& rng,
+std::format_context::iterator std::formatter<simulation::RNG>::format(
+    simulation::RNG const& rng,
     std::format_context& context) const
 {
     return std::format_to(
         context.out(),
-        "Engine {}\nSeed = {}\n",
-        simulation::RandomEngine::engine_name,
-        simulation::RandomEngine::seed_to_string(rng.seed()));
+        "RNG {}\nSeed = {}\n",
+        simulation::RNG::engine_name,
+        simulation::RNG::seed_to_string(rng.seed()));
 }

@@ -34,7 +34,7 @@ namespace
             .scale = lattice::Parameters::all(1600_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         });
-        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
             return State{ std::move(geometry), rng.integer(99u) };
         };
         return setup;
@@ -70,7 +70,7 @@ namespace
         };
 
         "setup requires geometry and an initializer"_test = [] {
-            simulation::RandomEngine rng{ simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 } };
+            simulation::RNG rng{ simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 } };
             auto setup{ make_setup() };
             setup.geometry.reset();
             ut::expect(ut::throws<std::logic_error>([&] {
@@ -86,10 +86,10 @@ namespace
 
         "initializer must preserve the supplied geometry"_test = [] {
             auto setup{ make_setup() };
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 return State{ std::make_shared<lattice::Geometry const>(geometry->specification()) };
             };
-            simulation::RandomEngine rng{ setup.seed };
+            simulation::RNG rng{ setup.seed };
             ut::expect(ut::throws<std::logic_error>([&] {
                 (void)setup.create_microstate(rng);
             }));

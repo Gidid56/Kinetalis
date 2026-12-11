@@ -4,7 +4,7 @@
 #include <format>
 #include <optional>
 #include "types.h"
-#include "random_engine.h"
+#include "rng.h"
 #include "physics/functions.h"
 
 #include "utility/timer.h"
@@ -98,12 +98,12 @@ public:
         return self.status_ = Status::analysed;
     }
 
-    RandomEngine const& rng() const noexcept { return rng_; }
+    RNG const& rng() const noexcept { return rng_; }
 
 protected:
     explicit Base(std::optional<Seed> seed) : rng_{ seed } {}
 
-    simulation::RandomEngine rng_;
+    simulation::RNG rng_;
 
     void record_attempt(bool accepted) noexcept
     {

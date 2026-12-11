@@ -25,7 +25,7 @@ int run_viewer()
         0.85_V,         // Model potential
         300_K           // Temperature
     );
-    //setup.seed = simulation::RandomEngine::parse_seed();
+    //setup.seed = simulation::RNG::parse_seed();
 
     viewer.create_simulation(setup,
         projects::mechanism::plans::regime_outcome,

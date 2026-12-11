@@ -110,19 +110,19 @@ auto midpoint = Composition::interpolate(bottom, top, 0.5);
 // Ag: 0.375, Au: 0.375, vacancy: 0.25
 ~~~
 
-The [random engine](../simulation/random_engine.h) can sample an element directly from these physical site fractions:
+The [RNG](../simulation/rng.h) can sample an element directly from these physical site fractions:
 
 ~~~cpp
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
 // Inside a function:
-simulation::RandomEngine rng;
+simulation::RNG rng;
 Element sampled = rng.element(midpoint);
 ~~~
 
 This separates the chemical specification from the algorithm that realizes it. Random filling samples independent site occupations; when exact atom counts are required, use the [atomic microstate's](../microstate/README.md) exact-inventory filling interface.
 
-**Explore:** [interpolation](composition.h) · [random sampling](../simulation/random_engine.cpp) · [lattice filling](../lattice/README.md#5-flexible-chemical-configurations).
+**Explore:** [interpolation](composition.h) · [random sampling](../simulation/rng.cpp) · [lattice filling](../lattice/README.md#5-flexible-chemical-configurations).
 
 ### 5. Standard C++ formatting
 

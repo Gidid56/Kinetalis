@@ -8,12 +8,12 @@ The simulation module provides the foundations needed by stochastic atomistic mo
 
 ### 1. Reproducible random-number generation
 
-[`RandomEngine`](random_engine.h) implements xoshiro256+ 1.0 with an instance-owned 256-bit state. Each engine can be initialized from a recorded seed or from the system's random device.
+[`RNG`](rng.h) implements xoshiro256+ 1.0 with an instance-owned 256-bit state. Each RNG can be initialized from a recorded seed or from the system's random device.
 
 ~~~cpp
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
-simulation::RandomEngine rng;
+simulation::RNG rng;
 
 auto probability = rng.probability(); // uniform on [0, 1)
 auto index = rng.integer(99u);         // uniform integer on [0, 99]
@@ -22,39 +22,39 @@ auto coin = rng.coin_flip();
 
 Probabilities are dimensionless, physically typed values. The generator constructs exactly representable binary64 fractions from its high 53 bits. Bounded integers use rejection sampling for unbiased uniform draws.
 
-**Explore:** [random engine](random_engine.h) · [reference sequences and numerical tests](../../tests/simulation/random_engine.cpp).
+**Explore:** [RNG](rng.h) · [reference sequences and numerical tests](../../tests/simulation/rng.cpp).
 
 ### 2. Seed serialization and hierarchical sampling
 
-Seeds are eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens. An all-zero seed is invalid. A recorded seed initializes an engine using the library's sampling algorithms.
+Seeds are eight 32-bit words, serialized as eight hexadecimal groups separated by hyphens. An all-zero seed is invalid. A recorded seed initializes an RNG using the library's sampling algorithms.
 
 ~~~cpp
-auto seed = simulation::RandomEngine::random_seed();
-auto text = simulation::RandomEngine::seed_to_string(seed);
+auto seed = simulation::RNG::random_seed();
+auto text = simulation::RNG::seed_to_string(seed);
 
-simulation::RandomEngine first{ seed };
-simulation::RandomEngine second{ text };
+simulation::RNG first{ seed };
+simulation::RNG second{ text };
 
 auto a = first.probability();
 auto b = second.probability(); // same value
 ~~~
 
-New seeds can be generated from a parent engine:
+New seeds can be generated from a parent RNG:
 
 ~~~cpp
-simulation::RandomEngine campaign;
+simulation::RNG campaign;
 
-simulation::RandomEngine setup{ campaign.generate_seed() };
-simulation::RandomEngine replicate{ setup.generate_seed() };
+simulation::RNG setup{ campaign.generate_seed() };
+simulation::RNG replicate{ setup.generate_seed() };
 ~~~
 
-This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Each worker owns its random engine. Hierarchical seeds are deterministic for a given parent seed and draw sequence; statistical stream independence is a separate consideration.
+This is the basis of the [batch runner's](../batch/README.md) hierarchical seed assignment. Each worker owns its RNG. Hierarchical seeds are deterministic for a given parent seed and draw sequence; statistical stream independence is a separate consideration.
 
-**Explore:** [seed types](types.h) · [serialization and seed generation](random_engine.cpp).
+**Explore:** [seed types](types.h) · [serialization and seed generation](rng.cpp).
 
 ### 3. Random sampling in physical systems
 
-The engine also provides reusable sampling operations for atomic and geometric configurations, using shared transformations of uniform random numbers.
+The RNG also provides reusable sampling operations for atomic and geometric configurations, using shared transformations of uniform random numbers.
 
 ~~~cpp
 #include "chemistry/chemistry.h"
@@ -72,11 +72,11 @@ auto position = rng.position(lattice::shape::sphere(5_nm));
 
 Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape.
 
-**Explore:** [sampling algorithms](random_engine.cpp) · [chemistry](../chemistry/README.md) · [lattice geometry](../lattice/README.md).
+**Explore:** [sampling algorithms](rng.cpp) · [chemistry](../chemistry/README.md) · [lattice geometry](../lattice/README.md).
 
 ### 4. Simulation setup and shared state
 
-[`simulation::Base`](base.h) owns the random engine, accepted-step and rejection counters, simulation status and computational timers. `attempts()` is the sum of accepted steps and rejections. [`simulation::Setup<ModelT>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `MicrostateType` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
+[`simulation::Base`](base.h) owns the RNG, accepted-step and rejection counters, simulation status and computational timers. `attempts()` is the sum of accepted steps and rejections. [`simulation::Setup<ModelT>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `MicrostateType` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
 
 The concrete simulation exposes its microstate directly through `microstate()`. Typed observers use this interface without an intermediate microstate-access capability.
 
@@ -123,10 +123,10 @@ The explicitly instantiated form `plan.add<control::StepLimit<SimulationT>>(1000
 - **Consistent initialization:** random filling is part of the seeded simulation.
 - **Separation of concerns:** computational timing and state ownership are independent of the event-selection algorithm.
 
-For bitwise reproduction, retain the seed, source revision, model, geometry, initialization procedure and build environment. The engine is designed for scientific simulation.
+For bitwise reproduction, retain the seed, source revision, model, geometry, initialization procedure and build environment. The RNG is designed for scientific simulation.
 
 ## Further documentation
 
-- [Random-engine tests](../../tests/simulation/random_engine.cpp).
+- [RNG tests](../../tests/simulation/rng.cpp).
 - [Batch](../batch/README.md) — reproducible ensembles and seed hierarchies.
 - [KMC](../kmc/README.md) — event selection and physical time.

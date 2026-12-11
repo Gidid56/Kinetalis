@@ -168,7 +168,7 @@ Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbo
 - **[Interactive visualization](source/viewer/README.md):** inspect atomic environments, switch between elemental and coordination views, follow live observables and replay recorded trajectories in both directions.
 - **[Scientific measurements](source/kmc/observers/README.md):** compose structural, chemical and kinetic observers independently of the physical model, with configurable sampling schedules and output.
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
-- **[Reproducibility](source/simulation/README.md):** instance-owned random engines, hierarchical seed derivation, recorded sample seeds and build provenance.
+- **[Reproducibility](source/simulation/README.md):** instance-owned RNGs, hierarchical seed derivation, recorded sample seeds and build provenance.
 
 The [benchmark application](apps/benchmark/README.md) measures geometry construction, retained memory and KMC execution under controlled workloads.
 

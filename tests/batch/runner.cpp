@@ -73,17 +73,17 @@ namespace
             if (table.size() != 13u)
                 return;
 
-            simulation::RandomEngine campaign_engine{seed};
+            simulation::RNG campaign_rng{seed};
             std::set<std::string> seen{std::string{seed}};
             for (std::size_t setup{}; setup < 3; ++setup)
             {
-                simulation::RandomEngine replicate_engine{campaign_engine.generate_seed()};
-                ut::expect(seen.insert(simulation::RandomEngine::seed_to_string(
-                    replicate_engine.seed())).second);
+                simulation::RNG replicate_rng{campaign_rng.generate_seed()};
+                ut::expect(seen.insert(simulation::RNG::seed_to_string(
+                    replicate_rng.seed())).second);
                 for (std::size_t replicate{}; replicate < 4; ++replicate)
                 {
-                    const auto expected{simulation::RandomEngine::seed_to_string(
-                        replicate_engine.generate_seed())};
+                    const auto expected{simulation::RNG::seed_to_string(
+                        replicate_rng.generate_seed())};
                     const auto& actual{table[1 + replicate*3 + setup][3]};
                     ut::expect(actual == expected);
                     ut::expect(seen.insert(std::string{actual}).second);
@@ -110,7 +110,7 @@ namespace
                     auto setup{ make_batch_setup() };
                     auto initialize{ setup.initialize };
                     setup.initialize =
-                        [&, i, initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                        [&, i, initialize](lattice::SharedGeometry geometry, simulation::RNG& rng) {
                             order.push_back(i);
                             return initialize(std::move(geometry), rng);
                         };

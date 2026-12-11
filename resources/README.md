@@ -13,4 +13,4 @@ The spreadsheets and reference documents provide data provenance and maintenance
 
 Font and shader assets are copied to the viewer executable's runtime resource directory during its build. Headless applications use the core libraries.
 
-**Related documentation:** [physics](../source/physics/README.md) · [chemistry](../source/chemistry/README.md) · [random engine](../source/simulation/README.md) · [viewer](../source/viewer/README.md) · [development tools](../tools/README.md).
+**Related documentation:** [physics](../source/physics/README.md) · [chemistry](../source/chemistry/README.md) · [RNG](../source/simulation/README.md) · [viewer](../source/viewer/README.md) · [development tools](../tools/README.md).

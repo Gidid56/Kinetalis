@@ -18,7 +18,7 @@
 #include <string>
 #include <string_view>
 
-class simulation::RandomEngine
+class simulation::RNG
 {
 public:
     static constexpr std::size_t state_words{ 4 };
@@ -26,14 +26,14 @@ public:
 
     static constexpr std::string_view engine_name{ "xoshiro256+ 1.0" };
 
-    explicit RandomEngine(Seed const& seed) : seed_{ seed }, state_{ make_state(seed) } { }
+    explicit RNG(Seed const& seed) : seed_{ seed }, state_{ make_state(seed) } { }
 
-    explicit RandomEngine(std::optional<Seed> const& seed) : RandomEngine(seed ? *seed : random_seed()) { }
+    explicit RNG(std::optional<Seed> const& seed) : RNG(seed ? *seed : random_seed()) { }
 
-    explicit RandomEngine(std::string_view seed) : RandomEngine(seed.empty() ? random_seed() : parse_seed(seed))
+    explicit RNG(std::string_view seed) : RNG(seed.empty() ? random_seed() : parse_seed(seed))
     { }
 
-    explicit RandomEngine() : RandomEngine(random_seed()) { }
+    explicit RNG() : RNG(random_seed()) { }
 
     auto const& seed() const noexcept { return seed_; }
     auto const& state() const noexcept { return state_; }
@@ -141,7 +141,7 @@ private:
 };
 
 template <>
-struct std::formatter<simulation::RandomEngine> : public std::formatter<std::string_view>
+struct std::formatter<simulation::RNG> : public std::formatter<std::string_view>
 {
-    std::format_context::iterator format(simulation::RandomEngine const&, std::format_context&) const;
+    std::format_context::iterator format(simulation::RNG const&, std::format_context&) const;
 };

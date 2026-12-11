@@ -29,7 +29,7 @@ namespace
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
-    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RNG const&>);
 
     // Exact binary rates isolate classification/storage equivalence from the
     // intentional rounding change between multiplication and repeated addition.
@@ -54,14 +54,14 @@ namespace
     ut::suite<"kmc.simulation"> tests = [] {
         "setup realizes independent microstates with shared geometry"_test = [] {
             auto setup{ make_setup() };
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(rng, chemistry::Composition{{Element::Ag, physics::Fraction{0.5}},
                     {Element::Au, physics::Fraction{0.5}}});
                 return crystal;
             };
             lattice::GeometryCache cache;
-            simulation::RandomEngine first_rng{ *setup.seed }, second_rng{ *setup.seed };
+            simulation::RNG first_rng{ *setup.seed }, second_rng{ *setup.seed };
             auto first{ setup.create_microstate(first_rng, &cache) };
             auto second{ setup.create_microstate(second_rng, &cache) };
             ut::expect(&first.geometry() == &second.geometry());
@@ -75,7 +75,7 @@ namespace
 
         "setup rejects incomplete initialization and substituted geometry"_test = [] {
             auto setup{ make_setup() };
-            simulation::RandomEngine rng{ *setup.seed };
+            simulation::RNG rng{ *setup.seed };
             auto incomplete{ setup };
             incomplete.geometry.reset();
             ut::expect(ut::throws<std::logic_error>([&] {
@@ -86,7 +86,7 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] {
                 (void)incomplete.create_microstate(rng);
             }));
-            setup.initialize = [specification = *setup.geometry](lattice::SharedGeometry, simulation::RandomEngine&) {
+            setup.initialize = [specification = *setup.geometry](lattice::SharedGeometry, simulation::RNG&) {
                 return Atomic{ specification };
             };
             ut::expect(ut::throws<std::logic_error>([&] {
@@ -315,7 +315,7 @@ namespace
 
             // Give Au and Ag source sites the same coordination and ensure
             // their dissolution classes retain distinct keys.
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 auto vacancy{ crystal.site(0) };

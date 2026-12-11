@@ -62,7 +62,7 @@ namespace
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
             .scale = lattice::Parameters::all(1200_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Au);
                 for (auto site : crystal.sites())

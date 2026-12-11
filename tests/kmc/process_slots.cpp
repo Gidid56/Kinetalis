@@ -172,7 +172,7 @@ namespace
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
             .scale = lattice::Parameters::all(1600_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 return crystal;
@@ -272,7 +272,7 @@ namespace
         };
 
         "location uses site indices and single-site processes use defaults"_test = [] {
-            simulation::RandomEngine rng;
+            simulation::RNG rng;
             auto lattice{ make_probe_setup().create_microstate(rng) };
             auto source{ lattice.site(0) };
             auto neighbor{ *lattice.neighbors(source).begin() };
@@ -299,7 +299,7 @@ namespace
             processes.get<NeighborProbe>().source_checks = &checks[1];
             processes.get<SparseProbe>().source_checks = &checks[2];
 
-            simulation::RandomEngine rng;
+            simulation::RNG rng;
             auto lattice{ make_probe_setup().create_microstate(rng) };
             auto source{ lattice.site(0) };
 
@@ -339,7 +339,7 @@ namespace
             auto setup{ make_probe_setup() };
             auto& processes{ setup.model.processes() };
 
-            simulation::RandomEngine rng;
+            simulation::RNG rng;
             auto lattice{ setup.create_microstate(rng) };
             auto source{ lattice.site(0) };
             auto has_source_candidate = [&] {

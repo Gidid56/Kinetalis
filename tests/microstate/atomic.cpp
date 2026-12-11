@@ -198,7 +198,7 @@ namespace
         "exact filling preserves inventories and rejects excess counts"_test = [] {
             auto crystal{ make_fcc() };
             auto const& shape{ crystal.geometry().shape() };
-            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
+            simulation::RNG rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
 
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 crystal.fill_exact(rng, {{Au,crystal.size()},{Ag,1}}, shape);

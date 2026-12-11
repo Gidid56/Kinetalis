@@ -1,5 +1,5 @@
 #include "dealloying/projects/film_detachment/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>
@@ -15,7 +15,7 @@ namespace
     ut::suite<"dealloying.thin_film.supported_pillar"> pillar_tests = [] {
         "supported pillar has an Au base, finite shaft, cap and vacuum"_test = [] {
             auto setup{ thin_film::supported_pillar(1_nm, 4_nm, 5_nm, 1_nm, 2_nm) };
-            simulation::RandomEngine rng{
+            simulation::RNG rng{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008" };
             auto lattice{ setup.create_microstate(rng) };
 

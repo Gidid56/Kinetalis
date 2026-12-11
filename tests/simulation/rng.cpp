@@ -1,4 +1,4 @@
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include "chemistry/composition.h"
 #include "lattice/shape.h"
 
@@ -19,45 +19,46 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    using simulation::RandomEngine;
+    using simulation::RNG;
     constexpr std::string_view seed_text{ "00000000-00000001-00000002-00000003-"
                                           "00000004-00000005-00000006-00000007" };
 
-    ut::suite<"simulation.engine"> engine_tests = [] {
+    ut::suite<"simulation.rng"> rng_tests = [] {
         "seed parsing and formatting round-trip"_test = [] {
-            auto const seed{ RandomEngine::parse_seed(seed_text) };
+            auto const seed{ RNG::parse_seed(seed_text) };
             for (std::size_t i{}; i < seed.size(); ++i)
                 ut::expect(ut::eq(seed[i], static_cast<simulation::Seed::value_type>(i)));
 
-            ut::expect(RandomEngine::seed_to_string(seed) == seed_text);
-            RandomEngine rng{ seed_text };
+            ut::expect(RNG::seed_to_string(seed) == seed_text);
+            RNG rng{ seed_text };
             ut::expect(rng.seed() == seed);
+            ut::expect(std::format("{}", rng) == std::format("RNG {}\nSeed = {}\n", RNG::engine_name, seed_text));
         };
 
         "invalid and all-zero seeds are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)RandomEngine::parse_seed("invalid");
+                (void)RNG::parse_seed("invalid");
             }));
 
             auto malformed{ std::string{ seed_text } };
             malformed[8] = ':';
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)RandomEngine::parse_seed(malformed);
+                (void)RNG::parse_seed(malformed);
             }));
 
             malformed = seed_text;
             malformed[2] = 'g';
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)RandomEngine::parse_seed(malformed);
+                (void)RNG::parse_seed(malformed);
             }));
 
             ut::expect(ut::throws<std::invalid_argument>([] {
-                RandomEngine rng{ simulation::Seed{} };
+                RNG rng{ simulation::Seed{} };
             }));
         };
 
         "probability reproduces the reference xoshiro256+ sequence"_test = [] {
-            RandomEngine rng{ seed_text };
+            RNG rng{ seed_text };
             constexpr std::array expected{
                 UINT64_C(0x3e18000000000000),
                 UINT64_C(0x3ee0008000100000),
@@ -71,24 +72,24 @@ namespace
         };
 
         "identical seeds generate reproducible independent streams"_test = [] {
-            RandomEngine first{ seed_text }, second{ seed_text };
+            RNG first{ seed_text }, second{ seed_text };
             for (std::size_t i{}; i < 10'000; ++i)
                 ut::expect(first.probability() == second.probability())
                     << "sample " << i;
 
-            RandomEngine seed_first{ seed_text }, seed_second{ seed_text };
+            RNG seed_first{ seed_text }, seed_second{ seed_text };
             ut::expect(seed_first.generate_seed() == seed_second.generate_seed());
         };
 
         "bounded integers include both limits and remain in range"_test = [] {
-            RandomEngine rng{ seed_text };
+            RNG rng{ seed_text };
             for (std::size_t i{}; i < 10'000; ++i)
             {
                 ut::expect(ut::eq(rng.integer(std::uint64_t{ 0 }), std::uint64_t{ 0 }));
                 ut::expect(ut::that % rng.integer(std::uint64_t{ 99 }) <= 99u);
             }
 
-            RandomEngine full_range{ seed_text }, reference{ seed_text };
+            RNG full_range{ seed_text }, reference{ seed_text };
             auto const full_word{
                 full_range.integer(std::numeric_limits<std::uint64_t>::max()) };
             auto const expected{ reference.probability().value() };
@@ -97,7 +98,7 @@ namespace
 
         "element sampling handles vacuum and pure species"_test = [] {
             using enum chemistry::Element;
-            RandomEngine rng{ seed_text };
+            RNG rng{ seed_text };
             const chemistry::Composition empty;
             const chemistry::Composition silver{ Ag };
             for (std::size_t i{}; i < 100; ++i)
@@ -109,7 +110,7 @@ namespace
 
         "fractional site occupations include implicit vacancies"_test = [] {
             using enum chemistry::Element;
-            RandomEngine rng{ seed_text };
+            RNG rng{ seed_text };
             const chemistry::Composition partial{{Au,physics::Fraction{ 0.25 }}};
             const chemistry::Composition alloy{{Ag,physics::Fraction{ 0.25 }},{Au,physics::Fraction{ 0.5 }}};
             std::size_t gold{}, vacancies{}, silver{}, alloy_gold{}, alloy_vacancies{};
@@ -131,7 +132,7 @@ namespace
         };
 
         "random directions are normalized and positions stay inside the shape"_test = [] {
-            RandomEngine rng{ seed_text };
+            RNG rng{ seed_text };
             auto const cube{ lattice::shape::cube(1_nm) };
             for (std::size_t i{}; i < 100; ++i)
             {

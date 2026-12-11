@@ -29,7 +29,7 @@ namespace simulation
     template <class SimulationT> class AnalysisPlan;
     template <class SimulationT>
     using PlanFactory = std::function<AnalysisPlan<SimulationT>(std::filesystem::path const&)>;
-    class RandomEngine;
+    class RNG;
     template <class ModelT> struct Setup;
 
     constexpr std::size_t seed_words{ 8 };

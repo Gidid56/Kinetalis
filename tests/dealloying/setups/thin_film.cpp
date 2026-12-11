@@ -1,5 +1,5 @@
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
 #include <boost/ut.hpp>
 #include <cmath>
@@ -28,7 +28,7 @@ namespace
         constexpr auto box_height{ 6_nm };
         constexpr auto substrate{ 1_nm };
 
-        simulation::RandomEngine rng{ test_seed };
+        simulation::RNG rng{ test_seed };
         auto film{ setups::thin_film(0.25, side, box_height, substrate, orientation).create_microstate(rng) };
         ut::expect(film.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
         ut::expect(film.geometry().shape().parameters().z().value() >= box_height.value());
@@ -96,7 +96,7 @@ namespace
             ut::expect(setup.model.kinetics().potential() == 0.9492_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
             ut::expect(setup.name.find("thin film") != std::string::npos);
-            simulation::RandomEngine rng{ setup.seed };
+            simulation::RNG rng{ setup.seed };
             auto film{ setup.create_microstate(rng) };
             ut::expect(film.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
         };

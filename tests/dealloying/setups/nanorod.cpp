@@ -1,5 +1,5 @@
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
 #include "physics/physics.h"
@@ -20,7 +20,7 @@ namespace
             using enum chemistry::Element;
             const chemistry::Composition alloy{ { Ag, 0.75 }, { Au, 0.25 } };
             constexpr auto radius{ 1_nm };
-            simulation::RandomEngine rng1{ seed }, rng2{ seed };
+            simulation::RNG rng1{ seed }, rng2{ seed };
             auto rod{ setups::nanorod(alloy, radius).create_microstate(rng1) };
             auto junction{ setups::nanorod_junction(alloy, radius).create_microstate(rng2) };
 

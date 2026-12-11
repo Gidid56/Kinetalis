@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "simulation/analysis_plan.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include "utility/csv.h"
 #include "utility/file.h"
 #include "utility/build_info.h"
@@ -80,23 +80,23 @@ namespace batch
     template <class SimulationT>
     void Runner<SimulationT>::generate_seeds()
     {
-        simulation::RandomEngine campaign_engine{ campaign_.seed };
+        simulation::RNG campaign_rng{ campaign_.seed };
 
-        seed_generator_name_ = std::format("{}", campaign_engine);
+        rng_info_ = std::format("{}", campaign_rng);
         seeds_.resize(campaign_.sample_count());
 
         auto const setup_count{ campaign_.setups.size() };
 
         for (std::size_t setup_index{}; setup_index < setup_count; ++setup_index)
         {
-            simulation::RandomEngine replicate_engine{ campaign_engine.generate_seed() };
+            simulation::RNG replicate_rng{ campaign_rng.generate_seed() };
 
             for (std::size_t replicate_index{}; replicate_index < campaign_.replicate_count;
                 ++replicate_index)
             {
                 auto const sample_index{ replicate_index * setup_count + setup_index };
 
-                seeds_[sample_index] = replicate_engine.generate_seed();
+                seeds_[sample_index] = replicate_rng.generate_seed();
             }
         }
     }
@@ -105,9 +105,9 @@ namespace batch
     std::string Runner<SimulationT>::campaign_info() const
     {
         return std::format(
-            "Campaign Seed {}\n"
+            "Campaign {}\n"
             "{} setups × {} replicates = {} total samples.\n",
-            seed_generator_name_,
+            rng_info_,
             campaign_.setups.size(),
             campaign_.replicate_count,
             campaign_.sample_count());
@@ -167,7 +167,7 @@ namespace batch
                 sample_name(sample_index),
                 sample_setup_index(sample_index),
                 sample_replicate_index(sample_index),
-                simulation::RandomEngine::seed_to_string(seeds_[sample_index]));
+                simulation::RNG::seed_to_string(seeds_[sample_index]));
 
         file::write<file::Type::csv>(campaign_path_ / "samples", text);
     }

@@ -71,7 +71,7 @@ private:
     std::size_t concurrency_count_;
     bool verbose_;
 
-    std::string seed_generator_name_;
+    std::string rng_info_;
     std::vector<simulation::Seed> seeds_;
 
     sample::Counts counts_{};

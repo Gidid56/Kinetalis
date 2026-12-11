@@ -11,7 +11,7 @@ target_sources(
 
         utility/csv.cpp
 
-        "simulation/random_engine.cpp"
+        "simulation/rng.cpp"
 )
 
 target_include_directories(

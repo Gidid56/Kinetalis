@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "schematics.h"
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <stdexcept>
 
 using namespace physics::unit::literals;
@@ -23,7 +23,7 @@ namespace studies::dealloying::schematics
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         } };
 
-        simulation::RandomEngine rng{
+        simulation::RNG rng{
             "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d"
         };
 

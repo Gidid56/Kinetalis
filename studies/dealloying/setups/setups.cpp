@@ -1,7 +1,7 @@
 #include "pch.h"
 #include <limits>
 #include "setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -37,7 +37,7 @@ namespace studies::dealloying::setups
         x0.validate();
         side.validate<physics::Domain::positive>();
 
-        return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RNG& rng) {
             Atomic crystal{ std::move(geometry) };
             using enum chemistry::Element;
             chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
@@ -79,7 +79,7 @@ namespace studies::dealloying::setups
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
         return { .geometry = std::move(specification), .initialize = [x0, substrate_thickness, composition_profile](
-            SharedGeometry geometry, simulation::RandomEngine& rng) {
+            SharedGeometry geometry, simulation::RNG& rng) {
             Atomic crystal{ std::move(geometry) };
             chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("Ag-Au thin film on Au substrate");
@@ -108,7 +108,7 @@ namespace studies::dealloying::setups
         radius.validate<physics::Domain::positive>();
         padding.validate<physics::Domain::positive>();
 
-        return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
             Atomic crystal{ std::move(geometry) };
             crystal.set_label(inverted ? "nanopore" : "nanoparticle");
 
@@ -138,7 +138,7 @@ namespace studies::dealloying::setups
             radius.validate<physics::Domain::positive>();
             padding.validate<physics::Domain::positive>();
 
-            return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
+            return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
@@ -241,7 +241,7 @@ namespace studies::dealloying::setups
             },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
-        return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RandomEngine& rng) {
+        return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RNG& rng) {
             Atomic crystal{ std::move(geometry) };
             crystal.set_label("monolayer on Au substrate");
             crystal.fill(Au);

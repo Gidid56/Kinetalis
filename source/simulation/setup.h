@@ -1,6 +1,6 @@
 #pragma once
 #include "lattice/geometry.h"
-#include "random_engine.h"
+#include "rng.h"
 #include "types.h"
 
 #include <functional>
@@ -15,11 +15,11 @@ struct simulation::Setup
     std::string name{};
     using Microstate = typename ModelT::MicrostateType;
     std::optional<lattice::Specification> geometry;
-    std::function<Microstate(lattice::SharedGeometry, simulation::RandomEngine&)> initialize;
+    std::function<Microstate(lattice::SharedGeometry, simulation::RNG&)> initialize;
     ModelT model{};
     std::optional<simulation::Seed> seed;
 
-    Microstate create_microstate(simulation::RandomEngine& rng, lattice::GeometryCache* cache = nullptr) const
+    Microstate create_microstate(simulation::RNG& rng, lattice::GeometryCache* cache = nullptr) const
     {
         if (not geometry or not initialize)
             throw std::logic_error{ "Setup requires a geometry and a microstate initializer." };

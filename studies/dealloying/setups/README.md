@@ -2,7 +2,7 @@
 
 **Reusable FCC geometries and seeded chemical initialization.**
 
-The physical setup factories return a `dealloying::Setup` with its geometry and physical initializer populated. Each simulation executes the initializer with its own random engine, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. The model remains at its defaults until the caller selects the kinetic parameters and processes.
+The physical setup factories return a `dealloying::Setup` with its geometry and physical initializer populated. Each simulation executes the initializer with its own RNG, so chemical occupations are reproducible from its seed. Identical specifications can share an immutable geometry through the batch geometry cache. The model remains at its defaults until the caller selects the kinetic parameters and processes.
 
 ## Available geometries
 
@@ -19,7 +19,7 @@ The physical setup factories return a `dealloying::Setup` with its geometry and 
 
 ~~~cpp
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
 using namespace studies::dealloying::setups;
 using namespace physics::unit::literals;
@@ -37,11 +37,11 @@ auto junction = nanorod_junction(alloy, 3_nm);
 For standalone inspection, initialize the microstate explicitly before loading it into the viewer:
 
 ~~~cpp
-simulation::RandomEngine rng;
+simulation::RNG rng;
 auto crystal = particle.create_microstate(rng);
 ~~~
 
-Simulation construction calls the initializer with its assigned random engine. Customize the initializer to control the initial physical state.
+Simulation construction calls the initializer with its assigned RNG. Customize the initializer to control the initial physical state.
 
 ## Geometry conventions
 

@@ -24,7 +24,7 @@ namespace
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
             setup.geometry.emplace(*base_setup.geometry);
-            setup.initialize = [initialize = base_setup.initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+            setup.initialize = [initialize = base_setup.initialize](lattice::SharedGeometry geometry, simulation::RNG& rng) {
                 auto initial{ initialize(geometry, rng) };
                 C crystal{ std::move(geometry) };
                 for (auto site : initial.sites())

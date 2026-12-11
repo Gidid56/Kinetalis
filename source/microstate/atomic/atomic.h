@@ -2,7 +2,7 @@
 #include "microstate/concepts.h"
 #include "lattice/geometry.h"
 #include "chemistry/composition.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include "environment.h"
 #include "site.h"
 #include "chemistry/atom.h"
@@ -123,14 +123,14 @@ namespace microstate
         }
 
         void fill(Element);
-        void fill(simulation::RandomEngine&, Composition const&);
+        void fill(simulation::RNG&, Composition const&);
         void fill(Element, lattice::Shape const&, bool place_inside = true);
-        void fill(simulation::RandomEngine&, Composition const&, lattice::Shape const&,
+        void fill(simulation::RNG&, Composition const&, lattice::Shape const&,
             bool place_inside = true);
-        void fill_exact(simulation::RandomEngine&, std::map<Element, std::size_t> const&,
+        void fill_exact(simulation::RNG&, std::map<Element, std::size_t> const&,
             lattice::Shape const&, bool place_inside = true);
         void fill_basis(std::span<Element const>);
-        void gradient_fill(simulation::RandomEngine&, Composition const& bottom,
+        void gradient_fill(simulation::RNG&, Composition const& bottom,
             lattice::Displacement, Composition const& top, lattice::Displacement,
             std::function<double(double)> function = std::identity{}, math::Axis axis = math::Axis::z);
 

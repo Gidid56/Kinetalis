@@ -25,7 +25,7 @@ namespace kmc::observers
             auto const& microstate{ kmc.microstate() };
             utility::file::write<utility::file::Type::txt>(root_ / "geometry", std::format("{}", microstate.geometry()));
             utility::file::write<utility::file::Type::txt>(root_ / "microstate", std::format("{}", microstate));
-            utility::file::write<utility::file::Type::txt>(root_ / "seed", std::format("{}", kmc.rng()));
+            utility::file::write<utility::file::Type::txt>(root_ / "rng", std::format("{}", kmc.rng()));
             utility::file::write<utility::file::Type::txt>(root_ / "processes", kmc.process_settings());
             utility::file::write<utility::file::Type::txt>(root_ / "provenance", kinetalis::build_info());
         }

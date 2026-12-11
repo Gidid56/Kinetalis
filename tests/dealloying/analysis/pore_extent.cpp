@@ -25,7 +25,7 @@ namespace
             using Model = studies::dealloying::Model;
             simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Atomic crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 crystal.set_element(crystal.center_site().index(), Element::none);
