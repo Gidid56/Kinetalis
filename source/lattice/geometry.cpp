@@ -39,13 +39,32 @@ void Geometry::construct_sites()
     if (unit_cell().sites().size() > std::size_t{ std::numeric_limits<BasisIndex>::max() } + 1)
         throw std::length_error{ "Unit-cell basis exceeds BasisIndex capacity." };
 
-    const auto capacity{ static_cast<std::size_t>((dim + 1).product() * unit_cell().sites().size()) };
+    // The covering bounds are integer-valued but calculated in floating point.
+    const auto counts{ dim.transform([](double value) {
+        const auto bound{ math::round<std::size_t>(value) };
+        if (bound == std::numeric_limits<std::size_t>::max())
+            throw std::overflow_error{ "Unit-cell enumeration bound is too large." };
+        return bound + 1;
+    }) };
+
+    // The enclosing cuboid can contain more candidates than the actual shape.
+    // Check its product without treating it as the number of retained sites.
+    auto capacity{ unit_cell().sites().size() };
+    for (auto count : counts)
+    {
+        if (capacity > std::numeric_limits<std::size_t>::max() / count)
+            throw std::overflow_error{ "Unit-cell enumeration size is too large." };
+        capacity *= count;
+    }
+
+    constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
+    capacity = std::min(capacity, max_sites);
     positions_.reserve(capacity);
     basis_indices_.reserve(capacity);
 
-    for (int x{}; x <= dim.x(); ++x)
-        for (int y{}; y <= dim.y(); ++y)
-            for (int z{}; z <= dim.z(); ++z)
+    for (std::size_t x{}; x < counts.x(); ++x)
+        for (std::size_t y{}; y < counts.y(); ++y)
+            for (std::size_t z{}; z < counts.z(); ++z)
                 for (auto&& [w, site] : unit_cell().sites() | std::views::enumerate)
                 {
                     auto position{ unit_cell().position(
@@ -53,12 +72,12 @@ void Geometry::construct_sites()
 
                     if (shape_.contains(position))
                     {
+                        if (positions_.size() == max_sites)
+                            throw std::overflow_error{ "Increase lattice::Index size." };
                         positions_.push_back(position);
                         basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }
-    if (positions_.size() >= std::numeric_limits<Index>::max())
-        throw std::overflow_error{ "Increase lattice::Index size." };
 }
 
 void Geometry::rotate_up()
