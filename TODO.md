@@ -16,18 +16,30 @@ Versions before 1.0 are development milestones, not fixed release dates.
 
 **Goal:** A verified architectural and scalability baseline. Current storage choices are provisional, not final performance defaults.
 
-## 0.7.2 — Performance and API stabilization
+## 0.7.2 — Simulation infrastructure, performance and API stabilization
 
 - [ ] Run the [comparative performance tests](apps/benchmark/PLAN.md) on the tagged baseline and candidate implementations. Measure individual changes before testing combined configurations.
 - [ ] Select throughput-oriented defaults and a memory-efficiency configuration from the measurements; preserve independent control where useful. Keep geometry data retention separate from computational storage policy.
+- [ ] Separate general simulation infrastructure from KMC-specific functionality, including setup, microstate access, analysis sessions, observers and stopping criteria. Generalize batch, output and viewer integration without imposing KMC-specific event or physical-time semantics on other algorithms.
+- [ ] Distinguish attempted and accepted moves where required for equilibrium sampling; preserve existing KMC behavior. Introduce a provisional Metropolis implementation if useful for validating the shared interfaces.
 - [ ] Perform a final, focused API review across lattice, microstate, KMC, setup, analysis, output, batch, viewer and foundational libraries. Define public interfaces and model-extension contracts separately from replaceable implementation details.
 - [ ] Strengthen end-to-end and independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay restoration, seed provenance and geometry sharing.
 - [ ] Calibrate numerical tolerances against independent geometric references: coordinate transformations, topology, plane grouping, monolayer selection, curved boundaries and GTC geometry across representative scales, orientations and builds.
 - [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows.
 
-**Goal:** An intentionally stable public API and evidence-based computational defaults. Subsequent development should be primarily additive; internal optimization remains possible without changing public interfaces.
+**Goal:** Algorithm-independent simulation infrastructure, an intentionally stable public API and evidence-based computational defaults. Subsequent development should be primarily additive; internal optimization remains possible without changing public interfaces.
 
-## 0.8 — New physical systems and independent validation
+## 0.8.0 — Spin systems and Metropolis Monte Carlo
+
+- [ ] Implement spin microstates and representative magnetic models.
+- [ ] Complete the generic Metropolis implementation and integrate it with shared simulation, analysis, output and batch infrastructure.
+- [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
+- [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
+- [ ] Document the new models and their use of the common framework.
+
+**Goal:** Demonstrate extensibility across physical microstates and simulation algorithms.
+
+## 0.8.1 and later — Molecular systems and independent KMC validation
 
 - [ ] Implement a minimal lattice-gas model with known equilibrium or kinetic reference results.
 - [ ] Extend chemical species and occupation representations to molecules and adsorbates (e.g. CO, O₂, O), including distinct adsorption sites and multi-site occupations where required.
@@ -37,12 +49,12 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [ ] Benchmark matched workloads against kmos on the same hardware. Record time per accepted event, rejection fractions, lattice size, memory use and local update costs. Include different event densities and descriptor complexities; evaluate alternative event storage only if measurements justify it.
 - [ ] Document the new studies, add regression tests and integrate representative workloads into the benchmark application.
 
-**Goal:** Demonstrate generality beyond dealloying and establish independent evidence of numerical correctness and physical validity while preserving the stabilized API wherever possible.
+**Goal:** Extend KMC to more complex physical systems and establish independent evidence of numerical correctness, physical validity and computational performance.
 
 ## 1.0 — Release maturity
 
 1.0 is a conceptual maturity target, not a separately scheduled development phase.
-It may follow 0.8 directly if the framework demonstrates sufficient correctness,
+It may follow the 0.8 series directly if the framework demonstrates sufficient correctness,
 reproducibility, performance, portability, usability, documentation and API stability.
 Address remaining deficiencies as needed rather than planning additional versions in advance.
 
