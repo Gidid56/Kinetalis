@@ -30,7 +30,7 @@ namespace
     constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
     constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
 
-    void set_next_panel(bool right, float font_width, bool two_panels)
+    void set_next_panel(bool right, bool two_panels)
     {
         const auto* viewport{ GetMainViewport() };
         constexpr float margin{ 8.0f };
@@ -39,7 +39,7 @@ namespace
 
         // Keep the two side panels independent of their contents and leave the scene visible.
         const auto width_limit{ two_panels ? 0.46f * available_width : available_width };
-        const auto width{ std::min(font_width * GetFontSize(), width_limit) };
+        const auto width{ std::min(18.0f * GetFontSize(), width_limit) };
         SetNextWindowSize({ width, 0.0f });
         SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
         SetNextWindowPos(
@@ -115,13 +115,12 @@ void GUI::draw()
     const bool has_simulation{ has_geometry and viewer_.simulation() != nullptr };
     const bool has_observables{ has_simulation and viewer_.extension() != nullptr };
     const bool has_selection{ has_geometry and selected_site_.has_value() };
-    const bool show_inspection{ has_observables or has_selection };
 
     if (has_simulation)
         synchronize();
     newFrame();
 
-    set_next_panel(false, 18.0f, show_inspection);
+    set_next_panel(false, has_observables);
     if (ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
         if (has_simulation)
@@ -135,20 +134,17 @@ void GUI::draw()
             show_geometry(*viewer_.geometry());
             show_microstate();
             show_view();
+            if (has_selection and CollapsingHeader("Inspection", opened))
+                show_selection(*selected_site_, *viewer_.geometry());
         }
     }
     ImGui::End();
 
-    if (show_inspection)
+    if (has_observables)
     {
-        set_next_panel(true, has_observables ? 24.0f : 18.0f, true);
-        if (ImGui::Begin("Inspection", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            if (has_selection and CollapsingHeader("Selected site", opened))
-                show_selection(*selected_site_, *viewer_.geometry());
-            if (has_observables)
-                show_observables();
-        }
+        set_next_panel(true, true);
+        if (ImGui::Begin("Observables", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            show_observables();
         ImGui::End();
     }
 
@@ -365,8 +361,7 @@ void GUI::show_microstate()
 
 void GUI::show_observables()
 {
-    if (auto const* extension{ viewer_.extension() };
-        extension and CollapsingHeader("Observables", opened))
+    if (auto const* extension{ viewer_.extension() })
     {
         if (begin_properties("Observable status"))
         {
