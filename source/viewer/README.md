@@ -58,7 +58,7 @@ Include [`viewer/scene/atoms.h`](scene/atoms.h) for direct access to the atomic 
 
 ### 2. Inspect local atomic environments
 
-Double-click a site to highlight it and inspect its chemical identity, coordination, physical position and lattice index.
+Double-click a site to highlight it and inspect its chemical identity, coordination and physical position. Debug builds additionally display the site index and geometric neighbor count.
 
 This makes the viewer useful for connecting local kinetic rules to the actual atomic configurations that give rise to them. For example, a coordination-colored surface can reveal which sites satisfy a model's dissolution or diffusion predicates.
 
@@ -96,7 +96,7 @@ window.create_simulation(setup, analysis::plans::statistics,
 return window.run().exec();
 ~~~
 
-The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The left panel contains simulation controls and system information, followed by an Inspection section for selected-site geometry and microstate properties when a site is selected. The left panel uses equal-width property and value columns. The wider right-hand Observables panel displays scientific measurements from the optional dealloying extension depending on the configured observers. Plots fit the available panel width:
+The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The left panel contains simulation controls and system information, followed by a compact Inspection table for selected-site properties when a site is selected. The left panel sizes its property column to the labels and its value column to typical formatted values. The wider right-hand Observables panel displays scientific measurements from the optional dealloying extension depending on the configured observers. Plots fit the available panel width:
 
 - Phase fractions and nearest-neighbor correlation-length proxies.
 - Event fluxes as functions of physical time.
