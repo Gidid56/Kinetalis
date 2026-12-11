@@ -40,9 +40,9 @@ The lattice is rendered as an interactive atomic microstate, with selectable rep
 
 | View mode | Use |
 | --- | --- |
-| Elements | Distinguish species and chemical redistribution. |
+| Element | Distinguish species and chemical redistribution. |
 | Coordination | Identify terraces, edges, defects and undercoordinated surface atoms. |
-| ID | Visualize the site-index representation. |
+| Site index (Debug builds) | Visualize the site-index representation. |
 
 Bulk sites can be hidden to expose interfaces and pore surfaces. The simulation frame and coordinate axes can be displayed independently. The camera supports interactive rotation, zoom and alignment with Cartesian axes.
 
@@ -96,12 +96,11 @@ window.create_simulation(setup, analysis::plans::statistics,
 return window.run().exec();
 ~~~
 
-The core viewer displays simulation progress and runtime information. With the optional dealloying extension, the graphical interface can additionally display scientific measurements, depending on the configured observers:
+The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The selected-site window separately displays geometric and physical properties. With the optional dealloying extension, Observables contains scientific measurements depending on the configured observers:
 
-- Accepted steps, rejection fraction, physical time, temperature and computational performance.
-- Phase fractions and nearest-neighbor morphological length proxies.
+- Phase fractions and nearest-neighbor correlation-length proxies.
 - Event fluxes as functions of physical time.
-- Kinetic class statistics resolved by event, element and coordination.
+- Kinetic counts for active candidates, accepted events and rejected selections, grouped by element and coordination.
 - Dealloying regime classifications where the corresponding analysis is configured.
 
 The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers capture measurements in memory. The dealloying extension supports selected observers. Other atomic models supply scientific panels through the same extension interface.
@@ -126,7 +125,7 @@ return window.exec();
 
 Standalone mode provides camera, visualization and site inspection controls. The external lattice must outlive the viewer or remain valid until the next load.
 
-The GUI also provides XYZ export through the Windows save-file dialog.
+The Microstate section provides XYZ export through the Windows save-file dialog. Export is available while paused and respects the bulk-atom visibility setting.
 
 **Explore:** [standalone loading](viewer.cpp) · [schematic examples](../../studies/dealloying/schematics/) · [lattice library](../lattice/README.md).
 
@@ -161,7 +160,7 @@ The viewer overrides the snapshot resolution with a minimum step interval of 100
 `Viewer::create_simulation(setup, factory, extension)` and `Viewer::load(crystal, extension)` take an optional `std::unique_ptr<viewer::Extension>`. The viewer owns the extension for the loaded scene; replacing the scene stops the worker, destroys the rendering objects and analysis plan, then releases the extension.
 
 - `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Payloads own their values; GUI mutation belongs to the rendering thread.
-- `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the existing status table, and `draw()` appends scientific panels to the main window.
+- `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the observable status table, and `draw()` appends scientific panels within Observables.
 - `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
 - `append_holograms()` executes on the rendering thread only while paused, using the displayed microstate (live or replay). It appends non-pickable hologram points independently of the atomic point collection.
 
