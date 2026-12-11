@@ -11,12 +11,77 @@
 #include "viewer/viewer.h"
 #include "dialog/windows.h"
 
+#include <algorithm>
+#include <cfloat>
+#include <string_view>
+
 using namespace viewer;
 using namespace physics::unit::literals;
 using namespace lattice;
 using namespace kmc;
 using chemistry::Element;
 using namespace Magnum::GL;
+
+using namespace ImGui;
+
+namespace
+{
+    constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
+    constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
+    constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
+
+    void set_next_panel(bool selected = false)
+    {
+        const auto* viewport{ GetMainViewport() };
+        constexpr float margin{ 8.0f };
+        const auto available_width{ std::max(1.0f, viewport->WorkSize.x - 2 * margin) };
+        const auto available_height{ std::max(1.0f, viewport->WorkSize.y - 2 * margin) };
+
+        // Stable widths in font units; auto-fit the height up to the viewport.
+        const auto width{ std::min((selected ? 19.0f : 22.0f) * GetFontSize(), available_width) };
+        SetNextWindowSize({ width, 0.0f });
+        SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
+        SetNextWindowPos(
+            { viewport->WorkPos.x + (selected ? viewport->WorkSize.x - margin : margin),
+              viewport->WorkPos.y + margin },
+            ImGuiCond_Always, { selected ? 1.0f : 0.0f, 0.0f });
+    }
+
+    bool begin_properties(char const* id, bool selected = false)
+    {
+        const auto available{ GetContentRegionAvail().x };
+        if (not BeginTable(id, 2, table))
+            return false;
+
+        const auto preferred{ selected
+            ? CalcTextSize("Coordination").x
+            : std::max({ CalcTextSize("Dealloying regime").x,
+                         CalcTextSize("Rejection fraction").x,
+                         CalcTextSize("Box surface area").x }) };
+        const auto label_width{ std::min(preferred + GetStyle().CellPadding.x,
+            0.48f * available) };
+        TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+        TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        return true;
+    }
+
+    void cell_text(std::string_view value)
+    {
+        PushTextWrapPos(GetCursorPosX() + std::max(1.0f, GetContentRegionAvail().x));
+        TextUnformatted(value.data(), value.data() + value.size());
+        PopTextWrapPos();
+    }
+
+    void property_row(std::string_view label, std::string_view value)
+    {
+        TableNextRow();
+        TableSetColumnIndex(0);
+        cell_text(label);
+        TableSetColumnIndex(1);
+        cell_text(value);
+    }
+}
+
 
 GUI::GUI(Viewer& app, ImGuiContext* context)
     : Magnum::ImGuiIntegration::Context{ *context,
@@ -49,7 +114,7 @@ void GUI::draw()
         synchronize();
     newFrame();
 
-    ImGui::SetNextWindowPos(ImVec2{ 4, 8 });
+    set_next_panel();
     ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
     if (viewer_.simulation() and viewer_.geometry())
@@ -78,12 +143,6 @@ void GUI::draw()
     drawFrame();
 }
 
-constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
-constexpr auto table{ ImGuiTableFlags_BordersInner | ImGuiTableFlags_SizingFixedFit };
-constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
-constexpr auto columns{ 2 }, left_width{ 110 }, right_width{ 120 };
-using namespace ImGui;
-
 void GUI::show_simulation()
 {
     if (CollapsingHeader("Simulation", opened))
@@ -107,7 +166,7 @@ void GUI::show_simulation()
         {
             auto step_rate{ bridge.replay_rate() };
 
-            SetNextItemWidth(left_width + right_width);
+            SetNextItemWidth(-FLT_MIN);
 
             if (SliderInt("##replay_rate", &step_rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
             {
@@ -121,38 +180,16 @@ void GUI::show_simulation()
 
 void GUI::show_simulation_status()
 {
-    if (BeginTable("Simulation status", columns, table))
+    if (begin_properties("Simulation status"))
     {
-        TableSetupColumn({}, {}, left_width);
-        TableSetupColumn({}, {}, right_width);
-
-        TableNextColumn();
-        TextUnformatted("Algorithm");
-        TableNextColumn();
-        TextUnformatted("Kinetic Monte Carlo");
-
-        TableNextColumn();
-        TextUnformatted("Physical time");
-        TableNextColumn();
-        TextUnformatted(std::format("{:s;.6g}", status_.physical_time).c_str());
-
-        TableNextColumn();
-        TextUnformatted("Accepted steps");
-        TableNextColumn();
-        TextUnformatted(std::format(locale_, "{:L}", status_.step).c_str());
-
-        TableNextColumn();
-        TextUnformatted("Rejection fraction");
-        TableNextColumn();
-        Text("%.1f %%", 100.0 * status_.rejection_fraction.value());
+        property_row("Algorithm", "Kinetic Monte Carlo");
+        property_row("Physical time", std::format("{:s;.5g}", status_.physical_time));
+        property_row("Accepted steps", std::format(locale_, "{:L}", status_.step));
+        property_row("Rejection fraction", std::format("{:%;.1f}", status_.rejection_fraction));
 
         if (status_.step != 0)
-        {
-            TableNextColumn();
-            TextUnformatted("Performance");
-            TableNextColumn();
-            TextUnformatted(std::format("{:ns;6g}/step", status_.run_duration / status_.step).c_str());
-        }
+            property_row("Performance",
+                std::format("{:ns;.4g}/step", status_.run_duration / status_.step));
 
         EndTable();
     }
@@ -160,20 +197,10 @@ void GUI::show_simulation_status()
 
 void GUI::show_model()
 {
-    if (CollapsingHeader("Model", opened))
+    if (CollapsingHeader("Model", opened) and begin_properties("Model parameters"))
     {
-        if (BeginTable("Model parameters", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            TextUnformatted("Temperature");
-            TableNextColumn();
-            TextUnformatted(std::format("{:K;.6g}", status_.temperature).c_str());
-
-            EndTable();
-        }
+        property_row("Temperature", std::format("{:K;.6g}", status_.temperature));
+        EndTable();
     }
 }
 
@@ -182,56 +209,24 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
     auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
 
-    ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 260.f, 8 });
+    set_next_panel(true);
     ImGui::Begin("Selected site", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    if (CollapsingHeader("Geometry", opened))
+    if (CollapsingHeader("Geometry", opened) and begin_properties("Selected site geometry", true))
     {
-        if (BeginTable("Selected site geometry", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            TextUnformatted("Site index");
-            TableNextColumn();
-            TextUnformatted(std::format(locale_, "{:L}", index).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Position");
-            TableNextColumn();
-            TextUnformatted(std::format(
-                "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
-                site.position().x(), site.position().y(), site.position().z()).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Neighbors");
-            TableNextColumn();
-            TextUnformatted(std::format(locale_, "{:L}", lattice.neighbor_count(index)).c_str());
-
-            EndTable();
-        }
+        property_row("Site index", std::format(locale_, "{:L}", index));
+        property_row("Position", std::format(
+            "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
+            site.position().x(), site.position().y(), site.position().z()));
+        property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
+        EndTable();
     }
 
-    if (CollapsingHeader("Microstate", opened))
+    if (CollapsingHeader("Microstate", opened) and begin_properties("Selected site microstate", true))
     {
-        if (BeginTable("Selected site microstate", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            TextUnformatted("Element");
-            TableNextColumn();
-            Text("%s (%s)", name(state.element).data(), symbol(state.element).data());
-
-            TableNextColumn();
-            TextUnformatted("Coordination");
-            TableNextColumn();
-            Text("%i / %i", state.coordination, state.max_neighbors);
-
-            EndTable();
-        }
+        property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
+        property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+        EndTable();
     }
     ImGui::End();
 }
@@ -285,16 +280,9 @@ void GUI::show_view()
             viewer_.align_camera_to(math::Vector<3>::unit_z());
         Separator();
 
-        if (BeginTable("Rendering performance", columns, table))
+        if (begin_properties("Rendering performance"))
         {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            Text("Frame rate");
-            TableNextColumn();
-            Text("%.0f fps", GetIO().Framerate);
-
+            property_row("Frame rate", std::format("{:.0f} fps", GetIO().Framerate));
             EndTable();
         }
     }
@@ -302,46 +290,20 @@ void GUI::show_view()
 
 void GUI::show_geometry(Geometry const& lattice)
 {
-    if (CollapsingHeader("Geometry", opened))
+    if (CollapsingHeader("Geometry", opened) and begin_properties("Geometry properties"))
     {
-        if (BeginTable("Geometry properties", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
+        property_row("Bravais lattice", magic_enum::enum_name(lattice.unit_cell().bravais()));
+        auto const& dimensions{ lattice.shape().parameters() };
+        property_row("Dimensions", std::format(
+            "x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
+            dimensions.x(), dimensions.y(), dimensions.z()));
+        property_row("Sites", std::format(locale_, "{:L}", lattice.size()));
+        property_row("Box surface area", std::format("{:nm;.6g}", lattice.shape().surface_area()));
+        property_row("Volume", std::format("{:nm;.6g}", lattice.shape().volume()));
 
-            TableNextColumn();
-            TextUnformatted("Bravais lattice");
-            TableNextColumn();
-            TextUnformatted(magic_enum::enum_name(lattice.unit_cell().bravais()).data());
-
-            TableNextColumn();
-            TextUnformatted("Dimensions");
-            TableNextColumn();
-            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().parameters()).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Sites");
-            TableNextColumn();
-            TextUnformatted(std::format(locale_, "{:L}", lattice.size()).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Box surface area");
-            TableNextColumn();
-            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().surface_area()).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Volume");
-            TableNextColumn();
-            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().volume()).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Periodic axes");
-            TableNextColumn();
-            auto const axes{ magic_enum::enum_flags_name(lattice.periodic_boundaries(), ',') };
-            TextUnformatted(axes.empty() ? "None" : axes.c_str());
-
-            EndTable();
-        }
+        auto const axes{ magic_enum::enum_flags_name(lattice.periodic_boundaries(), ' ') };
+        property_row("Periodic axes", axes.empty() ? "None" : axes.c_str());
+        EndTable();
     }
 }
 
@@ -349,7 +311,11 @@ void GUI::show_microstate()
 {
     if (CollapsingHeader("Microstate", opened))
     {
-        TextUnformatted("Representation: Atomic");
+        if (begin_properties("Microstate properties"))
+        {
+            property_row("Representation", "Atomic");
+            EndTable();
+        }
         BeginDisabled(viewer_.bridge().task() != Task::pause);
 
         if (Button("Export XYZ"))
@@ -384,10 +350,8 @@ void GUI::show_observables()
     if (auto const* extension{ viewer_.extension() };
         extension and CollapsingHeader("Observables", opened))
     {
-        if (BeginTable("Observable status", columns, table))
+        if (begin_properties("Observable status"))
         {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
             extension->show_status();
             EndTable();
         }
