@@ -39,10 +39,6 @@ namespace kmc
 
     class Observer;
 
-    template <class ModelT> class AnalysisPlan;
-
-    template <class ModelT>
-    using PlanFactory = std::function<AnalysisPlan<ModelT>(std::filesystem::path const&)>;
 }
 
 namespace control

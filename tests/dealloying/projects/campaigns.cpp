@@ -6,7 +6,7 @@
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "output/composition_profile.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
@@ -114,7 +114,7 @@ namespace
                 }
                 ut::expect(mobile_gold > 0u);
 
-                kmc::AnalysisPlan<monolayer::Model> plan;
+                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<monolayer::Model>> plan;
                 plan.add<control::StepLimit>(100);
                 plan.add<control::RejectionLimit>(4096);
                 sim.run(plan);

@@ -13,7 +13,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 ~~~cpp
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
 
@@ -26,7 +26,7 @@ auto setup = dealloying::setups::internal_cavity(
 
 kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
 
-kmc::AnalysisPlan<dealloying::Model> plan;
+simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
 plan.add<output::Time>("results");
 plan.add<control::StepLimit>(100);
 
@@ -35,7 +35,7 @@ auto status = simulation.run(plan);
 
 This runs until the accepted-step limit is reached or no selectable events remain. For parameter sweeps and independent replicates, use the [batch library](../batch/README.md).
 
-The analysis plan is bound to the simulation's model type. Observers that declare a `ModelType` or `MicrostateType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
+The analysis plan is bound to the concrete simulation type. Observers that declare a `ModelType` or `MicrostateType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
 
 ## Key features
 
@@ -165,7 +165,7 @@ An analysis plan composes observers independently of the kinetic model. It may r
 #include "output/surface.h"
 #include "dealloying/analysis/event_flux.h"
 
-kmc::AnalysisPlan<dealloying::Model> plan;
+simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
 
 plan.add<output::Surface<>>("results")
     .set_resolution({ 100, 1.2 });
@@ -180,7 +180,7 @@ plan.add<control::RejectionLimit>(4096);
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 
-**Explore:** [analysis plan](analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [output catalogue](../output/README.md).
+**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [output catalogue](../output/README.md).
 
 ### 6. Controlled simulation sessions
 
@@ -242,7 +242,7 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 ## Observer contract
 
-`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `simulation::microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `simulation::microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused accepted-step and attempt counts. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
 
 ## Further documentation
 

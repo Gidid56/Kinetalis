@@ -8,7 +8,7 @@
 #include "dealloying/model.h"
 #include "dealloying/process.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "output/grouped_kinetic_activity.h"
 #include "output/kinetic_activity.h"
 #include "physics/equations/kinetics.h"
@@ -475,7 +475,7 @@ namespace
 
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan<GtcModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(12);
             plan.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
@@ -485,7 +485,7 @@ namespace
 
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan<GtcModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(8);
             plan.add<control::RejectionLimit>(4096);
             auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};

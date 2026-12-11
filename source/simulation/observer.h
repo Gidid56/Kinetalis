@@ -1,0 +1,106 @@
+#pragma once
+#include <cstdint>
+#include <concepts>
+#include <string>
+#include "types.h"
+#include "base.h"
+#include "math/functions.h"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+#include <string_view>
+
+class simulation::Observer
+{
+public:
+    struct Resolution
+    {
+        Step min_snapshot_step{ 100 };
+        double snapshot_scale_factor{ 1.05 };
+    };
+
+    Observer() = default;
+
+    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
+    {
+        validate(resolution);
+    }
+
+    static void validate(Resolution const& resolution)
+    {
+        if (resolution.min_snapshot_step == 0)
+            throw std::invalid_argument{ "Minimum snapshot step must be positive." };
+
+        if (not std::isfinite(resolution.snapshot_scale_factor) or resolution.snapshot_scale_factor < 1)
+            throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
+    }
+
+    virtual ~Observer() = default;
+
+    auto& set_resolution(this auto& self, Resolution const& resolution)
+    {
+        validate(resolution);
+        self.resolution_ = resolution;
+        return self;
+    }
+
+    virtual void observe_started(Base const&) { }
+
+    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
+    void observe_step(Base const& simulation, Step step)
+    {
+        if (step >= next_snapshot_step_)
+        {
+            take_snapshot(simulation);
+
+            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
+            constexpr auto maximum{ std::numeric_limits<Step>::max() };
+            if (resolution_.min_snapshot_step > maximum - relative_step)
+                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
+
+            const auto next_relative{ std::max(
+                relative_step + resolution_.min_snapshot_step,
+                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
+            if (next_relative > maximum - session_start_step_)
+                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
+            next_snapshot_step_ = session_start_step_ + next_relative;
+        }
+    }
+
+    virtual void observe_completed(Base const&) { }
+
+    virtual bool stop_requested(Base const&) const { return false; }
+
+    // Lifecycle callbacks do not require a subscription.
+    virtual bool observes_snapshots() const { return true; }
+    virtual bool observes_stopping() const { return true; }
+
+    Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
+
+    virtual std::string_view name() const = 0;
+    virtual std::string settings() const { return {}; }
+
+    virtual bool uses_snapshot_resolution() const { return false; }
+
+    auto& resolution() const { return resolution_; }
+
+protected:
+
+    virtual void take_snapshot(Base const&) { }
+
+    Resolution resolution_{};
+
+private:
+    template <class> friend class simulation::AnalysisPlan;
+
+    void initialize_schedule(Step start) noexcept
+    {
+        session_start_step_ = start;
+        next_snapshot_step_ = start;
+    }
+
+    Step session_start_step_{};
+    Step next_snapshot_step_{};
+};

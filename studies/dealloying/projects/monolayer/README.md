@@ -27,7 +27,7 @@ The lattice-gas run illustrates phase separation. A thermodynamic spinodal assig
 #include "dealloying/projects/monolayer/campaigns.h"
 
 namespace monolayer = studies::dealloying::projects::monolayer;
-batch::Runner<monolayer::Model> runner{"results", 4};
+batch::Runner<monolayer::SimulationType> runner{"results", 4};
 runner.run(monolayer::dealloying);
 ~~~
 

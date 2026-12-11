@@ -42,16 +42,16 @@ namespace
             constexpr std::string_view seed{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"
             };
-            batch::Runner<TestModel> runner{ root, 1, false };
+            batch::Runner<TestSimulation> runner{ root, 1, false };
             const auto success{ runner.run([&] {
-                batch::Campaign<TestModel> campaign;
+                batch::Campaign<TestSimulation> campaign;
                 campaign.name = "seeds";
                 campaign.seed = std::string{seed};
                 campaign.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
                     campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    AnalysisPlan<TestModel> plan;
+                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
                     plan.add<output::Settings<>>(path);
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
@@ -99,9 +99,9 @@ namespace
                 ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
             } cleanup{ root };
             std::vector<int> order;
-            batch::Runner<TestModel> runner{ root, 1, false };
+            batch::Runner<TestSimulation> runner{ root, 1, false };
             const auto success{ runner.run([&] {
-                batch::Campaign<TestModel> campaign;
+                batch::Campaign<TestSimulation> campaign;
                 campaign.name = "dispatch";
                 campaign.replicate_count = 3;
                 for (int i{}; i < 2; ++i)
@@ -116,7 +116,7 @@ namespace
                     campaign.setups.push_back(std::move(setup));
                 }
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    AnalysisPlan<TestModel> plan;
+                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
@@ -151,14 +151,14 @@ namespace
             for (bool fail : { true, false })
             {
                 bool postprocessed{};
-                batch::Runner<TestModel> runner{ root, 1, false };
+                batch::Runner<TestSimulation> runner{ root, 1, false };
                 auto const success{ runner.run([&] {
-                    batch::Campaign<TestModel> campaign;
+                    batch::Campaign<TestSimulation> campaign;
                     campaign.name = fail ? "failure" : "success";
                     campaign.replicate_count = 1;
                     campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
-                        AnalysisPlan<TestModel> plan;
+                        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
                         if (fail and path.filename() == "0")
                         {
                             utility::file::write<utility::file::Type::txt>(path / "partial", "partial data");

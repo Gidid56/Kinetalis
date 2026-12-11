@@ -20,7 +20,7 @@ namespace
             using Kinetics = studies::dealloying::kinetics::CompositionDependent;
             using C = Kinetics::MicrostateType;
             using CompositionModel = kmc::Model<C, Kinetics, kmc::Processes<studies::dealloying::process::Dissolution, studies::dealloying::process::Diffusion>>;
-            Setup<CompositionModel> setup;
+            simulation::Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
             setup.geometry.emplace(*base_setup.geometry);
@@ -32,7 +32,7 @@ namespace
                 return crystal;
             };
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
-            AnalysisPlan<CompositionModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CompositionModel>> plan;
             auto& site_population{ plan.add<output::SitePopulation<C>>() };
             plan.add<control::StepLimit>(25);
             plan.add<control::RejectionLimit>(4096);

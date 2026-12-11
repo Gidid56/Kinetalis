@@ -1,0 +1,100 @@
+#include "simulation/analysis_plan.h"
+#include "simulation/control.h"
+
+#include <boost/ut.hpp>
+#include <stop_token>
+#include <stdexcept>
+
+namespace ut = boost::ut;
+using namespace boost::ut::literals;
+
+namespace
+{
+    // Alternating rejected and accepted moves, without physical time or KMC.
+    class TestSimulation final : public simulation::Base
+    {
+    public:
+        TestSimulation() : Base{ simulation::Seed{1,2,3,4,5,6,7,8} } {}
+
+    private:
+        friend class simulation::Base;
+        bool iterate(simulation::AnalysisPlan<TestSimulation>&)
+        {
+            if (attempts() == 10)
+                return false;
+            record_attempt(attempts() % 2 == 1);
+            return true;
+        }
+    };
+
+    using Plan = simulation::AnalysisPlan<TestSimulation>;
+
+    struct Probe : simulation::Observer
+    {
+        explicit Probe(std::stop_source* stop = nullptr) : stop_{ stop } {}
+        std::string_view name() const override { return "probe"; }
+        void observe_started(simulation::Base const&) override { ++starts; }
+        void observe_completed(simulation::Base const&) override { ++completions; }
+        void take_snapshot(simulation::Base const& sim) override
+        {
+            ++snapshots;
+            if (stop_ and sim.step() == 1)
+                stop_->request_stop();
+        }
+        bool observes_stopping() const override { return false; }
+        std::stop_source* stop_;
+        unsigned starts{}, completions{}, snapshots{};
+    };
+
+    ut::suite<"simulation.run"> tests = [] {
+        "generic run tracks accepted and rejected moves independently"_test = [] {
+            TestSimulation sim;
+            Plan plan;
+            plan.add<control::AttemptLimit>(5);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == simulation::Step{2});
+            ut::expect(sim.attempts() == simulation::Step{5});
+            ut::expect(sim.rejections() == simulation::Step{3});
+            ut::expect(sim.rejection_fraction().value() == 0.6);
+        };
+
+        "generic session pauses and resumes with accepted-step snapshots"_test = [] {
+            TestSimulation sim;
+            std::stop_source stop;
+            Plan plan;
+            auto& probe = plan.add<Probe>(&stop).set_resolution({1, 1.0});
+            plan.add<control::StepLimit>(3);
+            ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.step() == simulation::Step{1});
+            ut::expect(sim.attempts() == simulation::Step{2});
+            ut::expect(probe.starts == 1u and probe.completions == 0u);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == simulation::Step{3});
+            ut::expect(probe.starts == 1u and probe.completions == 1u);
+            ut::expect(probe.snapshots == 4u);
+        };
+
+        "intervening rejected attempts invalidate a paused session"_test = [] {
+            TestSimulation sim;
+            std::stop_source stop;
+            stop.request_stop();
+            Plan paused;
+            ut::expect(sim.run(paused, stop.get_token()) == simulation::Status::paused);
+            Plan intervening;
+            intervening.add<control::AttemptLimit>(1);
+            ut::expect(sim.run(intervening) == simulation::Status::analysed);
+            ut::expect(sim.step() == simulation::Step{});
+            ut::expect(ut::throws<std::logic_error>([&] { sim.run(paused); }));
+        };
+
+        "exhaustion finalizes without recording a further attempt"_test = [] {
+            TestSimulation sim;
+            Plan plan;
+            auto& probe = plan.add<Probe>();
+            ut::expect(sim.run(plan) == simulation::Status::exhausted);
+            ut::expect(sim.attempts() == simulation::Step{10});
+            ut::expect(sim.step() == simulation::Step{5});
+            ut::expect(probe.completions == 1u);
+        };
+    };
+}

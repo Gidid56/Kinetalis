@@ -1,10 +1,8 @@
 #pragma once
 #include <ranges>
 #include "observer.h"
-#include "utility/enums.h"
 
 #include <algorithm>
-#include <array>
 #include <concepts>
 #include <format>
 #include <iterator>
@@ -15,12 +13,24 @@
 #include <vector>
 #include <utility>
 
-template <class ModelT>
-class kmc::AnalysisPlan
+namespace simulation
+{
+    template <class ObserverT, class SimulationT>
+    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
+        (not requires { typename ObserverT::SimulationBaseType; } or
+            std::derived_from<SimulationT, typename ObserverT::SimulationBaseType>) and
+        (not requires { typename ObserverT::ModelType; } or
+            std::same_as<typename ObserverT::ModelType, typename SimulationT::ModelType>) and
+        (not requires { typename ObserverT::MicrostateType; } or
+            std::same_as<typename ObserverT::MicrostateType, typename SimulationT::MicrostateType>);
+}
+
+template <class SimulationT>
+class simulation::AnalysisPlan : public SimulationT::ObserverRegistry
 {
 public:
-    using ModelType = ModelT;
-    using SimulationType = RejectionTreeSimulation<ModelT>;
+    using SimulationType = SimulationT;
+    using Registry = typename SimulationT::ObserverRegistry;
 
     enum class Status { created, active, completed };
 
@@ -37,8 +47,9 @@ public:
     // Refresh once before each run, not in the event dispatch hot path.
     void refresh_subscriptions()
     {
-        for (auto& subscribers : subscriptions_)
-            subscribers.clear();
+        snapshots_.clear();
+        stopping_.clear();
+        Registry::clear();
         for (auto const& observer : observers_)
             register_subscriptions(*observer);
     }
@@ -48,36 +59,17 @@ public:
     void observe_started(SimulationType const&);
     void observe_paused(SimulationType const&);
 
-    void observe_step(SimulationType const& simulation, simulation::Step step)
+    void observe_step(SimulationType const& simulation, Step step)
     {
-        for (auto* observer : subscriptions_[Subscription::snapshot])
+        for (auto* observer : snapshots_)
             observer->observe_step(simulation, step);
-    }
-
-    void observe_selected(event::Record const& record)
-    {
-        for (auto* observer : subscriptions_[Subscription::selected])
-            observer->observe_selected(record);
-    }
-
-    void observe_processed(event::Record const& record)
-    {
-        for (auto* observer : subscriptions_[Subscription::processed])
-            observer->observe_processed(record);
     }
 
     void observe_completed(SimulationType const&);
 
-    [[nodiscard]] bool requires_class_counts() const
-    {
-        return std::ranges::any_of(observers_, [](auto const& observer) {
-            return observer->requires_class_counts();
-        });
-    }
-
     [[nodiscard]] bool stop_requested(SimulationType const& simulation) const
     {
-        return std::ranges::any_of(subscriptions_[Subscription::stopping], [&](auto const* observer) {
+        return std::ranges::any_of(stopping_, [&](auto const* observer) {
             return observer->stop_requested(simulation);
         });
     }
@@ -89,7 +81,7 @@ public:
     Observer const& back() const { return *observers_.back(); }
 
     template <class ObserverType, typename... Arguments>
-    requires IsObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, SimulationT>
     ObserverType& add(Arguments&&... arguments)
     {
         require_created();
@@ -102,7 +94,7 @@ public:
     }
 
     template <class ObserverType>
-    requires IsObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, SimulationT>
     ObserverType* find()
     {
         for (auto& observer : observers_)
@@ -113,7 +105,7 @@ public:
     }
 
     template <class ObserverType>
-    requires IsObserverFor<ObserverType, ModelT>
+    requires IsObserverFor<ObserverType, SimulationT>
     ObserverType& get()
     {
         if (auto* observer{ find<ObserverType>() })
@@ -164,33 +156,21 @@ private:
     Status status_{ Status::created };
     SimulationType const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
-    Observer::Snapshot checkpoint_{};
-
-    using Subscription = Observer::Subscription;
-
-    static constexpr std::array subscription_flags_{
-        Subscription::selected,
-        Subscription::processed,
-        Subscription::snapshot,
-        Subscription::stopping,
-    };
+    std::pair<Step, Step> checkpoint_{};
 
     void register_subscriptions(Observer& observer)
     {
-        auto const flags{ observer.subscriptions() };
-        for (auto subscription : subscription_flags_)
-            if (Observer::has_subscription(flags, subscription))
-                subscriptions_[subscription].push_back(&observer);
+        if (observer.observes_snapshots()) snapshots_.push_back(&observer);
+        if (observer.observes_stopping()) stopping_.push_back(&observer);
+        Registry::register_observer(observer);
     }
 
-    using Subscribers = std::vector<Observer*>;
-
     std::vector<std::unique_ptr<Observer>> observers_;
-    enums::array<Subscription, Subscribers> subscriptions_{};
+    std::vector<Observer*> snapshots_, stopping_;
 };
 
-template <class ModelT>
-void kmc::AnalysisPlan<ModelT>::validate_session(SimulationType const& simulation) const
+template <class SimulationT>
+void simulation::AnalysisPlan<SimulationT>::validate_session(SimulationType const& simulation) const
 {
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
@@ -199,20 +179,20 @@ void kmc::AnalysisPlan<ModelT>::validate_session(SimulationType const& simulatio
     {
         if (simulation_ != &simulation)
             throw std::logic_error{ "Analysis plan belongs to a different simulation." };
-        if (checkpoint_ != Observer::Snapshot{ simulation.step(), simulation.time() })
+        if (checkpoint_ != std::pair{ simulation.step(), simulation.attempts() })
             throw std::logic_error{ "Simulation advanced outside this analysis session." };
     }
 }
 
-template <class ModelT>
-void kmc::AnalysisPlan<ModelT>::observe_started(SimulationType const& simulation)
+template <class SimulationT>
+void simulation::AnalysisPlan<SimulationT>::observe_started(SimulationType const& simulation)
 {
     validate_session(simulation);
     if (status_ == Status::active)
         return;
 
     simulation_ = &simulation;
-    checkpoint_ = { simulation.step(), simulation.time() };
+    checkpoint_ = { simulation.step(), simulation.attempts() };
     status_ = Status::active;
 
     try
@@ -231,17 +211,17 @@ void kmc::AnalysisPlan<ModelT>::observe_started(SimulationType const& simulation
     }
 }
 
-template <class ModelT>
-void kmc::AnalysisPlan<ModelT>::observe_paused(SimulationType const& simulation)
+template <class SimulationT>
+void simulation::AnalysisPlan<SimulationT>::observe_paused(SimulationType const& simulation)
 {
     if (status_ != Status::active or simulation_ != &simulation)
         throw std::logic_error{ "Cannot pause an inactive analysis session." };
 
-    checkpoint_ = { simulation.step(), simulation.time() };
+    checkpoint_ = { simulation.step(), simulation.attempts() };
 }
 
-template <class ModelT>
-void kmc::AnalysisPlan<ModelT>::observe_completed(SimulationType const& simulation)
+template <class SimulationT>
+void simulation::AnalysisPlan<SimulationT>::observe_completed(SimulationType const& simulation)
 {
     if (status_ != Status::active or simulation_ != &simulation)
         throw std::logic_error{ "Cannot complete an inactive analysis session." };

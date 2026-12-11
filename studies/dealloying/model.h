@@ -2,6 +2,7 @@
 #include "process.h"
 #include "kinetics/linear_bond_breaking.h"
 #include "kmc/model.h"
+#include "kmc/simulation.h"
 #include "simulation/setup.h"
 #include "batch/campaign.h"
 
@@ -19,5 +20,6 @@ namespace studies::dealloying
     };
 
     using Setup = simulation::Setup<Model>;
-    using Campaign = batch::Campaign<Model>;
+    using SimulationType = kmc::RejectionTreeSimulation<Model>;
+    using Campaign = batch::Campaign<SimulationType>;
 }

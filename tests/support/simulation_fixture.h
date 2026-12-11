@@ -1,7 +1,7 @@
 #pragma once
 #include "kmc/simulation.h"
 #include "kmc/process.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "microstate/atomic/atomic.h"
 #include "simulation/random_engine.h"
 #include "physics/equations/kinetics.h"

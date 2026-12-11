@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <filesystem>
+#include <functional>
 
 namespace simulation
 {
@@ -23,6 +25,10 @@ namespace simulation
     };
 
     class Base;
+    class Observer;
+    template <class SimulationT> class AnalysisPlan;
+    template <class SimulationT>
+    using PlanFactory = std::function<AnalysisPlan<SimulationT>(std::filesystem::path const&)>;
     class RandomEngine;
     template <class ModelT> struct Setup;
     template <class C> class MicrostateAccess;

@@ -5,7 +5,6 @@
 #include <ranges>
 #include <stdexcept>
 #include <stop_token>
-#include "analysis_plan.h"
 #include "utility/timer.h"
 
 #include <cmath>
@@ -32,70 +31,42 @@ namespace kmc
     }
 
     template <class ModelT>
-    simulation::Status
-    RejectionTreeSimulation<ModelT>::run(AnalysisPlan<ModelT>& analysis_plan, std::stop_token token)
+    bool RejectionTreeSimulation<ModelT>::iterate(AnalysisPlanType& analysis_plan)
     {
-        analysis_plan.validate_session(*this);
-        analysis_plan.refresh_subscriptions();
-        configure_class_counts(analysis_plan.requires_class_counts());
+        const auto total_rate{ rate_tree_->rate_sum() };
+        total_rate.validate();
+        if (total_rate == Rate{})
+            return false;
 
-        analysis_plan.observe_started(*this);
+        const auto escape_time{ 1u / total_rate };
+        const auto increment{ -physics::log1p(-rng_.probability()) * escape_time };
+        time_ += increment;
 
-        status_ = simulation::Status::running;
-        utility::TimerGuard guard{ timer_ };
+        auto const selection{ select_event_slot(total_rate) };
+        auto record{ model_.processes().make_record(
+            selection.slot,
+            selection.source,
+            microstate_,
+            selection.class_key) };
 
-        while (not analysis_plan.stop_requested(*this))
+        analysis_plan.observe_selected(record);
+
+        if (record.outcome == event::Outcome::accepted)
         {
-            if (token.stop_requested())
-            {
-                timer_.stop();
-                analysis_plan.observe_paused(*this);
-                return status_ = simulation::Status::paused;
-            }
+            record_attempt(true);
 
-            const auto total_rate{ rate_tree_->rate_sum() };
-            total_rate.validate();
-            if (total_rate == Rate{})
-            {
-                timer_.stop();
-                analysis_plan.observe_completed(*this);
-                return status_ = simulation::Status::exhausted;
-            }
+            model_.processes().execute(selection.slot, record.location(), microstate_);
 
-            const auto escape_time{ 1u / total_rate };
-            const auto increment{ -physics::log1p(-rng_.probability()) * escape_time };
-            time_ += increment;
+            update_affected_rates(record);
 
-            auto const selection{ select_event_slot(total_rate) };
-            auto record{ model_.processes().make_record(
-                selection.slot,
-                selection.source,
-                microstate_,
-                selection.class_key) };
-
-            analysis_plan.observe_selected(record);
-
-            if (record.outcome == event::Outcome::accepted)
-            {
-                ++step_;
-
-                model_.processes().execute(selection.slot, record.location(), microstate_);
-
-                update_affected_rates(record);
-
-                analysis_plan.observe_processed(record);
-            }
-            else if (record.outcome == event::Outcome::rejected)
-            {
-                ++rejections_;
-            }
-
-            analysis_plan.observe_step(*this, step_);
+            analysis_plan.observe_processed(record);
+        }
+        else if (record.outcome == event::Outcome::rejected)
+        {
+            record_attempt(false);
         }
 
-        timer_.stop();
-        analysis_plan.observe_completed(*this);
-        return status_ = simulation::Status::analysed;
+        return true;
     }
 
     template <class ModelT>

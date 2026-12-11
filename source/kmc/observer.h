@@ -1,144 +1,115 @@
 #pragma once
-#include <cstdint>
-#include <concepts>
-#include <string>
 #include "types.h"
+#include "simulation/observer.h"
 #include <magic_enum/magic_enum_bitwise.hpp>
-
 #include <algorithm>
-#include <cmath>
-#include <limits>
-#include <stdexcept>
-#include <string_view>
-
-class kmc::Observer
-{
-public:
-    enum class Subscription : std::uint8_t
-    {
-        none = 0,
-        selected = 1 << 0,
-        processed = 1 << 1,
-        snapshot = 1 << 2,
-        stopping = 1 << 3,
-        all = 0x0f,
-    };
-
-    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
-
-    static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
-    {
-        return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
-    }
-
-    struct Resolution
-    {
-        simulation::Step min_snapshot_step{ 100 };
-        double snapshot_scale_factor{ 1.05 };
-    };
-
-    struct Snapshot
-    {
-        simulation::Step step{};
-        kmc::Time time{};
-
-        friend bool operator==(Snapshot const&, Snapshot const&) = default;
-    };
-
-    Observer() = default;
-
-    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
-    {
-        validate(resolution);
-    }
-
-    static void validate(Resolution const& resolution)
-    {
-        if (resolution.min_snapshot_step == 0)
-            throw std::invalid_argument{ "Minimum snapshot step must be positive." };
-
-        if (not std::isfinite(resolution.snapshot_scale_factor) or resolution.snapshot_scale_factor < 1)
-            throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
-    }
-
-    virtual ~Observer() = default;
-
-    auto& set_resolution(this auto& self, Resolution const& resolution)
-    {
-        validate(resolution);
-        self.resolution_ = resolution;
-        return self;
-    }
-
-    virtual void observe_started(Simulation const&) { }
-
-    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
-    void observe_step(Simulation const& simulation, simulation::Step step)
-    {
-        if (step >= next_snapshot_step_)
-        {
-            take_snapshot(simulation);
-
-            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
-            constexpr auto maximum{ std::numeric_limits<simulation::Step>::max() };
-            if (resolution_.min_snapshot_step > maximum - relative_step)
-                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
-
-            const auto next_relative{ std::max(
-                relative_step + resolution_.min_snapshot_step,
-                math::round<simulation::Step>(relative_step * resolution_.snapshot_scale_factor)) };
-            if (next_relative > maximum - session_start_step_)
-                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
-            next_snapshot_step_ = session_start_step_ + next_relative;
-        }
-    }
-
-    virtual void observe_completed(Simulation const&) { }
-
-    virtual void observe_selected(event::Record const&) { }
-
-    virtual void observe_processed(event::Record const&) { }
-
-    virtual bool stop_requested(Simulation const&) const { return false; }
-
-    // Lifecycle callbacks do not require a subscription.
-    virtual Subscription subscriptions() const { return Subscription::all; }
-
-    simulation::Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
-
-    virtual std::string_view name() const = 0;
-    virtual std::string settings() const { return {}; }
-
-    virtual bool uses_snapshot_resolution() const { return false; }
-    virtual bool requires_class_counts() const { return false; }
-
-    auto& resolution() const { return resolution_; }
-
-protected:
-
-    virtual void take_snapshot(Simulation const&) { }
-
-    Resolution resolution_{};
-
-private:
-    template <class> friend class kmc::AnalysisPlan;
-
-    void initialize_schedule(simulation::Step start) noexcept
-    {
-        session_start_step_ = start;
-        next_snapshot_step_ = start;
-    }
-
-    simulation::Step session_start_step_{};
-    simulation::Step next_snapshot_step_{};
-};
+#include <vector>
 
 namespace kmc
 {
-    template <class ObserverT, class ModelT>
-    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
-        (not requires { typename ObserverT::ModelType; } or
-            std::same_as<typename ObserverT::ModelType, ModelT>) and
-        (not requires { typename ObserverT::MicrostateType; } or
-            std::same_as<typename ObserverT::MicrostateType, typename ModelT::MicrostateType>);
+    // Independent capability; a general observer may implement this directly.
+    class EventObserver
+    {
+    public:
+        using SimulationBaseType = Simulation;
+        virtual ~EventObserver() = default;
+        virtual void observe_selected(event::Record const&) {}
+        virtual void observe_processed(event::Record const&) {}
+        virtual bool observes_selected() const { return true; }
+        virtual bool observes_processed() const { return true; }
+        virtual bool requires_class_counts() const { return false; }
+    };
+
+    // Convenience interface for observers that need typed KMC lifecycle hooks.
+    class Observer : public simulation::Observer, public EventObserver
+    {
+    public:
+        using SimulationBaseType = Simulation;
+        using simulation::Observer::Observer;
+        enum class Subscription : std::uint8_t
+        {
+            none = 0,
+            selected = 1 << 0,
+            processed = 1 << 1,
+            snapshot = 1 << 2,
+            stopping = 1 << 3,
+            all = 0x0f,
+        };
+
+        MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
+
+        static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
+        {
+            return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
+        }
+
+        struct Snapshot
+        {
+            simulation::Step step{};
+            Time time{};
+            friend bool operator==(Snapshot const&, Snapshot const&) = default;
+        };
+
+        virtual void observe_started(Simulation const&) {}
+        virtual void observe_completed(Simulation const&) {}
+        virtual bool stop_requested(Simulation const&) const { return false; }
+        virtual Subscription subscriptions() const { return Subscription::all; }
+
+        bool observes_snapshots() const final { return has_subscription(subscriptions(), Subscription::snapshot); }
+        bool observes_stopping() const final { return has_subscription(subscriptions(), Subscription::stopping); }
+        bool observes_selected() const final { return has_subscription(subscriptions(), Subscription::selected); }
+        bool observes_processed() const final { return has_subscription(subscriptions(), Subscription::processed); }
+
+    protected:
+        virtual void take_snapshot(Simulation const&) {}
+
+    private:
+        void observe_started(simulation::Base const&) final;
+        void observe_completed(simulation::Base const&) final;
+        bool stop_requested(simulation::Base const&) const final;
+        void take_snapshot(simulation::Base const&) final;
+    };
+
+    // Selected statically by KMC simulations, populated outside the run loop.
+    class ObserverRegistry
+    {
+    protected:
+        void clear() noexcept
+        {
+            events_.clear();
+            selected_.clear();
+            processed_.clear();
+        }
+
+        void register_observer(simulation::Observer& observer)
+        {
+            if (auto* events = dynamic_cast<EventObserver*>(&observer))
+            {
+                events_.push_back(events);
+                if (events->observes_selected()) selected_.push_back(events);
+                if (events->observes_processed()) processed_.push_back(events);
+            }
+        }
+
+    public:
+        void observe_selected(event::Record const& record)
+        {
+            for (auto* observer : selected_) observer->observe_selected(record);
+        }
+
+        void observe_processed(event::Record const& record)
+        {
+            for (auto* observer : processed_) observer->observe_processed(record);
+        }
+
+        bool requires_class_counts() const
+        {
+            return std::ranges::any_of(events_, [](auto const* observer) {
+                return observer->requires_class_counts();
+            });
+        }
+
+    private:
+        std::vector<EventObserver*> events_, selected_, processed_;
+    };
 }

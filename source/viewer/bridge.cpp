@@ -4,7 +4,7 @@
 
 #include "bridge.h"
 
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "lattice/site.h"
 

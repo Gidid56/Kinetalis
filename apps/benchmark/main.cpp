@@ -1,6 +1,6 @@
 #include "dealloying/model.h"
 #include "dealloying/setups/setups.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "kmc/control.h"
 
@@ -56,7 +56,7 @@ namespace
         kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
         auto const lattice_sites{ simulation.microstate().sites().size() };
 
-        kmc::AnalysisPlan<studies::dealloying::Model> plan;
+        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<studies::dealloying::Model>> plan;
         plan.add<control::StepLimit>(steps);
 
         auto const run_start{ Clock::now() };

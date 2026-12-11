@@ -11,8 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "kmc/analysis_plan.h"
-#include "kmc/simulation.h"
+#include "simulation/analysis_plan.h"
 #include "simulation/random_engine.h"
 #include "utility/csv.h"
 #include "utility/file.h"
@@ -21,6 +20,7 @@
 #include <algorithm>
 #include <exception>
 #include <format>
+#include <print>
 #include <thread>
 
 namespace batch
@@ -28,8 +28,8 @@ namespace batch
     using namespace utility;
     using enum file::Type;
 
-    template <class ModelT>
-    bool Runner<ModelT>::run(CampaignFactory<ModelT> campaign)
+    template <class SimulationT>
+    bool Runner<SimulationT>::run(CampaignFactory<SimulationT> campaign)
     {
         if (std::exchange(used_, true))
             throw std::logic_error{ "Runner can only be used once." };
@@ -61,8 +61,8 @@ namespace batch
         }
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::initialize(CampaignFactory<ModelT> campaign)
+    template <class SimulationT>
+    void Runner<SimulationT>::initialize(CampaignFactory<SimulationT> campaign)
     {
         campaign_ = campaign();
 
@@ -77,8 +77,8 @@ namespace batch
             terminal_ = std::make_unique<Terminal>(campaign_.sample_count(), worker_count());
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::generate_seeds()
+    template <class SimulationT>
+    void Runner<SimulationT>::generate_seeds()
     {
         simulation::RandomEngine campaign_engine{ campaign_.seed };
 
@@ -101,8 +101,8 @@ namespace batch
         }
     }
 
-    template <class ModelT>
-    std::string Runner<ModelT>::campaign_info() const
+    template <class SimulationT>
+    std::string Runner<SimulationT>::campaign_info() const
     {
         return std::format(
             "Campaign Seed {}\n"
@@ -113,8 +113,8 @@ namespace batch
             campaign_.sample_count());
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::write_init() const
+    template <class SimulationT>
+    void Runner<SimulationT>::write_init() const
     {
         if (verbose_)
             std::print(
@@ -128,8 +128,8 @@ namespace batch
         write_samples();
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::write_campaign() const
+    template <class SimulationT>
+    void Runner<SimulationT>::write_campaign() const
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
@@ -140,8 +140,8 @@ namespace batch
         file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.settings());
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::write_setups() const
+    template <class SimulationT>
+    void Runner<SimulationT>::write_setups() const
     {
         std::string text{ "setup,description\n" };
 
@@ -155,8 +155,8 @@ namespace batch
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::write_samples() const
+    template <class SimulationT>
+    void Runner<SimulationT>::write_samples() const
     {
         std::string text{ "sample,setup,replicate,seed\n" };
 
@@ -172,8 +172,8 @@ namespace batch
         file::write<file::Type::csv>(campaign_path_ / "samples", text);
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::write_final() const
+    template <class SimulationT>
+    void Runner<SimulationT>::write_final() const
     {
         file::append<txt>(
             campaign_path_ / "campaign",
@@ -188,20 +188,20 @@ namespace batch
                 counts_[sample::State::failed]);
     }
 
-    template <class ModelT>
-    std::size_t Runner<ModelT>::sample_count() const
+    template <class SimulationT>
+    std::size_t Runner<SimulationT>::sample_count() const
     {
         return campaign_.sample_count();
     }
 
-    template <class ModelT>
-    std::size_t Runner<ModelT>::worker_count() const
+    template <class SimulationT>
+    std::size_t Runner<SimulationT>::worker_count() const
     {
         return std::min(concurrency_count_, sample_count());
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::run_samples()
+    template <class SimulationT>
+    void Runner<SimulationT>::run_samples()
     {
         std::vector<std::jthread> workers;
         workers.reserve(worker_count());
@@ -210,8 +210,8 @@ namespace batch
             workers.emplace_back([this] { run_worker(); });
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::run_worker()
+    template <class SimulationT>
+    void Runner<SimulationT>::run_worker()
     {
         while (true)
         {
@@ -243,8 +243,8 @@ namespace batch
         }
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::run_sample(std::size_t sample_index)
+    template <class SimulationT>
+    void Runner<SimulationT>::run_sample(std::size_t sample_index)
     {
         auto setup{ campaign_.setups[sample_setup_index(sample_index)] };
         setup.seed = seeds_[sample_index];
@@ -252,21 +252,21 @@ namespace batch
         auto const path{ sample_path(sample_index) };
         std::filesystem::create_directories(path);
 
-        kmc::RejectionTreeSimulation<ModelT> simulation{ setup, &geometry_cache_ };
+        SimulationT simulation{ setup, &geometry_cache_ };
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, path) };
 
         simulation.run(analysis_plan);
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::record(sample::State state)
+    template <class SimulationT>
+    void Runner<SimulationT>::record(sample::State state)
     {
         std::scoped_lock lock{ counts_mutex_ };
         ++counts_.at(state);
     }
 
-    template <class ModelT>
-    void Runner<ModelT>::postprocess() const
+    template <class SimulationT>
+    void Runner<SimulationT>::postprocess() const
     {
         if (verbose_)
             std::print("\n[{:%T}] Starting postprocessor.\n", WallClock::now());
@@ -282,22 +282,22 @@ namespace batch
             std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
     }
 
-    template <class ModelT>
-    std::size_t Runner<ModelT>::sample_setup_index(std::size_t sample_index) const
+    template <class SimulationT>
+    std::size_t Runner<SimulationT>::sample_setup_index(std::size_t sample_index) const
     {
         return sample_index % campaign_.setups.size();
     }
 
-    template <class ModelT>
-    std::size_t Runner<ModelT>::sample_replicate_index(std::size_t sample_index) const
+    template <class SimulationT>
+    std::size_t Runner<SimulationT>::sample_replicate_index(std::size_t sample_index) const
     {
         return sample_index / campaign_.setups.size();
     }
 
     inline std::size_t index_width(std::size_t count) { return std::to_string(count - 1).size(); };
 
-    template <class ModelT>
-    std::string Runner<ModelT>::sample_name(std::size_t sample_index) const
+    template <class SimulationT>
+    std::string Runner<SimulationT>::sample_name(std::size_t sample_index) const
     {
         return std::format(
             "{:0{}}/{:0{}}",
@@ -307,8 +307,8 @@ namespace batch
             index_width(campaign_.replicate_count));
     }
 
-    template <class ModelT>
-    std::filesystem::path Runner<ModelT>::sample_path(std::size_t sample_index) const
+    template <class SimulationT>
+    std::filesystem::path Runner<SimulationT>::sample_path(std::size_t sample_index) const
     {
         auto const setup_index{ sample_setup_index(sample_index) };
         auto const setup_count{ campaign_.setups.size() };

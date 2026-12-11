@@ -14,9 +14,9 @@ namespace studies::dealloying::analysis::plans
 {
     using namespace physics::unit::literals;
 
-    kmc::AnalysisPlan<Model> basic(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> basic(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan;
+        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
         plan.add<output::Settings<>>(path);
         plan.add<output::RateClasses<Model>>(path);
@@ -26,9 +26,9 @@ namespace studies::dealloying::analysis::plans
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> statistics(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> statistics(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan = basic(path);
+        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = basic(path);
 
         plan.add<Phases>(path);
         plan.add<EventFlux>(path);

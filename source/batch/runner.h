@@ -5,7 +5,7 @@
 #include "batch/campaign.h"
 #include "batch/terminal.h"
 #include "batch/types.h"
-#include "kmc/types.h"
+#include "simulation/types.h"
 #include "lattice/geometry.h"
 
 #include <atomic>
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-template <class ModelT>
+template <class SimulationT>
 class batch::Runner
 {
 public:
@@ -28,13 +28,13 @@ public:
             throw std::invalid_argument{ "Batch concurrency must be positive." };
     }
 
-    bool run(CampaignFactory<ModelT>);
+    bool run(CampaignFactory<SimulationT>);
 
     std::size_t sample_count() const;
     std::size_t worker_count() const;
 
 private:
-    void initialize(CampaignFactory<ModelT>);
+    void initialize(CampaignFactory<SimulationT>);
 
     void generate_seeds();
 
@@ -61,7 +61,7 @@ private:
 
     bool used_{}; // Runner is one-time use only
 
-    Campaign<ModelT> campaign_;
+    Campaign<SimulationT> campaign_;
     lattice::GeometryCache geometry_cache_;
 
     std::unique_ptr<Terminal> terminal_{};

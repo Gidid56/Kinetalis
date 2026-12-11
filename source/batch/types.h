@@ -9,10 +9,10 @@
 
 namespace batch
 {
-    template <class ModelT>
+    template <class SimulationT>
     struct Campaign;
 
-    template <class ModelT>
+    template <class SimulationT>
     class Runner;
     class Terminal;
 
@@ -40,6 +40,6 @@ namespace batch
     using ProgressClock = std::chrono::steady_clock;
 
     using Postprocessor = std::function<void(std::filesystem::path const&)>;
-    template <class ModelT>
-    using CampaignFactory = std::function<Campaign<ModelT>()>;
+    template <class SimulationT>
+    using CampaignFactory = std::function<Campaign<SimulationT>()>;
 }

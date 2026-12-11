@@ -29,7 +29,7 @@ See the [root build instructions](../../README.md#get-started) for prerequisites
 Select a scientific workload by passing a campaign factory to the runner in the [entry point](main.cpp):
 
 ~~~cpp
-batch::Runner<dealloying::Model> runner{
+batch::Runner<dealloying::SimulationType> runner{
     options.results_directory,
     options.concurrency_count
 };

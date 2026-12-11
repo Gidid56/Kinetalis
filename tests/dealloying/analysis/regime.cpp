@@ -1,6 +1,6 @@
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
 #include "output/surface.h"
@@ -64,7 +64,7 @@ namespace
             const auto normalized{ occupied_fraction / (1 - occupied_fraction) * inventory };
             ut::expect(normalized > expected);
 
-            AnalysisPlan<Model> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& regime{ plan.add<Regime>() };
             regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, (expected + normalized) / 2);
@@ -74,7 +74,7 @@ namespace
             ut::expect(simulation.step() == simulation::Step{0});
 
             TestSimulation reference{ setup };
-            AnalysisPlan<Model> reference_plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> reference_plan;
             auto& reference_regime{ reference_plan.add<Regime>() };
             reference_regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, expected * 0.99);
@@ -97,7 +97,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan<Model> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<output::Surface<>>(root / "reference") };
             plan.add<control::StepLimit>(40);
@@ -143,7 +143,7 @@ namespace
                 std::vector<chemistry::Element> previous;
                 std::vector<bool> unchanged;
             };
-            AnalysisPlan<Model> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& phases{ plan.add<Phases>() };
             auto& history{ plan.add<ReferenceHistory>() };
             plan.add<control::StepLimit>(40);
@@ -184,7 +184,7 @@ namespace
 
         "event flux resolves physical categories from process identities"_test = [] {
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan<Model> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
             flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<control::StepLimit>(40);
@@ -201,17 +201,17 @@ namespace
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
 
-            AnalysisPlan<Model> plain;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plain;
             auto& plain_regime{ plain.add<Regime>() };
             ut::expect(not plain.requires_class_counts());
             plain_regime.set_marker_conditions(Regime::Condition::porous);
             ut::expect(not plain.requires_class_counts());
 
-            AnalysisPlan<Model> marker_only;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> marker_only;
             marker_only.add<Regime>().set_marker_conditions(Regime::Condition::arrested);
             ut::expect(marker_only.requires_class_counts());
 
-            AnalysisPlan<Model> stopping;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> stopping;
             auto& regime{ stopping.add<Regime>() };
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);

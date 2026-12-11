@@ -1,6 +1,6 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "microstate/atomic/atomic.h"
 
@@ -232,7 +232,7 @@ namespace
             };
             void enable_class_counts(ProbeSimulation& simulation)
             {
-            AnalysisPlan<ProbeModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
             plan.add<StopAndCount>();
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
@@ -380,7 +380,7 @@ namespace
             for (auto const& site : empty.microstate().sites())
                 ut::expect(not empty.source_eligible(site.index()));
 
-            AnalysisPlan<ProbeModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
             ut::expect(empty.run(plan) == simulation::Status::exhausted);
         };
 
@@ -412,7 +412,7 @@ namespace
             ut::expect(simulation.kinetics().kinetic_classes().at(2).rate == Rate{});
             ut::expect(simulation.rate_tree().rate_sum() == Rate{});
 
-            AnalysisPlan<ProbeModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
         };
 
@@ -460,7 +460,7 @@ namespace
             ProbeSimulation simulation{ make_probe_setup() };
             auto const initial_keys{ logical_slot_keys(simulation) };
             auto const initial_classes{ simulation.kinetics().kinetic_classes() };
-            AnalysisPlan<ProbeModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
             auto& selected{ plan.add<SelectedSlots>() };
             plan.add<control::StepLimit>(320);
             plan.add<control::RejectionLimit>(4096);

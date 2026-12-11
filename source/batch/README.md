@@ -15,7 +15,7 @@ The [dealloying study](../../studies/dealloying/) supplies ready-to-run campaign
 namespace dealloying = studies::dealloying;
 
 // Inside a function:
-batch::Runner<dealloying::Model> runner{ "results", 8 };
+batch::Runner<dealloying::SimulationType> runner{ "results", 8 };
 
 bool successful = runner.run(
     dealloying::projects::mechanism::critical_potential_vs_composition);
@@ -52,7 +52,7 @@ auto make_campaign = [] {
     };
 };
 
-batch::Runner<dealloying::Model> runner{ "results", 4 };
+batch::Runner<dealloying::SimulationType> runner{ "results", 4 };
 bool successful = runner.run(make_campaign);
 ~~~
 
@@ -65,7 +65,7 @@ This example creates eight samples: two setups with four independent replicates 
 The runner distributes independent simulations across a configurable pool of worker threads. A single simulation follows its own sequential KMC trajectory.
 
 ~~~cpp
-batch::Runner<dealloying::Model> runner{ "results", 16 };
+batch::Runner<dealloying::SimulationType> runner{ "results", 16 };
 bool successful = runner.run(make_campaign);
 ~~~
 

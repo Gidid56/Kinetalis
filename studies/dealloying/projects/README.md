@@ -19,7 +19,7 @@ Projects define scientific campaigns, calibrations, measurement protocols and po
 #include "batch/runner.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 
-batch::Runner<studies::dealloying::Model> runner{"results", 8};
+batch::Runner<studies::dealloying::SimulationType> runner{"results", 8};
 runner.run(studies::dealloying::projects::mechanism::pore_growth);
 ~~~
 

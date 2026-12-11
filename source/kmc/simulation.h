@@ -15,25 +15,22 @@
 #include "simulation/setup.h"
 #include "simulation/microstate_access.h"
 #include "slot_storage.h"
+#include "observer.h"
+#include "simulation/analysis_plan.h"
 
 #include <stop_token>
 
 class kmc::Simulation : public simulation::Base
 {
 public:
+    using ObserverRegistry = kmc::ObserverRegistry;
+
     explicit Simulation(std::optional<simulation::Seed> seed) : simulation::Base{ seed } {}
 
     virtual std::string process_settings() const = 0;
     virtual std::string kinetics_settings() const = 0;
     virtual std::string process_name(ProcessId) const = 0;
     virtual Temperature temperature() const = 0;
-
-    // Before the first selection there are no recorded rejections.
-    physics::Fraction rejection_fraction() const
-    {
-        auto const selections{ step_ + rejections_ };
-        return selections == 0 ? 0.0 : static_cast<double>(rejections_) / selections;
-    }
 
     auto time() const { return time_; }
     virtual Kinetics const& kinetics() const noexcept = 0;
@@ -42,7 +39,6 @@ public:
 
 protected:
     Time time_{};
-    std::size_t rejections_{};
 
     std::vector<std::size_t> class_counts_;
     bool class_counts_enabled_{};
@@ -54,6 +50,8 @@ class kmc::RejectionTreeSimulation final : public Simulation,
 {
 public:
     using ModelType = ModelT;
+    using SetupType = simulation::Setup<ModelT>;
+    using AnalysisPlanType = simulation::AnalysisPlan<RejectionTreeSimulation>;
     using MicrostateType = typename ModelT::MicrostateType;
     using SlotKey = typename ModelT::KineticsType::SlotKey;
     static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
@@ -62,7 +60,6 @@ public:
     explicit RejectionTreeSimulation(simulation::Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
     MicrostateType const& microstate() const noexcept override { return microstate_; }
 
-    simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string process_name(ProcessId id) const override { return model_.processes().name(id); }
     std::string kinetics_settings() const override
@@ -109,6 +106,10 @@ public:
     auto const& changed_class_keys() const noexcept { return changed_class_keys_; }
 
 private:
+    friend class simulation::Base;
+    void prepare_run(AnalysisPlanType& plan) { configure_class_counts(plan.requires_class_counts()); }
+    bool iterate(AnalysisPlanType&);
+
     struct Selection
     {
         lattice::Index source;

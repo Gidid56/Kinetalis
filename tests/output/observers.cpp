@@ -62,7 +62,7 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             ut::expect(simulation.run_duration() == physics::quantity::Duration{});
-            AnalysisPlan<TestModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>() };
             plan.add<control::StepLimit>(20);
             plan.add<control::RejectionLimit>(4096);
@@ -87,14 +87,14 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan<TestModel> first;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> first;
             first.add<control::StepLimit>(5);
             first.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
             ut::expect(not first.get<control::RejectionLimit>().stop_requested(simulation));
             const auto start_time{ simulation.time() };
 
-            AnalysisPlan<TestModel> second;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
 
             second.add<control::StepLimit>(14);
@@ -140,7 +140,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan<TestModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
             auto& stop{ plan.add<StopAfterRejection>() };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -172,7 +172,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan<TestModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
             plan.add<output::KineticActivity<TestModel>>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
@@ -198,19 +198,19 @@ namespace
             using Outcome = event::Outcome;
             using Subscription = Observer::Subscription;
 
-            AnalysisPlan<TestModel> accepted;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> accepted;
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
 
-            AnalysisPlan<TestModel> active;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not Observer::has_subscription(
                 static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
 
-            AnalysisPlan<TestModel> all;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
             ut::expect(Observer::has_subscription(
@@ -269,7 +269,7 @@ namespace
                     };
 
                 TestSimulation simulation{ setup };
-                AnalysisPlan<TestModel> plan;
+                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
                 auto& surface{ plan.add<output::Surface<>>() };
                 auto& populations{ plan.add<output::SitePopulation<>>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations) };
@@ -296,7 +296,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan<TestModel> plan;
+            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
             plan.add<output::Composition<>>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });

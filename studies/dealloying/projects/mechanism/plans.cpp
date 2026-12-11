@@ -14,9 +14,9 @@ namespace studies::dealloying::projects::mechanism::plans
 {
     using namespace physics::unit::literals;
 
-    kmc::AnalysisPlan<Model> regime_outcome(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> regime_outcome(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan = analysis::plans::basic(path);
+        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = analysis::plans::basic(path);
 
         plan.add<control::WallTimeLimit>(24_h);
 
@@ -37,7 +37,7 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> amplitude_profiles(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> amplitude_profiles(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
@@ -49,7 +49,7 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> pore_growth(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> pore_growth(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
@@ -63,9 +63,9 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> geometry(std::filesystem::path const& path)
+    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> geometry(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan = regime_outcome(path);
+        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = regime_outcome(path);
 
         plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
 

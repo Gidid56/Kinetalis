@@ -1,4 +1,5 @@
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
+#include "kmc/simulation.h"
 
 #include <boost/ut.hpp>
 #include <concepts>
@@ -40,9 +41,16 @@ namespace
     template <class Plan, class Observer>
     concept CanAdd = requires(Plan& plan) { plan.template add<Observer>(); };
 
-    using FirstPlan = kmc::AnalysisPlan<FirstModel>;
-    using SecondPlan = kmc::AnalysisPlan<SecondModel>;
-    using OtherPlan = kmc::AnalysisPlan<OtherModel>;
+    template <class M>
+    struct TestSimulation : kmc::Simulation
+    {
+        using ModelType = M;
+        using MicrostateType = typename M::MicrostateType;
+    };
+
+    using FirstPlan = simulation::AnalysisPlan<TestSimulation<FirstModel>>;
+    using SecondPlan = simulation::AnalysisPlan<TestSimulation<SecondModel>>;
+    using OtherPlan = simulation::AnalysisPlan<TestSimulation<OtherModel>>;
 
     static_assert(CanAdd<FirstPlan, GenericObserver>);
     static_assert(CanAdd<SecondPlan, GenericObserver>);
@@ -58,7 +66,7 @@ namespace
     static_assert(not CanAdd<FirstPlan, BothRequirements>);
 
     static_assert(not CanAdd<FirstPlan, int>);
-    static_assert(std::same_as<FirstPlan::SimulationType, kmc::RejectionTreeSimulation<FirstModel>>);
+    static_assert(std::same_as<FirstPlan::SimulationType, TestSimulation<FirstModel>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
         "compatible observers retain heterogeneous storage and typed lookup"_test = [] {

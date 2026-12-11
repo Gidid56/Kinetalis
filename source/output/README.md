@@ -11,13 +11,13 @@ The goal is to make scientific observables reusable, independently testable and 
 Create an analysis plan by combining the measurements needed for a particular scientific question.
 
 ~~~cpp
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
 #include "output/composition.h"
 #include "output/surface.h"
 
-kmc::AnalysisPlan<Model> plan;
+simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
 plan.add<output::Settings<>>("results");
 plan.add<output::Time>("results");
@@ -136,7 +136,7 @@ A writer with an empty destination operates in memory through its capture hooks.
 
 ~~~cpp
 // With the default dealloying model and its phase observer header:
-kmc::AnalysisPlan<studies::dealloying::Model> plan;
+simulation::AnalysisPlan<kmc::RejectionTreeSimulation<studies::dealloying::Model>> plan;
 auto& surface = plan.add<output::Surface<>>();
 auto& phases = plan.add<studies::dealloying::analysis::Phases>();
 plan.add<control::StepLimit>(100);

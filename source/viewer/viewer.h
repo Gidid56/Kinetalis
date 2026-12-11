@@ -9,7 +9,7 @@
 #include "extension.h"
 #include "trajectory.h"
 #include "viewer/core.h"
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "simulation/setup.h"
 #include "kmc/simulation.h"
 #include "state.h"
@@ -24,7 +24,7 @@ public:
     ~Viewer();
 
     template <class ModelT>
-    kmc::Simulation const& create_simulation(simulation::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
+    kmc::Simulation const& create_simulation(simulation::Setup<ModelT> const&, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>>,
         std::unique_ptr<Extension> scene_extension = {});
 
     // The standalone microstate must outlive the Viewer or the next load.
@@ -86,7 +86,7 @@ private:
 
 template <class ModelT>
 kmc::Simulation const&
-viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
+viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>> plan_factory,
     std::unique_ptr<Extension> scene_extension)
 {
     static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);
@@ -96,7 +96,7 @@ viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::t
 
     auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
     auto* session{ simulation.get() };
-    auto plan{ std::make_shared<kmc::AnalysisPlan<ModelT>>(plan_factory({})) };
+    auto plan{ std::make_shared<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ModelT>>>(plan_factory({})) };
     auto& crystal{ session->microstate() };
 
     std::vector<kmc::ProcessId> moving_processes;
@@ -121,7 +121,7 @@ viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::t
     plan->set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
 
     run_session_ = [session, plan](std::stop_token token) { session->run(*plan, token); };
-    session_completed_ = [plan] { return plan->status() == kmc::AnalysisPlan<ModelT>::Status::completed; };
+    session_completed_ = [plan] { return plan->status() == simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ModelT>>::Status::completed; };
 
     simulation_ = std::move(simulation);
     display_geometry(crystal.geometry());

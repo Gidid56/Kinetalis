@@ -30,7 +30,7 @@ namespace
     }
 }
 
-void Visualization::collect(kmc::Observer const& observer,
+void Visualization::collect(simulation::Observer const& observer,
     viewer::gui::Status& status, viewer::gui::Sample* sample) const
 {
     if (auto const* regime{ dynamic_cast<analysis::Regime const*>(&observer) })
