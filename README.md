@@ -16,58 +16,82 @@ Kinetalis is designed to accommodate different physical systems without requirin
 
 ### Scientific C++ with physical meaning
 
-The [physics library](source/physics/README.md) provides **170+ named physical quantity aliases, 1,000+ unit-literal suffixes, typed physical constants, unit-aware formatting and reusable physical equations**. Dimensional analysis and reference semantics are enforced at compile time; unit conversion is handled by the library.
+The [physics library](source/physics/README.md) provides **170+ named physical quantities, 1,000+ unit literals, physical constants and reusable equations**. Express inputs in familiar units, calculate with compile-time dimensional analysis, and format the results directly in the units and precision you need.
 
-For example, how strongly does an additional activation barrier of 150 meV suppress an elementary atomic transition at room temperature? Transition-state theory gives the rate and the characteristic waiting time for each transition:
+For example, estimate how an additional activation barrier suppresses an atomic transition using transition-state theory:
 
 ~~~cpp
 #include "physics/physics.h"
 #include "physics/equations/kinetics.h"
-#include <format>
+#include <print>
 
 using namespace physics;
 using namespace physics::quantity;
 using namespace physics::unit::literals;
-using equations::kinetics::tst_rate;
 
-constexpr AbsoluteTemperature temperature = 300_K;
-constexpr Energy barrier = 0.60_eV;
+constexpr AbsoluteTemperature temperature = 25_degC;
+constexpr Energy activation_energy = 0.60_eV;
 constexpr Energy additional_barrier = 150_meV;
 
-const auto fast_rate = tst_rate(barrier, temperature);
-const auto slow_rate = tst_rate(barrier + additional_barrier, temperature);
-const auto waiting_time = 1u / slow_rate;
-const auto suppression = fast_rate / slow_rate;
+constexpr auto thermal_energy = constant::k_B * temperature;
+const auto reference_rate = thermal_energy / constant::h *
+    physics::exp(-activation_energy / thermal_energy);
+const auto reduced_rate = equations::kinetics::tst_rate(
+    activation_energy + additional_barrier, temperature);
 
-auto report = std::format(
-    "Rate: {:Hz;.3g}, waiting time: {:s;.3g}, suppression: {:.3g}",
-    slow_rate, waiting_time, suppression.value());
-// Rate: ~1.57 Hz, waiting time: ~0.64 s, suppression: ~331
+std::println("Thermal energy: {:meV;.2f}", thermal_energy);
+std::println("Reduced rate:   {:Hz;.2f}", reduced_rate);
+std::println("Waiting time:   {:ms;.1f}", 1 / reduced_rate);
+std::println("Suppression:    {:;.1f}", reference_rate / reduced_rate);
 ~~~
 
-The generic [math library](source/math/README.md) works directly with physical quantities. To estimate the atomic site density on an ideal FCC (111) terrace, construct two nearest-neighbor translation vectors and calculate the area of their primitive surface cell:
+~~~text
+Thermal energy: 25.69 meV
+Reduced rate:   1.31 Hz
+Waiting time:   766.2 ms
+Suppression:    343.2
+~~~
+
+For runtime data, use e.g. `quantity_cast<Unit::electronvolt>(measured_energy)`. The standard C++ formatter supports both human-readable results and separate numerical values (`{:v:meV;.2f}`) and unit symbols (`{:u:meV}`) for data export.
+
+The generic [math library](source/math/README.md) extends this approach to vectors and matrices. Calculate the atomic surface density and interplanar spacing of an FCC (111) crystal from its lattice constant:
 
 ~~~cpp
 #include "math/math.h"
 #include "physics/physics.h"
+#include <print>
 
 using namespace physics::quantity;
 using namespace physics::unit::literals;
+using Vector = math::Vector<3, Displacement>;
 
-constexpr Length a = 408_pm;
-constexpr auto half = a / 2u;
+constexpr Length lattice_constant = 408_pm;
+constexpr auto half = lattice_constant / 2;
 
-constexpr math::Vector<3, Displacement> u{ half, -half, 0_pm };
-constexpr math::Vector<3, Displacement> v{ half, 0_pm, -half };
+constexpr Vector translation_1{ half, -half, 0_pm };
+constexpr Vector translation_2{ half, 0_pm, -half };
+constexpr Vector interlayer_translation{ half, half, 0_pm };
 
-constexpr auto hop_distance = u.norm();          // ~289 pm
-constexpr auto surface_vector = u.cross(v);
+constexpr auto surface_vector = translation_1.cross(translation_2);
 constexpr auto surface_normal = surface_vector.normalized();
-constexpr auto area_per_atom = surface_vector.norm(); // ~0.0721 nm²
-constexpr auto site_density = 1u / area_per_atom;      // ~13.9 nm⁻²
+constexpr auto area_per_atom = surface_vector.norm();
+constexpr auto surface_atomic_density = 1 / area_per_atom;
+constexpr auto interplanar_spacing = interlayer_translation.dot(surface_normal);
+
+std::println("Surface normal: {:;.3f}", surface_normal);
+std::println("Plane spacing:  {:pm;.1f}", interplanar_spacing);
+std::println("Area per atom:  {:nm;.4f}", area_per_atom);
+std::println("Atomic density: {:nm;.2f}", surface_atomic_density);
 ~~~
 
-The vector norm returns a length, the cross product an area vector, and its normalization a dimensionless direction. The compiler tracks these dimensions throughout the calculation, without manual conversion to SI numbers.
+~~~text
+Surface normal: [0.577, 0.577, 0.577]
+Plane spacing:  235.6 pm
+Area per atom:  0.0721 nm²
+Atomic density: 13.87 nm⁻²
+~~~
+
+The dimensions of derived quantities and the corresponding output unit exponents follow automatically from the mathematical operations.
 
 ### Crystallography and atomistic modeling
 
@@ -85,7 +109,7 @@ auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
 const Indices orientation{ 1, 1, 1 };
 
 auto atomic_volume = cell.volume() / cell.size();
-auto plane_spacing = 1u / cell.miller_plane(orientation).norm(); // ~236 pm
+auto plane_spacing = 1 / cell.miller_plane(orientation).norm(); // ~236 pm
 
 Geometry geometry{ Specification{
     .unit_cell = cell,
