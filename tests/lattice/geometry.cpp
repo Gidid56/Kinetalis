@@ -1,5 +1,6 @@
 #include <type_traits>
 #include "lattice/geometry.h"
+#include "lattice/cells.h"
 
 #include <algorithm>
 #include <array>
@@ -399,6 +400,42 @@ namespace
                     .unit_cell = unit_cell,
                     .neighbor_cutoff = 0_pm
                 } };
+            }));
+        };
+
+        "oversized covering bounds and products fail before allocation"_test = [] {
+            auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .scale = Coordinate{ 0x1p65, 1.0, 1.0 }
+                } };
+            }));
+            ut::expect(ut::throws<std::overflow_error>([&] {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .scale = Coordinate::all(0x1p24)
+                } };
+            }));
+        };
+
+        "spatial cells preserve truncation and reject unrepresentable coordinates"_test = [] {
+            Cells cells{ Positions{ Position{} }, 1_m };
+            ut::expect(cells.indices(Position{ -1.75_m, 1.75_m, 0_m }) == Indices{ -1, 1, 0 });
+            ut::expect(cells.sites(Indices{}).size() == 1u);
+            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::min(), 0, 0 }).empty());
+            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::max(), 0, 0 }).empty());
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)cells.indices(Position{ 0x1p32 * 1_m, 0_m, 0_m });
+            }));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)cells.indices(Position{ 0x1p31 * -1_m, 0_m, 0_m });
+            }));
+            ut::expect(ut::throws<std::overflow_error>([] {
+                Cells too_wide{ Positions{
+                    Position{ -0x1p30 * 1_m, 0_m, 0_m },
+                    Position{ 0x1p30 * 1_m, 0_m, 0_m }
+                }, 1_m };
             }));
         };
 
