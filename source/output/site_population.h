@@ -27,9 +27,9 @@ namespace output
         using MicrostateType = C;
         using Writer::Writer;
 
-        auto& set_elements(std::vector<chemistry::Element> elements)
+        auto& set_elements(std::vector<chemistry::Element> selected_elements)
         {
-            elements_ = std::move(elements);
+            elements_ = std::move(selected_elements);
             return *this;
         }
 
