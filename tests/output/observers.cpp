@@ -76,7 +76,7 @@ namespace
         "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
             struct Probe final : kmc::observers::Writer<>
             {
-                std::vector<Observer::Snapshot> snapshots;
+                std::vector<kmc::Observer::Snapshot> snapshots;
                 std::size_t starts{}, completions{};
                 std::string_view name() const override { return "session-probe"; }
                 void capture_init(Simulation const&) override { ++starts; }
@@ -127,8 +127,8 @@ namespace
             };
             struct Probe final : kmc::observers::Writer<>
             {
-                std::vector<Observer::Snapshot> snapshots;
-                std::optional<Observer::Snapshot> terminal;
+                std::vector<kmc::Observer::Snapshot> snapshots;
+                std::optional<kmc::Observer::Snapshot> terminal;
                 std::string_view name() const override { return "snapshot-probe"; }
                 void capture_snapshot(Simulation const& simulation) override
                 {
@@ -136,7 +136,7 @@ namespace
                 }
                 void capture_final(Simulation const& simulation) override
                 {
-                    terminal = Observer::Snapshot{ simulation.step(), simulation.time() };
+                    terminal = kmc::Observer::Snapshot{ simulation.step(), simulation.time() };
                 }
             };
 
