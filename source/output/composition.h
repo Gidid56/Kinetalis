@@ -19,9 +19,9 @@ namespace output
 
         using Writer::Writer;
 
-        auto& set_elements(std::vector<Element> elements)
+        auto& set_elements(std::vector<Element> selected_elements)
         {
-            elements_ = std::move(elements);
+            elements_ = std::move(selected_elements);
             return *this;
         }
 
