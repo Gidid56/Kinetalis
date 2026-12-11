@@ -13,7 +13,7 @@ namespace control
 #include <string>
 #include <string_view>
 
-class control::StepLimit : public simulation::Observer
+class control::StepLimit : public simulation::Observer<>
 {
 public:
     explicit StepLimit(simulation::Step limit) : limit_{ limit } { }
@@ -28,7 +28,7 @@ private:
     simulation::Step limit_{};
 };
 
-class control::AttemptLimit : public simulation::Observer
+class control::AttemptLimit : public simulation::Observer<>
 {
 public:
     explicit AttemptLimit(simulation::Step limit) : limit_{ limit } {}
@@ -47,7 +47,7 @@ private:
     simulation::Step limit_{};
 };
 
-class control::WallTimeLimit : public simulation::Observer
+class control::WallTimeLimit : public simulation::Observer<>
 {
 public:
     // Limit computational runtime, not the physical simulation time.

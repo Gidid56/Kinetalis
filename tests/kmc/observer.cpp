@@ -20,8 +20,8 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>&>().back()), simulation::Observer&>);
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> const&>().back()), simulation::Observer const&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>&>().back()), simulation::ObserverBase&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> const&>().back()), simulation::ObserverBase const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {

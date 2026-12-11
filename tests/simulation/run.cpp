@@ -29,7 +29,7 @@ namespace
 
     using Plan = simulation::AnalysisPlan<TestSimulation>;
 
-    struct Probe : simulation::Observer
+    struct Probe : simulation::Observer<>
     {
         explicit Probe(std::stop_source* stop = nullptr) : stop_{ stop } {}
         std::string_view name() const override { return "probe"; }
@@ -46,7 +46,30 @@ namespace
         unsigned starts{}, completions{}, snapshots{};
     };
 
+    struct TypedProbe : simulation::Observer<TestSimulation>
+    {
+        std::string_view name() const override { return "typed_probe"; }
+        void observe_started(TestSimulation const& sim) override { start = &sim; }
+        void observe_completed(TestSimulation const& sim) override { end = &sim; }
+        void take_snapshot(TestSimulation const& sim) override { last_step = sim.step(); }
+        TestSimulation const* start{}, *end{};
+        simulation::Step last_step{};
+    };
+
+    static_assert(simulation::IsObserverFor<TypedProbe, TestSimulation>);
+    static_assert(not simulation::IsObserverFor<TypedProbe, simulation::Base>);
+
     ut::suite<"simulation.run"> tests = [] {
+        "typed and general observers coexist without erasing the simulation type"_test = [] {
+            TestSimulation sim;
+            Plan plan;
+            auto& typed = plan.add<TypedProbe>().set_resolution({1, 1.0});
+            plan.add<control::StepLimit>(2);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(typed.start == &sim and typed.end == &sim);
+            ut::expect(typed.last_step == simulation::Step{2});
+        };
+
         "generic run tracks accepted and rejected moves independently"_test = [] {
             TestSimulation sim;
             Plan plan;

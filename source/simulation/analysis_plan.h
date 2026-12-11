@@ -16,7 +16,10 @@
 namespace simulation
 {
     template <class ObserverT, class SimulationT>
-    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
+    concept IsObserverFor = std::derived_from<ObserverT, ObserverBase> and
+        requires { typename ObserverT::SimulationType; } and
+        std::derived_from<ObserverT, Observer<typename ObserverT::SimulationType>> and
+        std::derived_from<SimulationT, typename ObserverT::SimulationType> and
         (not requires { typename ObserverT::SimulationBaseType; } or
             std::derived_from<SimulationT, typename ObserverT::SimulationBaseType>) and
         (not requires { typename ObserverT::ModelType; } or
@@ -36,7 +39,7 @@ public:
 
     Status status() const noexcept { return status_; }
 
-    void set_resolution(Observer::Resolution const& resolution)
+    void set_resolution(ObserverBase::Resolution const& resolution)
     {
         require_created();
         for (auto& observer : observers_)
@@ -50,8 +53,8 @@ public:
         snapshots_.clear();
         stopping_.clear();
         Registry::clear();
-        for (auto const& observer : observers_)
-            register_subscriptions(*observer);
+        for (auto const& dispatch : dispatch_)
+            register_subscriptions(dispatch);
     }
 
     // Check before altering simulation caches or starting its runtime timer.
@@ -61,24 +64,24 @@ public:
 
     void observe_step(SimulationType const& simulation, Step step)
     {
-        for (auto* observer : snapshots_)
-            observer->observe_step(simulation, step);
+        for (auto const& entry : snapshots_)
+            entry.step(*entry.observer, simulation, step);
     }
 
     void observe_completed(SimulationType const&);
 
     [[nodiscard]] bool stop_requested(SimulationType const& simulation) const
     {
-        return std::ranges::any_of(stopping_, [&](auto const* observer) {
-            return observer->stop_requested(simulation);
+        return std::ranges::any_of(stopping_, [&](auto const& entry) {
+            return entry.stop(*entry.observer, simulation);
         });
     }
 
     constexpr auto begin() const { return observers_.begin(); }
     constexpr auto end() const { return observers_.end(); }
     constexpr auto size() const { return observers_.size(); }
-    Observer& back() { return *observers_.back(); }
-    Observer const& back() const { return *observers_.back(); }
+    ObserverBase& back() { return *observers_.back(); }
+    ObserverBase const& back() const { return *observers_.back(); }
 
     template <class ObserverType, typename... Arguments>
     requires IsObserverFor<ObserverType, SimulationT>
@@ -89,7 +92,8 @@ public:
 
         auto& result = *observer;
         observers_.push_back(std::move(observer));
-        register_subscriptions(result);
+        dispatch_.push_back(make_dispatch(result));
+        register_subscriptions(dispatch_.back());
         return result;
     }
 
@@ -158,15 +162,49 @@ private:
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
     std::pair<Step, Step> checkpoint_{};
 
-    void register_subscriptions(Observer& observer)
+    // Each thunk is instantiated with the observer's declared simulation
+    // interface and the plan's concrete simulation type. Conversion to that
+    // interface is a checked-at-compile-time upcast, not a runtime downcast.
+    struct Dispatch
     {
-        if (observer.observes_snapshots()) snapshots_.push_back(&observer);
-        if (observer.observes_stopping()) stopping_.push_back(&observer);
+        ObserverBase* observer;
+        void (*started)(ObserverBase&, SimulationType const&);
+        void (*completed)(ObserverBase&, SimulationType const&);
+        void (*step)(ObserverBase&, SimulationType const&, Step);
+        bool (*stop)(ObserverBase const&, SimulationType const&);
+    };
+
+    template <class ObserverT>
+    static Dispatch make_dispatch(ObserverT& observer)
+    {
+        using Typed = Observer<typename ObserverT::SimulationType>;
+        return {
+            &observer,
+            [](ObserverBase& object, SimulationType const& sim) {
+                static_cast<Typed&>(object).observe_started(sim);
+            },
+            [](ObserverBase& object, SimulationType const& sim) {
+                static_cast<Typed&>(object).observe_completed(sim);
+            },
+            [](ObserverBase& object, SimulationType const& sim, Step step) {
+                static_cast<Typed&>(object).observe_step(sim, step);
+            },
+            [](ObserverBase const& object, SimulationType const& sim) {
+                return static_cast<Typed const&>(object).stop_requested(sim);
+            }
+        };
+    }
+
+    void register_subscriptions(Dispatch const& entry)
+    {
+        auto& observer{ *entry.observer };
+        if (observer.observes_snapshots()) snapshots_.push_back(entry);
+        if (observer.observes_stopping()) stopping_.push_back(entry);
         Registry::register_observer(observer);
     }
 
-    std::vector<std::unique_ptr<Observer>> observers_;
-    std::vector<Observer*> snapshots_, stopping_;
+    std::vector<std::unique_ptr<ObserverBase>> observers_;
+    std::vector<Dispatch> dispatch_, snapshots_, stopping_;
 };
 
 template <class SimulationT>
@@ -197,10 +235,10 @@ void simulation::AnalysisPlan<SimulationT>::observe_started(SimulationType const
 
     try
     {
-        for (auto& observer : observers_)
+        for (auto const& entry : dispatch_)
         {
-            observer->initialize_schedule(simulation.step());
-            observer->observe_started(simulation);
+            entry.observer->initialize_schedule(simulation.step());
+            entry.started(*entry.observer, simulation);
         }
     }
     catch (...)
@@ -228,6 +266,6 @@ void simulation::AnalysisPlan<SimulationT>::observe_completed(SimulationType con
 
     // Even if a final callback throws, do not allow a second finalization.
     status_ = Status::completed;
-    for (auto& observer : observers_)
-        observer->observe_completed(simulation);
+    for (auto const& entry : dispatch_)
+        entry.completed(*entry.observer, simulation);
 }

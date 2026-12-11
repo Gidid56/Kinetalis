@@ -12,7 +12,7 @@
 #include <stdexcept>
 #include <string_view>
 
-class simulation::Observer
+class simulation::ObserverBase
 {
 public:
     struct Resolution
@@ -21,9 +21,9 @@ public:
         double snapshot_scale_factor{ 1.05 };
     };
 
-    Observer() = default;
+    ObserverBase() = default;
 
-    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
+    explicit ObserverBase(Resolution const& resolution) : resolution_{ resolution }
     {
         validate(resolution);
     }
@@ -37,7 +37,7 @@ public:
             throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
     }
 
-    virtual ~Observer() = default;
+    virtual ~ObserverBase() = default;
 
     auto& set_resolution(this auto& self, Resolution const& resolution)
     {
@@ -45,33 +45,6 @@ public:
         self.resolution_ = resolution;
         return self;
     }
-
-    virtual void observe_started(Base const&) { }
-
-    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
-    void observe_step(Base const& simulation, Step step)
-    {
-        if (step >= next_snapshot_step_)
-        {
-            take_snapshot(simulation);
-
-            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
-            constexpr auto maximum{ std::numeric_limits<Step>::max() };
-            if (resolution_.min_snapshot_step > maximum - relative_step)
-                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
-
-            const auto next_relative{ std::max(
-                relative_step + resolution_.min_snapshot_step,
-                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
-            if (next_relative > maximum - session_start_step_)
-                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
-            next_snapshot_step_ = session_start_step_ + next_relative;
-        }
-    }
-
-    virtual void observe_completed(Base const&) { }
-
-    virtual bool stop_requested(Base const&) const { return false; }
 
     // Lifecycle callbacks do not require a subscription.
     virtual bool observes_snapshots() const { return true; }
@@ -88,7 +61,20 @@ public:
 
 protected:
 
-    virtual void take_snapshot(Base const&) { }
+    void advance_schedule()
+    {
+        const auto relative_step{ next_snapshot_step_ - session_start_step_ };
+        constexpr auto maximum{ std::numeric_limits<Step>::max() };
+        if (resolution_.min_snapshot_step > maximum - relative_step)
+            throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
+
+        const auto next_relative{ std::max(
+            relative_step + resolution_.min_snapshot_step,
+            math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
+        if (next_relative > maximum - session_start_step_)
+            throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
+        next_snapshot_step_ = session_start_step_ + next_relative;
+    }
 
     Resolution resolution_{};
 
@@ -103,4 +89,31 @@ private:
 
     Step session_start_step_{};
     Step next_snapshot_step_{};
+};
+
+// A concrete observer chooses the narrowest simulation interface it needs.
+// The plan binds typed callbacks at registration; the common base contains
+// only metadata and snapshot scheduling, never an erased simulation reference.
+template <class SimulationT>
+class simulation::Observer : public ObserverBase
+{
+public:
+    using SimulationType = SimulationT;
+    using ObserverBase::ObserverBase;
+
+    virtual void observe_started(SimulationT const&) {}
+    virtual void observe_completed(SimulationT const&) {}
+    virtual bool stop_requested(SimulationT const&) const { return false; }
+
+    void observe_step(SimulationT const& simulation, Step step)
+    {
+        if (step >= next_snapshot_step())
+        {
+            take_snapshot(simulation);
+            advance_schedule();
+        }
+    }
+
+protected:
+    virtual void take_snapshot(SimulationT const&) {}
 };

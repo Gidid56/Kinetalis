@@ -20,7 +20,7 @@ namespace simulation
     {
     protected:
         void clear() noexcept {}
-        void register_observer(Observer&) noexcept {}
+        void register_observer(ObserverBase&) noexcept {}
     };
 }
 

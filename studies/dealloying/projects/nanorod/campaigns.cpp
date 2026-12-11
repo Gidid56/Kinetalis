@@ -4,6 +4,7 @@
 #include "dealloying/analysis/plans.h"
 #include "kmc/control.h"
 #include "output/diagnostics.h"
+#include "kmc/observers/time.h"
 #include "output/surface.h"
 #include <array>
 
@@ -22,7 +23,7 @@ namespace studies::dealloying::projects::nanorod
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::Time>(path);
+                    plan.add<kmc::observers::Time>(path);
                     plan.add<output::Surface<>>(path);
                     plan.add<output::Microstate<>>(path).set_resolution({1000,2.0});
                     plan.add<control::WallTimeLimit>(1_min);

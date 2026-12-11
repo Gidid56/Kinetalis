@@ -9,7 +9,6 @@ target_sources(
         lattice/geometry.cpp
 
         kmc/control.cpp
-        kmc/observer.cpp
         simulation/control.cpp
 
         output/writer.cpp

@@ -21,11 +21,11 @@ namespace kmc
     };
 
     // Convenience interface for observers that need typed KMC lifecycle hooks.
-    class Observer : public simulation::Observer, public EventObserver
+    class Observer : public simulation::Observer<Simulation>, public EventObserver
     {
     public:
         using SimulationBaseType = Simulation;
-        using simulation::Observer::Observer;
+        using simulation::Observer<Simulation>::Observer;
         enum class Subscription : std::uint8_t
         {
             none = 0,
@@ -50,9 +50,6 @@ namespace kmc
             friend bool operator==(Snapshot const&, Snapshot const&) = default;
         };
 
-        virtual void observe_started(Simulation const&) {}
-        virtual void observe_completed(Simulation const&) {}
-        virtual bool stop_requested(Simulation const&) const { return false; }
         virtual Subscription subscriptions() const { return Subscription::all; }
 
         bool observes_snapshots() const final { return has_subscription(subscriptions(), Subscription::snapshot); }
@@ -60,14 +57,6 @@ namespace kmc
         bool observes_selected() const final { return has_subscription(subscriptions(), Subscription::selected); }
         bool observes_processed() const final { return has_subscription(subscriptions(), Subscription::processed); }
 
-    protected:
-        virtual void take_snapshot(Simulation const&) {}
-
-    private:
-        void observe_started(simulation::Base const&) final;
-        void observe_completed(simulation::Base const&) final;
-        bool stop_requested(simulation::Base const&) const final;
-        void take_snapshot(simulation::Base const&) final;
     };
 
     // Selected statically by KMC simulations, populated outside the run loop.
@@ -81,7 +70,7 @@ namespace kmc
             processed_.clear();
         }
 
-        void register_observer(simulation::Observer& observer)
+        void register_observer(simulation::ObserverBase& observer)
         {
             if (auto* events = dynamic_cast<EventObserver*>(&observer))
             {

@@ -19,7 +19,7 @@ namespace studies::dealloying::visualization
     public:
         explicit Visualization(process::Diffusion diffusion = {}) : diffusion_{ diffusion } {}
 
-        void collect(simulation::Observer const&, viewer::gui::Status&, viewer::gui::Sample*) const override;
+        void collect(simulation::ObserverBase const&, viewer::gui::Status&, viewer::gui::Sample*) const override;
         void synchronize(viewer::gui::Status const&, std::span<viewer::gui::Sample const>) override;
         void show_status() const override;
         void draw() const override;
