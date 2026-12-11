@@ -254,6 +254,20 @@ namespace
                 setup.model.processes().get<SiteRule>().enabled = not diffusion;
                 setup.model.processes().get<ClusterRule>().enabled = diffusion;
                 setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
+
+                // Guarantee eight eligible dissolution events independently of
+                // the general integration fixture's initial occupation pattern.
+                if (not diffusion)
+                    setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                        Atomic crystal{ std::move(geometry) };
+                        crystal.fill(chemistry::Element::none);
+                        const auto center{ crystal.center_site().index() };
+                        crystal.set_element(center, chemistry::Element::Au);
+                        for (auto neighbor : crystal.geometry().neighbors(center) | std::views::take(8))
+                            crystal.set_element(neighbor, chemistry::Element::Ag);
+                        return crystal;
+                    };
+
                 TestSimulation simulation{ setup };
                 AnalysisPlan<TestModel> plan;
                 auto& surface{ plan.add<output::Surface<>>() };
@@ -263,6 +277,8 @@ namespace
                 plan.add<control::RejectionLimit>(4096);
 
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+                ut::expect(ut::eq(simulation.step(), Step{8}));
                 ut::expect(ut::eq(verify.events, std::size_t{8}));
             }
         };
