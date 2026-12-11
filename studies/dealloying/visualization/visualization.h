@@ -46,7 +46,7 @@ namespace studies::dealloying::visualization
         // Only accessed by the renderer after consuming a synchronized copy.
         StatusData status_{};
         std::vector<double> times_;
-        enums::array<analysis::Phases::Phase, std::vector<double>> phase_fractions_{}, phase_diameters_{};
+        enums::array<analysis::Phases::Phase, std::vector<double>> phase_fractions_{}, phase_correlation_lengths_{};
         enums::array<Event, std::vector<double>> event_fluxes_{};
 
         process::Diffusion diffusion_;
