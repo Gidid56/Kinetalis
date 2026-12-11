@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <stdexcept>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "microstate/atomic/measurements/surface.h"
 #include "utility/file.h"
@@ -9,30 +9,28 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class Surface : public kmc::observers::Writer<SimulationT>
+    class Surface : public kmc::Observer<SimulationT>
     {
     public:
+        explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;
         static_assert(microstate::IsAtomicMicrostate<C>);
         using MicrostateType = C;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
 
-        void capture_init(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             crystal_ = &simulation.microstate();
             measurement_.initialize(*crystal_);
+
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::csv>((root_ / name()),
+                std::string{ "key:step,time/s" } + ",surface_sites,broken_bonds\n");
         }
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+            return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
         void observe_selected(kmc::event::Record const& record) override
@@ -47,15 +45,10 @@ namespace kmc::observers
                 measurement_.add(*crystal_, record.sites());
         }
 
-        void write_init(SimulationT const&) override
+        void snapshot(SimulationT const& simulation) override
         {
-            utility::file::write<utility::file::Type::csv>(writer_path(),
-                std::string{ default_header } + ",surface_sites,broken_bonds\n");
-        }
-
-        void write_snapshot(SimulationT const& simulation) override
-        {
-            utility::file::append<utility::file::Type::csv>(writer_path(),
+            if (root_.empty()) return;
+            utility::file::append<utility::file::Type::csv>((root_ / name()),
                 std::format("{},{:v:},{},{}\n", simulation.step(), simulation.time(), sites(), bonds()));
         }
 
@@ -67,5 +60,6 @@ namespace kmc::observers
 
         C const* crystal_{};
         microstate::atomic::measurements::Surface<C> measurement_;
+        std::filesystem::path root_;
     };
 }

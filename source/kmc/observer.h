@@ -77,7 +77,7 @@ namespace kmc
             processed_.clear();
         }
 
-        void register_observer(simulation::ObserverBase& observer)
+        void register_observer(auto& observer)
         {
             if (auto* events = dynamic_cast<EventObserver*>(&observer))
             {

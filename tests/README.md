@@ -36,7 +36,7 @@ In Visual Studio, run `test_all.exe` as the startup item to execute all suites.
 | --- | --- |
 | [math](math/), [physics](physics/), [chemistry](chemistry/) | Numerical algebra, physical quantity semantics, unit conversion, formatting, constants and chemical data. |
 | [lattice](lattice/), [simulation](simulation/) | Crystallographic geometry, neighbor topology, occupancy updates and deterministic random sampling. |
-| [kmc](kmc/), [output](output/) | Rate selection, event execution, observer lifecycle and scientific measurement invariants. |
+| [kmc](kmc/) | Rate selection, event execution, observer lifecycle and scientific measurement invariants. |
 | [batch](batch/), [utility](utility/) | Seed hierarchy, failure handling, aggregation and shared implementation helpers. |
 | [dealloying](dealloying/) | Rate laws, geometry factories, regime and pore measurements, project calibration and postprocessing. |
 

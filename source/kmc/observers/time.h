@@ -1,5 +1,5 @@
 #pragma once
-#include "writer.h"
+#include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
@@ -8,25 +8,28 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class Time : public Writer<SimulationT>
+    class Time : public kmc::Observer<SimulationT>
     {
     public:
-        using Writer<SimulationT>::Writer;
-        using Writer<SimulationT>::writer_path;
-        using Writer<SimulationT>::default_header;
+        explicit Time(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
 
     private:
+        kmc::Subscription subscriptions() const override { return kmc::Subscription::snapshot; }
         std::string_view name() const override { return "time"; }
 
-        void write_init(SimulationT const&) override
+        void initialize(SimulationT const&) override
         {
-            utility::file::write<utility::file::Type::csv>(writer_path(), std::format("{}\n", default_header));
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::csv>((root_ / name()), std::format("{}\n", "key:step,time/s"));
         }
 
-        void write_snapshot(SimulationT const& simulation) override
+        void snapshot(SimulationT const& simulation) override
         {
-            utility::file::append<utility::file::Type::csv>(writer_path(),
+            if (root_.empty()) return;
+            utility::file::append<utility::file::Type::csv>((root_ / name()),
                 std::format("{},{:v:}\n", simulation.step(), simulation.time()));
         }
+        std::filesystem::path root_;
     };
 }

@@ -248,4 +248,4 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 - [KMC tests](../../tests/kmc/) — rate selection, processes, observers and simulation behavior.
 - [Dealloying study](../../studies/dealloying/) — physical processes and rate models.
-- [Simulation](../simulation/README.md), [output](../output/README.md) and [batch](../batch/README.md).
+- [Simulation](../simulation/README.md), [KMC observers](../kmc/observers/README.md) and [batch](../batch/README.md).

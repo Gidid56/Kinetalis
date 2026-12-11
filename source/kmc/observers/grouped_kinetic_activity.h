@@ -1,7 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <string_view>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -20,18 +20,12 @@ namespace kmc::observers
 {
     // Integrate group intensities lazily using global time/rate and inverse-rate sums.
     template <class SimulationT>
-    class GroupedKineticActivity : public kmc::observers::Writer<SimulationT>
+    class GroupedKineticActivity : public kmc::Observer<SimulationT>
     {
     public:
+        explicit GroupedKineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using ModelT = typename SimulationT::ModelType;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
 
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
@@ -72,7 +66,7 @@ namespace kmc::observers
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+            return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
         static Group group_of(typename ModelT::KineticsType::Descriptor const& descriptor)
@@ -80,7 +74,7 @@ namespace kmc::observers
             return {descriptor.event, descriptor.element, descriptor.coordination};
         }
 
-        void capture_init(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             simulation_ = &simulation;
             last_time_ = simulation.time();
@@ -104,6 +98,11 @@ namespace kmc::observers
                     simulation_->model().kinetics().descriptor(static_cast<kmc::RateClassKey>(i))};
                 groups_[group_of(descriptor)].rate += weight;
             }
+
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::csv>((root_ / name()),
+                "key:step,time/s,key:event,key:element,key:coordination,"
+                "activity_fraction,time_weighted_activity\n");
         }
 
         void observe_selected(kmc::event::Record const&) override
@@ -152,7 +151,7 @@ namespace kmc::observers
             }
         }
 
-        void capture_snapshot(SimulationT const&) override
+        void snapshot(SimulationT const& simulation) override
         {
             Data snapshot;
             snapshot.samples = samples_;
@@ -172,17 +171,8 @@ namespace kmc::observers
             time_factor_ = 0.0;
             samples_ = 0;
             residence_time_ = {};
-        }
 
-        void write_init(SimulationT const&) override
-        {
-            utility::file::write<utility::file::Type::csv>(writer_path(),
-                "key:step,time/s,key:event,key:element,key:coordination,"
-                "activity_fraction,time_weighted_activity\n");
-        }
-
-        void write_snapshot(SimulationT const& simulation) override
-        {
+            if (root_.empty()) return;
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
                 return;
@@ -197,7 +187,7 @@ namespace kmc::observers
                     value.activity_time / last_data_.residence_time.value());
 
             if (not rows.empty())
-                utility::file::append<utility::file::Type::csv>(writer_path(), rows);
+                utility::file::append<utility::file::Type::csv>((root_ / name()), rows);
         }
 
         SimulationT const* simulation_{};
@@ -208,5 +198,6 @@ namespace kmc::observers
         std::size_t samples_{};
         physics::quantity::TimeDifference residence_time_{};
         Data last_data_{};
+        std::filesystem::path root_;
     };
 }

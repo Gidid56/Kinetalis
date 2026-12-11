@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 #include "enums.h"
 
@@ -23,6 +24,11 @@ namespace utility::file
         txt, // Plain-text data
         xyz, // XYZ coordinate format
     };
+
+    inline std::string snapshot_name(std::size_t index, std::uint64_t step)
+    {
+        return std::format("{:06} step_{}", index, step);
+    }
 
     template <typename Stream>
     concept IsFileStream = std::same_as<Stream, std::ifstream> or std::same_as<Stream, std::ofstream>;

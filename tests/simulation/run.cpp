@@ -33,9 +33,9 @@ namespace
     {
         explicit Probe(std::stop_source* stop = nullptr) : stop_{ stop } {}
         std::string_view name() const override { return "probe"; }
-        void observe_started(TestSimulation const&) override { ++starts; }
-        void observe_completed(TestSimulation const&) override { ++completions; }
-        void take_snapshot(TestSimulation const& sim) override
+        void initialize(TestSimulation const&) override { ++starts; }
+        void finalize(TestSimulation const&) override { ++completions; }
+        void snapshot(TestSimulation const& sim) override
         {
             ++snapshots;
             if (stop_ and sim.step() == 1)
@@ -49,9 +49,9 @@ namespace
     struct TypedProbe : simulation::Observer<TestSimulation>
     {
         std::string_view name() const override { return "typed_probe"; }
-        void observe_started(TestSimulation const& sim) override { start = &sim; }
-        void observe_completed(TestSimulation const& sim) override { end = &sim; }
-        void take_snapshot(TestSimulation const& sim) override { last_step = sim.step(); }
+        void initialize(TestSimulation const& sim) override { start = &sim; }
+        void finalize(TestSimulation const& sim) override { end = &sim; }
+        void snapshot(TestSimulation const& sim) override { last_step = sim.step(); }
         TestSimulation const* start{}, *end{};
         simulation::Step last_step{};
     };
@@ -112,6 +112,15 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] { sim.run(paused); }));
         };
 
+        "zero-step session takes one snapshot before finalization"_test = [] {
+            TestSimulation sim;
+            Plan plan;
+            auto& probe = plan.add<Probe>();
+            plan.add<control::StepLimit>(0);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(probe.starts == 1u and probe.snapshots == 1u and probe.completions == 1u);
+        };
+
         "exhaustion finalizes without recording a further attempt"_test = [] {
             TestSimulation sim;
             Plan plan;
@@ -120,6 +129,7 @@ namespace
             ut::expect(sim.attempts() == simulation::Step{10});
             ut::expect(sim.step() == simulation::Step{5});
             ut::expect(probe.completions == 1u);
+            ut::expect(probe.snapshots == 2u);
         };
     };
 }

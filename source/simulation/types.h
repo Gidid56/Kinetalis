@@ -25,7 +25,6 @@ namespace simulation
     };
 
     class Base;
-    class ObserverBase;
     template <class SimulationT> class Observer;
     template <class SimulationT> class AnalysisPlan;
     template <class SimulationT>

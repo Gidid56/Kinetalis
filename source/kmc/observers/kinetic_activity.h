@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -19,18 +19,13 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class KineticActivity : public kmc::observers::Writer<SimulationT>
+    class KineticActivity : public kmc::Observer<SimulationT>
     {
     public:
+        explicit KineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using ModelT = typename SimulationT::ModelType;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
+
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
         struct Accumulation
@@ -60,7 +55,7 @@ namespace kmc::observers
         std::string_view name() const override { return "kinetic_activity"; }
         bool requires_class_counts() const override { return true; }
 
-        void capture_init(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             simulation_ = &simulation;
             model_ = &simulation.model();
@@ -70,11 +65,19 @@ namespace kmc::observers
             accumulation_.classes.resize(simulation.kinetics().kinetic_classes().size());
             class_header_.clear();
             class_columns_ = {};
+
+            if (root_.empty()) return;
+            class_header_ = header(simulation, *model_);
+            class_columns_ = simulation.kinetics().kinetic_classes().size() - 1;
+            utility::file::write<utility::file::Type::csv>(
+                (root_ / name()) / "activity", class_header_ + '\n');
+            utility::file::write<utility::file::Type::csv>(
+                (root_ / name()) / "time_weighted_activity", class_header_ + '\n');
         }
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected;
+            return Subscription::snapshot | Subscription::selected;
         }
 
         void observe_selected(kmc::event::Record const&) override
@@ -111,17 +114,67 @@ namespace kmc::observers
             ++accumulation_.samples;
         }
 
-        void capture_snapshot(SimulationT const&) override
+        void snapshot(SimulationT const& simulation) override
         {
             std::swap(last_data_, accumulation_);
             accumulation_.classes.clear();
             accumulation_.residence_time = {};
             accumulation_.samples = {};
+
+            if (root_.empty()) return;
+            if (last_data_.samples == 0 or
+                last_data_.residence_time <= physics::quantity::TimeDifference{})
+                return;
+
+            if constexpr (not fixed_class_range)
+            {
+                // Only dynamically assigned keys require schema growth.
+                auto const new_header{ header(simulation, *model_) };
+                if (new_header != class_header_)
+                {
+                    auto const new_columns{ simulation.kinetics().kinetic_classes().size() - 1 };
+                    if (new_columns < class_columns_)
+                        throw std::logic_error{ "Kinetic class count shrank during output." };
+                    auto const extra{ new_columns - class_columns_ };
+                    replace_header((root_ / name()) / "activity", new_header, extra);
+                    replace_header((root_ / name()) / "time_weighted_activity", new_header, extra);
+                    class_header_ = new_header;
+                    class_columns_ = new_columns;
+                }
+            }
+
+            auto const prefix{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+            auto const samples{ static_cast<double>(last_data_.samples) };
+            std::string activity{ prefix };
+            std::string weighted{ prefix };
+
+            for (std::size_t i{ 1 }; i < simulation.kinetics().kinetic_classes().size(); ++i)
+            {
+                if constexpr (not fixed_class_range)
+                    if (not simulation.kinetics().kinetic_classes()[i].is_initialized())
+                    {
+                        activity += ',';
+                        weighted += ',';
+                        continue;
+                    }
+
+                auto const value{ i < last_data_.classes.size()
+                    ? last_data_.classes[i] : Accumulation{} };
+
+                std::format_to(std::back_inserter(activity), ",{}",
+                    value.activity_fraction / samples);
+                std::format_to(std::back_inserter(weighted), ",{}",
+                    value.activity_time / last_data_.residence_time);
+            }
+            utility::file::append<utility::file::Type::csv>(
+                (root_ / name()) / "activity", activity + '\n');
+            utility::file::append<utility::file::Type::csv>(
+                (root_ / name()) / "time_weighted_activity", weighted + '\n');
         }
 
         static std::string header(SimulationT const& simulation, ModelT const& model)
         {
-            std::string text{ Writer::default_header };
+            std::string text{ "key:step,time/s" };
             auto const& classes{ simulation.kinetics().kinetic_classes() };
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
             {
@@ -166,73 +219,12 @@ namespace kmc::observers
             std::filesystem::rename(temporary, path);
         }
 
-        void write_init(SimulationT const& simulation) override
-        {
-            class_header_ = header(simulation, *model_);
-            class_columns_ = simulation.kinetics().kinetic_classes().size() - 1;
-            utility::file::write<utility::file::Type::csv>(
-                writer_path() / "activity", class_header_ + '\n');
-            utility::file::write<utility::file::Type::csv>(
-                writer_path() / "time_weighted_activity", class_header_ + '\n');
-        }
-
-        void write_snapshot(SimulationT const& simulation) override
-        {
-            if (last_data_.samples == 0 or
-                last_data_.residence_time <= physics::quantity::TimeDifference{})
-                return;
-
-            if constexpr (not fixed_class_range)
-            {
-                // Only dynamically assigned keys require schema growth.
-                auto const new_header{ header(simulation, *model_) };
-                if (new_header != class_header_)
-                {
-                    auto const new_columns{ simulation.kinetics().kinetic_classes().size() - 1 };
-                    if (new_columns < class_columns_)
-                        throw std::logic_error{ "Kinetic class count shrank during output." };
-                    auto const extra{ new_columns - class_columns_ };
-                    replace_header(writer_path() / "activity", new_header, extra);
-                    replace_header(writer_path() / "time_weighted_activity", new_header, extra);
-                    class_header_ = new_header;
-                    class_columns_ = new_columns;
-                }
-            }
-
-            auto const prefix{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
-            auto const samples{ static_cast<double>(last_data_.samples) };
-            std::string activity{ prefix };
-            std::string weighted{ prefix };
-
-            for (std::size_t i{ 1 }; i < simulation.kinetics().kinetic_classes().size(); ++i)
-            {
-                if constexpr (not fixed_class_range)
-                    if (not simulation.kinetics().kinetic_classes()[i].is_initialized())
-                    {
-                        activity += ',';
-                        weighted += ',';
-                        continue;
-                    }
-
-                auto const value{ i < last_data_.classes.size()
-                    ? last_data_.classes[i] : Accumulation{} };
-
-                std::format_to(std::back_inserter(activity), ",{}",
-                    value.activity_fraction / samples);
-                std::format_to(std::back_inserter(weighted), ",{}",
-                    value.activity_time / last_data_.residence_time);
-            }
-            utility::file::append<utility::file::Type::csv>(
-                writer_path() / "activity", activity + '\n');
-            utility::file::append<utility::file::Type::csv>(
-                writer_path() / "time_weighted_activity", weighted + '\n');
-        }
-
         SimulationT const* simulation_{};
         ModelT const* model_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
         std::string class_header_;
         std::size_t class_columns_{};
+        std::filesystem::path root_;
     };
 }

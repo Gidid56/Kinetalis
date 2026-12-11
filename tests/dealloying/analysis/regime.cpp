@@ -121,7 +121,7 @@ namespace
                 bool observes_snapshots() const override { return false; }
                 bool observes_stopping() const override { return false; }
                 bool observes_selected() const override { return false; }
-                void observe_started(TestSimulation const& simulation) override
+                void initialize(TestSimulation const& simulation) override
                 {
                     crystal = &simulation.microstate();
                     previous.clear();

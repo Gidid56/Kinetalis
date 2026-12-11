@@ -166,7 +166,7 @@ Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbo
 ### From individual events to reproducible ensembles
 
 - **[Interactive visualization](source/viewer/README.md):** inspect atomic environments, switch between elemental and coordination views, follow live observables and replay recorded trajectories in both directions.
-- **[Scientific measurements](source/output/README.md):** compose structural, chemical and kinetic observers independently of the physical model, with configurable sampling schedules and output.
+- **[Scientific measurements](source/kmc/observers/README.md):** compose structural, chemical and kinetic observers independently of the physical model, with configurable sampling schedules and output.
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned random engines, hierarchical seed derivation, recorded sample seeds and build provenance.
 
@@ -307,7 +307,6 @@ Every module has its own feature-oriented README with examples, implementation d
 | [Microstate](source/microstate/README.md) | Physical state, site views and atomic environment caches |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
-| [Output](source/output/README.md) | Optional serialization and snapshot export |
 | [Batch](source/batch/README.md) | Parallel campaigns, provenance and ensemble statistics |
 | [Viewer](source/viewer/README.md) | Interactive rendering, inspection and trajectory replay |
 | [Utility](source/utility/README.md) | CSV, files, timers and shared implementation helpers |

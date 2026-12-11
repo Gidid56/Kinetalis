@@ -49,11 +49,11 @@ std::string Regime::settings() const
     return text;
 }
 
-void Regime::capture_init(SimulationType const& kmc)
+void Regime::initialize(SimulationType const& kmc)
 {
-    phases_.capture_init(kmc);
-    surface_.capture_init(kmc);
-    event_flux_.capture_init(kmc);
+    phases_.initialize(kmc);
+    surface_.initialize(kmc);
+    event_flux_.initialize(kmc);
 
     auto const& crystal{ kmc.microstate() };
     master_alloy_fraction_ = crystal.fraction(chemistry::Element::Au);
@@ -105,10 +105,11 @@ auto Regime::lookback(Condition condition) const
     });
 }
 
-void Regime::capture_snapshot(SimulationType const& kmc)
+void Regime::snapshot(SimulationType const& kmc)
 {
-    phases_.capture_snapshot(kmc);
-    event_flux_.capture_snapshot(kmc);
+    phases_.snapshot(kmc);
+    surface_.snapshot(kmc);
+    event_flux_.snapshot(kmc);
 
     auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
     auto const surface_excess{
@@ -134,9 +135,10 @@ void Regime::capture_snapshot(SimulationType const& kmc)
 
     while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
+
 }
 
-void Regime::capture_final(SimulationType const& kmc)
+void Regime::finalize(SimulationType const& kmc)
 {
     if (not has_reached(stop_conditions_))
         if (not snapshots_[Condition::none])
@@ -147,6 +149,46 @@ void Regime::capture_final(SimulationType const& kmc)
             data.time = kmc.time();
             snapshots_[Condition::none] = std::move(data);
         }
+
+    if (root_.empty()) return;
+    std::string text{ "key:condition,step,time/s" };
+
+    for (auto const phase : Phases::active_phases)
+        std::format_to(std::back_inserter(text), ",{0}_fraction,{0}_correlation_length/nm", phase);
+
+    text += '\n';
+
+    for (auto condition : magic_enum::enum_values<Condition>())
+    {
+        auto const& snapshot{ snapshots_[condition] };
+        if (not snapshot)
+            continue;
+
+        auto const& data{ *snapshot };
+        std::format_to(
+            std::back_inserter(text),
+            "{},{},{:v:}",
+            magic_enum::enum_name(condition),
+            data.step,
+            data.time);
+
+        for (auto const phase : Phases::active_phases)
+            std::format_to(
+                std::back_inserter(text),
+                ",{},{:v:nm}",
+                data.fractions.at(phase),
+                data.correlation_lengths.at(phase));
+
+        text += '\n';
+    }
+
+    write<csv>(root_ / "regimes", text);
+
+    std::string text2{ "key:condition,excess\n" };
+
+    std::format_to(std::back_inserter(text2), "final,{}", max_surface_excess_);
+
+    write<csv>(root_ / "surface_excess", text2);
 }
 
 bool Regime::meets(Condition condition) const
@@ -219,68 +261,9 @@ void Regime::record(Condition condition)
     reached_conditions_ |= condition;
     snapshots_[condition] = phases_.last_data();
 
-    if (save_lattice_)
+    if (save_lattice_ and not root_.empty())
         write<xyz>(
-            root_path() / "lattice" / magic_enum::enum_name(condition),
+            root_ / "lattice" / magic_enum::enum_name(condition),
             phases_.microstate().to_xyz_file(false));
 }
 
-void Regime::write_init(SimulationType const& kmc)
-{
-    phases_.write_init(kmc);
-    surface_.write_init(kmc);
-    event_flux_.write_init(kmc);
-}
-
-void Regime::write_snapshot(SimulationType const& kmc)
-{
-    phases_.write_snapshot(kmc);
-    surface_.write_snapshot(kmc);
-    event_flux_.write_snapshot(kmc);
-}
-
-void Regime::write_final(SimulationType const& kmc)
-{
-    phases_.write_final(kmc);
-    surface_.write_final(kmc);
-    event_flux_.write_final(kmc);
-
-    std::string text{ "key:condition,step,time/s" };
-
-    for (auto const phase : Phases::active_phases)
-        std::format_to(std::back_inserter(text), ",{0}_fraction,{0}_correlation_length/nm", phase);
-
-    text += '\n';
-
-    for (auto condition : magic_enum::enum_values<Condition>())
-    {
-        auto const& snapshot{ snapshots_[condition] };
-        if (not snapshot)
-            continue;
-
-        auto const& data{ *snapshot };
-        std::format_to(
-            std::back_inserter(text),
-            "{},{},{:v:}",
-            magic_enum::enum_name(condition),
-            data.step,
-            data.time);
-
-        for (auto const phase : Phases::active_phases)
-            std::format_to(
-                std::back_inserter(text),
-                ",{},{:v:nm}",
-                data.fractions.at(phase),
-                data.correlation_lengths.at(phase));
-
-        text += '\n';
-    }
-
-    write<csv>(root_path() / "regimes", text);
-
-    std::string text2{ "key:condition,excess\n" };
-
-    std::format_to(std::back_inserter(text2), "final,{}", max_surface_excess_);
-
-    write<csv>(root_path() / "surface_excess", text2);
-}

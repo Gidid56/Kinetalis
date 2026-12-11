@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -14,26 +14,22 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class RateClasses : public kmc::observers::Writer<SimulationT>
+    class RateClasses : public kmc::Observer<SimulationT>
     {
     public:
+        explicit RateClasses(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using ModelT = typename SimulationT::ModelType;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
+
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
     private:
+        kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
         std::string_view name() const override { return "rates"; }
-        bool uses_snapshot_resolution() const override { return false; }
 
-        void write_final(SimulationT const& simulation) override
+        void finalize(SimulationT const& simulation) override
         {
+            if (root_.empty()) return;
             auto const& kinetics{
                 simulation
                     .model().kinetics()
@@ -51,7 +47,8 @@ namespace kmc::observers
                     i, DescriptorFormat<Descriptor>::row(kinetics.descriptor(key)),
                     kinetics.kinetic_classes()[i].rate);
             }
-            utility::file::write<utility::file::Type::csv>(writer_path(), csv);
+            utility::file::write<utility::file::Type::csv>((root_ / name()), csv);
         }
+        std::filesystem::path root_;
     };
 }

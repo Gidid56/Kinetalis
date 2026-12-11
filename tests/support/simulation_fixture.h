@@ -345,7 +345,7 @@ namespace test::simulation_fixture
     {
     public:
         explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
-            : simulation::Observer<SimulationT>{ simulation::ObserverBase::Resolution{ 1, 1.0 } }, target_{ target },
+            : simulation::Observer<SimulationT>{ typename simulation::Observer<SimulationT>::Resolution{ 1, 1.0 } }, target_{ target },
               last_step_{ initial_step }, processes_{ processes }
         { }
 
@@ -353,7 +353,7 @@ namespace test::simulation_fixture
         bool requires_class_counts() const override { return true; }
         bool stop_requested(SimulationT const&) const override { return last_step_ >= target_; }
 
-        void observe_started(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             crystal_ = &simulation.microstate();
             expect_reference_state(simulation, processes_, simulation.step());
@@ -404,7 +404,7 @@ namespace test::simulation_fixture
                 ++accepted_cluster_events_;
         }
 
-        void take_snapshot(SimulationT const& simulation) override
+        void snapshot(SimulationT const& simulation) override
         {
             if (simulation.step() == last_step_)
                 return;

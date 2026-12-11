@@ -23,9 +23,9 @@ public:
     explicit Viewer(const Arguments& = { argc, argv });
     ~Viewer();
 
-    template <class ModelT>
+    template <class ModelT, class ExtensionT = Extension>
     kmc::Simulation const& create_simulation(simulation::Setup<ModelT> const&, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>>,
-        std::unique_ptr<Extension> scene_extension = {});
+        std::unique_ptr<ExtensionT> scene_extension = {});
 
     // The standalone microstate must outlive the Viewer or the next load.
     Viewer& load(Atomic const&, std::unique_ptr<Extension> scene_extension = {});
@@ -84,14 +84,15 @@ private:
     Geometry const* geometry_{ nullptr };
 };
 
-template <class ModelT>
+template <class ModelT, class ExtensionT>
 kmc::Simulation const&
 viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>> plan_factory,
-    std::unique_ptr<Extension> scene_extension)
+    std::unique_ptr<ExtensionT> scene_extension)
 {
     static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);
     reset_scene();
     simulation_.reset();
+    auto* panel = scene_extension.get();
     extension_ = std::move(scene_extension);
 
     auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
@@ -108,10 +109,8 @@ viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::t
                 moving_processes.push_back(id);
         });
 
-        collect = [p = plan.get(), panel = extension_.get()](gui::Status& status, gui::Sample* sample) {
-            for (auto const& observer : *p)
-                panel->collect(*observer, status, sample);
-        };
+        if constexpr (requires { panel->bind(*plan); })
+            collect = panel->bind(*plan);
     }
 
     trajectory_ = &plan->template add<TrajectoryObserver>(crystal);

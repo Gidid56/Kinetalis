@@ -9,10 +9,13 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
+#include <cstddef>
 #include <stdexcept>
 #include <string_view>
 
-class simulation::ObserverBase
+template <class SimulationT>
+class simulation::Observer
 {
 public:
     struct Resolution
@@ -21,9 +24,11 @@ public:
         double snapshot_scale_factor{ 1.05 };
     };
 
-    ObserverBase() = default;
+    using SimulationType = SimulationT;
 
-    explicit ObserverBase(Resolution const& resolution) : resolution_{ resolution }
+    Observer() = default;
+
+    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
     {
         validate(resolution);
     }
@@ -37,7 +42,7 @@ public:
             throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
     }
 
-    virtual ~ObserverBase() = default;
+    virtual ~Observer() = default;
 
     auto& set_resolution(this auto& self, Resolution const& resolution)
     {
@@ -55,12 +60,25 @@ public:
     virtual std::string_view name() const = 0;
     virtual std::string settings() const { return {}; }
 
-    virtual bool uses_snapshot_resolution() const { return false; }
+    auto const& resolution() const { return resolution_; }
+    std::size_t snapshot_index() const noexcept { return snapshot_index_; }
 
-    auto& resolution() const { return resolution_; }
+    // The hooks may also be used directly by composite observers.
+    virtual void initialize(SimulationT const&) {}
+    virtual void snapshot(SimulationT const&) {}
+    virtual void finalize(SimulationT const&) {}
+    virtual bool stop_requested(SimulationT const&) const { return false; }
 
-protected:
+    void observe_step(SimulationT const& simulation, Step step)
+    {
+        if (step >= next_snapshot_step_)
+        {
+            capture_snapshot(simulation, step);
+            advance_schedule();
+        }
+    }
 
+private:
     void advance_schedule()
     {
         const auto relative_step{ next_snapshot_step_ - session_start_step_ };
@@ -78,41 +96,29 @@ protected:
 
     Resolution resolution_{};
 
-private:
     template <class> friend class simulation::AnalysisPlan;
 
-    void initialize_schedule(Step start) noexcept
+    void start_session(SimulationT const& simulation)
     {
-        session_start_step_ = start;
-        next_snapshot_step_ = start;
+        session_start_step_ = simulation.step();
+        next_snapshot_step_ = session_start_step_;
+        last_snapshot_step_.reset();
+        snapshot_index_ = 0;
+        initialize(simulation);
     }
+
+    void capture_snapshot(SimulationT const& simulation, Step step)
+    {
+        if (last_snapshot_step_ == step)
+            return;
+        snapshot(simulation);
+        last_snapshot_step_ = step;
+        ++snapshot_index_;
+    }
+
+    std::optional<Step> last_snapshot_step_;
+    std::size_t snapshot_index_{};
 
     Step session_start_step_{};
     Step next_snapshot_step_{};
-};
-
-// All observers in a plan use its concrete simulation type. The common
-// base is retained for simulation-independent metadata (e.g. the viewer).
-template <class SimulationT>
-class simulation::Observer : public ObserverBase
-{
-public:
-    using SimulationType = SimulationT;
-    using ObserverBase::ObserverBase;
-
-    virtual void observe_started(SimulationT const&) {}
-    virtual void observe_completed(SimulationT const&) {}
-    virtual bool stop_requested(SimulationT const&) const { return false; }
-
-    void observe_step(SimulationT const& simulation, Step step)
-    {
-        if (step >= next_snapshot_step())
-        {
-            take_snapshot(simulation);
-            advance_schedule();
-        }
-    }
-
-protected:
-    virtual void take_snapshot(SimulationT const&) {}
 };

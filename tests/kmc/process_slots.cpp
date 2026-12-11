@@ -185,7 +185,7 @@ namespace
             std::array<std::size_t, 2> neighbor_slots{};
             std::array<std::size_t, 2> sparse_slots{};
             std::string_view name() const override { return "selected-slots"; }
-            void observe_started(ProbeSimulation const& simulation) override
+            void initialize(ProbeSimulation const& simulation) override
             {
             lattice_ = &simulation.microstate();
             }

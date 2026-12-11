@@ -27,7 +27,7 @@ bool Phases::is_phase(MicrostateType::Site const& site, Phase phase) const
     return false;
 }
 
-void Phases::capture_init(SimulationType const& kmc)
+void Phases::initialize(SimulationType const& kmc)
 {
     last_data_ = {};
 
@@ -47,9 +47,20 @@ void Phases::capture_init(SimulationType const& kmc)
 
                 correlation_[phase] += phase_neighbor_count(site, phase);
             }
+
+    if (root_.empty()) return;
+    std::string header{ "key:step,time/s" };
+
+    for (auto phase : active_phases)
+        std::format_to(
+            std::back_inserter(header),
+            ",{0}_fraction,{0}_correlation_length/nm",
+            phase);
+
+    file::write<csv>((root_ / name()), header += '\n');
 }
 
-void Phases::capture_snapshot(SimulationType const& kmc)
+void Phases::snapshot(SimulationType const& kmc)
 {
     last_data_ = { kmc.step(), kmc.time() };
 
@@ -58,6 +69,18 @@ void Phases::capture_snapshot(SimulationType const& kmc)
         last_data_.fractions[phase] = Fraction{ static_cast<double>(counts_[phase]) / site_count_ };
         last_data_.correlation_lengths[phase] = calculate_correlation_length(phase);
     }
+
+    if (root_.empty()) return;
+    std::string text{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
+
+    for (auto phase : active_phases)
+        std::format_to(
+            std::back_inserter(text),
+            ",{},{:v:nm}",
+            fraction(phase),
+            correlation_length(phase));
+
+    file::append<csv>((root_ / name()), text += '\n');
 }
 
 Phases::Count Phases::phase_neighbor_count(MicrostateType::Site const& site, Phase phase) const
@@ -132,7 +155,6 @@ std::string Phases::settings() const
     return text;
 }
 
-
 Length Phases::calculate_correlation_length(Phase phase)
 {
     if (counts_[phase] == 0)
@@ -141,32 +163,5 @@ Length Phases::calculate_correlation_length(Phase phase)
     const Fraction auto_correlation{ static_cast<double>(correlation_[phase]) /
                                          (max_coordination * counts_[phase]) };
     return neighbor_cutoff_ / physics::complement(auto_correlation);
-}
-
-void Phases::write_init(SimulationType const&)
-{
-    std::string header{ default_header };
-
-    for (auto phase : active_phases)
-        std::format_to(
-            std::back_inserter(header),
-            ",{0}_fraction,{0}_correlation_length/nm",
-            phase);
-
-    file::write<csv>(writer_path(), header += '\n');
-}
-
-void Phases::write_snapshot(SimulationType const& kmc)
-{
-    std::string text{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
-
-    for (auto phase : active_phases)
-        std::format_to(
-            std::back_inserter(text),
-            ",{},{:v:nm}",
-            fraction(phase),
-            correlation_length(phase));
-
-    file::append<csv>(writer_path(), text += '\n');
 }
 

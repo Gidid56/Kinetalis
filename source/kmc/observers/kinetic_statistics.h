@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -18,24 +18,18 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class KineticStatistics : public kmc::observers::Writer<SimulationT>
+    class KineticStatistics : public kmc::Observer<SimulationT>
     {
     public:
+        explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using ModelT = typename SimulationT::ModelType;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
+
         using Outcome = kmc::event::Outcome;
         using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
         using Counts = enums::array<Outcome, CountMap>;
-
 
         auto& set_outcomes(Outcomes outcomes)
         {
@@ -93,7 +87,7 @@ namespace kmc::observers
             return result;
         }
 
-        void capture_init(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             model_ = &simulation.model();
 
@@ -109,7 +103,7 @@ namespace kmc::observers
 
         Subscription subscriptions() const override
         {
-            auto flags{ Writer::subscriptions() };
+            auto flags{ Subscription::snapshot };
             if (enabled_[Outcome::accepted] or enabled_[Outcome::rejected])
                 flags |= Subscription::selected;
             return flags;
@@ -128,18 +122,16 @@ namespace kmc::observers
             ++counts[key];
         }
 
-        void capture_snapshot(SimulationT const& simulation) override
+        void snapshot(SimulationT const& simulation) override
         {
-            if (not enabled_[Outcome::active])
-                return;
+            if (enabled_[Outcome::active])
+            {
+                auto& active{ counts_[Outcome::active] };
+                auto const& counts{ simulation.class_counts() };
+                active.assign(counts.begin(), counts.end());
+            }
 
-            auto& active{ counts_[Outcome::active] };
-            auto const& counts{ simulation.class_counts() };
-            active.assign(counts.begin(), counts.end());
-        }
-
-        void write_snapshot(SimulationT const& simulation) override
-        {
+            if (root_.empty()) return;
             for (auto outcome : magic_enum::enum_values<Outcome>())
             {
                 if (not enabled_[outcome])
@@ -152,7 +144,7 @@ namespace kmc::observers
                     std::format_to(std::back_inserter(csv), "{},{}\n",
                         DescriptorFormat<Descriptor>::row(descriptor), count);
                 utility::file::write<utility::file::Type::csv>(
-                    writer_path() / magic_enum::enum_name(outcome) / snapshot_name(simulation.step()), csv);
+                    (root_ / name()) / magic_enum::enum_name(outcome) / utility::file::snapshot_name(this->snapshot_index(), simulation.step()), csv);
             }
         }
 
@@ -164,5 +156,6 @@ namespace kmc::observers
             return enabled;
         }();
         enums::array<Outcome, std::vector<std::size_t>> counts_{};
+        std::filesystem::path root_;
     };
 }

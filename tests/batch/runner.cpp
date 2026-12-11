@@ -132,7 +132,7 @@ namespace
             struct FailingObserver final : kmc::Observer<TestSimulation>
             {
                 std::string_view name() const override { return "failing-observer"; }
-                void observe_started(TestSimulation const&) override
+                void initialize(TestSimulation const&) override
                 {
                     throw std::runtime_error{ "deliberate sample failure" };
                 }

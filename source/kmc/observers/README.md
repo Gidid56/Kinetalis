@@ -29,7 +29,7 @@ plan.add<kmc::observers::KineticStatistics>("results");
 
 Structural observers initialize their atomic measurement state once and update affected sites before and after accepted events. The measurement implementations live in [microstate/atomic/measurements](../../microstate/atomic/measurements/). Surface and site-population updates retain the single-occupied-site transition assumption. Physical residence-time accumulation belongs to KMC.
 
-The [writer](writer.h) supplies KMC snapshot metadata and event subscriptions to the generic output lifecycle. Empty output destinations permit in-memory measurements.
+Observers compose physical measurements with optional file serialization using `utility::file`. Empty destinations permit in-memory measurements; no writer inheritance is required.
 
 ## Kinetic measurement conventions
 
@@ -42,5 +42,4 @@ CompositionProfile groups actual site coordinates along a chosen Cartesian axis 
 ## Related modules
 
 - [Simulation observers and lifecycle](../../simulation/README.md)
-- [Output](../../output/README.md)
 - [Dealloying analysis](../../../studies/dealloying/analysis/README.md)

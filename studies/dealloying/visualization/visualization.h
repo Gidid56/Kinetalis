@@ -9,6 +9,7 @@
 #include "kmc/observers/kinetic_statistics.h"
 #include "utility/enums.h"
 #include <optional>
+#include <functional>
 #include <vector>
 
 namespace studies::dealloying::visualization
@@ -19,7 +20,7 @@ namespace studies::dealloying::visualization
     public:
         explicit Visualization(process::Diffusion diffusion = {}) : diffusion_{ diffusion } {}
 
-        void collect(simulation::ObserverBase const&, viewer::gui::Status&, viewer::gui::Sample*) const override;
+        std::function<void(viewer::gui::Status&, viewer::gui::Sample*)> bind(AnalysisPlan& plan) const;
         void synchronize(viewer::gui::Status const&, std::span<viewer::gui::Sample const>) override;
         void show_status() const override;
         void draw() const override;

@@ -103,9 +103,9 @@ The GUI separates Simulation, Model, Geometry, Microstate, View and Observables.
 - Kinetic counts for active candidates, accepted events and rejected selections, grouped by element and coordination.
 - Dealloying regime classifications where the corresponding analysis is configured.
 
-The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers capture measurements in memory. The dealloying extension supports selected observers. Other atomic models supply scientific panels through the same extension interface.
+The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Observers capture measurements in memory when no output destination is supplied. The dealloying extension supports selected observers. Other atomic models supply scientific panels through the same extension interface.
 
-**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [output library](../output/README.md) · [measurement definitions](../output/README.md).
+**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [measurement definitions](../kmc/observers/README.md).
 
 ### 5. Display static structures
 
@@ -159,7 +159,7 @@ The viewer overrides the snapshot resolution with a minimum step interval of 100
 
 `Viewer::create_simulation(setup, factory, extension)` and `Viewer::load(crystal, extension)` take an optional `std::unique_ptr<viewer::Extension>`. The viewer owns the extension for the loaded scene; replacing the scene stops the worker, destroys the rendering objects and analysis plan, then releases the extension.
 
-- `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Payloads own their values; GUI mutation belongs to the rendering thread.
+- A model-specific extension may implement `bind(AnalysisPlan&)` to return a collection function. Binding resolves typed observer references once before execution. The function runs on the worker at GUI snapshots and completion, populating value-owned status and sample payloads. GUI mutation belongs to the rendering thread.
 - `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the observable status table, and `draw()` appends scientific panels within Observables.
 - `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
 - `append_holograms()` executes on the rendering thread only while paused, using the displayed microstate (live or replay). It appends non-pickable hologram points independently of the atomic point collection.
@@ -170,5 +170,5 @@ These holograms visualize geometric segment proposals. Determining physical tran
 
 - [Viewer application](../../apps/viewer/README.md) — executable entry point and example microstate.
 - [KMC](../kmc/README.md) — simulation and observer architecture.
-- [Output](../output/README.md) — scientific measurements.
+- [KMC observers](../kmc/observers/README.md) — scientific measurements.
 - [Batch](../batch/README.md) — production ensembles and automated output.

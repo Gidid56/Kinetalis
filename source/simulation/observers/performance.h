@@ -1,27 +1,31 @@
 #pragma once
-#include "output/writer.h"
+#include "simulation/observer.h"
 #include "utility/file.h"
 #include "physics/format.h"
 
 namespace simulation::observers
 {
     template <class SimulationT>
-    class Performance : public output::Writer<SimulationT>
+    class Performance : public simulation::Observer<SimulationT>
     {
     public:
-        using output::Writer<SimulationT>::Writer;
-        using output::Writer<SimulationT>::writer_path;
+        explicit Performance(std::filesystem::path const& root = {}) : root_{ root } {}
+
     private:
+        bool observes_stopping() const override { return false; }
         std::string_view name() const override { return "performance"; }
-        void write_init(SimulationT const&) override
+        void initialize(SimulationT const&) override
         {
-            utility::file::write<utility::file::Type::csv>(writer_path(), "key:step,runtime/s,per_step/ns\n");
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::csv>((root_ / name()), "key:step,runtime/s,per_step/ns\n");
         }
-        void write_snapshot(SimulationT const& sim) override
+        void snapshot(SimulationT const& sim) override
         {
+            if (root_.empty()) return;
             if (not sim.step()) return;
-            utility::file::append<utility::file::Type::csv>(writer_path(),
+            utility::file::append<utility::file::Type::csv>((root_ / name()),
                 std::format("{},{:v:},{:v:ns}\n", sim.step(), sim.run_duration(), sim.run_duration() / sim.step()));
         }
+        std::filesystem::path root_;
     };
 }

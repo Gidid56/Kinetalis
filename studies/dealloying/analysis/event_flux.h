@@ -2,13 +2,14 @@
 #include <optional>
 #include <string_view>
 #include "kmc/event.h"
-#include "kmc/observers/writer.h"
+#include "kmc/observer.h"
+#include <filesystem>
 #include "dealloying/model.h"
 #include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class EventFlux; }
 
-class studies::dealloying::analysis::EventFlux : public kmc::observers::Writer<SimulationType>
+class studies::dealloying::analysis::EventFlux : public kmc::Observer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -21,20 +22,17 @@ public:
 
     using Data = enums::array<Event, FluxData>;
 
-    using Writer::Writer;
+    explicit EventFlux(std::filesystem::path const& root = {}) : root_{ root } {}
 
     Subscription subscriptions() const override
     {
-        return Writer::subscriptions() | Subscription::selected;
+        return Subscription::snapshot | Subscription::selected;
     }
 
     void observe_selected(kmc::event::Record const&) override;
 
-    void capture_init(SimulationType const&) override;
-    void capture_snapshot(SimulationType const&) override;
-
-    void write_init(SimulationType const&) override;
-    void write_snapshot(SimulationType const&) override;
+    void initialize(SimulationType const&) override;
+    void snapshot(SimulationType const&) override;
 
     std::optional<double> relative_flux(Event event) const;
 
@@ -50,4 +48,5 @@ private:
     physics::quantity::TimeDifference residence_time_{};
 
     Data data_{};
+    std::filesystem::path root_;
 };

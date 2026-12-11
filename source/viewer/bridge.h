@@ -149,7 +149,7 @@ namespace viewer
         {
             Bridge::observe_processed(record);
         }
-        void take_snapshot(SimulationT const& sim) override { Bridge::take_snapshot(sim); }
-        void observe_completed(SimulationT const& sim) override { Bridge::observe_completed(sim); }
+        void snapshot(SimulationT const& sim) override { Bridge::take_snapshot(sim); }
+        void finalize(SimulationT const& sim) override { Bridge::observe_completed(sim); }
     };
 }

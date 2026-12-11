@@ -26,14 +26,14 @@ namespace
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                simulation::ObserverBase::validate({ 0, 1.0 });
+                simulation::Observer<TestSimulation>::validate({ 0, 1.0 });
             }));
             for (double factor : { 0.5, std::numeric_limits<double>::infinity(),
                     std::numeric_limits<double>::quiet_NaN() })
                 ut::expect(ut::throws<std::invalid_argument>([=] {
-                    simulation::ObserverBase::validate({ 1, factor });
+                    simulation::Observer<TestSimulation>::validate({ 1, factor });
                 }));
-            simulation::ObserverBase::validate({ 1, 1.0 });
+            simulation::Observer<TestSimulation>::validate({ 1, 1.0 });
         };
 
         "stopping predicates use the supplied simulation without retaining a pointer"_test = [] {
@@ -111,7 +111,7 @@ namespace
             {
                 std::size_t count{};
                 std::string_view name() const override { return "schedule-probe"; }
-                void take_snapshot(TestSimulation const&) override { ++count; }
+                void snapshot(TestSimulation const&) override { ++count; }
             };
 
             TestSimulation simulation{ make_setup() };
@@ -132,13 +132,13 @@ namespace
             {
                 explicit Probe(std::stop_source& stop) : stop_{ stop } { }
                 std::string_view name() const override { return "lifecycle-probe"; }
-                void observe_started(TestSimulation const&) override { ++starts; }
+                void initialize(TestSimulation const&) override { ++starts; }
                 void observe_processed(event::Record const&) override
                 {
                     if (++processed == 3)
                         stop_.request_stop();
                 }
-                void observe_completed(TestSimulation const&) override { ++completions; }
+                void finalize(TestSimulation const&) override { ++completions; }
                 std::stop_source& stop_;
                 std::size_t starts{}, processed{}, completions{};
             };
@@ -218,9 +218,9 @@ namespace
                 bool stop_requested(TestSimulation const&) const override { return not active_; }
                 void observe_selected(event::Record const&) override { ++selected_; }
                 void observe_processed(event::Record const&) override { ++processed_; }
-                void observe_started(TestSimulation const&) override { ++started_; }
-                void observe_completed(TestSimulation const&) override { ++completed_; }
-                void take_snapshot(TestSimulation const& simulation) override
+                void initialize(TestSimulation const&) override { ++started_; }
+                void finalize(TestSimulation const&) override { ++completed_; }
+                void snapshot(TestSimulation const& simulation) override
                 {
                     snapshots_.push_back(simulation.step());
                 }
@@ -232,9 +232,9 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& disabled{ plan.add<Probe>(true, simulation::ObserverBase::Resolution{ 1, 1.0 }) };
-            auto& fast{ plan.add<Probe>(false, simulation::ObserverBase::Resolution{ 2, 1.0 }) };
-            auto& slow{ plan.add<Probe>(true, simulation::ObserverBase::Resolution{ 3, 1.0 }) };
+            auto& disabled{ plan.add<Probe>(true, simulation::Observer<TestSimulation>::Resolution{ 1, 1.0 }) };
+            auto& fast{ plan.add<Probe>(false, simulation::Observer<TestSimulation>::Resolution{ 2, 1.0 }) };
+            auto& slow{ plan.add<Probe>(true, simulation::Observer<TestSimulation>::Resolution{ 3, 1.0 }) };
             // Settings changed after registration must be reflected at run entry.
             disabled.active_ = false;
             fast.active_ = true;
@@ -253,10 +253,8 @@ namespace
             ut::expect(ut::eq(slow.processed_, std::size_t{ 5 }));
             ut::expect(ut::that % fast.selected_ >= fast.processed_);
             ut::expect(ut::eq(slow.selected_, fast.selected_));
-            ut::expect(fast.snapshots_ == std::vector<simulation::Step>{ 0, 2, 4 } or
-                       fast.snapshots_ == std::vector<simulation::Step>{ 1, 2, 4 });
-            ut::expect(slow.snapshots_ == std::vector<simulation::Step>{ 0, 3 } or
-                       slow.snapshots_ == std::vector<simulation::Step>{ 1, 3 });
+            ut::expect(fast.snapshots_ == std::vector<simulation::Step>{ 0, 2, 4, 5 });
+            ut::expect(slow.snapshots_ == std::vector<simulation::Step>{ 0, 3, 5 });
         };
     };
 }

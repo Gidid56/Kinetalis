@@ -30,29 +30,36 @@ namespace
     }
 }
 
-void Visualization::collect(simulation::ObserverBase const& observer,
-    viewer::gui::Status& status, viewer::gui::Sample* sample) const
+std::function<void(viewer::gui::Status&, viewer::gui::Sample*)>
+Visualization::bind(AnalysisPlan& plan) const
 {
-    if (auto const* regime{ dynamic_cast<analysis::Regime const*>(&observer) })
-    {
-        payload<StatusData>(status.extension).reached_conditions = regime->reached_conditions();
+    auto const* regime = plan.find<analysis::Regime>();
+    auto const* statistics = plan.find<kmc::observers::KineticStatistics>();
+    auto const* phases = plan.find<analysis::Phases>();
+    auto const* flux = plan.find<analysis::EventFlux>();
+
+    return [regime, statistics, phases, flux](viewer::gui::Status& status, viewer::gui::Sample* sample) {
+        if (regime)
+        {
+            payload<StatusData>(status.extension).reached_conditions = regime->reached_conditions();
+            if (sample)
+            {
+                auto& data{ payload<SampleData>(sample->extension) };
+                data.phases_data = regime->phases().last_data();
+                data.event_flux_data = regime->event_flux().last_data();
+            }
+        }
+        if (statistics)
+            payload<StatusData>(status.extension).kinetic_counts = statistics->counts();
+
         if (sample)
         {
-            auto& data{ payload<SampleData>(sample->extension) };
-            data.phases_data = regime->phases().last_data();
-            data.event_flux_data = regime->event_flux().last_data();
+            if (phases)
+                payload<SampleData>(sample->extension).phases_data = phases->last_data();
+            if (flux)
+                payload<SampleData>(sample->extension).event_flux_data = flux->last_data();
         }
-    }
-    if (auto const* statistics{ dynamic_cast<kmc::observers::KineticStatistics<SimulationType> const*>(&observer) })
-        payload<StatusData>(status.extension).kinetic_counts = statistics->counts();
-
-    if (sample)
-    {
-        if (auto const* phases{ dynamic_cast<analysis::Phases const*>(&observer) })
-            payload<SampleData>(sample->extension).phases_data = phases->last_data();
-        if (auto const* flux{ dynamic_cast<analysis::EventFlux const*>(&observer) })
-            payload<SampleData>(sample->extension).event_flux_data = flux->last_data();
-    }
+    };
 }
 
 void Visualization::synchronize(viewer::gui::Status const& status,

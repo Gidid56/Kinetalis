@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "writer.h"
+#include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "microstate/atomic/measurements/site_population.h"
 #include "utility/file.h"
@@ -21,20 +21,14 @@
 namespace kmc::observers
 {
     template <class SimulationT>
-    class SitePopulation : public kmc::observers::Writer<SimulationT>
+    class SitePopulation : public kmc::Observer<SimulationT>
     {
     public:
+        explicit SitePopulation(std::filesystem::path const& root = {}) : root_{ root } {}
+        using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;
         static_assert(microstate::IsAtomicMicrostate<C>);
         using MicrostateType = C;
-        using Writer = kmc::observers::Writer<SimulationT>;
-        using typename Writer::Subscription;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::default_header;
-        using Writer::snapshot_name;
-        using Writer::root_path;
-        using Writer::last_snapshot;
 
         auto& set_elements(std::vector<chemistry::Element> selected_elements)
         {
@@ -67,7 +61,7 @@ namespace kmc::observers
     private:
         std::string_view name() const override { return "site_population"; }
 
-        void capture_init(SimulationT const& simulation) override
+        void initialize(SimulationT const& simulation) override
         {
             simulation_ = &simulation;
             crystal_ = &simulation.microstate();
@@ -75,11 +69,24 @@ namespace kmc::observers
             last_data_ = {};
             accumulation_ = {};
             measurement_.initialize(*crystal_);
+
+            if (root_.empty()) return;
+            std::string header{ "key:step,time/s" };
+            for (auto element : measurement_.elements())
+                for (std::size_t coordination{}; coordination < measurement_.max_coordination();
+                     ++coordination)
+                    std::format_to(std::back_inserter(header), ",{}_{}",
+                        magic_enum::enum_name(element), static_cast<unsigned>(coordination));
+            header += '\n';
+
+            for (auto const* file : { "site_count", "population",
+                "time_weighted_site_count", "time_weighted_population" })
+                utility::file::write<utility::file::Type::csv>((root_ / name()) / file, header);
         }
 
         Subscription subscriptions() const override
         {
-            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+            return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
         void observe_selected(kmc::event::Record const& record) override
@@ -116,28 +123,11 @@ namespace kmc::observers
                 measurement_.add(*crystal_, record.sites());
         }
 
-        void capture_snapshot(SimulationT const&) override
+        void snapshot(SimulationT const& simulation) override
         {
             last_data_ = std::exchange(accumulation_, {});
-        }
 
-        void write_init(SimulationT const&) override
-        {
-            std::string header{ Writer::default_header };
-            for (auto element : measurement_.elements())
-                for (std::size_t coordination{}; coordination < measurement_.max_coordination();
-                     ++coordination)
-                    std::format_to(std::back_inserter(header), ",{}_{}",
-                        magic_enum::enum_name(element), static_cast<unsigned>(coordination));
-            header += '\n';
-
-            for (auto const* file : { "site_count", "population",
-                "time_weighted_site_count", "time_weighted_population" })
-                utility::file::write<utility::file::Type::csv>(writer_path() / file, header);
-        }
-
-        void write_snapshot(SimulationT const& simulation) override
-        {
+            if (root_.empty()) return;
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
                 return;
@@ -169,13 +159,13 @@ namespace kmc::observers
                 }
 
             utility::file::append<utility::file::Type::csv>(
-                writer_path() / "site_count", site_count + '\n');
+                (root_ / name()) / "site_count", site_count + '\n');
             utility::file::append<utility::file::Type::csv>(
-                writer_path() / "population", population + '\n');
+                (root_ / name()) / "population", population + '\n');
             utility::file::append<utility::file::Type::csv>(
-                writer_path() / "time_weighted_site_count", weighted_count + '\n');
+                (root_ / name()) / "time_weighted_site_count", weighted_count + '\n');
             utility::file::append<utility::file::Type::csv>(
-                writer_path() / "time_weighted_population", weighted_population + '\n');
+                (root_ / name()) / "time_weighted_population", weighted_population + '\n');
         }
 
         C const* crystal_{};
@@ -183,5 +173,6 @@ namespace kmc::observers
         SimulationT const* simulation_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
+        std::filesystem::path root_;
     };
 }

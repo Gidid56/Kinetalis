@@ -143,7 +143,7 @@ This is a simplified example with two replicates per setup. For a single replica
 
 The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, seed and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
 
-**Explore:** [output organization](runner_impl.hpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake) · [output library](../output/README.md).
+**Explore:** [output organization](runner_impl.hpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake).
 
 ### 5. Statistical aggregation of replicates
 
@@ -204,4 +204,4 @@ The factory must return the configured campaign to the runner. Custom postproces
 
 - [Batch application](../../apps/batch/README.md) — command-line execution and deployment.
 - [Batch tests](../../tests/batch/) — seed, failure-handling and aggregation tests.
-- [KMC](../kmc/README.md), [simulation](../simulation/README.md) and [output](../output/README.md).
+- [KMC](../kmc/README.md), [simulation](../simulation/README.md) and [KMC observers](../kmc/observers/README.md).

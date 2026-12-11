@@ -5,14 +5,15 @@
 #include <string_view>
 #include <vector>
 #include "kmc/event.h"
-#include "kmc/observers/writer.h"
+#include "kmc/observer.h"
+#include <filesystem>
 #include "dealloying/model.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class Phases; }
 
-class studies::dealloying::analysis::Phases : public kmc::observers::Writer<SimulationType>
+class studies::dealloying::analysis::Phases : public kmc::Observer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -42,23 +43,20 @@ public:
 
     static constexpr Coordination max_coordination{ 12 };
 
-    using Writer::Writer;
+    explicit Phases(std::filesystem::path const& root = {}) : root_{ root } {}
 
     bool is_phase(MicrostateType::Site const&, Phase) const;
 
-    void capture_init(SimulationType const&) override;
-    void capture_snapshot(SimulationType const&) override;
+    void initialize(SimulationType const&) override;
+    void snapshot(SimulationType const&) override;
 
     Subscription subscriptions() const override
     {
-        return Writer::subscriptions() | Subscription::selected | Subscription::processed;
+        return Subscription::snapshot | Subscription::selected | Subscription::processed;
     }
 
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
-
-    void write_init(SimulationType const&) override;
-    void write_snapshot(SimulationType const&) override;
 
     auto count(Phase const phase) const { return counts_.at(phase); }
     auto correlation_count(Phase phase) const { return correlation_.at(phase); }
@@ -86,4 +84,5 @@ private:
 
     lattice::Distance neighbor_cutoff_{};
     std::size_t site_count_{};
+    std::filesystem::path root_;
 };

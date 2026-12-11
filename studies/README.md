@@ -17,6 +17,6 @@ The reference study is [electrochemical dealloying](dealloying/README.md).
 | Analysis | Define scientific observables and stopping conditions. |
 | Projects | Organize research-specific parameter scans, calibration and postprocessing. |
 
-For a working example, see [the dealloying model](dealloying/model.h). The [KMC library](../source/kmc/README.md) documents the process and rate-law interfaces; the [batch](../source/batch/README.md) and [output](../source/output/README.md) libraries provide reusable research infrastructure.
+For a working example, see [the dealloying model](dealloying/model.h). The [KMC library](../source/kmc/README.md) documents the process and rate-law interfaces; the [batch](../source/batch/README.md) and [KMC observer](../source/kmc/observers/README.md) modules provide reusable research infrastructure.
 
 A new study should keep generally useful numerical code in the core and system-specific physical assumptions in its own directory. The present scheduler targets one- and two-site events on a fixed lattice graph; new classes of physical systems may require extending these abstractions.

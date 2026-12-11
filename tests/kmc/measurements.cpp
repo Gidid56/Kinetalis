@@ -45,17 +45,17 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    ut::suite<"output.observers"> tests = [] {
+    ut::suite<"kmc.measurements"> tests = [] {
         "runtime excludes observer initialization and finalization"_test = [] {
-            struct Probe final : kmc::observers::Writer<TestSimulation>
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 physics::quantity::Duration initial{}, terminal{};
                 std::string_view name() const override { return "runtime-probe"; }
-                void capture_init(TestSimulation const& simulation) override
+                void initialize(TestSimulation const& simulation) override
                 {
                     initial = simulation.run_duration();
                 }
-                void capture_final(TestSimulation const& simulation) override
+                void finalize(TestSimulation const& simulation) override
                 {
                     terminal = simulation.run_duration();
                 }
@@ -73,18 +73,18 @@ namespace
             ut::expect(probe.terminal == simulation.run_duration());
         };
 
-        "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
-            struct Probe final : kmc::observers::Writer<TestSimulation>
+        "new analysis sessions initialize observers and schedule snapshots relative to their origin"_test = [] {
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 std::vector<kmc::Snapshot> snapshots;
                 std::size_t starts{}, completions{};
                 std::string_view name() const override { return "session-probe"; }
-                void capture_init(TestSimulation const&) override { ++starts; }
-                void capture_snapshot(TestSimulation const& simulation) override
+                void initialize(TestSimulation const&) override { ++starts; }
+                void snapshot(TestSimulation const& simulation) override
                 {
                     snapshots.push_back({ simulation.step(), simulation.time() });
                 }
-                void capture_final(TestSimulation const&) override { ++completions; }
+                void finalize(TestSimulation const&) override { ++completions; }
             };
 
             TestSimulation simulation{ make_setup() };
@@ -125,16 +125,16 @@ namespace
                     return rejected or simulation.step() >= 120;
                 }
             };
-            struct Probe final : kmc::observers::Writer<TestSimulation>
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 std::vector<kmc::Snapshot> snapshots;
                 std::optional<kmc::Snapshot> terminal;
                 std::string_view name() const override { return "snapshot-probe"; }
-                void capture_snapshot(TestSimulation const& simulation) override
+                void snapshot(TestSimulation const& simulation) override
                 {
                     snapshots.push_back({ simulation.step(), simulation.time() });
                 }
-                void capture_final(TestSimulation const& simulation) override
+                void finalize(TestSimulation const& simulation) override
                 {
                     terminal = kmc::Snapshot{ simulation.step(), simulation.time() };
                 }
@@ -203,19 +203,19 @@ namespace
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(kmc::has_subscription(
-                static_cast<kmc::observers::Writer<TestSimulation> const&>(a).subscriptions(), Subscription::selected));
+                static_cast<kmc::Observer<TestSimulation> const&>(a).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not kmc::has_subscription(
-                static_cast<kmc::observers::Writer<TestSimulation> const&>(b).subscriptions(), Subscription::selected));
+                static_cast<kmc::Observer<TestSimulation> const&>(b).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
             ut::expect(kmc::has_subscription(
-                static_cast<kmc::observers::Writer<TestSimulation> const&>(c).subscriptions(), Subscription::selected));
+                static_cast<kmc::Observer<TestSimulation> const&>(c).subscriptions(), Subscription::selected));
         };
 
         "occupation-based measurements agree with full scans after every event"_test = [] {
@@ -433,7 +433,7 @@ namespace
                 auto schema{ root / name };
                 schema += ".schema.csv";
                 ut::expect(not std::filesystem::exists(data))
-                    << "finalized writer removed temporary data " << name;
+                    << "finalized observer removed temporary data " << name;
                 ut::expect(not std::filesystem::exists(schema))
                     << "finalized writer removed temporary schema " << name;
             }

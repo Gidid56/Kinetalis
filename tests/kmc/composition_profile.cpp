@@ -42,7 +42,7 @@ namespace
         ut::expect(ut::eq(total, simulation.microstate().sites().size()));
     }
 
-    ut::suite<"output.composition_profile"> profile_tests = [] {
+    ut::suite<"kmc.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;

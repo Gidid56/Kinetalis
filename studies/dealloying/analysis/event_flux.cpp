@@ -11,12 +11,27 @@ using enum file::Type;
 using namespace studies::dealloying::analysis;
 using studies::dealloying::Event;
 
-void EventFlux::capture_init(SimulationType const& simulation)
+void EventFlux::initialize(SimulationType const& simulation)
 {
     simulation_ = &simulation;
     last_time_ = simulation.time();
     residence_time_ = {};
     data_ = {};
+
+    if (root_.empty()) return;
+    std::string header{ "key:step,time/s" };
+
+    for (auto event : magic_enum::enum_values<Event>())
+        if (event != Event::none)
+            std::format_to(
+                std::back_inserter(header),
+                ",{}_flux/Hz,{}_relative_flux",
+                magic_enum::enum_name(event),
+                magic_enum::enum_name(event));
+
+    header += '\n';
+
+    file::write<csv>((root_ / name()), header);
 }
 
 void EventFlux::observe_selected(kmc::event::Record const&)
@@ -38,60 +53,30 @@ void EventFlux::observe_selected(kmc::event::Record const&)
     }
 }
 
-void EventFlux::capture_snapshot(SimulationType const&)
+void EventFlux::snapshot(SimulationType const& simulation)
 {
-    for (auto& flux : data_)
-        flux.value.reset();
+    [&] {
+        for (auto& flux : data_)
+            flux.value.reset();
 
-    if (residence_time_ <= physics::quantity::TimeDifference{})
-        return;
+        if (residence_time_ <= physics::quantity::TimeDifference{})
+            return;
 
-    for (auto event : magic_enum::enum_values<Event>())
-    {
-        if (event == Event::none)
-            continue;
+        for (auto event : magic_enum::enum_values<Event>())
+        {
+            if (event == Event::none)
+                continue;
 
-        auto& flux{ data_[event] };
-        flux.value = (flux.integral / residence_time_).as<kmc::Rate>();
-        flux.maximum = std::max(flux.maximum, *flux.value);
-        flux.integral = {};
-    }
+            auto& flux{ data_[event] };
+            flux.value = (flux.integral / residence_time_).as<kmc::Rate>();
+            flux.maximum = std::max(flux.maximum, *flux.value);
+            flux.integral = {};
+        }
 
-    residence_time_ = {};
-}
+        residence_time_ = {};
+    }();
 
-std::optional<double> EventFlux::relative_flux(Event event) const
-{
-    if (event == Event::none or not magic_enum::enum_contains(event))
-        return std::nullopt;
-
-    auto const& flux{ data_[event] };
-
-    if (not flux.value or flux.maximum <= kmc::Rate{})
-        return std::nullopt;
-
-    return (*flux.value / flux.maximum).value();
-}
-
-void EventFlux::write_init(SimulationType const&)
-{
-    std::string header{ Writer::default_header };
-
-    for (auto event : magic_enum::enum_values<Event>())
-        if (event != Event::none)
-            std::format_to(
-                std::back_inserter(header),
-                ",{}_flux/Hz,{}_relative_flux",
-                magic_enum::enum_name(event),
-                magic_enum::enum_name(event));
-
-    header += '\n';
-
-    file::write<csv>(writer_path(), header);
-}
-
-void EventFlux::write_snapshot(SimulationType const& simulation)
-{
+    if (root_.empty()) return;
     if (not data_[Event::diffusion].value)
         return;
 
@@ -114,5 +99,19 @@ void EventFlux::write_snapshot(SimulationType const& simulation)
 
     text += '\n';
 
-    file::append<csv>(writer_path(), text);
+    file::append<csv>((root_ / name()), text);
 }
+
+std::optional<double> EventFlux::relative_flux(Event event) const
+{
+    if (event == Event::none or not magic_enum::enum_contains(event))
+        return std::nullopt;
+
+    auto const& flux{ data_[event] };
+
+    if (not flux.value or flux.maximum <= kmc::Rate{})
+        return std::nullopt;
+
+    return (*flux.value / flux.maximum).value();
+}
+

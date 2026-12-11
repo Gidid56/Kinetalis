@@ -33,7 +33,7 @@ public:
 
     Status status() const noexcept { return status_; }
 
-    void set_resolution(ObserverBase::Resolution const& resolution)
+    void set_resolution(typename ObserverType::Resolution const& resolution)
     {
         require_created();
         for (auto& observer : observers_)
@@ -155,7 +155,7 @@ public:
         std::string text{ "key:observer,min_snapshot_step,snapshot_scale_factor\n" };
 
         for (auto& observer : observers_)
-            if (observer->uses_snapshot_resolution())
+            if (observer->observes_snapshots())
                 std::format_to(
                     std::back_inserter(text),
                     "{},{},{}\n",
@@ -218,10 +218,10 @@ void simulation::AnalysisPlan<SimulationT>::observe_started(SimulationType const
     try
     {
         for (auto const& observer : observers_)
-        {
-            observer->initialize_schedule(simulation.step());
-            observer->observe_started(simulation);
-        }
+            observer->start_session(simulation);
+
+        // All observers are initialized before any initial snapshot is taken.
+        observe_step(simulation, simulation.step());
     }
     catch (...)
     {
@@ -248,6 +248,11 @@ void simulation::AnalysisPlan<SimulationT>::observe_completed(SimulationType con
 
     // Even if a final callback throws, do not allow a second finalization.
     status_ = Status::completed;
+    // Publish the terminal accepted state once, then finalize even if a
+    // rejection-only tail advanced the physical clock without a new step.
+    for (auto* observer : snapshots_)
+        observer->capture_snapshot(simulation, simulation.step());
+
     for (auto const& observer : observers_)
-        observer->observe_completed(simulation);
+        observer->finalize(simulation);
 }

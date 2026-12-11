@@ -8,7 +8,7 @@
 namespace viewer
 {
     // Optional extension of a reusable atomic viewer, owned by one loaded scene.
-    // Collection executes on the simulation worker; all other UI and geometry
+    // Typed collection functions execute on the simulation worker; UI and geometry
     // callbacks execute on the rendering thread. Collection must only write to
     // the supplied value-owned payloads, not the extension's GUI state.
     class Extension
@@ -16,7 +16,6 @@ namespace viewer
     public:
         virtual ~Extension() = default;
 
-        virtual void collect(simulation::ObserverBase const&, gui::Status&, gui::Sample*) const {}
         virtual void synchronize(gui::Status const&, std::span<gui::Sample const>) {}
         virtual void show_status() const {} // Append rows to the observable status table.
         virtual void draw() const {}        // Append plots and panels to the Observables section.

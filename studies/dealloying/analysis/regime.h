@@ -17,7 +17,7 @@
 
 namespace studies::dealloying::analysis { class Regime; }
 
-class studies::dealloying::analysis::Regime : public kmc::observers::Writer<SimulationType>
+class studies::dealloying::analysis::Regime : public kmc::Observer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -35,10 +35,10 @@ public:
     MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Condition);
 
     explicit Regime(std::filesystem::path const& root = {})
-        : Writer{ root },
-          phases_{ root },
+        : phases_{ root },
           surface_{ root },
-          event_flux_{ root }
+          event_flux_{ root },
+          root_{ root }
     {}
 
     auto& set_save_lattice(bool enabled)
@@ -83,7 +83,7 @@ public:
     bool stop_requested(SimulationType const&) const override { return has_reached(stop_conditions_); }
     Subscription subscriptions() const override
     {
-        return Writer::subscriptions() | Subscription::selected |
+        return Subscription::snapshot | Subscription::selected |
                Subscription::processed | Subscription::stopping;
     }
 
@@ -99,15 +99,11 @@ private:
     }
     std::string settings() const override;
 
-    void capture_init(SimulationType const&) override;
+    void initialize(SimulationType const&) override;
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
-    void capture_snapshot(SimulationType const&) override;
-    void capture_final(SimulationType const&) override;
-
-    void write_init(SimulationType const&) override;
-    void write_snapshot(SimulationType const&) override;
-    void write_final(SimulationType const&) override;
+    void snapshot(SimulationType const&) override;
+    void finalize(SimulationType const&) override;
 
     auto lookback_start_step(Condition) const;
     bool has_lookback(Condition) const;
@@ -142,4 +138,5 @@ private:
     bool save_lattice_{};
 
     //std::map<lattice::Phase, std::vector<std::size_t>> phasesByLayers_;
+    std::filesystem::path root_;
 };

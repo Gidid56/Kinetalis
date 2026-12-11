@@ -1,5 +1,5 @@
 #pragma once
-#include "output/writer.h"
+#include "simulation/observer.h"
 #include "microstate/concepts.h"
 #include "utility/file.h"
 
@@ -7,13 +7,10 @@ namespace microstate::atomic::observers
 {
     template <class SimulationT>
     requires microstate::IsAtomicMicrostate<typename SimulationT::MicrostateType>
-    class Configuration : public output::Writer<SimulationT>
+    class Configuration : public simulation::Observer<SimulationT>
     {
     public:
-        using Writer = output::Writer<SimulationT>;
-        using Writer::Writer;
-        using Writer::writer_path;
-        using Writer::snapshot_name;
+        explicit Configuration(std::filesystem::path const& root = {}) : root_{ root } {}
 
         auto& set_save_bulk(bool enabled)
         {
@@ -22,27 +19,32 @@ namespace microstate::atomic::observers
         }
 
     private:
+        bool observes_stopping() const override { return false; }
         std::string_view name() const override { return "microstate"; }
         std::string settings() const override { return std::format("save_bulk = {}", save_bulk_); }
 
-        void write_init(SimulationT const&) override
+        void initialize(SimulationT const&) override
         {
-            std::filesystem::create_directories(writer_path());
+            if (root_.empty()) return;
+            std::filesystem::create_directories((root_ / name()));
         }
 
-        void write_snapshot(SimulationT const& simulation) override
+        void snapshot(SimulationT const& simulation) override
         {
-            utility::file::write<utility::file::Type::xyz>(writer_path() / snapshot_name(simulation.step()),
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::xyz>((root_ / name()) / utility::file::snapshot_name(this->snapshot_index(), simulation.step()),
                 simulation.microstate().to_xyz_file(save_bulk_));
         }
 
-        void write_final(SimulationT const& simulation) override
+        void finalize(SimulationT const& simulation) override
         {
+            if (root_.empty()) return;
             if (not save_bulk_)
-                utility::file::write<utility::file::Type::xyz>(writer_path() / "final",
+                utility::file::write<utility::file::Type::xyz>((root_ / name()) / "final",
                     simulation.microstate().to_xyz_file(true));
         }
 
         bool save_bulk_{};
+        std::filesystem::path root_;
     };
 }

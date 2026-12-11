@@ -162,11 +162,11 @@ namespace
         {
             return simulation.step()>=target_;
         }
-        void observe_started(GtcSimulation const& simulation) override
+        void initialize(GtcSimulation const& simulation) override
         {
             expect_gtc_reference_state(simulation);
         }
-        void take_snapshot(GtcSimulation const& simulation) override
+        void snapshot(GtcSimulation const& simulation) override
         {
             expect_gtc_reference_state(simulation);
         }
