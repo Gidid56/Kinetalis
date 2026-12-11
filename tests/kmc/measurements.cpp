@@ -222,8 +222,9 @@ namespace
             struct Verify final : kmc::Observer<TestSimulation>
             {
                 Verify(TestSimulation const& sim, kmc::observers::Surface<TestSimulation> const& surface,
-                    kmc::observers::SitePopulation<TestSimulation> const& populations)
-                    : sim_{ sim }, surface_{ surface }, populations_{ populations } {}
+                    kmc::observers::SitePopulation<TestSimulation> const& populations,
+                    kmc::observers::Composition<TestSimulation> const& composition)
+                    : sim_{ sim }, surface_{ surface }, populations_{ populations }, composition_{ composition } {}
                 std::string_view name() const override { return "verify_local_measurements"; }
                 Subscription subscriptions() const override { return Subscription::processed; }
                 void observe_processed(event::Record const&) override
@@ -241,11 +242,17 @@ namespace
                         ut::expect(ut::eq(populations_.counts().at(key), count));
                     for (auto const& [key, count] : populations_.counts())
                         ut::expect(ut::eq(count, expected[key]));
+                    enums::array<chemistry::Element, std::size_t> species{};
+                    for (auto site : crystal.sites())
+                        ++species[site.element()];
+                    for (auto element : magic_enum::enum_values<chemistry::Element>())
+                        ut::expect(ut::eq(composition_.counts()[element], species[element]));
                     ++events;
                 }
                 TestSimulation const& sim_;
                 kmc::observers::Surface<TestSimulation> const& surface_;
                 kmc::observers::SitePopulation<TestSimulation> const& populations_;
+                kmc::observers::Composition<TestSimulation> const& composition_;
                 std::size_t events{};
             };
 
@@ -273,7 +280,8 @@ namespace
                 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
                 auto& surface{ plan.add<kmc::observers::Surface>() };
                 auto& populations{ plan.add<kmc::observers::SitePopulation>() };
-                auto& verify{ plan.add<Verify>(simulation, surface, populations) };
+                auto& composition{ plan.add<kmc::observers::Composition>() };
+                auto& verify{ plan.add<Verify>(simulation, surface, populations, composition) };
                 plan.add<control::StepLimit>(8);
                 plan.add<control::RejectionLimit>(4096);
 

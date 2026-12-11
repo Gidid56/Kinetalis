@@ -1,9 +1,10 @@
 #pragma once
 #include <algorithm>
+#include <span>
 #include <stdexcept>
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/measurements/surface.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/file.h"
 
 namespace kmc::observers
@@ -21,7 +22,8 @@ namespace kmc::observers
         void initialize(SimulationT const& simulation) override
         {
             crystal_ = &simulation.microstate();
-            measurement_.initialize(*crystal_);
+            sites_ = crystal_->surface_atoms();
+            bonds_ = crystal_->broken_bonds();
 
             if (root_.empty()) return;
             utility::file::write<utility::file::Type::csv>((root_ / name()),
@@ -36,13 +38,13 @@ namespace kmc::observers
         void observe_selected(kmc::event::Record const& record) override
         {
             if (record.outcome == kmc::event::Outcome::accepted)
-                measurement_.remove(*crystal_, record.sites());
+                update(record.sites(), false);
         }
 
         void observe_processed(kmc::event::Record const& record) override
         {
             if (record.outcome == kmc::event::Outcome::accepted)
-                measurement_.add(*crystal_, record.sites());
+                update(record.sites(), true);
         }
 
         void snapshot(SimulationT const& simulation) override
@@ -52,14 +54,51 @@ namespace kmc::observers
                 std::format("{},{:v:},{},{}\n", simulation.step(), simulation.time(), sites(), bonds()));
         }
 
-        auto sites() const { return measurement_.sites(); }
-        auto bonds() const { return measurement_.bonds(); }
+        auto sites() const { return sites_; }
+        auto bonds() const { return bonds_; }
 
     private:
         std::string_view name() const override { return "surface"; }
 
         C const* crystal_{};
-        microstate::atomic::measurements::Surface<C> measurement_;
+        // Account for removal from the initial state and insertion into the
+        // final state separately. Both use an empty event location as reference.
+        void update(std::span<lattice::Index const> locations, bool add)
+        {
+            if (std::ranges::count_if(locations, [&](auto index) {
+                    return crystal_->site(index).is_occupied();
+                }) > 1)
+                throw std::logic_error{ "Surface requires at most one occupied event site." };
+
+            for (auto index : locations)
+            {
+                auto const site{ crystal_->site(index) };
+                if (not site.is_occupied())
+                    continue;
+
+                const auto bulk_neighbors{ static_cast<std::size_t>(
+                    std::ranges::count_if(crystal_->neighbors(site), [](auto neighbor) {
+                        return neighbor.is_occupied() and neighbor.is_bulk();
+                    })) };
+
+                if (add)
+                {
+                    sites_ += site.is_surface();
+                    sites_ -= bulk_neighbors;
+                    bonds_ += site.vacant_neighbors();
+                    bonds_ -= site.coordination();
+                }
+                else
+                {
+                    sites_ += bulk_neighbors;
+                    sites_ -= site.is_surface();
+                    bonds_ += site.coordination();
+                    bonds_ -= site.vacant_neighbors();
+                }
+            }
+        }
+
+        std::size_t sites_{}, bonds_{};
         std::filesystem::path root_;
     };
 }

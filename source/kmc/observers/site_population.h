@@ -9,10 +9,11 @@
 #include <utility>
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/measurements/site_population.h"
+#include "microstate/atomic/atomic.h"
 #include "utility/file.h"
 
 #include <algorithm>
+#include <span>
 #include <map>
 #include <set>
 #include <optional>
@@ -32,13 +33,12 @@ namespace kmc::observers
 
         auto& set_elements(std::vector<chemistry::Element> selected_elements)
         {
-            measurement_.set_elements(std::move(selected_elements));
+            elements_ = std::move(selected_elements);
             return *this;
         }
 
-        using Measurement = microstate::atomic::measurements::SitePopulation<C>;
-        using SiteKey = typename Measurement::SiteKey;
-        using Counts = typename Measurement::Counts;
+        using SiteKey = std::pair<chemistry::Element, microstate::atomic::Count>;
+        using Counts = std::map<SiteKey, std::size_t>;
 
         struct Accumulation
         {
@@ -56,7 +56,7 @@ namespace kmc::observers
         };
 
         auto const& last_data() const noexcept { return last_data_; }
-        auto const& counts() const noexcept { return measurement_.counts(); }
+        auto const& counts() const noexcept { return counts_; }
 
     private:
         std::string_view name() const override { return "site_population"; }
@@ -68,12 +68,25 @@ namespace kmc::observers
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
-            measurement_.initialize(*crystal_);
+            counts_.clear();
+
+            std::set<chemistry::Element> encountered;
+            max_coordination_ = 0;
+            for (auto site : crystal_->sites())
+            {
+                max_coordination_ = std::max(max_coordination_, site.max_neighbors());
+                if (site.is_occupied())
+                    encountered.insert(site.element());
+                if (auto const key{ classify_site(site) })
+                    ++counts_[*key];
+            }
+            if (elements_.empty())
+                elements_.assign(encountered.begin(), encountered.end());
 
             if (root_.empty()) return;
             std::string header{ "key:step,time/s" };
-            for (auto element : measurement_.elements())
-                for (std::size_t coordination{}; coordination < measurement_.max_coordination();
+            for (auto element : elements_)
+                for (std::size_t coordination{}; coordination < max_coordination_;
                      ++coordination)
                     std::format_to(std::back_inserter(header), ",{}_{}",
                         magic_enum::enum_name(element), static_cast<unsigned>(coordination));
@@ -95,10 +108,10 @@ namespace kmc::observers
             last_time_ = simulation_->time();
 
             std::size_t total{};
-            for (auto const& [_, count] : measurement_.counts())
+            for (auto const& [_, count] : counts_)
                 total += count;
 
-            for (auto const& [site, count] : measurement_.counts())
+            for (auto const& [site, count] : counts_)
             {
                 if (count == 0)
                     continue;
@@ -114,13 +127,13 @@ namespace kmc::observers
             ++accumulation_.samples;
 
             if (record.outcome == kmc::event::Outcome::accepted)
-                measurement_.remove(*crystal_, record.sites());
+                update(record.sites(), false);
         }
 
         void observe_processed(kmc::event::Record const& record) override
         {
             if (record.outcome == kmc::event::Outcome::accepted)
-                measurement_.add(*crystal_, record.sites());
+                update(record.sites(), true);
         }
 
         void snapshot(SimulationT const& simulation) override
@@ -140,8 +153,8 @@ namespace kmc::observers
             std::string weighted_count{ prefix };
             std::string weighted_population{ prefix };
 
-            for (auto element : measurement_.elements())
-                for (std::size_t coordination{}; coordination < measurement_.max_coordination();
+            for (auto element : elements_)
+                for (std::size_t coordination{}; coordination < max_coordination_;
                      ++coordination)
                 {
                     Accumulation value{};
@@ -169,7 +182,58 @@ namespace kmc::observers
         }
 
         C const* crystal_{};
-        Measurement measurement_;
+        static std::optional<SiteKey> classify_site(auto const& site)
+        {
+            if (not site.is_occupied() or not site.is_surface())
+                return std::nullopt;
+            return SiteKey{ site.element(), site.coordination() };
+        }
+
+        void adjust(auto const& site, microstate::atomic::Count coordination, bool add)
+        {
+            if (coordination == site.max_neighbors())
+                return;
+            const SiteKey key{ site.element(), coordination };
+            if (add)
+                ++counts_[key];
+            else
+            {
+                auto& count{ counts_.at(key) };
+                if (count == 0)
+                    throw std::logic_error{ "Site population counter underflow." };
+                --count;
+            }
+        }
+
+        // Remove the initial occupation and insert the final occupation.
+        // Common neighbors pass through the same intermediate coordination.
+        void update(std::span<lattice::Index const> locations, bool add)
+        {
+            if (std::ranges::count_if(locations, [&](auto index) {
+                    return crystal_->site(index).is_occupied();
+                }) > 1)
+                throw std::logic_error{ "SitePopulation requires at most one occupied event site." };
+
+            for (auto index : locations)
+            {
+                auto const site{ crystal_->site(index) };
+                if (not site.is_occupied())
+                    continue;
+
+                adjust(site, site.coordination(), add);
+                for (auto neighbor : crystal_->neighbors(site))
+                    if (neighbor.is_occupied())
+                    {
+                        adjust(neighbor, neighbor.coordination(), add);
+                        adjust(neighbor, static_cast<microstate::atomic::Count>(
+                            neighbor.coordination() - 1), not add);
+                    }
+            }
+        }
+
+        std::vector<chemistry::Element> elements_;
+        std::size_t max_coordination_{};
+        Counts counts_;
         SimulationT const* simulation_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
