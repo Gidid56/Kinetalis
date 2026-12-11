@@ -54,19 +54,19 @@ void GUI::draw()
 
     if (viewer_.simulation() and viewer_.geometry())
     {
-        show_simulation_controls();
-        show_simulation_status();
+        show_simulation();
+        show_model();
     }
 
     if (viewer_.geometry())
     {
-        show_viewer_controls();
-        show_geometry_stats(*viewer_.geometry());
+        show_geometry(*viewer_.geometry());
+        show_microstate();
+        show_view();
     }
 
     if (viewer_.simulation() and viewer_.geometry())
-        if (auto const* extension{ viewer_.extension() })
-            extension->draw();
+        show_observables();
 
     ImGui::End();
 
@@ -84,7 +84,7 @@ constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRo
 constexpr auto columns{ 2 }, left_width{ 110 }, right_width{ 120 };
 using namespace ImGui;
 
-void GUI::show_simulation_controls()
+void GUI::show_simulation()
 {
     if (CollapsingHeader("Simulation", opened))
     {
@@ -107,30 +107,42 @@ void GUI::show_simulation_controls()
         {
             auto step_rate{ bridge.replay_rate() };
 
-            PushItemWidth(left_width + right_width);
+            SetNextItemWidth(left_width + right_width);
 
-            if (SliderInt("", &step_rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
+            if (SliderInt("##replay_rate", &step_rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
             {
                 bridge.set_replay_rate(step_rate);
             }
         }
+
+        show_simulation_status();
     }
 }
 
 void GUI::show_simulation_status()
 {
-    if (BeginTable("KMC Simulation", columns, table))
+    if (BeginTable("Simulation status", columns, table))
     {
         TableSetupColumn({}, {}, left_width);
         TableSetupColumn({}, {}, right_width);
 
         TableNextColumn();
-        TextUnformatted("Step");
+        TextUnformatted("Algorithm");
+        TableNextColumn();
+        TextUnformatted("Kinetic Monte Carlo");
+
+        TableNextColumn();
+        TextUnformatted("Physical time");
+        TableNextColumn();
+        TextUnformatted(std::format("{:s;.6g}", status_.physical_time).c_str());
+
+        TableNextColumn();
+        TextUnformatted("Accepted steps");
         TableNextColumn();
         TextUnformatted(std::format(locale_, "{:L}", status_.step).c_str());
 
         TableNextColumn();
-        TextUnformatted("Rejections");
+        TextUnformatted("Rejection fraction");
         TableNextColumn();
         Text("%.1f %%", 100.0 * status_.rejection_fraction.value());
 
@@ -142,28 +154,23 @@ void GUI::show_simulation_status()
             TextUnformatted(std::format("{:ns;6g}/step", status_.run_duration / status_.step).c_str());
         }
 
-        if (auto const* extension{ viewer_.extension() })
-            extension->show_status();
-
         EndTable();
     }
+}
 
-    if (CollapsingHeader("Physics", opened))
+void GUI::show_model()
+{
+    if (CollapsingHeader("Model", opened))
     {
-        if (BeginTable("Physics", columns, table))
+        if (BeginTable("Model parameters", columns, table))
         {
             TableSetupColumn({}, {}, left_width);
             TableSetupColumn({}, {}, right_width);
 
             TableNextColumn();
-            TextUnformatted("Time");
-            TableNextColumn();
-            TextUnformatted(std::format("{:s;.6g}", status_.physical_time).c_str());
-
-            TableNextColumn();
             TextUnformatted("Temperature");
             TableNextColumn();
-            TextUnformatted(std::format("{:;.6g}", status_.temperature).c_str());
+            TextUnformatted(std::format("{:K;.6g}", status_.temperature).c_str());
 
             EndTable();
         }
@@ -175,15 +182,43 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
     auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
 
-    ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 230.f, 8 });
-    ImGui::Begin("Selection", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 260.f, 8 });
+    ImGui::Begin("Selected site", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
 
-    if (CollapsingHeader("Site", opened))
+    if (CollapsingHeader("Geometry", opened))
     {
-        if (BeginTable("Site", columns, table))
+        if (BeginTable("Selected site geometry", columns, table))
         {
-            TableSetupColumn({}, {}, left_width - 20);
-            TableSetupColumn({}, {}, right_width + 20);
+            TableSetupColumn({}, {}, left_width);
+            TableSetupColumn({}, {}, right_width);
+
+            TableNextColumn();
+            TextUnformatted("Site index");
+            TableNextColumn();
+            TextUnformatted(std::format(locale_, "{:L}", index).c_str());
+
+            TableNextColumn();
+            TextUnformatted("Position");
+            TableNextColumn();
+            TextUnformatted(std::format(
+                "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
+                site.position().x(), site.position().y(), site.position().z()).c_str());
+
+            TableNextColumn();
+            TextUnformatted("Neighbors");
+            TableNextColumn();
+            TextUnformatted(std::format(locale_, "{:L}", lattice.neighbor_count(index)).c_str());
+
+            EndTable();
+        }
+    }
+
+    if (CollapsingHeader("Microstate", opened))
+    {
+        if (BeginTable("Selected site microstate", columns, table))
+        {
+            TableSetupColumn({}, {}, left_width);
+            TableSetupColumn({}, {}, right_width);
 
             TableNextColumn();
             TextUnformatted("Element");
@@ -195,41 +230,27 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
             TableNextColumn();
             Text("%i / %i", state.coordination, state.max_neighbors);
 
-            TableNextColumn();
-            TextUnformatted("Position");
-            TableNextColumn();
-            TextUnformatted(
-                std::format(
-                    "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
-                    site.position().x(),
-                    site.position().y(),
-                    site.position().z())
-                    .c_str());
-
-            TableNextColumn();
-            TextUnformatted("Index");
-            TableNextColumn();
-            TextUnformatted(std::format(locale_, "{:L}", index).c_str());
-
-
             EndTable();
         }
     }
     ImGui::End();
 }
 
-void GUI::show_viewer_controls()
+void GUI::show_view()
 {
-    if (CollapsingHeader("Viewer", opened))
+    if (CollapsingHeader("View", opened))
     {
         auto& atoms{ viewer_.atoms() };
 
         auto view_mode{ magic_enum::enum_integer(atoms.view_mode()) };
-        RadioButton("Elements", &view_mode, std::to_underlying(ViewMode::elements));
+        TextUnformatted("Color by");
+        RadioButton("Element", &view_mode, std::to_underlying(ViewMode::elements));
         SameLine();
         RadioButton("Coordination", &view_mode, std::to_underlying(ViewMode::coordination));
 
-        RadioButton("ID", &view_mode, std::to_underlying(ViewMode::id));
+#ifndef NDEBUG
+        RadioButton("Site index", &view_mode, std::to_underlying(ViewMode::id));
+#endif
 
         Separator();
         atoms.set(ViewMode{ view_mode });
@@ -237,34 +258,34 @@ void GUI::show_viewer_controls()
         auto show_bulk{ atoms.show_bulk() };
         Checkbox("Axes", &show_axes_);
         SameLine();
-        Checkbox("Bulk", &show_bulk);
+        Checkbox("Bulk atoms", &show_bulk);
         atoms.set_show_bulk(show_bulk);
         SameLine();
-        Checkbox("Frame", &show_frame_);
+        Checkbox("Boundary", &show_frame_);
 
         Separator();
         Text("Camera");
         SameLine();
-        if (Button("-x"))
+        if (Button("-X"))
             viewer_.align_camera_to(-math::Vector<3>::unit_x());
         SameLine();
-        if (Button("x"))
+        if (Button("+X"))
             viewer_.align_camera_to(math::Vector<3>::unit_x());
         SameLine();
-        if (Button("-y"))
+        if (Button("-Y"))
             viewer_.align_camera_to(-math::Vector<3>::unit_y());
         SameLine();
-        if (Button("y"))
+        if (Button("+Y"))
             viewer_.align_camera_to(math::Vector<3>::unit_y());
         SameLine();
-        if (Button("-z"))
+        if (Button("-Z"))
             viewer_.align_camera_to(-math::Vector<3>::unit_z());
         SameLine();
-        if (Button("z"))
+        if (Button("+Z"))
             viewer_.align_camera_to(math::Vector<3>::unit_z());
         Separator();
 
-        if (BeginTable("Viewer", columns, table))
+        if (BeginTable("Rendering performance", columns, table))
         {
             TableSetupColumn({}, {}, left_width);
             TableSetupColumn({}, {}, right_width);
@@ -279,40 +300,59 @@ void GUI::show_viewer_controls()
     }
 }
 
-void GUI::show_geometry_stats(Geometry const& lattice)
+void GUI::show_geometry(Geometry const& lattice)
 {
-    if (CollapsingHeader("Lattice", opened))
+    if (CollapsingHeader("Geometry", opened))
     {
-        if (BeginTable("Lattice", columns, table))
+        if (BeginTable("Geometry properties", columns, table))
         {
             TableSetupColumn({}, {}, left_width);
             TableSetupColumn({}, {}, right_width);
 
             TableNextColumn();
-            Text("Lattice sites");
+            TextUnformatted("Bravais lattice");
             TableNextColumn();
-            Text(std::format(locale_, "{:L}", lattice.sites().size()).c_str());
+            TextUnformatted(magic_enum::enum_name(lattice.unit_cell().bravais()).data());
 
             TableNextColumn();
-            Text("Outer surface");
+            TextUnformatted("Dimensions");
             TableNextColumn();
-            Text(std::format("{:nm;.6g}", lattice.shape().surface_area()).c_str());
+            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().parameters()).c_str());
 
             TableNextColumn();
-            Text("Total volume");
+            TextUnformatted("Sites");
             TableNextColumn();
-            Text(std::format("{:nm;.6g}", lattice.shape().volume()).c_str());
+            TextUnformatted(std::format(locale_, "{:L}", lattice.size()).c_str());
 
             TableNextColumn();
-            Text("Periodic bound.");
+            TextUnformatted("Box surface area");
             TableNextColumn();
-            Text(magic_enum::enum_flags_name(lattice.periodic_boundaries(), ',').c_str());
+            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().surface_area()).c_str());
+
+            TableNextColumn();
+            TextUnformatted("Volume");
+            TableNextColumn();
+            TextUnformatted(std::format("{:nm;.6g}", lattice.shape().volume()).c_str());
+
+            TableNextColumn();
+            TextUnformatted("Periodic axes");
+            TableNextColumn();
+            auto const axes{ magic_enum::enum_flags_name(lattice.periodic_boundaries(), ',') };
+            TextUnformatted(axes.empty() ? "None" : axes.c_str());
 
             EndTable();
         }
+    }
+}
+
+void GUI::show_microstate()
+{
+    if (CollapsingHeader("Microstate", opened))
+    {
+        TextUnformatted("Representation: Atomic");
         BeginDisabled(viewer_.bridge().task() != Task::pause);
 
-        if (Button("Save Snapshot"))
+        if (Button("Export XYZ"))
         {
             // Define filter list
             const COMDLG_FILTERSPEC filters[] = {
@@ -321,8 +361,8 @@ void GUI::show_geometry_stats(Geometry const& lattice)
             };
 
             if (auto path_string{ viewer::dialog::show_save_file_dialog_windows(
-                    L"Save Lattice",
-                    L"lattice",
+                    L"Export microstate",
+                    L"microstate",
                     L"xyz",
                     filters,
                     (UINT)std::size(filters)) })
@@ -333,6 +373,24 @@ void GUI::show_geometry_stats(Geometry const& lattice)
                     viewer_.bridge().displayed_microstate().to_xyz_file(viewer_.atoms().show_bulk()));
             }
         }
+        if (IsItemHovered())
+            SetTooltip("Export the displayed microstate; bulk atoms are included when shown.");
         EndDisabled();
+    }
+}
+
+void GUI::show_observables()
+{
+    if (auto const* extension{ viewer_.extension() };
+        extension and CollapsingHeader("Observables", opened))
+    {
+        if (BeginTable("Observable status", columns, table))
+        {
+            TableSetupColumn({}, {}, left_width);
+            TableSetupColumn({}, {}, right_width);
+            extension->show_status();
+            EndTable();
+        }
+        extension->draw();
     }
 }
