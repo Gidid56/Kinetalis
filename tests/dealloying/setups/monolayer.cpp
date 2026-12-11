@@ -85,8 +85,13 @@ namespace
         "mobile plane uses lower-inclusive upper-exclusive boundaries"_test = [] {
             constexpr Length spacing{ 200_pm };
             const auto box{ lattice::shape::cube(spacing) };
-            const auto lower{ lattice::Site{ box.position({ 0.5, 0.5, 0. }), 0 } };
-            const auto upper{ lattice::Site{ box.position({ 0.5, 0.5, 1. }), 0 } };
+            struct TestSite
+            {
+                lattice::Position coordinate;
+                auto const& position() const { return coordinate; }
+            };
+            const TestSite lower{ box.position({ 0.5, 0.5, 0. }) };
+            const TestSite upper{ box.position({ 0.5, 0.5, 1. }) };
             ut::expect(setups::is_monolayer_site(lower, spacing));
             ut::expect(not setups::is_monolayer_site(upper, spacing));
         };
