@@ -60,7 +60,7 @@ namespace
         const auto& style{ GetStyle() };
         const auto preferred_width{ right
             ? 24.0f * GetFontSize()
-            : property_label_width() + property_value_width()
+            : property_label_width() + 0.875f * property_value_width()
                 + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
                 + style.ScrollbarSize };
         const auto width{ std::min(preferred_width, width_limit) };
