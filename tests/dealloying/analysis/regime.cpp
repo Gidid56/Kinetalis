@@ -226,9 +226,10 @@ namespace
             ut::expect(not stopping.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.class_counts_enabled());
             std::vector<std::size_t> counts(simulation.class_counts().size());
-            for (auto key : simulation.slot_class_keys())
-                if (key != 0)
-                    ++counts.at(key);
+            for (lattice::Index index{}; index < simulation.microstate().size(); ++index)
+                for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
+                    if (auto key = simulation.slot_class_key(index, slot); key != 0)
+                        ++counts.at(key);
             ut::expect(counts == simulation.class_counts());
         };
     };
