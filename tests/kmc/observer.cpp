@@ -1,5 +1,5 @@
 #include "../support/simulation_fixture.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>
@@ -64,25 +64,6 @@ namespace
             ut::expect(not limit.observes_snapshots() and limit.observes_stopping());
         };
 
-        "rejection limit counts consecutive selections and resets on acceptance"_test = [] {
-            TestSimulation simulation{ make_setup() };
-            control::RejectionLimit<TestSimulation> limit{ 2 };
-            const event::Record rejected{ event::Location{ lattice::Index{0} }, 1, true, 1 };
-            const event::Record accepted{ event::Location{ lattice::Index{0} }, 1, false, 1 };
-
-            ut::expect(not limit.stop_requested(simulation));
-            limit.observe_selected(rejected);
-            ut::expect(not limit.stop_requested(simulation));
-            limit.observe_selected(accepted);
-            limit.observe_selected(rejected);
-            ut::expect(not limit.stop_requested(simulation));
-            limit.observe_selected(rejected);
-            ut::expect(limit.stop_requested(simulation));
-            ut::expect(control::RejectionLimit<TestSimulation>{0}.stop_requested(simulation));
-            ut::expect(limit.subscriptions() ==
-                (kmc::Subscription::selected | kmc::Subscription::stopping));
-        };
-
         "rejection-only simulations terminate through the rejection limit"_test = [] {
             auto setup{ make_setup() };
             setup.model.processes().get<ClusterRule>().enabled = false;
@@ -104,6 +85,13 @@ namespace
             ut::expect(simulation.rejection_fraction().value() == 1.0);
             ut::expect(simulation.attempts() == simulation::Step{3});
             ut::expect(simulation.rejections() == simulation::Step{3});
+            ut::expect(simulation.consecutive_rejections() == simulation::Step{3});
+
+            simulation::AnalysisPlan<TestSimulation> next;
+            next.add<control::RejectionLimit>(2);
+            ut::expect(simulation.run(next) == simulation::Status::analysed);
+            ut::expect(simulation.attempts() == simulation::Step{5});
+            ut::expect(simulation.consecutive_rejections() == simulation::Step{5});
         };
 
         "direct observer scheduling captures only due snapshots"_test = [] {

@@ -1,5 +1,5 @@
 #include "../support/simulation_fixture.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>

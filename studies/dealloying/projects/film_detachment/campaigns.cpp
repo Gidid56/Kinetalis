@@ -6,7 +6,7 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "kmc/observers/composition_profile.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "microstate/atomic/observers/configuration.h"
 #include <cmath>
 

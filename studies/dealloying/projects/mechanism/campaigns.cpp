@@ -7,7 +7,7 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include <utility>
 
 using namespace physics::unit::literals;

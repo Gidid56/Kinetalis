@@ -1,6 +1,6 @@
 #include "../support/simulation_fixture.h"
 #include "kmc/observers/composition_profile.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>

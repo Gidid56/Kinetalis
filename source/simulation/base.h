@@ -55,6 +55,7 @@ public:
     Step step() const noexcept { return step_; }
     Step attempts() const noexcept { return step_ + rejections_; }
     Step rejections() const noexcept { return rejections_; }
+    Step consecutive_rejections() const noexcept { return consecutive_rejections_; }
     physics::Fraction rejection_fraction() const
     {
         return attempts() == 0 ? 0.0 : static_cast<double>(rejections_) / attempts();
@@ -106,11 +107,19 @@ protected:
 
     void record_attempt(bool accepted) noexcept
     {
-        if (accepted) ++step_;
-        else ++rejections_;
+        if (accepted)
+        {
+            ++step_;
+            consecutive_rejections_ = 0;
+        }
+        else
+        {
+            ++rejections_;
+            ++consecutive_rejections_;
+        }
     }
 
-    Step step_{}, rejections_{};
+    Step step_{}, rejections_{}, consecutive_rejections_{};
     std::atomic<Status> status_{};
 
     utility::Timer timer_{}, tracked_{};

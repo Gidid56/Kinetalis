@@ -1,7 +1,7 @@
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "dealloying/analysis/regime.h"
 #include "kmc/observers/surface.h"
 #include <boost/ut.hpp>

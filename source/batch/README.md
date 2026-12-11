@@ -32,7 +32,7 @@ A campaign combines physical setups with a common analysis-plan factory, replica
 ~~~cpp
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 
 using namespace physics::unit::literals;
 

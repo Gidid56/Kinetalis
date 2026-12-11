@@ -8,7 +8,7 @@
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/observers/composition_profile.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>

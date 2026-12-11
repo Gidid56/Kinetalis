@@ -2,7 +2,7 @@
 #include "campaigns.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "microstate/atomic/observers/configuration.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"

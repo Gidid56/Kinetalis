@@ -2,7 +2,7 @@
 #include "dealloying/setups/setups.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/simulation.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 
 #include <algorithm>
 #include <cmath>

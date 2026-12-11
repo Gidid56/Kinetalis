@@ -41,7 +41,3 @@ namespace kmc
 
 }
 
-namespace control
-{
-    template <class SimulationT> class RejectionLimit;
-}

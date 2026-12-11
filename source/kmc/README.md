@@ -14,7 +14,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "kmc/observers/time.h"
 
 using namespace physics::unit::literals;
@@ -176,7 +176,7 @@ plan.add<control::WallTimeLimit>(10_min);
 plan.add<control::RejectionLimit>(4096);
 ~~~
 
-`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `RejectionLimit` stops the session after the specified number of consecutive rejected selections. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
+`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `RejectionLimit` stops the session after the specified number of consecutive rejected attempts. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 

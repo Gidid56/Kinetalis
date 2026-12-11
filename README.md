@@ -135,7 +135,7 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
 #include "kmc/observers/composition_profile.h"
@@ -225,7 +225,6 @@ For example, a small internal-cavity dealloying simulation:
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
-#include "kmc/control.h"
 
 using namespace physics::unit::literals;
 using namespace studies::dealloying;

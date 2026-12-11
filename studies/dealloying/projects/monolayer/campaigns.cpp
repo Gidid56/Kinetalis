@@ -3,7 +3,7 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/random_engine.h"
-#include "kmc/control.h"
+#include "simulation/control.h"
 #include "kmc/observers/settings.h"
 #include "simulation/observers/performance.h"
 #include "microstate/atomic/observers/configuration.h"

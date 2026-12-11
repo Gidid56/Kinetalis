@@ -5,6 +5,7 @@
 #include <stop_token>
 #include <stdexcept>
 
+
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
 
@@ -15,6 +16,7 @@ namespace
     {
     public:
         TestSimulation() : Base{ simulation::Seed{1,2,3,4,5,6,7,8} } {}
+        void attempt(bool accepted) { record_attempt(accepted); }
 
     private:
         friend class simulation::Base;
@@ -28,6 +30,23 @@ namespace
     };
 
     using Plan = simulation::AnalysisPlan<TestSimulation>;
+
+    class RejectingSimulation final : public simulation::Base
+    {
+    public:
+        RejectingSimulation() : Base{ simulation::Seed{1,2,3,4,5,6,7,8} } {}
+        std::stop_source* pause_after_attempt{};
+
+    private:
+        friend class simulation::Base;
+        bool iterate(simulation::AnalysisPlan<RejectingSimulation>&)
+        {
+            record_attempt(false);
+            if (pause_after_attempt)
+                pause_after_attempt->request_stop();
+            return true;
+        }
+    };
 
     struct Probe : simulation::Observer<TestSimulation>
     {
@@ -81,6 +100,51 @@ namespace
             ut::expect(sim.attempts() == simulation::Step{5});
             ut::expect(sim.rejections() == simulation::Step{3});
             ut::expect(sim.rejection_fraction().value() == 0.6);
+        };
+
+        "rejection limit is independent of KMC events and resets on acceptance"_test = [] {
+            TestSimulation sim;
+            control::RejectionLimit<TestSimulation> limit{ 2 };
+            limit.initialize(sim);
+            ut::expect(not limit.observes_snapshots() and limit.observes_stopping());
+            sim.attempt(false);
+            ut::expect(sim.consecutive_rejections() == simulation::Step{1});
+            ut::expect(not limit.stop_requested(sim));
+            sim.attempt(true);
+            ut::expect(sim.consecutive_rejections() == simulation::Step{0});
+            sim.attempt(false);
+            ut::expect(not limit.stop_requested(sim));
+            sim.attempt(false);
+            ut::expect(limit.stop_requested(sim));
+            ut::expect(control::RejectionLimit<TestSimulation>{0}.stop_requested(sim));
+            limit.initialize(sim);
+            ut::expect(not limit.stop_requested(sim));
+            sim.attempt(false);
+            ut::expect(not limit.stop_requested(sim));
+            sim.attempt(false);
+            ut::expect(limit.stop_requested(sim));
+        };
+
+        "new plans exclude previous rejections while paused plans preserve their streak"_test = [] {
+            RejectingSimulation sim;
+            simulation::AnalysisPlan<RejectingSimulation> first;
+            first.add<control::RejectionLimit>(3);
+            ut::expect(sim.run(first) == simulation::Status::analysed);
+            ut::expect(sim.attempts() == simulation::Step{3});
+
+            simulation::AnalysisPlan<RejectingSimulation> next;
+            auto& limit = next.add<control::RejectionLimit>(2);
+            std::stop_source stop;
+            sim.pause_after_attempt = &stop;
+            ut::expect(sim.run(next, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.attempts() == simulation::Step{4});
+            ut::expect(not limit.stop_requested(sim));
+
+            sim.pause_after_attempt = nullptr;
+            ut::expect(sim.run(next) == simulation::Status::analysed);
+            ut::expect(sim.attempts() == simulation::Step{5});
+            ut::expect(sim.consecutive_rejections() == simulation::Step{5});
+            ut::expect(limit.stop_requested(sim));
         };
 
         "generic session pauses and resumes with accepted-step snapshots"_test = [] {
