@@ -136,10 +136,9 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
 #include "kmc/observers/time.h"
-#include "output/surface.h"
-#include "output/composition_profile.h"
+#include "kmc/observers/surface.h"
+#include "kmc/observers/composition_profile.h"
 
 using namespace physics::unit::literals;
 namespace dealloying = studies::dealloying;
@@ -152,8 +151,8 @@ kmc::RejectionTreeSimulation<Model> simulation{ setup };
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
 plan.add<kmc::observers::Time>("results");
-plan.add<output::Surface<>>("results");
-plan.add<output::CompositionProfile<>>("results", math::Axis::z)
+plan.add<kmc::observers::Surface<kmc::RejectionTreeSimulation<Model>>>("results");
+plan.add<kmc::observers::CompositionProfile<kmc::RejectionTreeSimulation<Model>>>("results", math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<control::StepLimit>(10000);
 
@@ -308,7 +307,7 @@ Every module has its own feature-oriented README with examples, implementation d
 | [Microstate](source/microstate/README.md) | Physical state, site views and atomic environment caches |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
-| [Output](source/output/README.md) | Scientific observables, diagnostics, snapshots and export |
+| [Output](source/output/README.md) | Optional serialization and snapshot export |
 | [Batch](source/batch/README.md) | Parallel campaigns, provenance and ensemble statistics |
 | [Viewer](source/viewer/README.md) | Interactive rendering, inspection and trajectory replay |
 | [Utility](source/utility/README.md) | CSV, files, timers and shared implementation helpers |

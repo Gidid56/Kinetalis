@@ -20,13 +20,13 @@ void Electrochemistry::observe_processed(kmc::event::Record const& record)
     }
 }
 
-void Electrochemistry::capture_init(kmc::Simulation const&)
+void Electrochemistry::capture_init(SimulationType const&)
 {
     charge_transfers_.fill(0);
     last_data_ = {};
 }
 
-void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
+void Electrochemistry::capture_snapshot(SimulationType const& kmc)
 {
     if (not last_snapshot())
         return;
@@ -47,7 +47,7 @@ void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
     last_data_ = std::move(now);
 }
 
-void Electrochemistry::write_init(kmc::Simulation const&)
+void Electrochemistry::write_init(SimulationType const&)
 {
     std::string header{ default_header };
 
@@ -60,7 +60,7 @@ void Electrochemistry::write_init(kmc::Simulation const&)
     write<csv>(writer_path(), header += '\n');
 }
 
-void Electrochemistry::write_snapshot(kmc::Simulation const& kmc)
+void Electrochemistry::write_snapshot(SimulationType const& kmc)
 {
     std::string line{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 

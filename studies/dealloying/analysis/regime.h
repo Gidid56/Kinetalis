@@ -9,7 +9,7 @@
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "phases.h"
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 #include "event_flux.h"
 #include "utility/enums.h"
 
@@ -17,7 +17,7 @@
 
 namespace studies::dealloying::analysis { class Regime; }
 
-class studies::dealloying::analysis::Regime : public output::Writer
+class studies::dealloying::analysis::Regime : public kmc::observers::Writer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -80,7 +80,7 @@ public:
         return (reached_conditions_ & conditions) != Condition::none;
     }
 
-    bool stop_requested(kmc::Simulation const&) const override { return has_reached(stop_conditions_); }
+    bool stop_requested(SimulationType const&) const override { return has_reached(stop_conditions_); }
     Subscription subscriptions() const override
     {
         return Writer::subscriptions() | Subscription::selected |
@@ -99,15 +99,15 @@ private:
     }
     std::string settings() const override;
 
-    void capture_init(kmc::Simulation const&) override;
+    void capture_init(SimulationType const&) override;
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
-    void capture_final(kmc::Simulation const&) override;
+    void capture_snapshot(SimulationType const&) override;
+    void capture_final(SimulationType const&) override;
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
-    void write_final(kmc::Simulation const&) override;
+    void write_init(SimulationType const&) override;
+    void write_snapshot(SimulationType const&) override;
+    void write_final(SimulationType const&) override;
 
     auto lookback_start_step(Condition) const;
     bool has_lookback(Condition) const;
@@ -127,7 +127,7 @@ private:
     double max_surface_excess_{};
 
     Phases phases_;
-    output::Surface<> surface_;
+    kmc::observers::Surface<SimulationType> surface_;
     EventFlux event_flux_;
 
     Condition stop_conditions_{}, marker_conditions_{},

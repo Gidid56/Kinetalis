@@ -2,7 +2,7 @@
 
 **Scientific observables for electrochemical dissolution and morphology selection.**
 
-These observers extend the [output library](../../../source/output/README.md) with physically motivated measurements. They measure physical microstates and event histories independently of the dynamics.
+These observers extend the [KMC observer infrastructure](../../../source/kmc/observers/README.md) with physically motivated measurements. They measure physical microstates and event histories independently of the dynamics.
 
 ## Key features
 
@@ -96,7 +96,7 @@ PoreExtent measures eight support distances along the positive and negative {111
 
 ### Event flux
 
-EventFlux calculates the residence-time average $\sum_k\Gamma_j^{(k)}\Delta t_k/\sum_k\Delta t_k$ (summed by event type). This quantifies expected candidate-selection intensity; the accepted-event count per elapsed time defines realized flux. Relative flux is normalized by its historical maximum snapshot average. Here $\Gamma_j=N_jr_j$ is the candidate selection intensity of kinetic class $j$. See [kinetic measurements](../../../source/output/README.md#kinetic-measurement-conventions) for the generic activity observers.
+EventFlux calculates the residence-time average $\sum_k\Gamma_j^{(k)}\Delta t_k/\sum_k\Delta t_k$ (summed by event type). This quantifies expected candidate-selection intensity; the accepted-event count per elapsed time defines realized flux. Relative flux is normalized by its historical maximum snapshot average. Here $\Gamma_j=N_jr_j$ is the candidate selection intensity of kinetic class $j$. See [kinetic measurements](../../../source/kmc/observers/README.md#kinetic-measurement-conventions) for the generic activity observers.
 
 ## Scope
 

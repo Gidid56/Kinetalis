@@ -150,25 +150,25 @@ namespace
             << "full GTC rate-tree reconstruction after step " << simulation.step();
     }
 
-    class GtcReferenceObserver : public kmc::Observer
+    class GtcReferenceObserver : public simulation::Observer<GtcSimulation>, public kmc::EventObserver
     {
     public:
         explicit GtcReferenceObserver(simulation::Step target)
-            : Observer{Resolution{1,1.0}},target_{target} {}
+            : simulation::Observer<GtcSimulation>{Resolution{1,1.0}},target_{target} {}
 
         std::string_view name() const override { return "gtc-full-reference"; }
         bool requires_class_counts() const override { return true; }
-        bool stop_requested(kmc::Simulation const& simulation) const override
+        bool stop_requested(GtcSimulation const& simulation) const override
         {
             return simulation.step()>=target_;
         }
-        void observe_started(kmc::Simulation const& simulation) override
+        void observe_started(GtcSimulation const& simulation) override
         {
-            expect_gtc_reference_state(dynamic_cast<GtcSimulation const&>(simulation));
+            expect_gtc_reference_state(simulation);
         }
-        void take_snapshot(kmc::Simulation const& simulation) override
+        void take_snapshot(GtcSimulation const& simulation) override
         {
-            expect_gtc_reference_state(dynamic_cast<GtcSimulation const&>(simulation));
+            expect_gtc_reference_state(simulation);
         }
     private:
         simulation::Step target_{};
@@ -488,8 +488,8 @@ namespace
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(8);
             plan.add<control::RejectionLimit>(4096);
-            auto& grouped{plan.add<kmc::observers::GroupedKineticActivity<GtcModel>>()};
-            auto& detailed{plan.add<kmc::observers::KineticActivity<GtcModel>>()};
+            auto& grouped{plan.add<kmc::observers::GroupedKineticActivity<GtcSimulation>>()};
+            auto& detailed{plan.add<kmc::observers::KineticActivity<GtcSimulation>>()};
             grouped.set_resolution({1,1.0});
             detailed.set_resolution({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
@@ -501,7 +501,7 @@ namespace
             ut::expect(std::abs(grouped_data.residence_time.value()-
                 detailed_data.residence_time.value())<1e-12);
 
-            using Group = kmc::observers::GroupedKineticActivity<GtcModel>::Group;
+            using Group = kmc::observers::GroupedKineticActivity<GtcSimulation>::Group;
             std::map<Group,std::pair<double,double>> expected;
             for (std::size_t key{1};key<detailed_data.classes.size();++key)
             {

@@ -1,9 +1,8 @@
 #include "simulation/setup.h"
-#include "simulation/microstate_access.h"
+#include "simulation/base.h"
 
 #include <boost/ut.hpp>
 #include <stdexcept>
-#include <typeinfo>
 #include <utility>
 
 namespace ut = boost::ut;
@@ -41,15 +40,14 @@ namespace
         return setup;
     }
 
-    class TestSimulation final : public simulation::Base,
-        public simulation::MicrostateAccess<State>
+    class TestSimulation final : public simulation::Base
     {
     public:
         explicit TestSimulation(simulation::Setup<Model> const& setup,
             lattice::GeometryCache* cache = nullptr)
             : Base{ setup.seed }, state_{ setup.create_microstate(rng_, cache) } {}
 
-        State const& microstate() const noexcept override { return state_; }
+        State const& microstate() const noexcept { return state_; }
 
     private:
         State state_;
@@ -97,14 +95,10 @@ namespace
             }));
         };
 
-        "typed microstate access works through the general simulation base"_test = [] {
+        "concrete simulation exposes its physical state directly"_test = [] {
             TestSimulation sim{ make_setup() };
-            simulation::Base const& base{ sim };
-            ut::expect(&simulation::microstate_of<State>(base) == &sim.microstate());
-            ut::expect(base.step() == simulation::Step{});
-            ut::expect(ut::throws<std::bad_cast>([&] {
-                (void)simulation::microstate_of<int>(base);
-            }));
+            ut::expect(sim.step() == simulation::Step{});
+            ut::expect(sim.microstate().shared != nullptr);
         };
     };
 }

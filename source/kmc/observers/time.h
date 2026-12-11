@@ -1,5 +1,5 @@
 #pragma once
-#include "output/writer.h"
+#include "writer.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 
@@ -7,10 +7,10 @@
 
 namespace kmc::observers
 {
-    class Time : public output::Writer
+    class Time : public Writer<>
     {
     public:
-        using output::Writer::Writer;
+        using Writer<>::Writer;
 
     private:
         std::string_view name() const override { return "time"; }

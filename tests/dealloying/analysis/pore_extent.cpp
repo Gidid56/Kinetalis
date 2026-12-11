@@ -1,5 +1,4 @@
 #include "../../support/simulation_fixture.h"
-#include "output/diagnostics.h"
 #include "dealloying/model.h"
 #include "dealloying/analysis/pore_extent.h"
 #include <boost/ut.hpp>
@@ -40,7 +39,7 @@ namespace
             PoreExtent extent;
             // Invoke the writer capture interface without stepping the simulation.
             // The manually modified lattice is never used for KMC event selection.
-            output::Writer& writer{ extent };
+            kmc::observers::Writer<studies::dealloying::SimulationType>& writer{ extent };
             writer.capture_init(simulation);
             writer.capture_snapshot(simulation);
             ut::expect(extent.last_data().valid);

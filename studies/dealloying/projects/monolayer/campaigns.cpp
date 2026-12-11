@@ -4,7 +4,9 @@
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/random_engine.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
+#include "kmc/observers/settings.h"
+#include "simulation/observers/performance.h"
+#include "microstate/atomic/observers/configuration.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>
@@ -49,13 +51,13 @@ namespace studies::dealloying::projects::monolayer
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
-                    plan.add<output::Settings<>>(path);
-                    plan.add<kmc::observers::RateClasses<Model>>(path);
+                    plan.add<kmc::observers::Settings<SimulationType>>(path);
+                    plan.add<kmc::observers::RateClasses<SimulationType>>(path);
                     plan.add<kmc::observers::Time>(path);
-                    plan.add<output::Performance>(path);
+                    plan.add<simulation::observers::Performance>(path);
                     plan.add<control::StepLimit>(1'000'000);
                     plan.set_resolution({1000,1.5});
-                    plan.add<output::Microstate<>>(path).set_resolution({10000,2.0});
+                    plan.add<microstate::atomic::observers::Configuration<SimulationType>>(path).set_resolution({10000,2.0});
                     return plan;
                 },
             };

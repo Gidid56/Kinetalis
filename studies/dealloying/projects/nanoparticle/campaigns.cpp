@@ -3,9 +3,9 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
+
 #include "kmc/observers/time.h"
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 
 #include <array>
 
@@ -27,7 +27,7 @@ namespace studies::dealloying::projects::nanoparticle
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan = analysis::plans::basic(path);
                 plan.add<kmc::observers::Time>(path);
-                plan.add<output::Surface<>>(path);
+                plan.add<kmc::observers::Surface<SimulationType>>(path);
                 plan.add<control::WallTimeLimit>(1_min);
                 return plan;
             },

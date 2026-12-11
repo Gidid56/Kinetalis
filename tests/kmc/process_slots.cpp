@@ -179,15 +179,15 @@ namespace
             };
             return setup;
             }
-            struct SelectedSlots final : Observer
+            struct SelectedSlots final : simulation::Observer<ProbeSimulation>, EventObserver
             {
             std::array<std::size_t, 4> selected{};
             std::array<std::size_t, 2> neighbor_slots{};
             std::array<std::size_t, 2> sparse_slots{};
             std::string_view name() const override { return "selected-slots"; }
-            void observe_started(Simulation const& simulation) override
+            void observe_started(ProbeSimulation const& simulation) override
             {
-            lattice_ = &simulation::microstate_of<Atomic>(simulation);
+            lattice_ = &simulation.microstate();
             }
             void observe_selected(event::Record const& record) override
             {

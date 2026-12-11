@@ -15,7 +15,6 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
 #include "kmc/observers/time.h"
 
 using namespace physics::unit::literals;
@@ -163,12 +162,12 @@ The scheduler combines rejection predicates, weighted selection and local update
 An analysis plan composes observers independently of the kinetic model. It may record structural evolution, event statistics or custom scientific observables, and terminate the run according to physical or computational criteria.
 
 ~~~cpp
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 #include "dealloying/analysis/event_flux.h"
 
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
 
-plan.add<output::Surface<>>("results")
+plan.add<kmc::observers::Surface<dealloying::SimulationType>>("results")
     .set_resolution({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");
@@ -181,7 +180,7 @@ plan.add<control::RejectionLimit>(4096);
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
 
-**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [output catalogue](../output/README.md).
+**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [observer catalogue](observers/README.md).
 
 ### 6. Controlled simulation sessions
 
@@ -243,7 +242,7 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 ## Observer contract
 
-`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `simulation::microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused accepted-step and attempt counts. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Typed observers obtain read-only state directly through `simulation.microstate()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused accepted-step and attempt counts. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [KMC observers](observers/README.md) for measurement semantics.
 
 ## Further documentation
 

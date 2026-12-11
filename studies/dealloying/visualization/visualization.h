@@ -31,7 +31,7 @@ namespace studies::dealloying::visualization
         struct StatusData
         {
             std::optional<analysis::Regime::Condition> reached_conditions;
-            kmc::observers::KineticStatistics<Model>::Counts kinetic_counts{};
+            kmc::observers::KineticStatistics<SimulationType>::Counts kinetic_counts{};
         };
 
         struct SampleData

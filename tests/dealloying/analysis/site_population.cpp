@@ -2,7 +2,7 @@
 #include "kmc/control.h"
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/process.h"
-#include "output/site_population.h"
+#include "kmc/observers/site_population.h"
 #include <map>
 
 namespace ut = boost::ut;
@@ -33,13 +33,13 @@ namespace
             };
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CompositionModel>> plan;
-            auto& site_population{ plan.add<output::SitePopulation<C>>() };
+            auto& site_population{ plan.add<kmc::observers::SitePopulation<kmc::RejectionTreeSimulation<CompositionModel>>>() };
             plan.add<control::StepLimit>(25);
             plan.add<control::RejectionLimit>(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            std::map<output::SitePopulation<C>::SiteKey, std::size_t> expected_sites;
+            std::map<kmc::observers::SitePopulation<kmc::RejectionTreeSimulation<CompositionModel>>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];

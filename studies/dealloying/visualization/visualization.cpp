@@ -43,7 +43,7 @@ void Visualization::collect(simulation::ObserverBase const& observer,
             data.event_flux_data = regime->event_flux().last_data();
         }
     }
-    if (auto const* statistics{ dynamic_cast<kmc::observers::KineticStatistics<Model> const*>(&observer) })
+    if (auto const* statistics{ dynamic_cast<kmc::observers::KineticStatistics<SimulationType> const*>(&observer) })
         payload<StatusData>(status.extension).kinetic_counts = statistics->counts();
 
     if (sample)

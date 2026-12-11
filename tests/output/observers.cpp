@@ -1,12 +1,12 @@
 #include "../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+
 #include "kmc/observers/time.h"
 #include "kmc/control.h"
-#include "output/composition.h"
+#include "kmc/observers/composition.h"
 #include "kmc/observers/kinetic_activity.h"
 #include "kmc/observers/kinetic_statistics.h"
-#include "output/site_population.h"
-#include "output/surface.h"
+#include "kmc/observers/site_population.h"
+#include "kmc/observers/surface.h"
 #include "utility/csv.h"
 #include <chrono>
 #include <filesystem>
@@ -47,7 +47,7 @@ namespace
 
     ut::suite<"output.observers"> tests = [] {
         "runtime excludes observer initialization and finalization"_test = [] {
-            struct Probe final : output::Writer
+            struct Probe final : kmc::observers::Writer<>
             {
                 physics::quantity::Duration initial{}, terminal{};
                 std::string_view name() const override { return "runtime-probe"; }
@@ -74,7 +74,7 @@ namespace
         };
 
         "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
-            struct Probe final : output::Writer
+            struct Probe final : kmc::observers::Writer<>
             {
                 std::vector<Observer::Snapshot> snapshots;
                 std::size_t starts{}, completions{};
@@ -125,7 +125,7 @@ namespace
                     return rejected or simulation.step() >= 120;
                 }
             };
-            struct Probe final : output::Writer
+            struct Probe final : kmc::observers::Writer<>
             {
                 std::vector<Observer::Snapshot> snapshots;
                 std::optional<Observer::Snapshot> terminal;
@@ -174,7 +174,7 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<kmc::observers::KineticActivity<TestModel>>(root);
+            plan.add<kmc::observers::KineticActivity<TestSimulation>>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
             auto const activity{ utility::csv::Table{}.read(root / "kinetic_activity/activity") };
@@ -195,7 +195,7 @@ namespace
         };
 
         "kinetic statistics request only the necessary observer services"_test = [] {
-            using Statistics = kmc::observers::KineticStatistics<TestModel>;
+            using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             using Outcome = event::Outcome;
             using Subscription = Observer::Subscription;
 
@@ -203,26 +203,26 @@ namespace
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(Observer::has_subscription(
-                static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
+                static_cast<kmc::observers::Writer<TestSimulation> const&>(a).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not Observer::has_subscription(
-                static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
+                static_cast<kmc::observers::Writer<TestSimulation> const&>(b).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
             ut::expect(Observer::has_subscription(
-                static_cast<Observer const&>(c).subscriptions(), Subscription::selected));
+                static_cast<kmc::observers::Writer<TestSimulation> const&>(c).subscriptions(), Subscription::selected));
         };
 
         "occupation-based measurements agree with full scans after every event"_test = [] {
             struct Verify final : Observer
             {
-                Verify(TestSimulation const& sim, output::Surface<> const& surface,
-                    output::SitePopulation<> const& populations)
+                Verify(TestSimulation const& sim, kmc::observers::Surface<TestSimulation> const& surface,
+                    kmc::observers::SitePopulation<TestSimulation> const& populations)
                     : sim_{ sim }, surface_{ surface }, populations_{ populations } {}
                 std::string_view name() const override { return "verify_local_measurements"; }
                 Subscription subscriptions() const override { return Subscription::processed; }
@@ -232,7 +232,7 @@ namespace
                     ut::expect(ut::eq(surface_.sites(), crystal.surface_atoms()));
                     ut::expect(ut::eq(surface_.bonds(), crystal.broken_bonds()));
 
-                    output::SitePopulation<>::Counts expected;
+                    kmc::observers::SitePopulation<TestSimulation>::Counts expected;
                     for (auto site : crystal.sites())
                         if (site.is_occupied() and site.is_surface())
                             ++expected[{ site.element(), site.coordination() }];
@@ -244,8 +244,8 @@ namespace
                     ++events;
                 }
                 TestSimulation const& sim_;
-                output::Surface<> const& surface_;
-                output::SitePopulation<> const& populations_;
+                kmc::observers::Surface<TestSimulation> const& surface_;
+                kmc::observers::SitePopulation<TestSimulation> const& populations_;
                 std::size_t events{};
             };
 
@@ -271,8 +271,8 @@ namespace
 
                 TestSimulation simulation{ setup };
                 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                auto& surface{ plan.add<output::Surface<>>() };
-                auto& populations{ plan.add<output::SitePopulation<>>() };
+                auto& surface{ plan.add<kmc::observers::Surface<TestSimulation>>() };
+                auto& populations{ plan.add<kmc::observers::SitePopulation<TestSimulation>>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations) };
                 plan.add<control::StepLimit>(8);
                 plan.add<control::RejectionLimit>(4096);
@@ -298,18 +298,18 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<output::Composition<>>(root)
+            plan.add<kmc::observers::Composition<TestSimulation>>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<kmc::observers::Time>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<kmc::observers::KineticActivity<TestModel>>(root)
+            plan.add<kmc::observers::KineticActivity<TestSimulation>>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            using Statistics = kmc::observers::KineticStatistics<TestModel>;
+            using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
-            auto& site_population{ plan.add<output::SitePopulation<>>(root)
+            auto& site_population{ plan.add<kmc::observers::SitePopulation<TestSimulation>>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
@@ -328,7 +328,7 @@ namespace
             ut::expect(not std::filesystem::exists(statistics_root / "rejected"));
             ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
-            std::map<output::SitePopulation<>::SiteKey, std::size_t> expected_sites;
+            std::map<kmc::observers::SitePopulation<TestSimulation>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];

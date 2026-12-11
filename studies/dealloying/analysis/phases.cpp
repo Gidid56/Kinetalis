@@ -27,11 +27,11 @@ bool Phases::is_phase(MicrostateType::Site const& site, Phase phase) const
     return false;
 }
 
-void Phases::capture_init(kmc::Simulation const& kmc)
+void Phases::capture_init(SimulationType const& kmc)
 {
     last_data_ = {};
 
-    crystal_ = &simulation::microstate_of<MicrostateType>(kmc);
+    crystal_ = &kmc.microstate();
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     site_count_ = crystal_->sites().size();
     pristine_.assign(site_count_, true);
@@ -49,7 +49,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
             }
 }
 
-void Phases::capture_snapshot(kmc::Simulation const& kmc)
+void Phases::capture_snapshot(SimulationType const& kmc)
 {
     last_data_ = { kmc.step(), kmc.time() };
 
@@ -143,7 +143,7 @@ Length Phases::calculate_correlation_length(Phase phase)
     return neighbor_cutoff_ / physics::complement(auto_correlation);
 }
 
-void Phases::write_init(kmc::Simulation const&)
+void Phases::write_init(SimulationType const&)
 {
     std::string header{ default_header };
 
@@ -156,7 +156,7 @@ void Phases::write_init(kmc::Simulation const&)
     file::write<csv>(writer_path(), header += '\n');
 }
 
-void Phases::write_snapshot(kmc::Simulation const& kmc)
+void Phases::write_snapshot(SimulationType const& kmc)
 {
     std::string text{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 

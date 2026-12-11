@@ -3,9 +3,9 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
+#include "microstate/atomic/observers/configuration.h"
 #include "kmc/observers/time.h"
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 #include <array>
 
 using namespace physics::unit::literals;
@@ -24,8 +24,8 @@ namespace studies::dealloying::projects::nanorod
                 .analysis_plan = [](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
                     plan.add<kmc::observers::Time>(path);
-                    plan.add<output::Surface<>>(path);
-                    plan.add<output::Microstate<>>(path).set_resolution({1000,2.0});
+                    plan.add<kmc::observers::Surface<SimulationType>>(path);
+                    plan.add<microstate::atomic::observers::Configuration<SimulationType>>(path).set_resolution({1000,2.0});
                     plan.add<control::WallTimeLimit>(1_min);
                     return plan;
                 },

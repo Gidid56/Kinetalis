@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "output/writer.h"
+#include "writer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -13,22 +13,29 @@
 
 namespace kmc::observers
 {
-    template <class ModelT>
-    class RateClasses : public output::Writer
+    template <class SimulationT>
+    class RateClasses : public kmc::observers::Writer<SimulationT>
     {
     public:
-        using ModelType = ModelT;
-        using output::Writer::Writer;
+        using ModelT = typename SimulationT::ModelType;
+        using Writer = kmc::observers::Writer<SimulationT>;
+        using typename Writer::Subscription;
+        using Writer::Writer;
+        using Writer::writer_path;
+        using Writer::default_header;
+        using Writer::snapshot_name;
+        using Writer::root_path;
+        using Writer::last_snapshot;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
     private:
         std::string_view name() const override { return "rates"; }
         bool uses_snapshot_resolution() const override { return false; }
 
-        void write_final(kmc::Simulation const& simulation) override
+        void write_final(SimulationT const& simulation) override
         {
             auto const& kinetics{
-                dynamic_cast<kmc::RejectionTreeSimulation<ModelT> const&>(simulation)
+                simulation
                     .model().kinetics()
             };
 

@@ -7,12 +7,12 @@
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "kmc/event.h"
-#include "output/writer.h"
+#include "kmc/observers/writer.h"
 #include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class Electrochemistry; }
 
-class studies::dealloying::analysis::Electrochemistry : public output::Writer
+class studies::dealloying::analysis::Electrochemistry : public kmc::observers::Writer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -68,11 +68,11 @@ public:
 private:
     std::string_view name() const override { return "electrochemistry"; }
 
-    void capture_init(kmc::Simulation const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
+    void capture_init(SimulationType const&) override;
+    void capture_snapshot(SimulationType const&) override;
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    void write_init(SimulationType const&) override;
+    void write_snapshot(SimulationType const&) override;
 
     Electrochemistry::Data last_data_{};
 

@@ -14,9 +14,9 @@ using namespace utility::file;
 using enum utility::file::Type;
 using namespace studies::dealloying::analysis;
 
-void PoreExtent::capture_init(kmc::Simulation const& kmc)
+void PoreExtent::capture_init(SimulationType const& kmc)
 {
-    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
+    auto const& crystal{ kmc.microstate() };
     auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF or
         lattice.orientation() != lattice::Indices::unit_z() or
@@ -38,13 +38,13 @@ void PoreExtent::capture_init(kmc::Simulation const& kmc)
     last_data_ = {};
 }
 
-void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
+void PoreExtent::capture_snapshot(SimulationType const& kmc)
 {
     last_data_ = {};
     if (boundary_reached_)
         return;
 
-    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
+    auto const& crystal{ kmc.microstate() };
     auto const& lattice{ crystal.geometry() };
     auto const& box{ lattice.shape() };
     auto const margin{ lattice.unit_cell().nearest_neighbor_distance() };
@@ -74,7 +74,7 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
     last_data_.valid = found;
 }
 
-void PoreExtent::write_init(kmc::Simulation const&)
+void PoreExtent::write_init(SimulationType const&)
 {
     std::string header{ default_header };
     header += ",valid";
@@ -88,7 +88,7 @@ void PoreExtent::write_init(kmc::Simulation const&)
     write<csv>(writer_path(), header += '\n');
 }
 
-void PoreExtent::write_snapshot(kmc::Simulation const& kmc)
+void PoreExtent::write_snapshot(SimulationType const& kmc)
 {
     std::string line{ std::format("{},{:v:},{}", kmc.step(), kmc.time(),
         static_cast<int>(last_data_.valid)) };

@@ -5,9 +5,9 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
-#include "output/composition_profile.h"
+#include "kmc/observers/composition_profile.h"
 #include "kmc/control.h"
-#include "output/diagnostics.h"
+#include "microstate/atomic/observers/configuration.h"
 #include <cmath>
 
 using namespace physics::unit::literals;
@@ -62,13 +62,13 @@ namespace studies::dealloying::projects::film_detachment
                 .replicate_count = replicates,
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::CompositionProfile<>>(path, math::Axis::z)
+                    plan.add<kmc::observers::CompositionProfile<SimulationType>>(path, math::Axis::z)
                          .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                     plan.add<analysis::Electrochemistry>(path);
                     plan.add<control::StepLimit>(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
-                        plan.add<output::Microstate<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                        plan.add<microstate::atomic::observers::Configuration<SimulationType>>(path).set_save_bulk(true).set_resolution({1000,1.5});
                     return plan;
                 },
             };

@@ -1,7 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <string_view>
-#include "output/writer.h"
+#include "writer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -19,13 +19,19 @@
 namespace kmc::observers
 {
     // Integrate group intensities lazily using global time/rate and inverse-rate sums.
-    template <class ModelT>
-    class GroupedKineticActivity : public output::Writer
+    template <class SimulationT>
+    class GroupedKineticActivity : public kmc::observers::Writer<SimulationT>
     {
     public:
-        using ModelType = ModelT;
-        using output::Writer::Writer;
-        using SimulationT = kmc::RejectionTreeSimulation<ModelT>;
+        using ModelT = typename SimulationT::ModelType;
+        using Writer = kmc::observers::Writer<SimulationT>;
+        using typename Writer::Subscription;
+        using Writer::Writer;
+        using Writer::writer_path;
+        using Writer::default_header;
+        using Writer::snapshot_name;
+        using Writer::root_path;
+        using Writer::last_snapshot;
 
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
@@ -66,7 +72,7 @@ namespace kmc::observers
 
         Subscription subscriptions() const override
         {
-            return output::Writer::subscriptions() | Subscription::selected | Subscription::processed;
+            return Writer::subscriptions() | Subscription::selected | Subscription::processed;
         }
 
         static Group group_of(typename ModelT::KineticsType::Descriptor const& descriptor)
@@ -74,9 +80,9 @@ namespace kmc::observers
             return {descriptor.event, descriptor.element, descriptor.coordination};
         }
 
-        void capture_init(kmc::Simulation const& simulation) override
+        void capture_init(SimulationT const& simulation) override
         {
-            simulation_ = &dynamic_cast<SimulationT const&>(simulation);
+            simulation_ = &simulation;
             last_time_ = simulation.time();
             last_data_ = {};
             groups_.clear();
@@ -146,7 +152,7 @@ namespace kmc::observers
             }
         }
 
-        void capture_snapshot(kmc::Simulation const&) override
+        void capture_snapshot(SimulationT const&) override
         {
             Data snapshot;
             snapshot.samples = samples_;
@@ -168,14 +174,14 @@ namespace kmc::observers
             residence_time_ = {};
         }
 
-        void write_init(kmc::Simulation const&) override
+        void write_init(SimulationT const&) override
         {
             utility::file::write<utility::file::Type::csv>(writer_path(),
                 "key:step,time/s,key:event,key:element,key:coordination,"
                 "activity_fraction,time_weighted_activity\n");
         }
 
-        void write_snapshot(kmc::Simulation const& simulation) override
+        void write_snapshot(SimulationT const& simulation) override
         {
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})

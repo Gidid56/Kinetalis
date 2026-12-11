@@ -78,7 +78,7 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 [`simulation::Base`](base.h) owns the random engine, accepted-step and rejection counters, simulation status and computational timers. `attempts()` is the sum of accepted steps and rejections. [`simulation::Setup<ModelT>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `MicrostateType` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
 
-[`simulation::MicrostateAccess<C>`](microstate_access.h) exposes read-only typed microstate access through `simulation::microstate_of<C>(base)`, independently of the simulation algorithm.
+The concrete simulation exposes its microstate directly through `microstate()`. Typed observers use this interface without an intermediate microstate-access capability.
 
 ~~~cpp
 #include "kmc/simulation.h"

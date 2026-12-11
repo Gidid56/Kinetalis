@@ -47,6 +47,7 @@ namespace kmc
         {
             simulation::Step step{};
             Time time{};
+            static Snapshot capture(auto const& sim) { return { sim.step(), sim.time() }; }
             friend bool operator==(Snapshot const&, Snapshot const&) = default;
         };
 

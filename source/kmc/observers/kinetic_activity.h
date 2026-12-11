@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "output/writer.h"
+#include "writer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -18,12 +18,19 @@
 
 namespace kmc::observers
 {
-    template <class ModelT>
-    class KineticActivity : public output::Writer
+    template <class SimulationT>
+    class KineticActivity : public kmc::observers::Writer<SimulationT>
     {
     public:
-        using ModelType = ModelT;
-        using output::Writer::Writer;
+        using ModelT = typename SimulationT::ModelType;
+        using Writer = kmc::observers::Writer<SimulationT>;
+        using typename Writer::Subscription;
+        using Writer::Writer;
+        using Writer::writer_path;
+        using Writer::default_header;
+        using Writer::snapshot_name;
+        using Writer::root_path;
+        using Writer::last_snapshot;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 
         struct Accumulation
@@ -53,11 +60,10 @@ namespace kmc::observers
         std::string_view name() const override { return "kinetic_activity"; }
         bool requires_class_counts() const override { return true; }
 
-        void capture_init(kmc::Simulation const& simulation) override
+        void capture_init(SimulationT const& simulation) override
         {
             simulation_ = &simulation;
-            model_ = &dynamic_cast<kmc::RejectionTreeSimulation<ModelT> const&>(
-                simulation).model();
+            model_ = &simulation.model();
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
@@ -68,7 +74,7 @@ namespace kmc::observers
 
         Subscription subscriptions() const override
         {
-            return output::Writer::subscriptions() | Subscription::selected;
+            return Writer::subscriptions() | Subscription::selected;
         }
 
         void observe_selected(kmc::event::Record const&) override
@@ -105,7 +111,7 @@ namespace kmc::observers
             ++accumulation_.samples;
         }
 
-        void capture_snapshot(kmc::Simulation const&) override
+        void capture_snapshot(SimulationT const&) override
         {
             std::swap(last_data_, accumulation_);
             accumulation_.classes.clear();
@@ -113,9 +119,9 @@ namespace kmc::observers
             accumulation_.samples = {};
         }
 
-        static std::string header(kmc::Simulation const& simulation, ModelT const& model)
+        static std::string header(SimulationT const& simulation, ModelT const& model)
         {
-            std::string text{ output::Writer::default_header };
+            std::string text{ Writer::default_header };
             auto const& classes{ simulation.kinetics().kinetic_classes() };
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
             {
@@ -160,7 +166,7 @@ namespace kmc::observers
             std::filesystem::rename(temporary, path);
         }
 
-        void write_init(kmc::Simulation const& simulation) override
+        void write_init(SimulationT const& simulation) override
         {
             class_header_ = header(simulation, *model_);
             class_columns_ = simulation.kinetics().kinetic_classes().size() - 1;
@@ -170,7 +176,7 @@ namespace kmc::observers
                 writer_path() / "time_weighted_activity", class_header_ + '\n');
         }
 
-        void write_snapshot(kmc::Simulation const& simulation) override
+        void write_snapshot(SimulationT const& simulation) override
         {
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
@@ -222,7 +228,7 @@ namespace kmc::observers
                 writer_path() / "time_weighted_activity", weighted + '\n');
         }
 
-        kmc::Simulation const* simulation_{};
+        SimulationT const* simulation_{};
         ModelT const* model_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};

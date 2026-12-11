@@ -2,13 +2,13 @@
 #include <optional>
 #include <string_view>
 #include "kmc/event.h"
-#include "output/writer.h"
+#include "kmc/observers/writer.h"
 #include "dealloying/model.h"
 #include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class EventFlux; }
 
-class studies::dealloying::analysis::EventFlux : public output::Writer
+class studies::dealloying::analysis::EventFlux : public kmc::observers::Writer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -30,11 +30,11 @@ public:
 
     void observe_selected(kmc::event::Record const&) override;
 
-    void capture_init(kmc::Simulation const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
+    void capture_init(SimulationType const&) override;
+    void capture_snapshot(SimulationType const&) override;
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    void write_init(SimulationType const&) override;
+    void write_snapshot(SimulationType const&) override;
 
     std::optional<double> relative_flux(Event event) const;
 
@@ -45,7 +45,7 @@ private:
 
     std::string_view name() const override { return "event_flux"; }
 
-    kmc::Simulation const* simulation_{};
+    SimulationType const* simulation_{};
     physics::quantity::Time last_time_{};
     physics::quantity::TimeDifference residence_time_{};
 

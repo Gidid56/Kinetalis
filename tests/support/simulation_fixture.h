@@ -341,22 +341,22 @@ namespace test::simulation_fixture
     }
 
     template <class SimulationT = TestSimulation>
-    class CheckingObserverT final : public Observer
+    class CheckingObserverT final : public simulation::Observer<SimulationT>, public EventObserver
     {
     public:
         explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
-            : Observer{ Resolution{ 1, 1.0 } }, target_{ target },
+            : simulation::Observer<SimulationT>{ simulation::ObserverBase::Resolution{ 1, 1.0 } }, target_{ target },
               last_step_{ initial_step }, processes_{ processes }
         { }
 
         std::string_view name() const override { return "kmc-integration-test"; }
         bool requires_class_counts() const override { return true; }
-        bool stop_requested(Simulation const&) const override { return last_step_ >= target_; }
+        bool stop_requested(SimulationT const&) const override { return last_step_ >= target_; }
 
-        void observe_started(Simulation const& simulation) override
+        void observe_started(SimulationT const& simulation) override
         {
-            crystal_ = &dynamic_cast<SimulationT const&>(simulation).microstate();
-            expect_reference_state(dynamic_cast<SimulationT const&>(simulation), processes_, simulation.step());
+            crystal_ = &simulation.microstate();
+            expect_reference_state(simulation, processes_, simulation.step());
         }
 
         void observe_selected(event::Record const& record) override
@@ -404,14 +404,14 @@ namespace test::simulation_fixture
                 ++accepted_cluster_events_;
         }
 
-        void take_snapshot(Simulation const& simulation) override
+        void take_snapshot(SimulationT const& simulation) override
         {
             if (simulation.step() == last_step_)
                 return;
             ut::expect(ut::eq(simulation.step(), last_step_ + 1))
                 << "one accepted event per validated snapshot";
             last_step_ = simulation.step();
-            expect_reference_state(dynamic_cast<SimulationT const&>(simulation),
+            expect_reference_state(simulation,
                 processes_, last_step_);
         }
 

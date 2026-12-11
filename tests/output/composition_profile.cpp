@@ -1,5 +1,5 @@
 #include "../support/simulation_fixture.h"
-#include "output/composition_profile.h"
+#include "kmc/observers/composition_profile.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <cmath>
@@ -15,16 +15,16 @@ namespace
 {
     using namespace test::simulation_fixture;
 
-    void check_profile(output::CompositionProfile<> const& profile,
-        kmc::Simulation const& simulation, math::Axis axis)
+    void check_profile(kmc::observers::CompositionProfile<TestSimulation> const& profile,
+        TestSimulation const& simulation, math::Axis axis)
     {
         using Element = chemistry::Element;
-        static_assert(std::same_as<decltype(output::CompositionProfile<>::Layer::position), physics::quantity::Position>);
+        static_assert(std::same_as<decltype(kmc::observers::CompositionProfile<TestSimulation>::Layer::position), physics::quantity::Position>);
         std::size_t total{};
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
-            for (auto const& site : simulation::microstate_of<Atomic>(simulation).sites())
+            for (auto const& site : simulation.microstate().sites())
                 if (physics::abs(site.position()[axis] - layer.position) <=
                     1_fm)
                 {
@@ -39,16 +39,16 @@ namespace
             ut::expect(ut::eq(layer.count(Element::none), vacancies));
             total += sites;
         }
-        ut::expect(ut::eq(total, simulation::microstate_of<Atomic>(simulation).sites().size()));
+        ut::expect(ut::eq(total, simulation.microstate().sites().size()));
     }
 
     ut::suite<"output.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& x{ plan.add<output::CompositionProfile<>>(std::filesystem::path{}, math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
-            auto& y{ plan.add<output::CompositionProfile<>>(std::filesystem::path{}, math::Axis::y) };
-            auto& z{ plan.add<output::CompositionProfile<>>() };
+            auto& x{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>(std::filesystem::path{}, math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
+            auto& y{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>(std::filesystem::path{}, math::Axis::y) };
+            auto& z{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>() };
             plan.add<control::StepLimit>(100);
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
@@ -78,7 +78,7 @@ namespace
 
             TestSimulation simulation{ setup };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& profile{ plan.add<output::CompositionProfile<>>() };
+            auto& profile{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>() };
             plan.add<control::StepLimit>(100);
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
@@ -90,7 +90,7 @@ namespace
 
         "non-Cartesian profile directions are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                output::CompositionProfile<> profile{ {}, math::Axis::x | math::Axis::y };
+                kmc::observers::CompositionProfile<TestSimulation> profile{ {}, math::Axis::x | math::Axis::y };
             }));
         };
     };

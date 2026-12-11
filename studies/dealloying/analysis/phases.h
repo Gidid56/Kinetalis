@@ -5,14 +5,14 @@
 #include <string_view>
 #include <vector>
 #include "kmc/event.h"
-#include "output/writer.h"
+#include "kmc/observers/writer.h"
 #include "dealloying/model.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
 
 namespace studies::dealloying::analysis { class Phases; }
 
-class studies::dealloying::analysis::Phases : public output::Writer
+class studies::dealloying::analysis::Phases : public kmc::observers::Writer<SimulationType>
 {
 public:
     using ModelType = Model;
@@ -46,8 +46,8 @@ public:
 
     bool is_phase(MicrostateType::Site const&, Phase) const;
 
-    void capture_init(kmc::Simulation const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
+    void capture_init(SimulationType const&) override;
+    void capture_snapshot(SimulationType const&) override;
 
     Subscription subscriptions() const override
     {
@@ -57,8 +57,8 @@ public:
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    void write_init(SimulationType const&) override;
+    void write_snapshot(SimulationType const&) override;
 
     auto count(Phase const phase) const { return counts_.at(phase); }
     auto correlation_count(Phase phase) const { return correlation_.at(phase); }

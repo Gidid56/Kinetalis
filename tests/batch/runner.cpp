@@ -1,5 +1,5 @@
 #include "../support/simulation_fixture.h"
-#include "output/diagnostics.h"
+#include "kmc/observers/settings.h"
 #include "kmc/observers/time.h"
 #include "batch/runner.h"
 #include "utility/file.h"
@@ -53,7 +53,7 @@ namespace
                     campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                    plan.add<output::Settings<>>(path);
+                    plan.add<kmc::observers::Settings<TestSimulation>>(path);
                     plan.add<kmc::observers::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;

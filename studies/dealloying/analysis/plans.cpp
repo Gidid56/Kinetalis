@@ -1,12 +1,13 @@
 #include "pch.h"
 #include "plans.h"
-#include "output/diagnostics.h"
+#include "kmc/observers/settings.h"
+#include "simulation/observers/performance.h"
 #include "kmc/observers/time.h"
-#include "output/composition.h"
+#include "kmc/observers/composition.h"
 #include "kmc/observers/rate_classes.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "phases.h"
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 #include "event_flux.h"
 #include "dealloying/model.h"
 #include "kmc/observers/kinetic_statistics.h"
@@ -19,9 +20,9 @@ namespace studies::dealloying::analysis::plans
     {
         simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
 
-        plan.add<output::Settings<>>(path);
-        plan.add<kmc::observers::RateClasses<Model>>(path);
-        plan.add<output::Performance>(path);
+        plan.add<kmc::observers::Settings<SimulationType>>(path);
+        plan.add<kmc::observers::RateClasses<SimulationType>>(path);
+        plan.add<simulation::observers::Performance>(path);
         plan.add<kmc::observers::Time>(path);
 
         return plan;
@@ -33,10 +34,10 @@ namespace studies::dealloying::analysis::plans
 
         plan.add<Phases>(path);
         plan.add<EventFlux>(path);
-        plan.add<output::Surface<>>(path);
-        plan.add<kmc::observers::KineticStatistics<Model>>(path).set_resolution(
+        plan.add<kmc::observers::Surface<SimulationType>>(path);
+        plan.add<kmc::observers::KineticStatistics<SimulationType>>(path).set_resolution(
             { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
-        plan.add<output::Composition<>>(path).set_elements(
+        plan.add<kmc::observers::Composition<SimulationType>>(path).set_elements(
             { chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

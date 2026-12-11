@@ -49,13 +49,13 @@ std::string Regime::settings() const
     return text;
 }
 
-void Regime::capture_init(kmc::Simulation const& kmc)
+void Regime::capture_init(SimulationType const& kmc)
 {
     phases_.capture_init(kmc);
     surface_.capture_init(kmc);
     event_flux_.capture_init(kmc);
 
-    auto const& crystal{ simulation::microstate_of<Model::MicrostateType>(kmc) };
+    auto const& crystal{ kmc.microstate() };
     master_alloy_fraction_ = crystal.fraction(chemistry::Element::Au);
     lattice_volume_ = crystal.geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
@@ -105,7 +105,7 @@ auto Regime::lookback(Condition condition) const
     });
 }
 
-void Regime::capture_snapshot(kmc::Simulation const& kmc)
+void Regime::capture_snapshot(SimulationType const& kmc)
 {
     phases_.capture_snapshot(kmc);
     event_flux_.capture_snapshot(kmc);
@@ -136,7 +136,7 @@ void Regime::capture_snapshot(kmc::Simulation const& kmc)
         history_.pop_front();
 }
 
-void Regime::capture_final(kmc::Simulation const& kmc)
+void Regime::capture_final(SimulationType const& kmc)
 {
     if (not has_reached(stop_conditions_))
         if (not snapshots_[Condition::none])
@@ -225,21 +225,21 @@ void Regime::record(Condition condition)
             phases_.microstate().to_xyz_file(false));
 }
 
-void Regime::write_init(kmc::Simulation const& kmc)
+void Regime::write_init(SimulationType const& kmc)
 {
     phases_.write_init(kmc);
     surface_.write_init(kmc);
     event_flux_.write_init(kmc);
 }
 
-void Regime::write_snapshot(kmc::Simulation const& kmc)
+void Regime::write_snapshot(SimulationType const& kmc)
 {
     phases_.write_snapshot(kmc);
     surface_.write_snapshot(kmc);
     event_flux_.write_snapshot(kmc);
 }
 
-void Regime::write_final(kmc::Simulation const& kmc)
+void Regime::write_final(SimulationType const& kmc)
 {
     phases_.write_final(kmc);
     surface_.write_final(kmc);

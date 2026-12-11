@@ -11,8 +11,6 @@ target_sources(
         kmc/control.cpp
         simulation/control.cpp
 
-        output/writer.cpp
-        output/diagnostics.cpp
         utility/csv.cpp
 
         "simulation/random_engine.cpp"

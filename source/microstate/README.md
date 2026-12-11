@@ -57,3 +57,9 @@ The [microstate concepts](concepts.h) define a common geometry interface for mod
 Construct a microstate directly from its geometry and populate its physical state through
 the filling interface. For simulation construction, [simulation::Setup](../simulation/setup.h) stores
 the geometry specification and seeded initializer. Standalone microstates use the same filling interface directly.
+
+## Atomic measurements
+
+The [atomic measurement classes](atomic/measurements/) maintain composition, plane-resolved populations, surface counts and site populations independently of simulation algorithms or file output. Initialize from an atomic state and update the affected site indices before and after a compatible occupation change. Surface and site-population updates require at most one occupied affected site in each state. Fixed geometry is required for layer indexing.
+
+The [configuration observer](atomic/observers/configuration.h) writes XYZ snapshots through the general output infrastructure. KMC-specific observers combine the measurements with event callbacks and physical-time sampling.

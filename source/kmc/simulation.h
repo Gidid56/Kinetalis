@@ -13,7 +13,6 @@
 #include "event.h"
 #include "rate_tree.h"
 #include "simulation/setup.h"
-#include "simulation/microstate_access.h"
 #include "slot_storage.h"
 #include "observer.h"
 #include "simulation/analysis_plan.h"
@@ -45,8 +44,7 @@ protected:
 };
 
 template <class ModelT>
-class kmc::RejectionTreeSimulation final : public Simulation,
-    public simulation::MicrostateAccess<typename ModelT::MicrostateType>
+class kmc::RejectionTreeSimulation final : public Simulation
 {
 public:
     using ModelType = ModelT;
@@ -58,7 +56,7 @@ public:
     static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
     explicit RejectionTreeSimulation(simulation::Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
-    MicrostateType const& microstate() const noexcept override { return microstate_; }
+    MicrostateType const& microstate() const noexcept { return microstate_; }
 
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string process_name(ProcessId id) const override { return model_.processes().name(id); }

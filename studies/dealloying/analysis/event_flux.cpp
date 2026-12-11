@@ -11,7 +11,7 @@ using enum file::Type;
 using namespace studies::dealloying::analysis;
 using studies::dealloying::Event;
 
-void EventFlux::capture_init(kmc::Simulation const& simulation)
+void EventFlux::capture_init(SimulationType const& simulation)
 {
     simulation_ = &simulation;
     last_time_ = simulation.time();
@@ -38,7 +38,7 @@ void EventFlux::observe_selected(kmc::event::Record const&)
     }
 }
 
-void EventFlux::capture_snapshot(kmc::Simulation const&)
+void EventFlux::capture_snapshot(SimulationType const&)
 {
     for (auto& flux : data_)
         flux.value.reset();
@@ -73,7 +73,7 @@ std::optional<double> EventFlux::relative_flux(Event event) const
     return (*flux.value / flux.maximum).value();
 }
 
-void EventFlux::write_init(kmc::Simulation const&)
+void EventFlux::write_init(SimulationType const&)
 {
     std::string header{ Writer::default_header };
 
@@ -90,7 +90,7 @@ void EventFlux::write_init(kmc::Simulation const&)
     file::write<csv>(writer_path(), header);
 }
 
-void EventFlux::write_snapshot(kmc::Simulation const& simulation)
+void EventFlux::write_snapshot(SimulationType const& simulation)
 {
     if (not data_[Event::diffusion].value)
         return;

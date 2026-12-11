@@ -7,7 +7,7 @@
 #include "dealloying/projects/monolayer/campaigns.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "output/composition_profile.h"
+#include "kmc/observers/composition_profile.h"
 #include "kmc/control.h"
 #include <boost/ut.hpp>
 #include <ranges>
@@ -81,7 +81,7 @@ namespace
             ut::expect(uniform.setups.size() == 1u);
             ut::expect(uniform.replicate_count == 100u);
             auto plan{uniform.analysis_plan({})};
-            ut::expect(plan.find<output::CompositionProfile<>>() != nullptr);
+            ut::expect(plan.find<kmc::observers::CompositionProfile<studies::dealloying::SimulationType>>() != nullptr);
             ut::expect(film_detachment::pillar().setups.size() == 1u);
             ut::expect(film_detachment::composition_profiles().setups.size() == 4u);
             ut::expect(film_detachment::decay_length_scan().setups.size() == 5u);

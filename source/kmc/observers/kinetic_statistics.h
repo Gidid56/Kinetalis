@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
-#include "output/writer.h"
+#include "writer.h"
 #include "descriptor_format.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -17,18 +17,25 @@
 
 namespace kmc::observers
 {
-    template <class ModelT>
-    class KineticStatistics : public output::Writer
+    template <class SimulationT>
+    class KineticStatistics : public kmc::observers::Writer<SimulationT>
     {
     public:
-        using ModelType = ModelT;
+        using ModelT = typename SimulationT::ModelType;
+        using Writer = kmc::observers::Writer<SimulationT>;
+        using typename Writer::Subscription;
+        using Writer::Writer;
+        using Writer::writer_path;
+        using Writer::default_header;
+        using Writer::snapshot_name;
+        using Writer::root_path;
+        using Writer::last_snapshot;
         using Outcome = kmc::event::Outcome;
         using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
         using Counts = enums::array<Outcome, CountMap>;
 
-        using output::Writer::Writer;
 
         auto& set_outcomes(Outcomes outcomes)
         {
@@ -86,10 +93,9 @@ namespace kmc::observers
             return result;
         }
 
-        void capture_init(kmc::Simulation const& simulation) override
+        void capture_init(SimulationT const& simulation) override
         {
-            model_ = &dynamic_cast<kmc::RejectionTreeSimulation<ModelT> const&>(
-                simulation).model();
+            model_ = &simulation.model();
 
             for (auto outcome : magic_enum::enum_values<Outcome>())
             {
@@ -103,7 +109,7 @@ namespace kmc::observers
 
         Subscription subscriptions() const override
         {
-            auto flags{ output::Writer::subscriptions() };
+            auto flags{ Writer::subscriptions() };
             if (enabled_[Outcome::accepted] or enabled_[Outcome::rejected])
                 flags |= Subscription::selected;
             return flags;
@@ -122,7 +128,7 @@ namespace kmc::observers
             ++counts[key];
         }
 
-        void capture_snapshot(kmc::Simulation const& simulation) override
+        void capture_snapshot(SimulationT const& simulation) override
         {
             if (not enabled_[Outcome::active])
                 return;
@@ -132,7 +138,7 @@ namespace kmc::observers
             active.assign(counts.begin(), counts.end());
         }
 
-        void write_snapshot(kmc::Simulation const& simulation) override
+        void write_snapshot(SimulationT const& simulation) override
         {
             for (auto outcome : magic_enum::enum_values<Outcome>())
             {

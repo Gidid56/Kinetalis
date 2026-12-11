@@ -3,7 +3,7 @@
 #include "simulation/analysis_plan.h"
 #include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
-#include "output/surface.h"
+#include "kmc/observers/surface.h"
 #include <boost/ut.hpp>
 #include <chrono>
 #include <filesystem>
@@ -99,7 +99,7 @@ namespace
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
-            auto& reference{ plan.add<output::Surface<>>(root / "reference") };
+            auto& reference{ plan.add<kmc::observers::Surface<TestSimulation>>(root / "reference") };
             plan.add<control::StepLimit>(40);
             plan.add<control::RejectionLimit>(4096);
 
@@ -115,13 +115,15 @@ namespace
         "incremental phase correlations agree with a full neighborhood scan"_test = [] {
             using Phases = dealloying::analysis::Phases;
             TestSimulation simulation{ make_setup() };
-            struct ReferenceHistory : Observer
+            struct ReferenceHistory : simulation::Observer<TestSimulation>, EventObserver
             {
                 std::string_view name() const override { return "reference_history"; }
-                Subscription subscriptions() const override { return Subscription::processed; }
-                void observe_started(Simulation const& simulation) override
+                bool observes_snapshots() const override { return false; }
+                bool observes_stopping() const override { return false; }
+                bool observes_selected() const override { return false; }
+                void observe_started(TestSimulation const& simulation) override
                 {
-                    crystal = &simulation::microstate_of<Model::MicrostateType>(simulation);
+                    crystal = &simulation.microstate();
                     previous.clear();
                     for (auto site : crystal->sites())
                         previous.push_back(site.element());
