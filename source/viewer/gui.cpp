@@ -30,21 +30,22 @@ namespace
     constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
     constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
 
-    void set_next_panel(bool selected = false)
+    void set_next_panel(bool right, float font_width, bool two_panels)
     {
         const auto* viewport{ GetMainViewport() };
         constexpr float margin{ 8.0f };
         const auto available_width{ std::max(1.0f, viewport->WorkSize.x - 2 * margin) };
         const auto available_height{ std::max(1.0f, viewport->WorkSize.y - 2 * margin) };
 
-        // Stable widths in font units; auto-fit the height up to the viewport.
-        const auto width{ std::min((selected ? 19.0f : 22.0f) * GetFontSize(), available_width) };
+        // Keep the two side panels independent of their contents and leave the scene visible.
+        const auto width_limit{ two_panels ? 0.46f * available_width : available_width };
+        const auto width{ std::min(font_width * GetFontSize(), width_limit) };
         SetNextWindowSize({ width, 0.0f });
         SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
         SetNextWindowPos(
-            { viewport->WorkPos.x + (selected ? viewport->WorkSize.x - margin : margin),
+            { viewport->WorkPos.x + (right ? viewport->WorkSize.x - margin : margin),
               viewport->WorkPos.y + margin },
-            ImGuiCond_Always, { selected ? 1.0f : 0.0f, 0.0f });
+            ImGuiCond_Always, { right ? 1.0f : 0.0f, 0.0f });
     }
 
     bool begin_properties(char const* id, bool selected = false)
@@ -110,36 +111,48 @@ void GUI::synchronize()
 
 void GUI::draw()
 {
-    if (viewer_.simulation() and viewer_.geometry())
+    const bool has_geometry{ viewer_.geometry() != nullptr };
+    const bool has_simulation{ has_geometry and viewer_.simulation() != nullptr };
+    const bool has_observables{ has_simulation and viewer_.extension() != nullptr };
+    const bool has_selection{ has_geometry and selected_site_.has_value() };
+    const bool show_inspection{ has_observables or has_selection };
+
+    if (has_simulation)
         synchronize();
     newFrame();
 
-    set_next_panel();
-    ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-
-    if (viewer_.simulation() and viewer_.geometry())
+    set_next_panel(false, 18.0f, show_inspection);
+    if (ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        show_simulation();
-        show_model();
+        if (has_simulation)
+        {
+            show_simulation();
+            show_model();
+        }
+
+        if (has_geometry)
+        {
+            show_geometry(*viewer_.geometry());
+            show_microstate();
+            show_view();
+        }
     }
-
-    if (viewer_.geometry())
-    {
-        show_geometry(*viewer_.geometry());
-        show_microstate();
-        show_view();
-    }
-
-    if (viewer_.simulation() and viewer_.geometry())
-        show_observables();
-
     ImGui::End();
 
-    if (selected_site_ and viewer_.geometry())
-        show_selection(*selected_site_, *viewer_.geometry());
+    if (show_inspection)
+    {
+        set_next_panel(true, has_observables ? 24.0f : 18.0f, true);
+        if (ImGui::Begin("Inspection", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            if (has_selection and CollapsingHeader("Selected site", opened))
+                show_selection(*selected_site_, *viewer_.geometry());
+            if (has_observables)
+                show_observables();
+        }
+        ImGui::End();
+    }
 
     updateApplicationCursor(viewer_);
-
     drawFrame();
 }
 
@@ -209,26 +222,32 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
     auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
 
-    set_next_panel(true);
-    ImGui::Begin("Selected site", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-
-    if (CollapsingHeader("Geometry", opened) and begin_properties("Selected site geometry", true))
+    PushID("selected_site");
+    if (TreeNodeEx("Geometry", opened))
     {
-        property_row("Site index", std::format(locale_, "{:L}", index));
-        property_row("Position", std::format(
-            "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
-            site.position().x(), site.position().y(), site.position().z()));
-        property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
-        EndTable();
+        if (begin_properties("Selected site geometry", true))
+        {
+            property_row("Site index", std::format(locale_, "{:L}", index));
+            property_row("Position", std::format(
+                "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
+                site.position().x(), site.position().y(), site.position().z()));
+            property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
+            EndTable();
+        }
+        TreePop();
     }
 
-    if (CollapsingHeader("Microstate", opened) and begin_properties("Selected site microstate", true))
+    if (TreeNodeEx("Microstate", opened))
     {
-        property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
-        property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
-        EndTable();
+        if (begin_properties("Selected site microstate", true))
+        {
+            property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
+            property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+            EndTable();
+        }
+        TreePop();
     }
-    ImGui::End();
+    PopID();
 }
 
 void GUI::show_view()
@@ -259,8 +278,7 @@ void GUI::show_view()
         Checkbox("Boundary", &show_frame_);
 
         Separator();
-        Text("Camera");
-        SameLine();
+        TextUnformatted("Camera");
         if (Button("-X"))
             viewer_.align_camera_to(-math::Vector<3>::unit_x());
         SameLine();
