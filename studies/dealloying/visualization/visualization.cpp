@@ -12,8 +12,6 @@ using chemistry::Element;
 
 namespace
 {
-    constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
-
     template <class T>
     T& payload(std::any& value)
     {
@@ -67,7 +65,7 @@ void Visualization::synchronize(viewer::gui::Status const& status,
         const auto missing{ std::numeric_limits<double>::quiet_NaN() };
         for (auto phase : studies::dealloying::analysis::Phases::active_phases)
         {
-            phase_diameters_[phase].emplace_back(data and data->phases_data
+            phase_correlation_lengths_[phase].emplace_back(data and data->phases_data
                 ? (data->phases_data->correlation_lengths.at(phase) / 1_nm).value() : missing);
             phase_fractions_[phase].emplace_back(data and data->phases_data
                 ? data->phases_data->fractions.at(phase).value() : missing);
@@ -90,7 +88,7 @@ void Visualization::show_status() const
     if (status_.reached_conditions)
     {
         TableNextColumn();
-        TextUnformatted("Regime");
+        TextUnformatted("Dealloying regime");
         TableNextColumn();
         TextUnformatted(magic_enum::enum_flags_name(*status_.reached_conditions, '\n').c_str());
     }
@@ -98,104 +96,101 @@ void Visualization::show_status() const
 
 void Visualization::draw() const
 {
-    show_kinetic_statistics();
     show_dealloying_analysis();
+    show_kinetic_statistics();
 }
 
 void Visualization::show_dealloying_analysis() const
 {
-    if (CollapsingHeader("Analysis", opened))
+    if (TreeNode("Event fluxes"))
     {
-        if (TreeNode("Event Fluxes"))
+        if (ImPlot::BeginPlot("Event fluxes", {}))
         {
-            if (ImPlot::BeginPlot("Event Fluxes", {}))
+            ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Rate (Hz)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
+            ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
+            ImPlot::SetupLegend(ImPlotLocation_NorthWest);
+
+            for (auto event : magic_enum::enum_values<studies::dealloying::Event>())
             {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "rate (Hz)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-                ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
+                auto const& flux{ event_fluxes_[event] };
+                if (event == studies::dealloying::Event::none or
+                    std::ranges::none_of(flux, [](double value) { return std::isfinite(value); }))
+                    continue;
+                const auto count{ std::min(times_.size(), flux.size()) };
 
-                for (auto event : magic_enum::enum_values<studies::dealloying::Event>())
+                if (count > 1)
                 {
-                    auto const& flux{ event_fluxes_[event] };
-                    if (event == studies::dealloying::Event::none or
-                        std::ranges::none_of(flux, [](double value) { return std::isfinite(value); }))
-                        continue;
-                    const auto count{ std::min(times_.size(), flux.size()) };
-
-                    if (count > 1)
-                    {
-                        ImPlot::PlotLine(
-                            magic_enum::enum_name(event).data(),
-                            times_.data() + 1,
-                            flux.data() + 1,
-                            static_cast<int>(count - 1));
-                    }
-                }
-                ImPlot::EndPlot();
-            }
-            TreePop();
-        }
-
-        if (TreeNode("Phase fractions"))
-        {
-            if (ImPlot::BeginPlot("Phase fractions", {}))
-            {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "fraction");
-                ImPlot::SetupAxisLimits(ImAxis_Y1, 0, 1);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
-
-                for (auto phase : studies::dealloying::analysis::Phases::active_phases)
-                {
-                    auto const& fractions{ phase_fractions_[phase] };
-                    const auto count{ std::min(times_.size(), fractions.size()) };
-                    if (count == 0 or std::ranges::none_of(fractions, [](double value) { return std::isfinite(value); }))
-                        continue;
                     ImPlot::PlotLine(
-                        magic_enum::enum_name(phase).data(),
-                        times_.data(),
-                        fractions.data(),
-                        static_cast<int>(count));
+                        magic_enum::enum_name(event).data(),
+                        times_.data() + 1,
+                        flux.data() + 1,
+                        static_cast<int>(count - 1));
                 }
-                ImPlot::EndPlot();
             }
-            TreePop();
+            ImPlot::EndPlot();
         }
+        TreePop();
+    }
 
-        if (TreeNode("Phase diameters"))
+    if (TreeNode("Phase fractions"))
+    {
+        if (ImPlot::BeginPlot("Phase fractions", {}))
         {
-            if (ImPlot::BeginPlot("Phase diameters", {}))
-            {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "diameter (nm)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-                ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
+            ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Fraction");
+            ImPlot::SetupAxisLimits(ImAxis_Y1, 0, 1);
+            ImPlot::SetupLegend(ImPlotLocation_NorthWest);
 
-                for (auto phase : studies::dealloying::analysis::Phases::active_phases)
-                {
-                    auto const& diameters{ phase_diameters_[phase] };
-                    const auto count{ std::min(times_.size(), diameters.size()) };
-                    if (count == 0 or std::ranges::none_of(diameters, [](double value) { return std::isfinite(value); }))
-                        continue;
-                    ImPlot::PlotLine(
-                        magic_enum::enum_name(phase).data(),
-                        times_.data(),
-                        diameters.data(),
-                        static_cast<int>(count));
-                }
-                ImPlot::EndPlot();
+            for (auto phase : studies::dealloying::analysis::Phases::active_phases)
+            {
+                auto const& fractions{ phase_fractions_[phase] };
+                const auto count{ std::min(times_.size(), fractions.size()) };
+                if (count == 0 or std::ranges::none_of(fractions, [](double value) { return std::isfinite(value); }))
+                    continue;
+                ImPlot::PlotLine(
+                    magic_enum::enum_name(phase).data(),
+                    times_.data(),
+                    fractions.data(),
+                    static_cast<int>(count));
             }
-            TreePop();
+            ImPlot::EndPlot();
         }
+        TreePop();
+    }
+
+    if (TreeNode("Phase correlation lengths"))
+    {
+        if (ImPlot::BeginPlot("Phase correlation lengths", {}))
+        {
+            ImPlot::SetupAxis(ImAxis_X1, "Physical time (s)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxis(ImAxis_Y1, "Correlation length (nm)", ImPlotAxisFlags_AutoFit);
+            ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
+            ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
+            ImPlot::SetupLegend(ImPlotLocation_NorthWest);
+
+            for (auto phase : studies::dealloying::analysis::Phases::active_phases)
+            {
+                auto const& lengths{ phase_correlation_lengths_[phase] };
+                const auto count{ std::min(times_.size(), lengths.size()) };
+                if (count == 0 or std::ranges::none_of(lengths, [](double value) { return std::isfinite(value); }))
+                    continue;
+                ImPlot::PlotLine(
+                    magic_enum::enum_name(phase).data(),
+                    times_.data(),
+                    lengths.data(),
+                    static_cast<int>(count));
+            }
+            ImPlot::EndPlot();
+        }
+        TreePop();
     }
 }
 
 void Visualization::show_kinetic_statistics() const
 {
-    if (CollapsingHeader("Kinetic statistics", opened))
+    if (TreeNode("Kinetic statistics"))
     {
         constexpr auto max_coord{ 11 };
         constexpr auto width{ 0.25 };
@@ -206,23 +201,24 @@ void Visualization::show_kinetic_statistics() const
             if (classes.empty())
                 continue;
 
-            auto title{ std::format("{} classes", magic_enum::enum_name(state)) };
+            auto const* title = state == kmc::event::Outcome::active ? "Active candidates"
+                : state == kmc::event::Outcome::accepted ? "Accepted events" : "Rejected selections";
 
-            if (TreeNode(title.c_str()))
+            if (TreeNode(title))
             {
-                std::map<Element, std::vector<int>> count_map;
+                std::map<Element, std::vector<double>> count_map;
 
                 for (auto& [descriptor, count] : classes)
                 {
                     if (not count_map.contains(descriptor.element))
                         count_map[descriptor.element].resize(1 + max_coord);
-                    count_map[descriptor.element][descriptor.coordination] += (int)count;
+                    count_map[descriptor.element][descriptor.coordination] += static_cast<double>(count);
                 }
 
-                if (ImPlot::BeginPlot(title.c_str(), {}))
+                if (ImPlot::BeginPlot(title, {}))
                 {
-                    ImPlot::SetupAxis(ImAxis_X1, "coordination");
-                    ImPlot::SetupAxis(ImAxis_Y1, "frequency");
+                    ImPlot::SetupAxis(ImAxis_X1, "Coordination");
+                    ImPlot::SetupAxis(ImAxis_Y1, "Count");
 
                     const double y_baseline = 1e-1;
                     ImPlot::SetupAxisLimits(ImAxis_Y1, y_baseline, 1e9, ImGuiCond_Always);
@@ -246,6 +242,7 @@ void Visualization::show_kinetic_statistics() const
                 TreePop();
             }
         }
+        TreePop();
     }
 }
 
