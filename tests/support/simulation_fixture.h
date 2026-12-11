@@ -212,9 +212,9 @@ namespace test::simulation_fixture
 
     template <class KineticsT = TestKinetics,
         class ModelT = kmc::Model<Atomic, KineticsT, TestProcesses>>
-    Setup<ModelT> make_setup()
+    simulation::Setup<ModelT> make_setup()
     {
-        Setup<ModelT> setup;
+        simulation::Setup<ModelT> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.model = ModelT{ KineticsT{} };
@@ -237,7 +237,7 @@ namespace test::simulation_fixture
     }
 
     template <class SimulationT>
-    void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, Step step)
+    void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, simulation::Step step)
     {
         auto const& lattice{ simulation.microstate() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
@@ -344,7 +344,7 @@ namespace test::simulation_fixture
     class CheckingObserverT final : public Observer
     {
     public:
-        explicit CheckingObserverT(Step target, TestProcesses processes = {}, Step initial_step = 0)
+        explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
             : Observer{ Resolution{ 1, 1.0 } }, target_{ target },
               last_step_{ initial_step }, processes_{ processes }
         { }
@@ -415,7 +415,7 @@ namespace test::simulation_fixture
                 processes_, last_step_);
         }
 
-        Step last_step() const { return last_step_; }
+        simulation::Step last_step() const { return last_step_; }
         std::size_t selected_count() const { return selections_; }
         std::size_t rejected_count() const { return rejections_; }
         std::size_t processed_count() const { return processed_; }
@@ -426,8 +426,8 @@ namespace test::simulation_fixture
 
     private:
         Atomic const* crystal_{};
-        Step target_{};
-        Step last_step_{};
+        simulation::Step target_{};
+        simulation::Step last_step_{};
         TestProcesses processes_;
         std::size_t selections_{};
         std::size_t rejections_{};

@@ -10,7 +10,7 @@
 #include "trajectory.h"
 #include "viewer/core.h"
 #include "kmc/analysis_plan.h"
-#include "kmc/setup.h"
+#include "simulation/setup.h"
 #include "kmc/simulation.h"
 #include "state.h"
 
@@ -24,7 +24,7 @@ public:
     ~Viewer();
 
     template <class ModelT>
-    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
+    kmc::Simulation const& create_simulation(simulation::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
         std::unique_ptr<Extension> scene_extension = {});
 
     // The standalone microstate must outlive the Viewer or the next load.
@@ -86,7 +86,7 @@ private:
 
 template <class ModelT>
 kmc::Simulation const&
-viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
+viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
     std::unique_ptr<Extension> scene_extension)
 {
     static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);

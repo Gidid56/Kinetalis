@@ -211,7 +211,7 @@ namespace
             ut::expect(observer.accepted());
             if (not observer.accepted())
                 return;
-            ut::expect(ut::eq(simulation.step(), Step{ 1 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 1 }));
             std::vector<bool> expected(lattice.sites().size());
             auto source{ lattice.site(observer.source_index()) };
             expected[source.index()] = true;
@@ -253,7 +253,7 @@ namespace
             const auto status{ simulation.run(plan) };
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed);
-            ut::expect(ut::eq(simulation.step(), Step{ 40 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 40 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
         };
 
@@ -344,7 +344,7 @@ namespace
             ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(), 0.0));
             AnalysisPlan<TestModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
-            ut::expect(ut::eq(simulation.step(), Step{}));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{}));
             static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
             ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));
         };
@@ -362,7 +362,7 @@ namespace
             plain.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
             ut::expect(not plain.get<control::RejectionLimit>().stop_requested(simulation));
-            ut::expect(ut::eq(simulation.step(), Step{ 15 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 15 }));
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
@@ -412,7 +412,7 @@ namespace
             auto const status{ simulation.run(plan) };
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
-            ut::expect(ut::eq(simulation.step(), Step{ 120 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 120 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
             ut::expect(ut::eq(checker.processed_count(), std::size_t{ 120 }));
             ut::expect(ut::eq(checker.selected_count(),
@@ -449,8 +449,8 @@ namespace
 
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(optimized.run(optimized_plan) == simulation::Status::analysed);
-            ut::expect(reference.step() == Step{40});
-            ut::expect(optimized.step() == Step{40});
+            ut::expect(reference.step() == simulation::Step{40});
+            ut::expect(optimized.step() == simulation::Step{40});
             expect_same_state(reference, optimized);
         };
 
@@ -477,7 +477,7 @@ namespace
                     cached.microstate().sites().size() *
                     (sizeof(lattice::Position) + sizeof(lattice::Geometry::BasisIndex)));
 
-                for (Step target : { Step{1}, Step{20}, Step{120} })
+                for (simulation::Step target : { simulation::Step{1}, simulation::Step{20}, simulation::Step{120} })
                 {
                     AnalysisPlan<CachedModel> cached_plan;
                     cached_plan.template add<control::StepLimit>(target);
@@ -529,7 +529,7 @@ namespace
 
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
-            ut::expect(compact.step() == Step{120});
+            ut::expect(compact.step() == simulation::Step{120});
             expect_same_state(reference, compact);
         };
 
@@ -618,7 +618,7 @@ namespace
                 plan.add<control::RejectionLimit>(4096);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
                 ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-                ut::expect(simulation.step() == Step{ 20 });
+                ut::expect(simulation.step() == simulation::Step{ 20 });
             };
 
             run(pooled);
@@ -643,7 +643,7 @@ namespace
                 plan.add<TrackClassCounts>();
                 plan.add<control::RejectionLimit>(4096);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
-                ut::expect(simulation.step() == Step{40});
+                ut::expect(simulation.step() == simulation::Step{40});
             };
             run(full);
             run(compact);
@@ -660,7 +660,7 @@ namespace
             auto const full_status{ uninterrupted.run(one_pass) };
             ut::expect(not one_pass.get<control::RejectionLimit>().stop_requested(uninterrupted));
             ut::expect(full_status == simulation::Status::analysed);
-            ut::expect(ut::eq(uninterrupted.step(), Step{ 40 }));
+            ut::expect(ut::eq(uninterrupted.step(), simulation::Step{ 40 }));
 
             AnalysisPlan<TestModel> first_phase;
             first_phase.add<control::StepLimit>(15);
@@ -669,7 +669,7 @@ namespace
             auto const first_status{ resumed.run(first_phase) };
             ut::expect(not first_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(first_status == simulation::Status::analysed);
-            ut::expect(ut::eq(resumed.step(), Step{ 15 }));
+            ut::expect(ut::eq(resumed.step(), simulation::Step{ 15 }));
 
             AnalysisPlan<TestModel> second_phase;
             second_phase.add<control::StepLimit>(40);
@@ -678,7 +678,7 @@ namespace
             auto const second_status{ resumed.run(second_phase) };
             ut::expect(not second_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(second_status == simulation::Status::analysed);
-            ut::expect(ut::eq(resumed.step(), Step{ 40 }));
+            ut::expect(ut::eq(resumed.step(), simulation::Step{ 40 }));
             expect_same_state(uninterrupted, resumed);
         };
     };

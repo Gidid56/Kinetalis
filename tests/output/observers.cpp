@@ -67,7 +67,7 @@ namespace
             plan.add<control::StepLimit>(20);
             plan.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(simulation.step() == Step{20});
+            ut::expect(simulation.step() == simulation::Step{20});
             ut::expect(probe.initial == physics::quantity::Duration{});
             ut::expect(probe.terminal == simulation.run_duration());
         };
@@ -102,10 +102,10 @@ namespace
             ut::expect(simulation.run(second) == simulation::Status::analysed);
             ut::expect(not second.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(probe.starts == 1u and probe.completions == 1u);
-            std::vector<Step> steps;
+            std::vector<simulation::Step> steps;
             for (auto const& snapshot : probe.snapshots)
                 steps.push_back(snapshot.step);
-            ut::expect(steps == std::vector<Step>{ 5, 7, 9, 13, 14 });
+            ut::expect(steps == std::vector<simulation::Step>{ 5, 7, 9, 13, 14 });
             if (not probe.snapshots.empty())
                 ut::expect(probe.snapshots.front().time == start_time);
         };
@@ -278,7 +278,7 @@ namespace
 
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
                 ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-                ut::expect(ut::eq(simulation.step(), Step{8}));
+                ut::expect(ut::eq(simulation.step(), simulation::Step{8}));
                 ut::expect(ut::eq(verify.events, std::size_t{8}));
             }
         };

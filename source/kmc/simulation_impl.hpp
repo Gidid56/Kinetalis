@@ -13,7 +13,7 @@
 namespace kmc
 {
     template <class ModelT>
-    RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(Setup<ModelT> const& setup, lattice::GeometryCache* cache)
+    RejectionTreeSimulation<ModelT>::RejectionTreeSimulation(simulation::Setup<ModelT> const& setup, lattice::GeometryCache* cache)
         : Simulation{ setup.seed },
           microstate_{ setup.create_microstate(rng_, cache) },
           model_{ setup.model }

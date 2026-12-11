@@ -58,7 +58,7 @@ bool successful = runner.run(make_campaign);
 
 This example creates eight samples: two setups with four independent replicates each. Every sample owns a fresh simulation and analysis plan. The same mechanism supports sweeps of temperature, potential, geometry or any other model parameters.
 
-**Explore:** [campaign definition](campaign.h) · [setup interface](../kmc/setup.h) · [example projects](../../studies/dealloying/projects/).
+**Explore:** [campaign definition](campaign.h) · [setup interface](../simulation/setup.h) · [example projects](../../studies/dealloying/projects/).
 
 ### 2. Parallel execution across independent samples
 

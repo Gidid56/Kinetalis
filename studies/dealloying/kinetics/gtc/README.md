@@ -39,7 +39,7 @@ using GtcModel = kmc::Model<
     studies::dealloying::kinetics::gtc::GTC,
     studies::dealloying::Processes>;
 
-kmc::Setup<GtcModel> setup;
+simulation::Setup<GtcModel> setup;
 ~~~
 
 Supply a compatible FCC geometry specification and physical initializer and configure physical parameters explicitly. Dissolution retains the power-law energetics; the diffusion saddle is geometry dependent.

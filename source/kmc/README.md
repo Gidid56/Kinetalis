@@ -111,7 +111,7 @@ using namespace studies::dealloying;
 
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
 using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
-using Setup = kmc::Setup<Model>;
+using Setup = simulation::Setup<Model>;
 ~~~
 
 Site-rate caching is a compile-time memory/performance choice, independent of kinetic classification:
@@ -140,7 +140,7 @@ setup.model.kinetics().set_temperature(350_K);
 
 Static dispatch keeps the model-specific event path independent of virtual process calls. Generic observers use the non-templated simulation interface.
 
-**Explore:** [model](model.h) · [setup](setup.h) · [simulation interface](simulation.h) · [model example](../../studies/dealloying/model.h).
+**Explore:** [model](model.h) · [setup](../simulation/setup.h) · [simulation interface](simulation.h) · [model example](../../studies/dealloying/model.h).
 
 ### 4. Efficient stochastic event selection
 
@@ -242,7 +242,7 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 ## Observer contract
 
-`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
+`observe_selected` sees the pre-event microstate and the advanced clock; `observe_processed` sees the accepted change after rate updates. Microstate-specific observers obtain read-only state through `simulation::microstate_of<C>()`. Observers measuring physical changes compare the event location before and after execution. The plan's first run initializes observers from the current simulation state; an external pause preserves their accumulators and schedules. Resumption requires the same simulation at the paused step and time. Configure the plan before its first run. Snapshots are scheduled by accepted steps relative to the session origin, but output retains absolute simulation steps and physical time. Stopping criteria refer to absolute simulation state. See [output](../output/README.md) for measurement semantics.
 
 ## Further documentation
 

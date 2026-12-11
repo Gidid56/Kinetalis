@@ -1,6 +1,7 @@
 #pragma once
 #include "types.h"
-#include "kmc/setup.h"
+#include "simulation/setup.h"
+#include "kmc/types.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -16,7 +17,7 @@ namespace batch
         std::string name{};
         std::string seed{};
         std::size_t replicate_count{ 1 };
-        std::vector<kmc::Setup<ModelT>> setups;
+        std::vector<simulation::Setup<ModelT>> setups;
         kmc::PlanFactory<ModelT> analysis_plan;
         Postprocessor postprocessor;
 

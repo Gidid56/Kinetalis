@@ -164,9 +164,9 @@ namespace
         return keys;
     }
 
-    Setup<ProbeModel> make_probe_setup()
+    simulation::Setup<ProbeModel> make_probe_setup()
     {
-        Setup<ProbeModel> setup;
+        simulation::Setup<ProbeModel> setup;
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         setup.geometry.emplace(lattice::Specification{
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
@@ -187,7 +187,7 @@ namespace
             std::string_view name() const override { return "selected-slots"; }
             void observe_started(Simulation const& simulation) override
             {
-            lattice_ = &kmc::microstate_of<Atomic>(simulation);
+            lattice_ = &simulation::microstate_of<Atomic>(simulation);
             }
             void observe_selected(event::Record const& record) override
             {
@@ -467,7 +467,7 @@ namespace
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            ut::expect(ut::eq(simulation.step(), Step{ 320 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 320 }));
             ut::expect(logical_slot_keys(simulation) == initial_keys);
             ut::expect(simulation.kinetics().kinetic_classes() == initial_classes);
             ut::expect(ut::eq(simulation.rejection_fraction().value(), 0.0));

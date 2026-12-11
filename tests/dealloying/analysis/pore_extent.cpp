@@ -24,7 +24,7 @@ namespace
         "pore extent measures directional support and permanently invalidates at a periodic face"_test = [] {
             using studies::dealloying::analysis::PoreExtent;
             using Model = studies::dealloying::Model;
-            Setup<Model> setup;
+            simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
                 Atomic crystal{ std::move(geometry) };

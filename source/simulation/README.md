@@ -74,9 +74,11 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 **Explore:** [sampling algorithms](random_engine.cpp) · [chemistry](../chemistry/README.md) · [lattice geometry](../lattice/README.md).
 
-### 4. Shared simulation state
+### 4. Simulation setup and shared state
 
-[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
+[`simulation::Base`](base.h) owns the random engine, accepted-step counter, simulation status and computational timers. [`simulation::Setup<ModelT>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `MicrostateType` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
+
+[`simulation::MicrostateAccess<C>`](microstate_access.h) exposes read-only typed microstate access through `simulation::microstate_of<C>(base)`, independently of the simulation algorithm.
 
 ~~~cpp
 #include "kmc/simulation.h"
@@ -91,7 +93,7 @@ auto physical_time = sim.time();
 
 Physical time describes stochastic evolution under the KMC scheduler; computational runtime measures execution on the computer. The read-only public state interface helps keep lattice occupancy, cached rates and random-number consumption consistent.
 
-**Explore:** [base state](base.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
+**Explore:** [base state](base.h) · [setup](setup.h) · [microstate access](microstate_access.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
 
 ## Design principles
 

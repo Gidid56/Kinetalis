@@ -58,7 +58,7 @@ void Writer::observe_completed(kmc::Simulation const& kmc)
         write_final(kmc);
 }
 
-std::string Writer::snapshot_name(kmc::Step step) const
+std::string Writer::snapshot_name(simulation::Step step) const
 {
     return std::format("{:06} step_{}", snapshot_index_, step);
 }

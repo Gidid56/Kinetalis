@@ -34,8 +34,8 @@ The [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavi
 Adjust the workload in `main.cpp` and rebuild:
 
 ~~~cpp
-constexpr kmc::Step target_steps{ 100'000 };
-constexpr kmc::Step warmup_steps{ 1'000 };
+constexpr simulation::Step target_steps{ 100'000 };
+constexpr simulation::Step warmup_steps{ 1'000 };
 constexpr std::size_t measured_runs{ 5 };
 constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
 constexpr bool retain_positions{ true };

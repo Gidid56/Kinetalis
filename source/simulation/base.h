@@ -36,7 +36,7 @@ public:
         return static_cast<double>(tracked_.duration().count()) / timer_.duration().count();
     }
 
-    auto step() const { return step_; }
+    Step step() const { return step_; }
 
     RandomEngine const& rng() const noexcept { return rng_; }
 
@@ -45,7 +45,7 @@ protected:
 
     simulation::RandomEngine rng_;
 
-    std::uint64_t step_{};
+    Step step_{};
     std::atomic<Status> status_{};
 
     utility::Timer timer_{}, tracked_{};

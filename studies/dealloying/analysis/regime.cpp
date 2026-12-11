@@ -55,7 +55,7 @@ void Regime::capture_init(kmc::Simulation const& kmc)
     surface_.capture_init(kmc);
     event_flux_.capture_init(kmc);
 
-    auto const& crystal{ kmc::microstate_of<Model::MicrostateType>(kmc) };
+    auto const& crystal{ simulation::microstate_of<Model::MicrostateType>(kmc) };
     master_alloy_fraction_ = crystal.fraction(chemistry::Element::Au);
     lattice_volume_ = crystal.geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();

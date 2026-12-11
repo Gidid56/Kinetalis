@@ -35,7 +35,7 @@ namespace output
 
         void capture_init(kmc::Simulation const& simulation) override
         {
-            crystal_ = &kmc::microstate_of<C>(simulation);
+            crystal_ = &simulation::microstate_of<C>(simulation);
             counts_.fill(0);
             for (auto site : crystal_->sites())
                 ++counts_[site.element()];

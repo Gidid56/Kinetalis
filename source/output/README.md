@@ -174,7 +174,7 @@ private:
 
     void capture_snapshot(kmc::Simulation const& sim) override
     {
-        fraction_ = kmc::microstate_of<microstate::Atomic<>>(sim).solid_fraction();
+        fraction_ = simulation::microstate_of<microstate::Atomic<>>(sim).solid_fraction();
     }
 
     physics::Fraction fraction_{};

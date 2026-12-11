@@ -48,7 +48,7 @@ public:
     void observe_started(SimulationType const&);
     void observe_paused(SimulationType const&);
 
-    void observe_step(SimulationType const& simulation, Step step)
+    void observe_step(SimulationType const& simulation, simulation::Step step)
     {
         for (auto* observer : subscriptions_[Subscription::snapshot])
             observer->observe_step(simulation, step);

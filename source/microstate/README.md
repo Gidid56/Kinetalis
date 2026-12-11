@@ -55,5 +55,5 @@ The [microstate concepts](concepts.h) define a common geometry interface for mod
 ## Initial conditions
 
 Construct a microstate directly from its geometry and populate its physical state through
-the filling interface. For simulation construction, [kmc::Setup](../kmc/setup.h) stores
+the filling interface. For simulation construction, [simulation::Setup](../simulation/setup.h) stores
 the geometry specification and seeded initializer. Standalone microstates use the same filling interface directly.

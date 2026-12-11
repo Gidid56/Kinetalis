@@ -71,7 +71,7 @@ namespace
             plan.add<control::StepLimit>(0);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not regime.has_reached(Condition::passivated));
-            ut::expect(simulation.step() == Step{0});
+            ut::expect(simulation.step() == simulation::Step{0});
 
             TestSimulation reference{ setup };
             AnalysisPlan<Model> reference_plan;
@@ -121,7 +121,7 @@ namespace
                 Subscription subscriptions() const override { return Subscription::processed; }
                 void observe_started(Simulation const& simulation) override
                 {
-                    crystal = &microstate_of<Model::MicrostateType>(simulation);
+                    crystal = &simulation::microstate_of<Model::MicrostateType>(simulation);
                     previous.clear();
                     for (auto site : crystal->sites())
                         previous.push_back(site.element());
@@ -150,7 +150,7 @@ namespace
             plan.add<control::RejectionLimit>(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(simulation.step() == Step{40});
+            ut::expect(simulation.step() == simulation::Step{40});
 
             auto const& crystal{ simulation.microstate() };
             auto is_phase = [&](auto site, Phases::Phase phase) {

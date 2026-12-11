@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include "physics/physics.h"
+#include "simulation/types.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -10,9 +11,6 @@
 
 namespace kmc
 {
-    using Step = std::uint64_t;
-    using Steps = std::vector<Step>;
-
     using namespace physics::unit::literals;
 
     using Temperature = physics::quantity::AbsoluteTemperature;
@@ -35,9 +33,6 @@ namespace kmc
 
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
-
-    template <class ModelT>
-    struct Setup;
 
     template <class ModelT>
     class RejectionTreeSimulation;

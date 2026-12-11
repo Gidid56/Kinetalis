@@ -46,7 +46,7 @@ private:
     std::optional<Atomic> replay_;
     Bridge* viewer_bridge_{};
 
-    std::atomic<kmc::Step> playback_step_{};
+    std::atomic<simulation::Step> playback_step_{};
 
     detail::TrajectoryRecord pending_;
     detail::TrajectoryHistory records_;

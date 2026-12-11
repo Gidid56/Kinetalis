@@ -17,7 +17,7 @@ namespace output
 
         void capture_init(kmc::Simulation const& simulation) override
         {
-            crystal_ = &kmc::microstate_of<C>(simulation);
+            crystal_ = &simulation::microstate_of<C>(simulation);
             sites_ = crystal_->surface_atoms();
             bonds_ = crystal_->broken_bonds();
         }

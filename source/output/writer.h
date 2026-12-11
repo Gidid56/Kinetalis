@@ -41,7 +41,7 @@ public:
     virtual void write_final(kmc::Simulation const&) { }
 
     auto snapshot_index() const { return snapshot_index_; }
-    std::string snapshot_name(kmc::Step) const;
+    std::string snapshot_name(simulation::Step) const;
 
 private:
     std::filesystem::path root_{};

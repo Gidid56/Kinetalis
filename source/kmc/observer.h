@@ -33,13 +33,13 @@ public:
 
     struct Resolution
     {
-        kmc::Step min_snapshot_step{ 100 };
+        simulation::Step min_snapshot_step{ 100 };
         double snapshot_scale_factor{ 1.05 };
     };
 
     struct Snapshot
     {
-        kmc::Step step{};
+        simulation::Step step{};
         kmc::Time time{};
 
         friend bool operator==(Snapshot const&, Snapshot const&) = default;
@@ -73,20 +73,20 @@ public:
     virtual void observe_started(Simulation const&) { }
 
     // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
-    void observe_step(Simulation const& simulation, Step step)
+    void observe_step(Simulation const& simulation, simulation::Step step)
     {
         if (step >= next_snapshot_step_)
         {
             take_snapshot(simulation);
 
             const auto relative_step{ next_snapshot_step_ - session_start_step_ };
-            constexpr auto maximum{ std::numeric_limits<Step>::max() };
+            constexpr auto maximum{ std::numeric_limits<simulation::Step>::max() };
             if (resolution_.min_snapshot_step > maximum - relative_step)
                 throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
 
             const auto next_relative{ std::max(
                 relative_step + resolution_.min_snapshot_step,
-                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
+                math::round<simulation::Step>(relative_step * resolution_.snapshot_scale_factor)) };
             if (next_relative > maximum - session_start_step_)
                 throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
             next_snapshot_step_ = session_start_step_ + next_relative;
@@ -104,7 +104,7 @@ public:
     // Lifecycle callbacks do not require a subscription.
     virtual Subscription subscriptions() const { return Subscription::all; }
 
-    Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
+    simulation::Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
 
     virtual std::string_view name() const = 0;
     virtual std::string settings() const { return {}; }
@@ -123,14 +123,14 @@ protected:
 private:
     template <class> friend class kmc::AnalysisPlan;
 
-    void initialize_schedule(Step start) noexcept
+    void initialize_schedule(simulation::Step start) noexcept
     {
         session_start_step_ = start;
         next_snapshot_step_ = start;
     }
 
-    Step session_start_step_{};
-    Step next_snapshot_step_{};
+    simulation::Step session_start_step_{};
+    simulation::Step next_snapshot_step_{};
 };
 
 namespace kmc

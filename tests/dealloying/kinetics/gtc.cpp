@@ -53,9 +53,9 @@ namespace
     static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site ==
         (studies::dealloying::Model::cache_site_rates ? sizeof(Rate) : 0));
 
-    kmc::Setup<GtcModel> gtc_setup()
+    simulation::Setup<GtcModel> gtc_setup()
     {
-        kmc::Setup<GtcModel> setup;
+        simulation::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
         setup.geometry.emplace(lattice::Specification{
@@ -153,7 +153,7 @@ namespace
     class GtcReferenceObserver : public kmc::Observer
     {
     public:
-        explicit GtcReferenceObserver(kmc::Step target)
+        explicit GtcReferenceObserver(simulation::Step target)
             : Observer{Resolution{1,1.0}},target_{target} {}
 
         std::string_view name() const override { return "gtc-full-reference"; }
@@ -171,7 +171,7 @@ namespace
             expect_gtc_reference_state(dynamic_cast<GtcSimulation const&>(simulation));
         }
     private:
-        kmc::Step target_{};
+        simulation::Step target_{};
     };
 
     ut::suite<"kinetics.gtc"> gtc_tests = [] {

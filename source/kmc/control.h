@@ -9,7 +9,7 @@
 class control::StepLimit : public kmc::Observer
 {
 public:
-    explicit StepLimit(kmc::Step limit) : limit_{ limit } { }
+    explicit StepLimit(simulation::Step limit) : limit_{ limit } { }
 
     bool stop_requested(kmc::Simulation const&) const override;
     Subscription subscriptions() const override { return Subscription::stopping; }
@@ -18,7 +18,7 @@ private:
     std::string_view name() const override { return "step_limit"; }
     std::string settings() const override { return std::format("limit = {}", limit_); }
 
-    kmc::Step limit_{};
+    simulation::Step limit_{};
 };
 
 // Stop after a consecutive sequence of rejected event selections.

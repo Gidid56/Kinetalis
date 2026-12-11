@@ -54,7 +54,7 @@ namespace studies::dealloying::projects::film_detachment
             return setup;
         }
 
-        Campaign make_campaign(std::string name, std::size_t replicates, kmc::Step steps, bool snapshots)
+        Campaign make_campaign(std::string name, std::size_t replicates, simulation::Step steps, bool snapshots)
         {
             return Campaign{
                 .name = std::move(name),

@@ -24,7 +24,7 @@ namespace
         for (auto const& layer : profile.layers())
         {
             std::size_t sites{}, ag{}, au{}, vacancies{};
-            for (auto const& site : kmc::microstate_of<Atomic>(simulation).sites())
+            for (auto const& site : simulation::microstate_of<Atomic>(simulation).sites())
                 if (physics::abs(site.position()[axis] - layer.position) <=
                     1_fm)
                 {
@@ -39,7 +39,7 @@ namespace
             ut::expect(ut::eq(layer.count(Element::none), vacancies));
             total += sites;
         }
-        ut::expect(ut::eq(total, kmc::microstate_of<Atomic>(simulation).sites().size()));
+        ut::expect(ut::eq(total, simulation::microstate_of<Atomic>(simulation).sites().size()));
     }
 
     ut::suite<"output.composition_profile"> profile_tests = [] {
@@ -83,7 +83,7 @@ namespace
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            ut::expect(simulation.step() == kmc::Step{ 100 });
+            ut::expect(simulation.step() == simulation::Step{ 100 });
             ut::expect(not profile.uses_direct_indexing());
             check_profile(profile, simulation, math::Axis::z);
         };

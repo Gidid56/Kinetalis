@@ -82,4 +82,4 @@ Include `simulation/types.h` for seed definitions if needed. Configure the setup
 
 For critical-potential calibration and overpotential-based sizing, see the [mechanism project](../projects/mechanism/README.md).
 
-**Explore:** [setup declarations](setups.h) · [implementation](setups.cpp) · [kinetic conventions](../kinetics/README.md) · [KMC setup interface](../../../source/kmc/setup.h).
+**Explore:** [setup declarations](setups.h) · [implementation](setups.cpp) · [kinetic conventions](../kinetics/README.md) · [simulation setup interface](../../../source/simulation/setup.h).

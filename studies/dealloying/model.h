@@ -2,7 +2,7 @@
 #include "process.h"
 #include "kinetics/linear_bond_breaking.h"
 #include "kmc/model.h"
-#include "kmc/setup.h"
+#include "simulation/setup.h"
 #include "batch/campaign.h"
 
 namespace studies::dealloying
@@ -18,6 +18,6 @@ namespace studies::dealloying
         static constexpr bool cache_site_rates{ true };
     };
 
-    using Setup = kmc::Setup<Model>;
+    using Setup = simulation::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 }

@@ -50,7 +50,7 @@ namespace
 
             ut::expect(first.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(first));
-            ut::expect(ut::eq(first.step(), Step{ 1 }));
+            ut::expect(ut::eq(first.step(), simulation::Step{ 1 }));
             ut::expect(plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
         };
@@ -100,7 +100,7 @@ namespace
             auto& limit{ plan.add<control::RejectionLimit>(3) };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(limit.stop_requested(simulation));
-            ut::expect(simulation.step() == Step{0});
+            ut::expect(simulation.step() == simulation::Step{0});
             ut::expect(simulation.rejection_fraction().value() == 1.0);
         };
 
@@ -119,10 +119,10 @@ namespace
             probe.observe_step(simulation, 1);
             probe.observe_step(simulation, 2);
             ut::expect(ut::eq(probe.count, std::size_t{ 1 }));
-            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 3 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), simulation::Step{ 3 }));
             probe.observe_step(simulation, 3);
             ut::expect(ut::eq(probe.count, std::size_t{ 2 }));
-            ut::expect(ut::eq(probe.next_snapshot_step(), Step{ 6 }));
+            ut::expect(ut::eq(probe.next_snapshot_step(), simulation::Step{ 6 }));
         };
 
         "a paused session resumes exactly once and completed plans cannot restart"_test = [] {
@@ -152,10 +152,10 @@ namespace
             ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(plan.status() == Status::active);
-            ut::expect(simulation.step() == Step{ 3 });
+            ut::expect(simulation.step() == simulation::Step{ 3 });
             ut::expect(probe.starts == 1u and probe.completions == 0u);
             ut::expect(ut::throws<std::logic_error>([&] { other.run(plan); }));
-            ut::expect(other.step() == Step{});
+            ut::expect(other.step() == simulation::Step{});
             ut::expect(ut::throws<std::logic_error>([&] { plan.add<control::StepLimit>(9); }));
             ut::expect(ut::throws<std::logic_error>([&] { plan.set_resolution({ 1, 1.0 }); }));
 
@@ -184,7 +184,7 @@ namespace
             ut::expect(simulation.run(intervening) == simulation::Status::analysed);
             ut::expect(not intervening.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
-            ut::expect(simulation.step() == Step{ 2 });
+            ut::expect(simulation.step() == simulation::Step{ 2 });
         };
 
         "exhausted sessions finalize once"_test = [] {
@@ -225,7 +225,7 @@ namespace
 
                 bool active_{};
                 std::size_t selected_{}, processed_{}, started_{}, completed_{};
-                std::vector<Step> snapshots_;
+                std::vector<simulation::Step> snapshots_;
             };
 
             TestSimulation simulation{ make_setup() };
@@ -241,7 +241,7 @@ namespace
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            ut::expect(ut::eq(simulation.step(), Step{ 5 }));
+            ut::expect(ut::eq(simulation.step(), simulation::Step{ 5 }));
             ut::expect(ut::eq(disabled.started_, std::size_t{ 1 }));
             ut::expect(ut::eq(disabled.completed_, std::size_t{ 1 }));
             ut::expect(ut::eq(disabled.selected_, std::size_t{}));
@@ -251,10 +251,10 @@ namespace
             ut::expect(ut::eq(slow.processed_, std::size_t{ 5 }));
             ut::expect(ut::that % fast.selected_ >= fast.processed_);
             ut::expect(ut::eq(slow.selected_, fast.selected_));
-            ut::expect(fast.snapshots_ == std::vector<Step>{ 0, 2, 4 } or
-                       fast.snapshots_ == std::vector<Step>{ 1, 2, 4 });
-            ut::expect(slow.snapshots_ == std::vector<Step>{ 0, 3 } or
-                       slow.snapshots_ == std::vector<Step>{ 1, 3 });
+            ut::expect(fast.snapshots_ == std::vector<simulation::Step>{ 0, 2, 4 } or
+                       fast.snapshots_ == std::vector<simulation::Step>{ 1, 2, 4 });
+            ut::expect(slow.snapshots_ == std::vector<simulation::Step>{ 0, 3 } or
+                       slow.snapshots_ == std::vector<simulation::Step>{ 1, 3 });
         };
     };
 }

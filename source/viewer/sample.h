@@ -6,7 +6,7 @@ namespace viewer::gui
 {
     struct Status
     {
-        kmc::Step step{};
+        simulation::Step step{};
         physics::Fraction rejection_fraction{};
         kmc::Time physical_time{};
         physics::quantity::Duration run_duration{};

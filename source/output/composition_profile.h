@@ -91,7 +91,7 @@ namespace output
     template <microstate::IsAtomicMicrostate C>
     void CompositionProfile<C>::capture_init(kmc::Simulation const& simulation)
     {
-        crystal_ = &kmc::microstate_of<C>(simulation);
+        crystal_ = &simulation::microstate_of<C>(simulation);
         layers_.clear();
         origin_ = {};
         inverse_spacing_ = {};

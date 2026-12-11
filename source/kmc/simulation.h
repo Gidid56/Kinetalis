@@ -12,7 +12,8 @@
 #include "model.h"
 #include "event.h"
 #include "rate_tree.h"
-#include "setup.h"
+#include "simulation/setup.h"
+#include "simulation/microstate_access.h"
 #include "slot_storage.h"
 
 #include <stop_token>
@@ -47,27 +48,9 @@ protected:
     bool class_counts_enabled_{};
 };
 
-// Microstate-specific observers can inspect a microstate without knowing its model.
-namespace kmc
-{
-    template <class C>
-    class MicrostateAccess
-    {
-    public:
-        virtual ~MicrostateAccess() = default;
-        virtual C const& microstate() const noexcept = 0;
-    };
-
-    template <class C>
-    C const& microstate_of(Simulation const& simulation)
-    {
-        return dynamic_cast<MicrostateAccess<C> const&>(simulation).microstate();
-    }
-}
-
 template <class ModelT>
 class kmc::RejectionTreeSimulation final : public Simulation,
-    public MicrostateAccess<typename ModelT::MicrostateType>
+    public simulation::MicrostateAccess<typename ModelT::MicrostateType>
 {
 public:
     using ModelType = ModelT;
@@ -76,7 +59,7 @@ public:
     static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
     static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
-    explicit RejectionTreeSimulation(Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
+    explicit RejectionTreeSimulation(simulation::Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
     MicrostateType const& microstate() const noexcept override { return microstate_; }
 
     simulation::Status run(AnalysisPlan<ModelT>&, std::stop_token = {});

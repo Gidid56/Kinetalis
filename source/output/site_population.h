@@ -67,7 +67,7 @@ namespace output
         void capture_init(kmc::Simulation const& simulation) override
         {
             simulation_ = &simulation;
-            crystal_ = &kmc::microstate_of<C>(simulation);
+            crystal_ = &simulation::microstate_of<C>(simulation);
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};

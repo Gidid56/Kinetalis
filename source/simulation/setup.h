@@ -1,17 +1,16 @@
 #pragma once
 #include "lattice/geometry.h"
-#include "simulation/random_engine.h"
-#include "simulation/types.h"
-#include "kmc/types.h"
-#include "kmc/model.h"
+#include "random_engine.h"
+#include "types.h"
 
 #include <functional>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
 
 template <class ModelT>
-struct kmc::Setup
+struct simulation::Setup
 {
     std::string name{};
     using Microstate = typename ModelT::MicrostateType;

@@ -31,7 +31,7 @@ void Phases::capture_init(kmc::Simulation const& kmc)
 {
     last_data_ = {};
 
-    crystal_ = &kmc::microstate_of<MicrostateType>(kmc);
+    crystal_ = &simulation::microstate_of<MicrostateType>(kmc);
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     site_count_ = crystal_->sites().size();
     pristine_.assign(site_count_, true);
