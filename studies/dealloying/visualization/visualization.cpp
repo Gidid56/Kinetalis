@@ -4,6 +4,9 @@
 #include "viewer/scene/point.h"
 #include "dealloying/kinetics/gtc/geometry.h"
 
+#include <algorithm>
+#include <string>
+
 using namespace studies::dealloying;
 using namespace studies::dealloying::visualization;
 using namespace physics::unit::literals;
@@ -87,10 +90,20 @@ void Visualization::show_status() const
 {
     if (status_.reached_conditions)
     {
-        TableNextColumn();
+        TableNextRow();
+        TableSetColumnIndex(0);
+        PushTextWrapPos(GetCursorPosX() + std::max(1.0f, GetContentRegionAvail().x));
         TextUnformatted("Dealloying regime");
-        TableNextColumn();
-        TextUnformatted(magic_enum::enum_flags_name(*status_.reached_conditions, '\n').c_str());
+        PopTextWrapPos();
+
+        TableSetColumnIndex(1);
+        const auto conditions{ *status_.reached_conditions };
+        const auto label{ conditions == analysis::Regime::Condition::none
+            ? std::string{ "None" }
+            : magic_enum::enum_flags_name(conditions, '\n') };
+        PushTextWrapPos(GetCursorPosX() + std::max(1.0f, GetContentRegionAvail().x));
+        TextUnformatted(label.c_str());
+        PopTextWrapPos();
     }
 }
 
