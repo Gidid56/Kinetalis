@@ -22,6 +22,7 @@ namespace output
     class KineticActivity : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Writer::Writer;
         using Descriptor = typename ModelT::KineticsType::Descriptor;
 

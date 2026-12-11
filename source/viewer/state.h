@@ -18,15 +18,14 @@ namespace viewer
         elements,
         coordination,
         id,
-        pristine,
     };
 
     struct SiteState
     {
         chemistry::Element element{};
-        lattice::Coordination coordination{};
-        lattice::Coordination max_neighbors{};
-        bool pristine{}, highlighted{};
+        Coordination coordination{};
+        Coordination max_neighbors{};
+        bool highlighted{};
 
         bool is_bulk() const noexcept { return coordination == max_neighbors; }
     };

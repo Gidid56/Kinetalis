@@ -16,10 +16,18 @@ namespace
     ut::suite<"dealloying.mechanism.calibration"> calibration_tests = [] {
         "calibrated reference potentials retain their values and interpolation"_test = [] {
             using mechanism::reference_critical_potential;
-            ut::expect(physics::abs((reference_critical_potential(0.1, 250_K) - 0.8667_V) / 1_V) < 1e-12);
-            ut::expect(physics::abs((reference_critical_potential(0.1, 300_K) - 0.8492_V) / 1_V) < 1e-12);
-            ut::expect(physics::abs((reference_critical_potential(0.1, 350_K) - 0.8336_V) / 1_V) < 1e-12);
-            ut::expect(physics::abs((reference_critical_potential(0.1, 325_K) - 0.8414_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 250_K, 0.1_mV) - 0.8667_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 300_K, 0.1_mV) - 0.8492_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 350_K, 0.1_mV) - 0.8336_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 325_K, 0.1_mV) - 0.8414_V) / 1_V) < 1e-12);
+        };
+
+        "default reference potentials are rounded to the 2 mV grid"_test = [] {
+            using mechanism::reference_critical_potential;
+            ut::expect(physics::abs((reference_critical_potential(0.1, 250_K) - 0.866_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 300_K) - 0.850_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 350_K) - 0.834_V) / 1_V) < 1e-12);
+            ut::expect(physics::abs((reference_critical_potential(0.1, 325_K) - 0.842_V) / 1_V) < 1e-12);
         };
 
         "all calibrated compositions preserve the original potential table"_test = [] {
@@ -41,7 +49,7 @@ namespace
             };
             for (std::size_t i{}; i < compositions.size(); ++i)
                 for (std::size_t j{}; j < temperatures.size(); ++j)
-                    ut::expect(physics::abs((reference_critical_potential(compositions[i], temperatures[j])
+                    ut::expect(physics::abs((reference_critical_potential(compositions[i], temperatures[j], 0.1_mV)
                         - potentials[i][j]) / 1_V) < 1e-12);
         };
 

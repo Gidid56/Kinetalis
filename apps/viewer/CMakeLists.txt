@@ -3,8 +3,7 @@ add_executable(kinetalis_viewer main.cpp)
 target_link_libraries(
     kinetalis_viewer
     PRIVATE
-        Kinetalis::viewer
-        Kinetalis::dealloying
+        Kinetalis::dealloying_viewer
 )
 
 kinetalis_target_defaults(kinetalis_viewer)

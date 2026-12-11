@@ -8,6 +8,7 @@ namespace studies::dealloying::projects::mechanism
     Campaign pore_growth();
     Campaign subcritical_amplitude_profiles();
     Campaign subcritical_passivation();
+    Campaign critical_potential_validation();
     Campaign critical_potential_vs_composition();
     Campaign critical_potential_vs_temperature();
     Campaign surface_excess_scan();

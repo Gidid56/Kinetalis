@@ -1,6 +1,6 @@
 #pragma once
+#include <array>
 #include <cstdint>
-#include "math/vector.h"
 
 namespace utility
 {
@@ -10,7 +10,7 @@ namespace utility
     //
     // Color data originate from resources/codegen/colors.xlsx.
     //
-    using Color = math::Vector<3, std::uint8_t>;
+    using Color = std::array<std::uint8_t, 3>;
 
     namespace color
     {

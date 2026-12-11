@@ -1,6 +1,8 @@
 #include "chemistry/element.h"
 
-#include "utility/utility.h"
+#include <magic_enum/magic_enum.hpp>
+#include <array>
+#include <concepts>
 
 #include <boost/ut.hpp>
 
@@ -52,6 +54,13 @@ namespace
             static_assert(name(Si) == "Silicon");
             static_assert(symbol(none) == "None");
             static_assert(name(none) == "no element");
+        };
+
+        "element colors are RGB byte arrays"_test = [] {
+            static_assert(std::same_as<decltype(color(H)), std::array<std::uint8_t, 3>>);
+            static_assert(color(H) == utility::Color{ 255, 255, 255 });
+            static_assert(color(none) == utility::Color{ 0, 0, 0 });
+            static_assert(utility::color::magenta == utility::color::fuchsia);
         };
 
         "database coverage"_test = [] {

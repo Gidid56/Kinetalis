@@ -15,7 +15,7 @@ namespace studies::dealloying::projects::mechanism
     constexpr ElectricPotential reference_critical_potential(
         physics::Fraction x0,
         physics::quantity::AbsoluteTemperature temperature = 300_K,
-        physics::quantity::Voltage resolution = 0.1_mV)
+        physics::quantity::Voltage resolution = 2_mV)
     {
         static constexpr std::array<physics::quantity::AbsoluteTemperature, 3> temperatures{
             250_K,

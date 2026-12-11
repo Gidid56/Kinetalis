@@ -17,7 +17,7 @@ namespace batch
         std::string seed{};
         std::size_t replicate_count{ 1 };
         std::vector<kmc::Setup<ModelT>> setups;
-        kmc::PlanFactory analysis_plan;
+        kmc::PlanFactory<ModelT> analysis_plan;
         Postprocessor postprocessor;
 
         constexpr std::size_t sample_count() const { return setups.size() * replicate_count; }

@@ -4,29 +4,6 @@
 
 #include <numbers>
 
-/*
-   This header file defines a namespace 'lattice' that encapsulates various enums,
-   constants, and constexpr functions related to crystal lattice structures.
-
-   - 'Bravais' enum lists different Bravais lattice types.
-   - 'System' enum defines various crystal systems.
-   - 'Centering' enum represents different types of centering within a lattice.
-
-   The 'centering' function determines centering based on a given Bravais type.
-   The 'system' function maps Bravais types to crystal systems.
-   The 'orthogonal' function checks if a crystal system is orthogonal.
-
-   Namespaces 'unit' and 'site' contain constants for unit cell and site coordinates, respectively.
-   The 'vectors' namespace includes constants and functions related to lattice vectors.
-   - 'conventional' sub-namespace generates conventional lattice vectors for different types.
-   - 'to' sub-namespace converts vectors to primitive lattice vectors based on centering.
-
-   The 'parameters' namespace provides constants for specific lattice parameters based on centering.
-
-   Overall, this header organizes essential lattice-related data structures, calculations, and
-   conversions required for generating crystal lattice structures.
-*/
-
 namespace lattice
 {
     // NOLINTBEGIN(readability-identifier-naming)

@@ -97,41 +97,6 @@ lattice::Position RandomEngine::position(lattice::Shape const& shape)
     return position;
 }
 
-lattice::Indices RandomEngine::miller_indices(int max_index)
-{
-    if (max_index <= 0)
-        throw std::invalid_argument{ "maxIndex must be greater than zero" };
-
-    const auto span{ 2ULL * static_cast<std::uint64_t>(max_index) };
-
-    std::array<int, 3> indices{};
-
-    do
-    {
-        std::ranges::generate(indices, [this, max_index, span] {
-            return static_cast<int>(static_cast<std::int64_t>(integer(span)) - max_index);
-        });
-    }
-    while (std::ranges::all_of(indices, [](int index) { return index == 0; }));
-
-    std::ranges::sort(indices, std::ranges::greater{}, [](int index) { return std::abs(index); });
-
-    if (indices.front() < 0)
-        for (auto& index : indices)
-            index *= -1;
-
-    std::ranges::stable_sort(indices, std::ranges::greater{}, math::sign<int>);
-
-    const auto divisor{
-        std::gcd(std::gcd(std::abs(indices[0]), std::abs(indices[1])), std::abs(indices[2]))
-    };
-
-    for (auto& index : indices)
-        index /= divisor;
-
-    return { indices[0], indices[1], indices[2] };
-}
-
 std::string RandomEngine::seed_to_string(Seed const& seed, std::string_view separator)
 {
     std::string text;

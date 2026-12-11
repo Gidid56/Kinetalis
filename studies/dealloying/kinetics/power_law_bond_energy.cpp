@@ -9,6 +9,8 @@
 using namespace physics::unit::literals;
 
 using namespace kmc;
+using studies::dealloying::Event;
+using studies::dealloying::Coordination;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
@@ -62,12 +64,12 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     // Preserve the v0.6.1 Ag9 dissolution rate at the same potential and
     // temperature. The diffusion transition state does not enter this calibration.
     using physics::constant::symbols::e;
-    constexpr lattice::Coordination reference_coordination{ 9 };
+    constexpr Coordination reference_coordination{ 9 };
 
     auto parameters{ electrochemical_parameters() };
     const Energy old_barrier{ reference_coordination * 0.15_eV };
     const Energy new_barrier{ lattice_energy_barrier(
-        { event::Type::dissolution, Element::Ag, reference_coordination }) };
+        { Event::dissolution, Element::Ag, reference_coordination }) };
 
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
@@ -84,7 +86,7 @@ physics::quantity::Energy PowerLawBondEnergy::binding_energy(Element element, do
 physics::quantity::Energy PowerLawBondEnergy::lattice_energy_barrier(Descriptor const& desc) const
 {
     const Energy initial{ binding_energy(desc.element, static_cast<double>(desc.coordination)) };
-    if (desc.event == event::Type::diffusion)
+    if (desc.event == Event::diffusion)
         return std::max<Energy>(Energy{},
             initial - binding_energy(desc.element, diffusion_transition_state_coordination));
 
@@ -101,14 +103,14 @@ Rate PowerLawBondEnergy::rate(Descriptor const& desc) const
 std::string PowerLawBondEnergy::binding_settings()
 {
     std::string text;
-    for (auto const element : lattice::active_elements)
+    for (auto const element : elements)
         std::format_to(std::back_inserter(text), "{}: coefficient = {:meV}; exponent = {}\n",
             element, power_law_bond_energy::dimer_bond_energy(element),
             power_law_bond_energy::coordination_exponent(element));
     return text;
 }
 
-std::string PowerLawBondEnergy::settings(std::span<const event::Type> events) const
+std::string PowerLawBondEnergy::settings(std::span<const Event> events) const
 {
     return std::format("Model = Power law bond energy\nDiffusion TS coordination = {}\n{}{}",
         diffusion_transition_state_coordination, binding_settings(),

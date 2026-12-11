@@ -1,8 +1,8 @@
 # Benchmark application
 
-**Measure lattice construction, simulation initialization and KMC execution under a reproducible workload.**
+**Measure geometry construction, memory footprint and KMC performance under a reproducible workload.**
 
-The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. It uses the same KMC and dealloying libraries as the other applications, without a third-party benchmarking framework.
+The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. The executable uses the KMC and dealloying libraries directly.
 
 ## Build and run
 
@@ -18,7 +18,7 @@ The target is independently enabled by `KINETALIS_BUILD_BENCHMARK`. See the [roo
 
 ## Benchmark workload
 
-The current [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavity workload:
+The [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavity workload:
 
 | Parameter | Value |
 | --- | --- |
@@ -29,7 +29,7 @@ The current [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au inter
 | Measured runs | Five per box size |
 | Run length | 100,000 accepted KMC steps |
 | Seed | Fixed 256-bit seed, identical for each run |
-| Observers | Step-limit criterion only; no snapshot writers |
+| Observers | Accepted-step stopping criterion |
 
 Adjust the workload in `main.cpp` and rebuild:
 
@@ -38,63 +38,29 @@ constexpr kmc::Step target_steps{ 100'000 };
 constexpr kmc::Step warmup_steps{ 1'000 };
 constexpr std::size_t measured_runs{ 5 };
 constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
+constexpr bool retain_positions{ true };
+constexpr bool retain_basis_indices{ true };
 ~~~
 
-There are no runtime benchmark parameters. A run fails if it does not reach the requested accepted-step limit.
+Both retention switches default to true. The initializer selects the center site when positions are retained and site zero for topology-only geometry. For paired comparisons, use the same initial vacancy index. Configure the benchmark in C++; its header reports both retention options and the site-rate cache setting. Successful runs reach the configured accepted-step limit.
 
 ## Interpret the measurements
 
 | Reported metric | What it measures |
 | --- | --- |
 | Lattice construction | Geometry, sites and neighbor lists. |
-| Total simulation initialization | Lattice construction, randomized occupancy and initial kinetic/rate-tree state. |
-| KMC execution | Elapsed computational time of `simulation.run()`. |
+| Shared geometry memory | Retained geometry object, site positions, topology and unit-cell basis. |
+| Simulation memory | Retained independent simulation storage, including microstate, event slots, optional site-rate cache, allocated rate tree, class catalogue and update buffers. |
 | KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
 
-Lattice construction is part of total initialization, not an additional interval. The analysis plan is constructed outside the measured intervals. Warm-up measurements are excluded. Results are arithmetic mean ± sample standard deviation across repeated timings of the same seeded workload, not a statistical ensemble of independent physical trajectories.
+Timed runs follow the warm-up and use a preconstructed analysis plan. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is the largest retained footprint measured after execution across those runs, reported in MiB and bytes per lattice site. The estimate sums object sizes and allocated container capacities, including allocated rate-tree branches. Geometry and independent simulation allocations are reported separately. The measurement scope covers retained storage; process RSS, construction peaks, allocator metadata, shared-pointer control blocks, strings, observers and model-specific auxiliary allocations require additional accounting.
 
-Rejected selections contribute to execution time, even though the reported per-step denominator counts accepted events only.
+Execution time includes all event selections; the per-step metric uses accepted events as its denominator.
 
-## Reference measurements
+## Reproducible comparisons
 
-Historical results supplied from a local **Windows | Benchmark | Release** run. The exact source revision was not recorded; these are reference measurements, not verified timings of the current code:
+Use a Release build and match hardware, compiler settings, initial microstate, physical parameters and random seeds across comparisons. Record the software revision and selected retention and rate-cache settings. Repeated runs quantify timing dispersion.
 
-| Box side | Lattice sites | Lattice construction (s) | Total simulation initialization (s) | KMC execution (s) | KMC time/accepted step (ns) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 5 nm | 8,788 | 0.0066 ± 0.0003 | 0.0069 ± 0.0002 | 0.0874 ± 0.0006 | **874.4 ± 6.3** |
-| 10 nm | 62,500 | 0.0435 ± 0.0008 | 0.0458 ± 0.0009 | 0.0878 ± 0.0008 | **878.1 ± 7.8** |
-| 20 nm | 500,000 | 0.3356 ± 0.0013 | 0.3553 ± 0.0020 | 0.0900 ± 0.0006 | **900.2 ± 5.8** |
-
-### Hardware
-
-| Property | Reported configuration |
-| --- | --- |
-| Processor | 13th Gen Intel Core i7-13700KF |
-| Base clock | 3.40 GHz |
-| Cores / logical processors | 16 / 24 (one socket) |
-| Cache | L1: 1.4 MB; L2: 24.0 MB; L3: 30.0 MB |
-| Observed CPU speed | 5.31 GHz (Task Manager snapshot, not a fixed benchmark clock) |
-| CPU utilization at snapshot | 5% |
-| Virtualization | Enabled |
-
-The processor's reported speed and utilization are snapshots rather than
-controlled benchmark conditions. The exact MSVC compiler version, Windows
-version, CPU affinity, and effective core frequency during the timed runs
-were not recorded. The measurements are single-simulation,
-single-thread execution, not a multi-core scaling benchmark.
-
-## Interpretation and reproducibility
-
-The measured cost rises from 874.4 to 900.2 ns per accepted step as the site
-count increases from 8,788 to 500,000. This describes the **specific fixed-step
-dealloying workload**, not an isolated complexity measurement of the event
-selector: different lattice sizes may have different proportions of diffusion,
-dissolution, and rejected events.
-
-For meaningful comparisons between commits or implementations, use the same
-hardware, compiler settings, fixed seed, and physical workload, and minimize
-competing system activity. These are diagnostic measurements, not CI pass/fail
-thresholds. See the [main README](../../README.md) for project context.
-
+See [reference measurements](RESULTS.md) for an example dataset and its provenance.
 
 **Further documentation:** [KMC scheduler](../../source/kmc/README.md) · [lattice construction](../../source/lattice/README.md) · [batch execution](../batch/README.md).

@@ -1,12 +1,14 @@
 # Kinetalis
 
-**An extensible C++ framework for lattice-based kinetic Monte Carlo and scientific computing.**
+**A C++ framework for exploring the dynamics of atomic systems through kinetic Monte Carlo simulations.**
 
-Kinetalis brings together efficient atomistic simulation, strongly typed physical calculations, crystallographic modeling, scientific measurements and reproducible research workflows in a single modular framework.
+How do materials evolve at the atomic scale? How do elementary processes such as atomic diffusion and dissolution give rise to changes in composition, morphology and microstructure over time?
 
-Originally developed to investigate electrochemical dealloying and the formation of nanoporous metals, Kinetalis separates the **physical model from the simulation machinery**. Its KMC engine is not tied to a particular alloy or rate law, and its foundational mathematics, physics and chemistry libraries are useful independently of KMC.
+Kinetalis provides a computational environment for investigating these questions. Define a crystalline system, specify the elementary processes and their physical rate laws, and simulate how the system evolves in physical time. Explore the evolving atomic structure in an interactive 3D viewer and measure its physical and structural properties.
 
-Write scientific code in physical units, define the elementary processes of interest, explore their dynamics interactively, and scale the same model to parallel simulation campaigns.
+The same model can be used for exploratory simulations on a desktop computer or for large simulation campaigns on computing clusters, enabling systematic parameter studies and statistical analysis across independent realizations.
+
+Kinetalis is designed to accommodate different physical systems without requiring changes to the simulation engine. Its reusable libraries for mathematics, physics, chemistry and crystallography support the development of new models and scientific computing beyond kinetic Monte Carlo.
 
 [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
 
@@ -14,70 +16,152 @@ Write scientific code in physical units, define the elementary processes of inte
 
 ### Scientific C++ with physical meaning
 
-The [physics library](source/physics/README.md) provides **170+ named physical quantity aliases, 1,000+ unit-literal suffixes, typed physical constants, unit-aware formatting and reusable physical equations**. Dimensional analysis and reference semantics are enforced at compile time; unit conversion is handled by the library.
+The [physics library](source/physics/README.md) provides **170+ named physical quantities, 1,000+ unit literals, physical constants and reusable equations**. Express inputs in familiar units, calculate with compile-time dimensional analysis, and format the results directly in the units and precision you need.
+
+For example, estimate how an additional activation barrier suppresses an atomic transition using transition-state theory:
 
 ~~~cpp
 #include "physics/physics.h"
 #include "physics/equations/kinetics.h"
-#include "math/math.h"
-#include <format>
+#include <print>
 
 using namespace physics;
 using namespace physics::quantity;
 using namespace physics::unit::literals;
 
-constexpr Length thickness = 5_nm + 0.02_um;
-constexpr AbsoluteTemperature temperature = 300_K;
-constexpr Energy barrier = 0.85_eV;
+constexpr AbsoluteTemperature temperature = 25_degC;
+constexpr Energy activation_energy = 0.60_eV;
+constexpr Energy additional_barrier = 150_meV;
 
-auto thermal_energy = constant::k_B * temperature;
-auto rate = equations::kinetics::tst_rate(barrier, temperature);
+constexpr auto thermal_energy = constant::k_B * temperature;
+const auto reference_rate = thermal_energy / constant::h *
+    physics::exp(-activation_energy / thermal_energy);
+const auto reduced_rate = equations::kinetics::tst_rate(
+    activation_energy + additional_barrier, temperature);
 
-std::format("{:nm}", thickness);    // 25 nm
-std::format("{:eV;.3f}", barrier);  // 0.850 eV
-
-// auto invalid = thickness + barrier; // compile-time error
+std::println("Thermal energy: {:meV;.2f}", thermal_energy);
+std::println("Reduced rate:   {:Hz;.2f}", reduced_rate);
+std::println("Waiting time:   {:ms;.1f}", 1 / reduced_rate);
+std::println("Suppression:    {:;.1f}", reference_rate / reduced_rate);
 ~~~
 
-The generic [math library](source/math/README.md) works directly with physical quantities. A vector norm returns a length, its squared norm an area, and a matrix inverse carries the appropriate reciprocal dimensions.
+~~~text
+Thermal energy: 25.69 meV
+Reduced rate:   1.31 Hz
+Waiting time:   766.2 ms
+Suppression:    343.2
+~~~
+
+For runtime data, use e.g. `quantity_cast<Unit::electronvolt>(measured_energy)`. The standard C++ formatter supports both human-readable results and separate numerical values (`{:v:meV;.2f}`) and unit symbols (`{:u:meV}`) for data export.
+
+The generic [math library](source/math/README.md) extends this approach to vectors and matrices. Calculate the atomic surface density and interplanar spacing of an FCC (111) crystal from its lattice constant:
 
 ~~~cpp
-constexpr math::Vector<3, Length> displacement{3_nm, 4_nm, 0_nm};
-constexpr auto distance = displacement.norm(); // 5 nm
-constexpr auto area = displacement.norm_squared(); // 25 nm²
+#include "math/math.h"
+#include "physics/physics.h"
+#include <print>
+
+using namespace physics::quantity;
+using namespace physics::unit::literals;
+using Vector = math::Vector<3, Displacement>;
+
+constexpr Length lattice_constant = 408_pm;
+constexpr auto half = lattice_constant / 2;
+
+constexpr Vector translation_1{ half, -half, 0_pm };
+constexpr Vector translation_2{ half, 0_pm, -half };
+constexpr Vector interlayer_translation{ half, half, 0_pm };
+
+constexpr auto surface_vector = translation_1.cross(translation_2);
+constexpr auto surface_normal = surface_vector.normalized();
+constexpr auto area_per_atom = surface_vector.norm();
+constexpr auto surface_atomic_density = 1 / area_per_atom;
+constexpr auto interplanar_spacing = interlayer_translation.dot(surface_normal);
+
+std::println("Surface normal: {:;.3f}", surface_normal);
+std::println("Plane spacing:  {:pm;.1f}", interplanar_spacing);
+std::println("Area per atom:  {:nm;.4f}", area_per_atom);
+std::println("Atomic density: {:nm;.2f}", surface_atomic_density);
 ~~~
 
-This reduces manual conversion and formula duplication while making numerical code easier to read, maintain and verify. The growing equation catalogue provides shared, tested implementations of standard physical relations.
+~~~text
+Surface normal: [0.577, 0.577, 0.577]
+Plane spacing:  235.6 pm
+Area per atom:  0.0721 nm²
+Atomic density: 13.87 nm⁻²
+~~~
+
+The dimensions of derived quantities and the corresponding output unit exponents follow automatically from the mathematical operations.
 
 ### Crystallography and atomistic modeling
 
 The [lattice library](source/lattice/README.md) combines crystallographic unit cells, arbitrary atomic bases, physically typed geometry, periodic boundary conditions and compact neighbor topology. It supports all 14 Bravais lattice types at the unit-cell level, together with reusable shapes for constructing films, particles, pores and other atomic configurations.
 
-The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies.
+To resolve a (111)-oriented FCC crystal atom by atom, construct its unit cell, obtain the interplanar spacing from the reciprocal lattice, and generate a finite lattice with periodic in-plane boundaries:
 
 ~~~cpp
-#include "lattice/lattice.h"
-#include "chemistry/chemistry.h"
+#include "lattice/geometry.h"
 
 using namespace lattice;
-using enum chemistry::Element;
+using namespace physics::unit::literals;
 
-auto fcc = UnitCell::conventional<Bravais::cF>(408_pm);
-auto pore = shape::sphere(2_nm);
-chemistry::Composition alloy{{Ag, 0.75}, {Au, 0.25}};
+auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
+const Indices orientation{ 1, 1, 1 };
+
+auto atomic_volume = cell.volume() / cell.size();
+auto plane_spacing = 1 / cell.miller_plane(orientation).norm(); // ~236 pm
+
+Geometry geometry{ Specification{
+    .unit_cell = cell,
+    .orientation = orientation,
+    .scale = Parameters{ 10_nm, 10_nm, 15_nm },
+    .periodic_boundaries = math::Axis::x | math::Axis::y
+} };
+
+auto site_count = geometry.size();
+auto center = geometry.center_site();
+auto neighbors = geometry.neighbors(center.index());
 ~~~
+
+The lattice generator constructs the sites and their neighbor topology, including periodic connections. Geometry remains independent of physical occupation. The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies for assigning physical states to lattice sites.
 
 ### Extensible, efficient KMC
 
-The [KMC engine](source/kmc/README.md) combines compile-time process definitions and interchangeable kinetic laws with a continuous-time stochastic scheduler. Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates are designed for efficient execution in large lattice systems.
+The [KMC engine](source/kmc/README.md) samples elementary processes in continuous physical time. A model combines a physical microstate, a kinetic law and a collection of allowed processes. For example, the dealloying study combines selective dissolution and surface diffusion with a linear bond-breaking rate law.
+
+To investigate how a (111)-oriented Ag–Au film evolves during dealloying, configure the initial system and select the measurements of interest. Here the simulation records physical time, surface-site populations and the layer-resolved redistribution of silver and gold:
 
 ~~~cpp
-// The default dealloying model:
-using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+#include "dealloying/setups/setups.h"
+#include "kmc/simulation.h"
+#include "kmc/analysis_plan.h"
+#include "kmc/control.h"
+#include "output/diagnostics.h"
+#include "output/surface.h"
+#include "output/composition_profile.h"
+
+using namespace physics::unit::literals;
+namespace dealloying = studies::dealloying;
+using Model = dealloying::Model;
+
+auto setup = dealloying::setups::thin_film(
+    0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
+
+kmc::RejectionTreeSimulation<Model> simulation{ setup };
+kmc::AnalysisPlan<Model> plan;
+
+plan.add<output::Time>("results");
+plan.add<output::Surface<>>("results");
+plan.add<output::CompositionProfile<>>("results", math::Axis::z)
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+plan.add<control::StepLimit>(10000);
+
+simulation.run(plan);
 ~~~
 
-New physical models can reuse the scheduler, analysis framework and batch infrastructure. Current event abstractions target one- and two-site occupancy changes on fixed lattice graphs; more general reactions may require extensions.
+This is an illustrative configuration with a nominal gold fraction of 25%, a lateral size of 10 nm and a 3 nm gold substrate. The setup factory constructs the geometry and the initial atomic occupation; the model determines which transitions can occur and their rates. The measurements are independent of those rate definitions and can be reused with other compatible models.
+
+Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates support efficient simulation of large lattice systems. Physical models reuse the scheduler, analysis framework and batch infrastructure; event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
 
 ### From individual events to reproducible ensembles
 
@@ -86,7 +170,7 @@ New physical models can reuse the scheduler, analysis framework and batch infras
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned random engines, hierarchical seed derivation, recorded sample seeds and build provenance.
 
-The [benchmark application](apps/benchmark/README.md) measures construction and execution costs separately. Historical measurements on a fixed Ag–Au workload reported approximately 0.9 microseconds per accepted step for boxes containing up to 500,000 sites; these are hardware- and workload-specific results, not a guarantee for the current revision.
+The [benchmark application](apps/benchmark/README.md) measures geometry construction, retained memory and KMC execution under controlled workloads.
 
 ## Get started
 
@@ -94,7 +178,7 @@ The [benchmark application](apps/benchmark/README.md) measures construction and 
 
 - A compiler and standard library supporting the C++26 features used by Kinetalis: MSVC Build Tools 14.52+ (Visual Studio 2026) or GCC 14+.
 - CMake 3.25+, Ninja and Git.
-- No separately installed C++ libraries for the core and batch application.
+- The core and batch application use bundled C++ dependencies.
 
 The optional viewer requires OpenGL and the graphical Git submodules. Tests use the header-only Boost.UT library.
 
@@ -162,7 +246,7 @@ To run a predefined batch campaign, select its factory in [apps/batch/main.cpp](
 kinetalis_batch --concurrency 8
 ~~~
 
-Campaign selection currently takes place in C++, not through a runtime menu. Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
+Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
 
 ## Applications
 
@@ -186,11 +270,11 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
-The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; some analysis panels remain specific to dealloying. See the [viewer guide](apps/viewer/README.md) for controls and configuration examples.
+The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; the dealloying extension supplies study-specific analysis panels. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests
 
-Build and run the ten module suites using the supplied presets. For example, on Linux:
+Build and run the module suites using the supplied presets. For example, on Linux:
 
 ~~~sh
 cmake --preset ubuntu-tests-debug
@@ -212,14 +296,15 @@ source/     Reusable scientific and simulation libraries
 
 ### Core libraries
 
-Every module has its own feature-oriented README, with examples and links to implementation details or technical references.
+Every module has its own feature-oriented README with examples, implementation details and numerical conventions. Detailed [quantity semantics](source/physics/README.md#beyond-dimensional-analysis) and the [KMC algorithm](source/kmc/README.md#algorithm) are documented in their respective module READMEs.
 
 | Module | Capabilities |
 | --- | --- |
 | [Math](source/math/README.md) | Generic, fixed-size vectors, matrices and numerical utilities |
 | [Physics](source/physics/README.md) | Physical quantities, unit conversion, formatting, constants and equations |
 | [Chemistry](source/chemistry/README.md) | Elements, atomic data and multicomponent compositions |
-| [Lattice](source/lattice/README.md) | Crystallography, geometric regions, atomic configurations and neighbor topology |
+| [Lattice](source/lattice/README.md) | Crystallography, geometric regions and immutable neighbor topology |
+| [Microstate](source/microstate/README.md) | Physical state, site views and atomic environment caches |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
 | [Output](source/output/README.md) | Scientific observables, diagnostics, snapshots and export |
@@ -256,7 +341,7 @@ The [electrochemical dealloying study](studies/dealloying/README.md) investigate
 | [Monolayer](studies/dealloying/projects/monolayer/README.md) | Lateral dealloying and lattice-gas coarsening |
 | [Ternary](studies/dealloying/projects/ternary/README.md) | Planned Ag–Cu–Au extension |
 
-The project documentation distinguishes implemented research campaigns, reconstructed publication workflows and exploratory or planned studies. Model calibration and scientific validation remain specific to each investigation.
+The project guides describe scientific objectives, simulation protocols, parameter provenance and the applicable validation scope.
 
 ## Citation
 
@@ -265,7 +350,7 @@ Kinetalis is available under the MIT License. For scientific work based on the s
 - **G. Henkelmann, D. Waldow, M. Liu, L. Lührs, Y. Li, and J. Weissmüller**, “Self-Detachment and Subsurface Densification of Dealloyed Nanoporous Thin Films,” *Nano Letters* **22**(16), 6787–6793 (2022). https://doi.org/10.1021/acs.nanolett.2c02666
 - **G. Henkelmann, X. Wu, and J. Weissmüller**, “Mitigating the Film–Substrate Decohesion in Nanoporous Metals,” *APL Materials* **13**, 091116 (2025). https://doi.org/10.1063/5.0287477
 
-GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff). The publication on pore growth, passivation, and bifurcation will be added after publication.
+GitHub citation metadata is provided in [`CITATION.cff`](CITATION.cff).
 
 ## License
 

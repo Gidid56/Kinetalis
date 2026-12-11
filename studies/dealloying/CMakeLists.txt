@@ -13,11 +13,12 @@ target_sources(
         kinetics/gtc/geometry.cpp
         kinetics/gtc/environment.cpp
         kinetics/gtc/path_cache.cpp
+        analysis/phases.cpp
+        analysis/event_flux.cpp
         analysis/regime.cpp
         analysis/pore_extent.cpp
         analysis/plans.cpp
         postprocess/outcomes.cpp
-        configurations/configurations.cpp
         setups/setups.cpp
         schematics/schematics.cpp
         projects/mechanism/setups.cpp
@@ -48,3 +49,17 @@ target_link_libraries(
 )
 
 kinetalis_target_defaults(kinetalis_dealloying)
+
+if(KINETALIS_BUILD_VIEWER)
+    add_library(kinetalis_dealloying_viewer STATIC visualization/visualization.cpp)
+    add_library(Kinetalis::dealloying_viewer ALIAS kinetalis_dealloying_viewer)
+
+    target_link_libraries(
+        kinetalis_dealloying_viewer
+        PUBLIC
+            Kinetalis::dealloying
+            Kinetalis::viewer
+    )
+
+    kinetalis_target_defaults(kinetalis_dealloying_viewer)
+endif()

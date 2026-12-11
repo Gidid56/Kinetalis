@@ -104,6 +104,24 @@ namespace kmc::rate_tree
                     .construct(static_cast<std::size_t>(required_size - Child::span));
         }
 
+        // Count only heap allocations below this branch; inline children
+        // are already included in the containing object's sizeof.
+        std::size_t dynamic_memory_bytes() const noexcept
+        {
+            if constexpr (level < baseLevel + allocationBlockLevels)
+                return 0;
+            else if constexpr (usePtr)
+            {
+                if (not branches_)
+                    return 0;
+                return sizeof(Branches) + branch(Direction::left).dynamic_memory_bytes() +
+                    branch(Direction::right).dynamic_memory_bytes();
+            }
+            else
+                return branch(Direction::left).dynamic_memory_bytes() +
+                    branch(Direction::right).dynamic_memory_bytes();
+        }
+
         bool direction(Index index) const { return index & Child::index_bit; }
 
         void update_rate(Index index, Rate new_rate)
@@ -167,6 +185,7 @@ namespace kmc::rate_tree
     {
     public:
         void construct(std::size_t) { }
+        std::size_t dynamic_memory_bytes() const noexcept { return 0; }
 
         void update_rate(Index, Rate new_rate) { rate_sum_ = new_rate; }
 
@@ -185,6 +204,8 @@ namespace kmc::rate_tree
     {
         virtual ~Interface() = default;
 
+        virtual std::size_t memory_bytes() const noexcept = 0;
+
         virtual Rate rate_sum() const = 0;
         virtual Rate block_rate(Index) const = 0;
         virtual void update_rate(Index, Rate) = 0;
@@ -196,6 +217,11 @@ namespace kmc::rate_tree
     struct Entry final : Interface
     {
         explicit Entry(std::size_t required_size) { branch.construct(required_size); }
+
+        std::size_t memory_bytes() const noexcept override
+        {
+            return sizeof(*this) + branch.dynamic_memory_bytes();
+        }
 
         Rate rate_sum() const override { return branch.rate_sum(); }
 

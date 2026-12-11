@@ -4,12 +4,16 @@
 
 #include "gui.h"
 
-#include "lattice/lattice.h"
+#include "lattice/geometry.h"
 #include "utility/file.h"
 #include "viewer/bridge.h"
 #include "viewer/scene/atoms.h"
 #include "viewer/viewer.h"
 #include "dialog/windows.h"
+
+#include <algorithm>
+#include <cfloat>
+#include <string_view>
 
 using namespace viewer;
 using namespace physics::unit::literals;
@@ -17,6 +21,107 @@ using namespace lattice;
 using namespace kmc;
 using chemistry::Element;
 using namespace Magnum::GL;
+
+using namespace ImGui;
+
+namespace
+{
+    constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
+    constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
+    constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
+
+    float property_label_width()
+    {
+        return std::max({ CalcTextSize("Rejection fraction").x,
+                          CalcTextSize("Representation").x,
+                          CalcTextSize("Bravais lattice").x,
+                          CalcTextSize("Accepted steps").x });
+    }
+
+    float property_value_width()
+    {
+        // Reserve room for typical single-line values rather than matching label width.
+        return std::max({ CalcTextSize("1.2345e+08 s").x,
+                          CalcTextSize("4,294,967,294").x,
+                          CalcTextSize("x: -123.456 nm").x,
+                          CalcTextSize("9999 ns/step").x,
+                          CalcTextSize("Silver (Ag)").x });
+    }
+
+    void set_next_panel(bool right, bool two_panels)
+    {
+        const auto* viewport{ GetMainViewport() };
+        constexpr float margin{ 8.0f };
+        const auto available_width{ std::max(1.0f, viewport->WorkSize.x - 2 * margin) };
+        const auto available_height{ std::max(1.0f, viewport->WorkSize.y - 2 * margin) };
+
+        // Keep the two side panels independent of their contents and leave the scene visible.
+        const auto width_limit{ two_panels ? 0.46f * available_width : available_width };
+        const auto& style{ GetStyle() };
+        const auto preferred_width{ right
+            ? 24.0f * GetFontSize()
+            : property_label_width() + 0.875f * property_value_width()
+                + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
+                + style.ScrollbarSize };
+        const auto width{ std::min(preferred_width, width_limit) };
+        SetNextWindowSize({ width, 0.0f });
+        SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
+        SetNextWindowPos(
+            { viewport->WorkPos.x + (right ? viewport->WorkSize.x - margin : margin),
+              viewport->WorkPos.y + margin },
+            ImGuiCond_Always, { right ? 1.0f : 0.0f, 0.0f });
+    }
+
+    bool begin_properties(char const* id, bool observable = false)
+    {
+        const auto available{ GetContentRegionAvail().x };
+        if (not BeginTable(id, 2, table))
+            return false;
+
+        if (observable)
+        {
+            const auto label_width{ std::min(CalcTextSize("Dealloying regime").x + GetStyle().CellPadding.x,
+                0.48f * available) };
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        }
+        else
+        {
+            const auto label_width{ std::min(property_label_width(), 0.60f * available) };
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        }
+        return true;
+    }
+
+    // Keep neighboring controls on one row only when the next item fits.
+    void same_line_if_fits(char const* label, bool framed = true)
+    {
+        const auto item_width{ CalcTextSize(label).x + (framed
+            ? GetFrameHeight() + GetStyle().ItemInnerSpacing.x
+            : 2 * GetStyle().FramePadding.x) };
+        if (GetContentRegionAvail().x - (GetItemRectMax().x - GetCursorScreenPos().x)
+            >= GetStyle().ItemSpacing.x + item_width)
+            SameLine();
+    }
+
+    void cell_text(std::string_view value)
+    {
+        PushTextWrapPos(GetCursorPosX() + std::max(1.0f, GetContentRegionAvail().x));
+        TextUnformatted(value.data(), value.data() + value.size());
+        PopTextWrapPos();
+    }
+
+    void property_row(std::string_view label, std::string_view value)
+    {
+        TableNextRow();
+        TableSetColumnIndex(0);
+        cell_text(label);
+        TableSetColumnIndex(1);
+        cell_text(value);
+    }
+}
+
 
 GUI::GUI(Viewer& app, ImGuiContext* context)
     : Magnum::ImGuiIntegration::Context{ *context,
@@ -31,93 +136,62 @@ void GUI::reset()
     status_ = {};
     selected_site_.reset();
     pending_samples_.clear();
-
-    times_.clear();
-    for (auto& history : phase_diameters_)
-        history.clear();
-    for (auto& history : phase_fractions_)
-        history.clear();
-    for (auto& history : event_fluxes_)
-        history.clear();
 }
 
 void GUI::synchronize()
 {
-    viewer_.bridge().consume_gui(status_, pending_samples_);
-
-    for (auto const& sample : pending_samples_)
+    if (viewer_.bridge().consume_gui(status_, pending_samples_))
     {
-        if (sample.snapshot.time == Time{})
-            continue;
-
-        times_.emplace_back((sample.snapshot.time / 1_s).value());
-
-        const auto missing{ std::numeric_limits<double>::quiet_NaN() };
-        for (auto phase : output::Phases::active_phases)
-        {
-            phase_diameters_[phase].emplace_back(sample.phases_data
-                ? (sample.phases_data->correlation_lengths.at(phase) / 1_nm).value() : missing);
-            phase_fractions_[phase].emplace_back(sample.phases_data
-                ? sample.phases_data->fractions.at(phase).value() : missing);
-        }
-
-        for (auto event : magic_enum::enum_values<kmc::event::Type>())
-        {
-            if (event == kmc::event::Type::none)
-                continue;
-            if (sample.event_flux_data and (*sample.event_flux_data)[event].value)
-                event_fluxes_[event].emplace_back((*(*sample.event_flux_data)[event].value / 1_Hz).value());
-            else
-                event_fluxes_[event].emplace_back(missing);
-        }
+        if (auto* extension{ viewer_.extension() })
+            extension->synchronize(status_, pending_samples_);
+        pending_samples_.clear();
     }
-    pending_samples_.clear();
 }
 
 void GUI::draw()
 {
-    if (viewer_.simulation() and viewer_.lattice())
+    const bool has_geometry{ viewer_.geometry() != nullptr };
+    const bool has_simulation{ has_geometry and viewer_.simulation() != nullptr };
+    const bool has_observables{ has_simulation and viewer_.extension() != nullptr };
+    const bool has_selection{ has_geometry and selected_site_.has_value() };
+
+    if (has_simulation)
         synchronize();
     newFrame();
 
-    ImGui::SetNextWindowPos(ImVec2{ 4, 8 });
-    ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-
-    if (viewer_.simulation() and viewer_.lattice())
+    set_next_panel(false, has_observables);
+    if (ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        show_simulation_controls();
-        show_simulation_status();
-    }
+        if (has_simulation)
+        {
+            show_simulation();
+            show_model();
+        }
 
-    if (viewer_.lattice())
-    {
-        show_viewer_controls();
-        show_lattice_stats(*viewer_.lattice());
+        if (has_geometry)
+        {
+            show_geometry(*viewer_.geometry());
+            show_microstate();
+            show_view();
+            if (has_selection and CollapsingHeader("Inspection", opened))
+                show_selection(*selected_site_, *viewer_.geometry());
+        }
     }
-
-    if (viewer_.simulation() and viewer_.lattice())
-    {
-        show_kinetic_statistics();
-        show_dealloying_analysis();
-    }
-
     ImGui::End();
 
-    if (selected_site_ and viewer_.lattice())
-        show_selection(*selected_site_, *viewer_.lattice());
+    if (has_observables)
+    {
+        set_next_panel(true, true);
+        if (ImGui::Begin("Observables", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            show_observables();
+        ImGui::End();
+    }
 
     updateApplicationCursor(viewer_);
-
     drawFrame();
 }
 
-constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
-constexpr auto table{ ImGuiTableFlags_BordersInner | ImGuiTableFlags_SizingFixedFit };
-constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
-constexpr auto columns{ 2 }, left_width{ 110 }, right_width{ 120 };
-using namespace ImGui;
-
-void GUI::show_simulation_controls()
+void GUI::show_simulation()
 {
     if (CollapsingHeader("Simulation", opened))
     {
@@ -126,9 +200,9 @@ void GUI::show_simulation_controls()
         auto selected_task{ static_cast<int>(bridge.task()) };
 
         RadioButton("Run", &selected_task, static_cast<int>(Task::run));
-        SameLine();
+        same_line_if_fits("Pause");
         RadioButton("Pause", &selected_task, static_cast<int>(Task::pause));
-        SameLine();
+        same_line_if_fits("Replay");
         RadioButton("Replay", &selected_task, static_cast<int>(Task::replay));
 
         const auto requested_task{ static_cast<Task>(selected_task) };
@@ -140,376 +214,151 @@ void GUI::show_simulation_controls()
         {
             auto step_rate{ bridge.replay_rate() };
 
-            PushItemWidth(left_width + right_width);
+            SetNextItemWidth(-FLT_MIN);
 
-            if (SliderInt("", &step_rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
+            if (SliderInt("##replay_rate", &step_rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
             {
                 bridge.set_replay_rate(step_rate);
             }
         }
+
+        show_simulation_status();
     }
 }
 
 void GUI::show_simulation_status()
 {
-    if (BeginTable("KMC Simulation", columns, table))
+    if (begin_properties("Simulation status"))
     {
-        TableSetupColumn({}, {}, left_width);
-        TableSetupColumn({}, {}, right_width);
-
-        TableNextColumn();
-        TextUnformatted("Step");
-        TableNextColumn();
-        TextUnformatted(std::format(locale_, "{:L}", status_.step).c_str());
-
-        TableNextColumn();
-        TextUnformatted("Rejections");
-        TableNextColumn();
-        Text("%.1f %%", 100.0 * status_.rejection_fraction.value());
+        property_row("Algorithm", "KMC");
+        property_row("Physical time", std::format("{:s;.5g}", status_.physical_time));
+        property_row("Accepted steps", std::format(locale_, "{:L}", status_.step));
+        property_row("Rejection fraction", std::format("{:%;.1f}", status_.rejection_fraction));
 
         if (status_.step != 0)
-        {
-            TableNextColumn();
-            TextUnformatted("Performance");
-            TableNextColumn();
-            TextUnformatted(std::format("{:ns;6g}/step", status_.run_duration / status_.step).c_str());
-        }
-
-        TableNextColumn();
-        TextUnformatted("Regime");
-        TableNextColumn();
-        TextUnformatted(magic_enum::enum_flags_name(status_.reached_conditions, '\n').c_str());
+            property_row("Performance",
+                std::format("{:ns;.4g}/step", status_.run_duration / status_.step));
 
         EndTable();
     }
+}
 
-    if (CollapsingHeader("Physics", opened))
+void GUI::show_model()
+{
+    if (CollapsingHeader("Model", opened) and begin_properties("Model parameters"))
     {
-        if (BeginTable("Physics", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            TextUnformatted("Time");
-            TableNextColumn();
-            TextUnformatted(std::format("{:s;.6g}", status_.physical_time).c_str());
-
-            TableNextColumn();
-            TextUnformatted("Temperature");
-            TableNextColumn();
-            TextUnformatted(std::format("{:;.6g}", status_.temperature).c_str());
-
-            //TableNextColumn(); TextUnformatted("Potential");
-            //TableNextColumn(); TextUnformatted(std::format("{:V;.6g}", status_.model.potential()).c_str());
-
-            //TableNextColumn(); TextUnformatted("Concentration");
-            //TableNextColumn(); TextUnformatted(std::format("{:mol/l;.6g}", status_.model.concentration()).c_str());
-
-            EndTable();
-        }
+        property_row("Temperature", std::format("{:K;.6g}", status_.temperature));
+        EndTable();
     }
 }
 
-void GUI::show_selection(lattice::Index index, Lattice const& lattice)
+void GUI::show_selection(lattice::Index index, Geometry const& lattice)
 {
-    auto const& site{ lattice.sites().at(index) };
+    auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
-    const auto paused{ viewer_.bridge().task() == Task::pause };
 
-    ImGui::SetNextWindowPos(ImVec2{ viewer_.windowSize().x() - 230.f, 8 });
-    ImGui::Begin("Selection", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
-
-    if (CollapsingHeader("Site", opened))
+    if (begin_properties("Selected site"))
     {
-        if (BeginTable("Site", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width - 20);
-            TableSetupColumn({}, {}, right_width + 20);
-
-            TableNextColumn();
-            TextUnformatted("Element");
-            TableNextColumn();
-            Text("%s (%s)", name(state.element).data(), symbol(state.element).data());
-
-            TableNextColumn();
-            TextUnformatted("Coordination");
-            TableNextColumn();
-            Text("%i / %i", state.coordination, state.max_neighbors);
-
-            if constexpr (element_specific_neighbors)
-                if (paused)
-                    for (auto element : lattice::active_elements)
-                        Text("%s: %i", symbol(element).data(), site.coordination(element));
-
-            TableNextColumn();
-            TextUnformatted("Position");
-            TableNextColumn();
-            TextUnformatted(
-                std::format(
-                    "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
-                    site.position().x(),
-                    site.position().y(),
-                    site.position().z())
-                    .c_str());
-
-            TableNextColumn();
-            TextUnformatted("Index");
-            TableNextColumn();
-            TextUnformatted(std::format(locale_, "{:L}", index).c_str());
-
-
-            EndTable();
-        }
+#ifndef NDEBUG
+        property_row("Site index", std::format(locale_, "{:L}", index));
+#endif
+        property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
+        property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+        property_row("Position", std::format(
+            "x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
+            site.position().x(), site.position().y(), site.position().z()));
+#ifndef NDEBUG
+        property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
+#endif
+        EndTable();
     }
-    ImGui::End();
 }
 
-void GUI::show_viewer_controls()
+void GUI::show_view()
 {
-    if (CollapsingHeader("Viewer", opened))
+    if (CollapsingHeader("View", opened))
     {
         auto& atoms{ viewer_.atoms() };
 
         auto view_mode{ magic_enum::enum_integer(atoms.view_mode()) };
-        RadioButton("Elements", &view_mode, std::to_underlying(ViewMode::elements));
-        SameLine();
+        TextUnformatted("Color by");
+        RadioButton("Element", &view_mode, std::to_underlying(ViewMode::elements));
+        same_line_if_fits("Coordination");
         RadioButton("Coordination", &view_mode, std::to_underlying(ViewMode::coordination));
 
-        RadioButton("ID", &view_mode, std::to_underlying(ViewMode::id));
-        SameLine();
-        RadioButton("Pristine", &view_mode, std::to_underlying(ViewMode::pristine));
+#ifndef NDEBUG
+        RadioButton("Site index", &view_mode, std::to_underlying(ViewMode::id));
+#endif
 
         Separator();
         atoms.set(ViewMode{ view_mode });
 
         auto show_bulk{ atoms.show_bulk() };
         Checkbox("Axes", &show_axes_);
-        SameLine();
-        Checkbox("Bulk", &show_bulk);
+        same_line_if_fits("Bulk atoms");
+        Checkbox("Bulk atoms", &show_bulk);
         atoms.set_show_bulk(show_bulk);
-        SameLine();
-        Checkbox("Frame", &show_frame_);
+        same_line_if_fits("Boundary");
+        Checkbox("Boundary", &show_frame_);
 
         Separator();
-        Text("Camera");
-        SameLine();
-        if (Button("-x"))
+        TextUnformatted("Camera");
+        if (Button("-X"))
             viewer_.align_camera_to(-math::Vector<3>::unit_x());
-        SameLine();
-        if (Button("x"))
+        same_line_if_fits("+X", false);
+        if (Button("+X"))
             viewer_.align_camera_to(math::Vector<3>::unit_x());
-        SameLine();
-        if (Button("-y"))
+        same_line_if_fits("-Y", false);
+        if (Button("-Y"))
             viewer_.align_camera_to(-math::Vector<3>::unit_y());
-        SameLine();
-        if (Button("y"))
+        same_line_if_fits("+Y", false);
+        if (Button("+Y"))
             viewer_.align_camera_to(math::Vector<3>::unit_y());
-        SameLine();
-        if (Button("-z"))
+        same_line_if_fits("-Z", false);
+        if (Button("-Z"))
             viewer_.align_camera_to(-math::Vector<3>::unit_z());
-        SameLine();
-        if (Button("z"))
+        same_line_if_fits("+Z", false);
+        if (Button("+Z"))
             viewer_.align_camera_to(math::Vector<3>::unit_z());
         Separator();
 
-        if (BeginTable("Viewer", columns, table))
+        if (begin_properties("Rendering performance"))
         {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            Text("Frame rate");
-            TableNextColumn();
-            Text("%.0f fps", GetIO().Framerate);
-
+            property_row("Frame rate", std::format("{:.0f} fps", GetIO().Framerate));
             EndTable();
         }
     }
 }
 
-void GUI::show_dealloying_analysis()
+void GUI::show_geometry(Geometry const& lattice)
 {
-    if (CollapsingHeader("Analysis", opened))
+    if (CollapsingHeader("Geometry", opened) and begin_properties("Geometry properties"))
     {
-        if (TreeNode("Event Fluxes"))
-        {
-            if (ImPlot::BeginPlot("Event Fluxes", {}))
-            {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "rate (Hz)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-                ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
+        property_row("Bravais lattice", magic_enum::enum_name(lattice.unit_cell().bravais()));
+        auto const& dimensions{ lattice.shape().parameters() };
+        property_row("Dimensions", std::format(
+            "x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
+            dimensions.x(), dimensions.y(), dimensions.z()));
+        property_row("Sites", std::format(locale_, "{:L}", lattice.size()));
 
-                for (auto event : magic_enum::enum_values<kmc::event::Type>())
-                {
-                    auto const& flux{ event_fluxes_[event] };
-                    if (event == kmc::event::Type::none or
-                        std::ranges::none_of(flux, [](double value) { return std::isfinite(value); }))
-                        continue;
-                    const auto count{ std::min(times_.size(), flux.size()) };
-
-                    if (count > 1)
-                    {
-                        ImPlot::PlotLine(
-                            magic_enum::enum_name(event).data(),
-                            times_.data() + 1,
-                            flux.data() + 1,
-                            static_cast<int>(count - 1));
-                    }
-                }
-                ImPlot::EndPlot();
-            }
-            TreePop();
-        }
-
-        if (TreeNode("Phase fractions"))
-        {
-            if (ImPlot::BeginPlot("Phase fractions", {}))
-            {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "fraction");
-                ImPlot::SetupAxisLimits(ImAxis_Y1, 0, 1);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
-
-                for (auto phase : output::Phases::active_phases)
-                {
-                    auto const& fractions{ phase_fractions_[phase] };
-                    const auto count{ std::min(times_.size(), fractions.size()) };
-                    if (count == 0 or std::ranges::none_of(fractions, [](double value) { return std::isfinite(value); }))
-                        continue;
-                    ImPlot::PlotLine(
-                        magic_enum::enum_name(phase).data(),
-                        times_.data(),
-                        fractions.data(),
-                        static_cast<int>(count));
-                }
-                ImPlot::EndPlot();
-            }
-            TreePop();
-        }
-
-        if (TreeNode("Phase diameters"))
-        {
-            if (ImPlot::BeginPlot("Phase diameters", {}))
-            {
-                ImPlot::SetupAxis(ImAxis_X1, "time (s)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxis(ImAxis_Y1, "diameter (nm)", ImPlotAxisFlags_AutoFit);
-                ImPlot::SetupAxisScale(ImAxis_X1, ImPlotScale_Log10);
-                ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
-                ImPlot::SetupLegend(ImPlotLocation_NorthWest);
-
-                for (auto phase : output::Phases::active_phases)
-                {
-                    auto const& diameters{ phase_diameters_[phase] };
-                    const auto count{ std::min(times_.size(), diameters.size()) };
-                    if (count == 0 or std::ranges::none_of(diameters, [](double value) { return std::isfinite(value); }))
-                        continue;
-                    ImPlot::PlotLine(
-                        magic_enum::enum_name(phase).data(),
-                        times_.data(),
-                        diameters.data(),
-                        static_cast<int>(count));
-                }
-                ImPlot::EndPlot();
-            }
-            TreePop();
-        }
+        auto const axes{ magic_enum::enum_flags_name(lattice.periodic_boundaries(), ' ') };
+        property_row("Periodic axes", axes.empty() ? "None" : axes.c_str());
+        EndTable();
     }
 }
 
-void GUI::show_kinetic_statistics()
+void GUI::show_microstate()
 {
-    if (CollapsingHeader("Kinetic statistics", opened))
+    if (CollapsingHeader("Microstate", opened))
     {
-        constexpr auto max_coord{ 11 };
-        constexpr auto width{ 0.25 };
-
-        for (auto state : magic_enum::enum_values<kmc::event::Outcome>())
+        if (begin_properties("Microstate properties"))
         {
-            auto const& classes{ status_.kinetic_counts[state] };
-            if (classes.empty())
-                continue;
-
-            auto title{ std::format("{} classes", magic_enum::enum_name(state)) };
-
-            if (TreeNode(title.c_str()))
-            {
-                std::map<Element, std::vector<int>> count_map;
-
-                for (auto& [descriptor, count] : classes)
-                {
-                    if (not count_map.contains(descriptor.element))
-                        count_map[descriptor.element].resize(1 + max_coord);
-                    count_map[descriptor.element][descriptor.coordination] += (int)count;
-                }
-
-                if (ImPlot::BeginPlot(title.c_str(), {}))
-                {
-                    ImPlot::SetupAxis(ImAxis_X1, "coordination");
-                    ImPlot::SetupAxis(ImAxis_Y1, "frequency");
-
-                    const double y_baseline = 1e-1;
-                    ImPlot::SetupAxisLimits(ImAxis_Y1, y_baseline, 1e9, ImGuiCond_Always);
-                    ImPlot::SetupAxisScale(ImAxis_Y1, ImPlotScale_Log10);
-                    ImPlot::SetupAxisLimits(ImAxis_X1, -0.5, max_coord + 0.5, ImGuiCond_Always);
-                    ImPlot::SetupAxisTicks(ImAxis_X1, 0, max_coord, 1 + max_coord);
-                    ImPlot::SetupLegend(ImPlotLocation_NorthEast);
-
-                    for (auto offset{ -width / 2 }; auto& [element, counts] : count_map)
-                    {
-                        ImPlot::PlotBars(
-                            name(element).data(),
-                            counts.data(),
-                            (int)std::size(counts),
-                            width,
-                            offset);
-                        offset += width;
-                    }
-                    ImPlot::EndPlot();
-                }
-                TreePop();
-            }
-        }
-    }
-}
-
-
-void GUI::show_lattice_stats(Lattice const& lattice)
-{
-    if (CollapsingHeader("Lattice", opened))
-    {
-        if (BeginTable("Lattice", columns, table))
-        {
-            TableSetupColumn({}, {}, left_width);
-            TableSetupColumn({}, {}, right_width);
-
-            TableNextColumn();
-            Text("Lattice sites");
-            TableNextColumn();
-            Text(std::format(locale_, "{:L}", lattice.sites().size()).c_str());
-
-            TableNextColumn();
-            Text("Outer surface");
-            TableNextColumn();
-            Text(std::format("{:nm;.6g}", lattice.shape().surface_area()).c_str());
-
-            TableNextColumn();
-            Text("Total volume");
-            TableNextColumn();
-            Text(std::format("{:nm;.6g}", lattice.shape().volume()).c_str());
-
-            TableNextColumn();
-            Text("Periodic bound.");
-            TableNextColumn();
-            Text(magic_enum::enum_flags_name(lattice.periodic_boundaries(), ',').c_str());
-
+            property_row("Representation", "Atomic");
             EndTable();
         }
         BeginDisabled(viewer_.bridge().task() != Task::pause);
 
-        if (Button("Save Snapshot"))
+        if (Button("Export XYZ"))
         {
             // Define filter list
             const COMDLG_FILTERSPEC filters[] = {
@@ -518,8 +367,8 @@ void GUI::show_lattice_stats(Lattice const& lattice)
             };
 
             if (auto path_string{ viewer::dialog::show_save_file_dialog_windows(
-                    L"Save Lattice",
-                    L"lattice",
+                    L"Export microstate",
+                    L"microstate",
                     L"xyz",
                     filters,
                     (UINT)std::size(filters)) })
@@ -527,9 +376,24 @@ void GUI::show_lattice_stats(Lattice const& lattice)
                 std::filesystem::path path{ *path_string };
                 utility::file::write<utility::file::Type::xyz>(
                     path,
-                    lattice.to_xyz_file(viewer_.atoms().show_bulk()));
+                    viewer_.bridge().displayed_microstate().to_xyz_file(viewer_.atoms().show_bulk()));
             }
         }
+        if (IsItemHovered())
+            SetTooltip("Export the displayed microstate; bulk atoms are included when shown.");
         EndDisabled();
+    }
+}
+
+void GUI::show_observables()
+{
+    if (auto const* extension{ viewer_.extension() })
+    {
+        if (begin_properties("Observable status", true))
+        {
+            extension->show_status();
+            EndTable();
+        }
+        extension->draw();
     }
 }

@@ -23,10 +23,6 @@ namespace math
         z = 1 << 2,
         // Axis of 4th dimension
         w = 1 << 3,
-        // Axis of 2 dimensional radius
-        r2 = 1 << 6,
-        // Axis of 3 dimensional radius
-        r3 = 1 << 7,
     };
 
     MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Axis);
@@ -84,15 +80,6 @@ namespace math
         template <typename T>
         using SumType = decltype(std::declval<T>() + std::declval<T>());
 
-        template <std::floating_point A, std::floating_point B = A>
-        constexpr auto default_relative_tolerance()
-        {
-            using Value = std::common_type_t<A, B>;
-            return Value{ 8 } * std::max(
-                static_cast<Value>(std::numeric_limits<A>::epsilon()),
-                static_cast<Value>(std::numeric_limits<B>::epsilon()));
-        }
-
         template <typename T>
         constexpr bool finite_if_supported(T const& value)
         {
@@ -131,6 +118,15 @@ namespace math
 
     inline namespace functions
     {
+        template <std::floating_point A, std::floating_point B = A>
+        constexpr auto default_relative_tolerance()
+        {
+            using Value = std::common_type_t<A, B>;
+            return Value{ 8 } * std::max(
+                static_cast<Value>(std::numeric_limits<A>::epsilon()),
+                static_cast<Value>(std::numeric_limits<B>::epsilon()));
+        }
+
         constexpr bool is_odd(std::integral auto n) { return (n & 1) != 0; }
         constexpr bool is_even(std::integral auto n) { return (n & 1) == 0; }
 
@@ -209,9 +205,9 @@ namespace math
 
         template <std::floating_point A, std::floating_point B,
             Arithmetic Absolute = A,
-            Arithmetic Relative = decltype(detail::default_relative_tolerance<A, B>())>
+            Arithmetic Relative = decltype(default_relative_tolerance<A, B>())>
         constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
-            Relative relative_tolerance = detail::default_relative_tolerance<A, B>())
+            Relative relative_tolerance = default_relative_tolerance<A, B>())
         {
             using Value = std::common_type_t<A, B, Absolute, Relative>;
             return detail::close_values(

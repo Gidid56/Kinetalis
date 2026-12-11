@@ -1,5 +1,6 @@
-#include "lattice/lattice.h"
-#include "simulation/random_engine.h"
+#include <type_traits>
+#include "lattice/geometry.h"
+#include "lattice/cells.h"
 
 #include <algorithm>
 #include <array>
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <numeric>
+#include <limits>
 #include <numbers>
 #include <ranges>
 #include <vector>
@@ -20,7 +22,17 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using chemistry::Element;
+
+    static_assert(std::same_as<Index, std::uint32_t>);
+    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>;
+    static_assert(std::signed_integral<SiteRangeDifference>);
+    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<Index>::max());
+    static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::uint64_t>);
+    static_assert(not std::is_copy_constructible_v<Geometry>);
+    static_assert(not std::is_move_constructible_v<Geometry>);
+    static_assert(not std::is_copy_assignable_v<Geometry>);
+    static_assert(not std::is_move_assignable_v<Geometry>);
+    static_assert(std::is_same_v<decltype(std::declval<Geometry&>().specification()), Specification const&>);
 
     static_assert(std::same_as<decltype(Position{} - Position{}), DisplacementVector>);
     static_assert(std::same_as<decltype(Position{} + DisplacementVector{}), Position>);
@@ -43,10 +55,14 @@ namespace
         if (!box.contains(fractional_position) || box.contains(boundary_position))
             return false;
 
+        if (!box.outer_cuboid().is_close(Parameters{ 2_m, 3_m, 4_m }, 1_fm, 1E-12))
+            return false;
+
         box.move_by(DisplacementVector{ 1_m, 2_m, 3_m });
         box.rotate(math::Axis::z, 90_deg);
         return box.coordinate(box.position(fractional_position)).is_close(fractional_position, 1E-12, 0.0)
-            && physics::is_close(box.volume(), expected_volume);
+            && physics::is_close(box.volume(), expected_volume)
+            && box.outer_cuboid().is_close(Parameters{ 3_m, 2_m, 4_m }, 1_fm, 1E-12);
     }
     static_assert(check_cuboid_geometry());
 
@@ -65,23 +81,22 @@ namespace
     static_assert(check_curved_geometry());
 
     template <Bravais bravais>
-    Lattice make_lattice(math::Axis periodic = math::Axis::none,
+    Geometry make_geometry(math::Axis periodic = math::Axis::none,
         Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
     {
-        auto unit_cell{ UnitCell::conventional<bravais>(400_pm).fill(chemistry::Atom{ Element::Au }) };
-        Lattice result{ unit_cell, orientation };
-        result.scale_shape(dimensions);
-        result.set_periodic_boundaries(periodic);
-        result.construct_sites();
-        result.construct_neighbor_list();
-        return result;
+        return Geometry{ Specification{
+            .unit_cell = UnitCell::conventional<bravais>(400_pm),
+            .orientation = orientation,
+            .scale = dimensions,
+            .periodic_boundaries = periodic
+        } };
     }
 
     // Independent distance-based nearest-neighbor oracle for rectangular boxes.
-    // It does not use Lattice::neighbors(), Lattice::displacement(), or cell lists.
-    bool nearest_neighbor(Lattice const& lattice, Site const& a, Site const& b, double cutoff_squared)
+    // It does not use Geometry::neighbors(), Geometry::displacement(), or cell lists.
+    bool nearest_neighbor(Geometry const& lattice, Site const& a, Site const& b, double cutoff_squared)
     {
-        if (&a == &b)
+        if (a.index() == b.index())
             return false;
 
         auto distance_squared{ 0.0 };
@@ -99,26 +114,25 @@ namespace
         return std::abs(distance_squared - cutoff_squared) < cutoff_squared * 1e-7;
     }
 
-    void check_neighbor_graph(Lattice const& lattice, std::size_t expected_bulk_coordination = 0)
+    void check_neighbor_graph(Geometry const& lattice, std::size_t expected_bulk_coordination = 0)
     {
         auto const& sites{ lattice.sites() };
-        auto const& neighbors{ lattice.neighbors() };
+        auto const& neighbors{ lattice.topology().indices() };
         std::size_t offset{};
-        auto const cutoff{ lattice.unit_cell().next_neighbor_distance().value() };
+        auto const cutoff{ lattice.unit_cell().nearest_neighbor_distance().value() };
         auto const cutoff_squared{ cutoff * cutoff };
 
         for (std::size_t i{}; i < sites.size(); ++i)
         {
             auto const& site{ sites[i] };
             ut::expect(ut::eq(site.index(), static_cast<Index>(i))) << "site index";
-            ut::expect(ut::eq(site.neighbor_index(), static_cast<Index>(offset)))
+            ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Topology::Offset>(offset)))
                 << "contiguous neighbor offsets";
-            offset += site.max_neighbors();
+            offset += lattice.neighbor_count(site.index());
 
             std::vector<Index> actual;
-            for (auto const* neighbor : lattice.neighbors(site))
+            for (auto const index : lattice.neighbors(site.index()))
             {
-                auto const index{ neighbor->index() };
                 actual.push_back(index);
                 ut::expect(ut::that % index < sites.size()) << "neighbor index in range";
                 ut::expect(ut::that % index != i) << "no self neighbors";
@@ -134,66 +148,121 @@ namespace
 
             ut::expect(std::ranges::equal(actual, expected))
                 << "neighbor list matches independent geometric search";
-            ut::expect(ut::eq(site.max_neighbors(), static_cast<Coordination>(expected.size())))
-                << "coordination matches geometric graph";
-            ut::expect(ut::eq(site.coordination(), site.max_neighbors()))
-                << "all occupied sites have full occupied coordination";
+            ut::expect(ut::eq(lattice.neighbor_count(site.index()), expected.size()))
+                << "degree matches geometric graph";
 
             if (expected_bulk_coordination)
                 ut::expect(ut::eq(expected.size(), expected_bulk_coordination))
                     << "periodic bulk coordination";
         }
         ut::expect(ut::eq(offset, neighbors.size())) << "neighbor storage length";
+        ut::expect(lattice.topology().offset(static_cast<Index>(sites.size())) == offset)
+            << "terminal offset";
     }
 
     ut::suite<"lattice.geometry"> geometry_tests = [] {
         "fcc nonperiodic neighbors match independent geometric search"_test = [] {
-            auto lattice{ make_lattice<Bravais::cF>() };
+            auto lattice{ make_geometry<Bravais::cF>() };
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))
                 << "4x4x4 conventional fcc cells";
+            ut::expect(not lattice.topology().uniform_degree().has_value());
+            ut::expect(lattice.topology().dynamic_memory_bytes() >=
+                lattice.topology().indices().capacity() * sizeof(Index) +
+                (lattice.sites().size() + 1) * sizeof(Topology::Offset));
             check_neighbor_graph(lattice);
         };
 
-        "exact filling preserves discrete inventories and rejects excess counts"_test = [] {
-            auto crystal{ make_lattice<Bravais::cF>() };
-            using enum chemistry::Element;
-            simulation::RandomEngine rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-            const auto sites{ crystal.sites().size() };
-            ut::expect(ut::throws<std::invalid_argument>([&] {
-                crystal.fill_exact(rng,
-                    {{Au,sites},{Ag,1}},
-                    crystal.shape());
-            }));
-            crystal.fill_exact(rng, {{Au,64},{Ag,96}},
-                crystal.shape());
-            const auto count = [&](chemistry::Element element) {
-                return std::ranges::count_if(crystal.sites(),
-                    [element](auto const& site) { return site.element() == element; });
-            };
-            ut::expect(count(Au) == 64);
-            ut::expect(count(Ag) == 96);
-            ut::expect(static_cast<std::size_t>(count(none)) == sites-160);
+        "basis indices survive geometric construction"_test = [] {
+            auto geometry{ make_geometry<Bravais::cF>() };
+            std::array<std::size_t, 4> counts{};
+            const auto origin{ -0.5 * geometry.unit_cell().multiples_to_cover(geometry.shape()) };
+            for (auto const& site : geometry.sites())
+            {
+                ++counts.at(site.basis_index());
+                ut::expect(site.position() == geometry.position(site.index()));
+                ut::expect(site.basis_index() == geometry.basis_index(site.index()));
+                auto const coordinate{ geometry.unit_cell().coordinate(site.position()) };
+                auto const basis{ geometry.unit_cell().sites().at(site.basis_index()) };
+                for (std::size_t axis{}; axis < 3; ++axis)
+                {
+                    const auto delta{ coordinate[axis] - basis[axis] - origin[axis] };
+                    ut::expect(std::abs(delta - std::round(delta)) < 1e-7);
+                }
+            }
+            for (auto count : counts)
+                ut::expect(ut::eq(count, std::size_t{ 64 }));
         };
 
         "fully periodic fcc bcc and simple cubic have 12 8 and 6 neighbors"_test = [] {
             using enum math::Axis;
             auto const periodic{ x | y | z };
-            check_neighbor_graph(make_lattice<Bravais::cF>(periodic), 12);
-            check_neighbor_graph(make_lattice<Bravais::cI>(periodic), 8);
-            check_neighbor_graph(make_lattice<Bravais::cP>(periodic), 6);
+            check_neighbor_graph(make_geometry<Bravais::cF>(periodic), 12);
+            check_neighbor_graph(make_geometry<Bravais::cI>(periodic), 8);
+            check_neighbor_graph(make_geometry<Bravais::cP>(periodic), 6);
+        };
+
+        "uniform periodic geometry reserves only permanent site and neighbor storage"_test = [] {
+            using enum math::Axis;
+            auto geometry{ make_geometry<Bravais::cF>(x | y | z) };
+            auto const& sites{ geometry.sites() };
+            auto const& neighbors{ geometry.topology().indices() };
+            ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
+            // The supported standard libraries reserve the requested capacity.
+            ut::expect(ut::eq(geometry.positions().capacity(), sites.size()));
+            ut::expect(geometry.memory_bytes() == sizeof(Geometry) +
+                sites.size() * (sizeof(Position) + sizeof(Geometry::BasisIndex)) +
+                geometry.topology().dynamic_memory_bytes() + geometry.unit_cell().dynamic_memory_bytes());
+            ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
+            ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
+            ut::expect(geometry.topology().dynamic_memory_bytes() ==
+                neighbors.capacity() * sizeof(Index));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)geometry.topology().neighbors(static_cast<Index>(sites.size()));
+            }));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)geometry.topology().offset(static_cast<Index>(sites.size() + 1));
+            }));
+            check_neighbor_graph(geometry, 12);
+        };
+
+        "topology supports larger neighbor shells and isolated sites"_test = [] {
+            auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            using enum math::Axis;
+            Geometry geometry{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = x | y | z,
+                .neighbor_cutoff = 600_pm
+            } };
+            ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
+            for (auto const& site : geometry.sites())
+                ut::expect(ut::eq(geometry.neighbor_count(site.index()), std::size_t{ 18 }));
+
+            Geometry isolated{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(800_pm),
+                .neighbor_cutoff = 100_pm
+            } };
+            ut::expect(not isolated.sites().empty());
+            ut::expect(isolated.topology().size() == isolated.sites().size());
+            ut::expect(isolated.topology().uniform_degree() == Topology::Offset{ 0 });
+            ut::expect(isolated.topology().dynamic_memory_bytes() == 0u);
+            ut::expect(isolated.topology().offset(static_cast<Index>(isolated.sites().size())) == 0u);
+            for (auto const& site : isolated.sites())
+                ut::expect(isolated.neighbors(site.index()).empty());
         };
 
         "partial periodic boundaries wrap only selected axes"_test = [] {
             using enum math::Axis;
-            check_neighbor_graph(make_lattice<Bravais::cF>(x | y));
-            check_neighbor_graph(make_lattice<Bravais::cF>(z));
+            check_neighbor_graph(make_geometry<Bravais::cF>(x | y));
+            check_neighbor_graph(make_geometry<Bravais::cF>(z));
         };
 
         "axis-permuted fcc supercells preserve geometric nearest neighbors"_test = [] {
             using enum math::Axis;
-            check_neighbor_graph(make_lattice<Bravais::cF>(none,
+            check_neighbor_graph(make_geometry<Bravais::cF>(none,
                 Parameters::all(1600_pm), Indices{ 1, 0, 0 }));
-            check_neighbor_graph(make_lattice<Bravais::cF>(x | y | z,
+            check_neighbor_graph(make_geometry<Bravais::cF>(x | y | z,
                 Parameters::all(1600_pm), Indices{ 1, 0, 0 }), 12);
         };
 
@@ -202,29 +271,256 @@ namespace
             auto const orientation{ Indices{ 1, 1, 1 } };
             auto const dimensions{ Parameters::all(1600_pm) };
 
-            auto open{ make_lattice<Bravais::cF>(none, dimensions, orientation) };
+            auto open{ make_geometry<Bravais::cF>(none, dimensions, orientation) };
             ut::expect(ut::eq(open.sites().size(), std::size_t{ 432 }))
                 << "18 conventional fcc volumes with 4 sites each, replicated 6-fold";
             check_neighbor_graph(open);
 
-            auto periodic{ make_lattice<Bravais::cF>(x | y | z, dimensions, orientation) };
+            auto periodic{ make_geometry<Bravais::cF>(x | y | z, dimensions, orientation) };
             ut::expect(ut::eq(periodic.sites().size(), std::size_t{ 432 }));
             check_neighbor_graph(periodic, 12);
         };
 
-        "neighbor construction is not repeatable and too-small periodic boxes fail"_test = [] {
-            auto lattice{ make_lattice<Bravais::cF>() };
-            ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_sites(); }));
-            ut::expect(ut::throws<std::logic_error>([&] { lattice.construct_neighbor_list(); }));
+        "higher-index periodic cells retain all nearest neighbors"_test = [] {
+            using enum math::Axis;
+            const auto cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
+            for (auto orientation : { Indices{ 2, 1, 1 }, Indices{ 3, 2, 1 } })
+            {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .orientation = orientation,
+                    .scale = Parameters::all(2_nm),
+                    .periodic_boundaries = x | y | z
+                } };
+                ut::expect(not geometry.sites().empty());
+                // Independent analytic site count and coordination for each supercell.
+                const auto expected_sites{ std::llround(4 * (geometry.shape().volume() / cell.volume()).value()) };
+                ut::expect(geometry.sites().size() == static_cast<std::size_t>(expected_sites));
+                check_neighbor_graph(geometry, 12);
+            }
+        };
 
-            auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
-                chemistry::Atom{ Element::Au }) };
-            Lattice too_small{ unit_cell };
-            too_small.set_periodic_boundaries(math::Axis::x);
-            too_small.construct_sites();
+        "neighbor cutoff excludes genuinely longer distances"_test = [] {
+            auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            Geometry geometry{ Specification{
+                .unit_cell = cell,
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z,
+                .neighbor_cutoff = 399.999_pm
+            } };
+            ut::expect(not geometry.sites().empty());
+            for (auto const& site : geometry.sites())
+                ut::expect(geometry.neighbors(site.index()).empty());
+        };
+
+        "world coordinates preserve half-open box boundaries"_test = [] {
+            auto box{ shape::cuboid(2_nm, 3_nm, 4_nm) };
+            box.rotate(math::Axis::z, 31_deg);
+            box.move_by(DisplacementVector{ 1_nm, -2_nm, 3_nm });
+            ut::expect(box.contains(box.position(Coordinate{})));
+            ut::expect(not box.contains(box.position(Coordinate::all(1.))));
+            for (std::size_t axis{}; axis < 3; ++axis)
+            {
+                auto point{ Coordinate::all(0.5) };
+                point[axis] = 0.;
+                ut::expect(box.contains(point));
+                ut::expect(box.contains(box.position(point)));
+                point[axis] = 1.;
+                ut::expect(not box.contains(point));
+                ut::expect(not box.contains(box.position(point)));
+                point[axis] = 1e-9;
+                ut::expect(box.contains(box.position(point)));
+                point[axis] = 1. - 1e-9;
+                ut::expect(box.contains(box.position(point)));
+                point[axis] = -1e-9;
+                ut::expect(not box.contains(box.position(point)));
+                point[axis] = 1. + 1e-9;
+                ut::expect(not box.contains(box.position(point)));
+            }
+        };
+
+        "curved boundaries use the same containment predicates in both coordinate systems"_test = [] {
+            auto sphere{ shape::sphere(2_nm) };
+            auto cylinder{ shape::cylinder(2_nm, 3_nm) };
+            auto cone{ shape::cone(2_nm, 3_nm) };
+
+            auto check = [](auto& region, double boundary) {
+                region.rotate(math::Axis::z, 31_deg);
+                region.move_by(DisplacementVector{ 1_nm, -2_nm, 3_nm });
+                for (auto sign : { -1., 1. })
+                {
+                    Coordinate surface{ 0.5 + sign * boundary, 0.5, 0.5 };
+                    Coordinate inside{ 0.5 + sign * (boundary - 1e-9), 0.5, 0.5 };
+                    Coordinate outside{ 0.5 + sign * (boundary + 1e-9), 0.5, 0.5 };
+                    ut::expect(not region.contains(surface));
+                    ut::expect(not region.contains(region.position(surface)));
+                    ut::expect(region.contains(inside));
+                    ut::expect(region.contains(region.position(inside)));
+                    ut::expect(not region.contains(outside));
+                    ut::expect(not region.contains(region.position(outside)));
+                }
+            };
+
+            check(sphere, 0.5);
+            check(cylinder, 0.5);
+            check(cone, 0.25);
+
+            for (Shape const* region : { static_cast<Shape const*>(&cylinder),
+                    static_cast<Shape const*>(&cone) })
+            {
+                constexpr Coordinate lower{ 0.5, 0.5, 0. };
+                constexpr Coordinate upper{ 0.5, 0.5, 1. };
+                ut::expect(region->contains(lower));
+                ut::expect(region->contains(region->position(lower)));
+                ut::expect(not region->contains(upper));
+                ut::expect(not region->contains(region->position(upper)));
+            }
+        };
+
+        "geometry rejects basis indices that exceed compact storage"_test = [] {
+            auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            while (cell.size() <= std::size_t{ std::numeric_limits<Geometry::BasisIndex>::max() })
+                cell.insert(Coordinate{});
+            cell.insert(Coordinate{});
+            ut::expect(ut::throws<std::length_error>([&] {
+                Geometry geometry{ Specification{ .unit_cell = cell, .neighbor_cutoff = 100_pm } };
+            }));
+        };
+
+        "invalid geometry specifications fail during construction"_test = [] {
+            auto unit_cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             ut::expect(ut::throws<std::domain_error>([&] {
-                too_small.construct_neighbor_list();
+                Geometry too_small{ Specification{
+                    .unit_cell = unit_cell,
+                    .periodic_boundaries = math::Axis::x
+                } };
             })) << "periodic box length must exceed twice the cutoff";
+            ut::expect(ut::throws<std::domain_error>([&] {
+                Geometry zero_cutoff{ Specification{
+                    .unit_cell = unit_cell,
+                    .neighbor_cutoff = 0_pm
+                } };
+            }));
+        };
+
+        "oversized covering bounds and products fail before allocation"_test = [] {
+            auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .scale = Coordinate{ 0x1p65, 1.0, 1.0 }
+                } };
+            }));
+            ut::expect(ut::throws<std::overflow_error>([&] {
+                Geometry geometry{ Specification{
+                    .unit_cell = cell,
+                    .scale = Coordinate::all(0x1p24)
+                } };
+            }));
+        };
+
+        "spatial cells preserve truncation and reject unrepresentable coordinates"_test = [] {
+            Cells cells{ Positions{ Position{} }, 1_m };
+            ut::expect(cells.indices(Position{ -1.75_m, 1.75_m, 0_m }) == Indices{ -1, 1, 0 });
+            ut::expect(cells.sites(Indices{}).size() == 1u);
+            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::min(), 0, 0 }).empty());
+            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::max(), 0, 0 }).empty());
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)cells.indices(Position{ 0x1p32 * 1_m, 0_m, 0_m });
+            }));
+            ut::expect(ut::throws<std::out_of_range>([&] {
+                (void)cells.indices(Position{ 0x1p31 * -1_m, 0_m, 0_m });
+            }));
+            ut::expect(ut::throws<std::overflow_error>([] {
+                Cells too_wide{ Positions{
+                    Position{ -0x1p30 * 1_m, 0_m, 0_m },
+                    Position{ 0x1p30 * 1_m, 0_m, 0_m }
+                }, 1_m };
+            }));
+        };
+
+        "site data retention is independent of topology and cache identity"_test = [] {
+            using enum math::Axis;
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1600_pm),
+                .periodic_boundaries = x | y | z
+            };
+            GeometryCache cache;
+            auto const full{ cache.get(specification) };
+            for (bool positions : { false, true })
+                for (bool basis : { false, true })
+                {
+                    specification.retain_positions = positions;
+                    specification.retain_basis_indices = basis;
+                    auto const geometry{ cache.get(specification) };
+                    ut::expect(cache.get(specification) == geometry);
+                    ut::expect((geometry == full) == (positions and basis));
+                    ut::expect(geometry->has_positions() == positions);
+                    ut::expect(geometry->has_basis_indices() == basis);
+                    ut::expect(geometry->size() == full->size());
+                    ut::expect(geometry->sites().size() == full->size());
+                    ut::expect(geometry->topology().indices() == full->topology().indices());
+                    const auto saved{ full->size() *
+                        ((positions ? 0 : sizeof(Position)) +
+                         (basis ? 0 : sizeof(Geometry::BasisIndex))) };
+                    ut::expect(geometry->memory_bytes() + saved == full->memory_bytes());
+
+                    for (auto site : geometry->sites())
+                    {
+                        ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
+                            full->neighbors(site.index())));
+                        if (positions)
+                            ut::expect(site.position() == full->position(site.index()));
+                        if (basis)
+                            ut::expect(site.basis_index() == full->basis_index(site.index()));
+                    }
+
+                    if (positions)
+                        ut::expect(geometry->center_site().index() == full->center_site().index());
+                    else
+                    {
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->positions(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).position(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
+                    }
+                    if (not basis)
+                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
+                }
+        };
+
+        "nonuniform topology can discard all site data"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1600_pm)
+            };
+            Geometry full{ specification };
+            specification.retain_positions = false;
+            specification.retain_basis_indices = false;
+            Geometry compact{ specification };
+            ut::expect(not compact.topology().uniform_degree().has_value());
+            ut::expect(compact.size() == full.size());
+            ut::expect(compact.topology().indices() == full.topology().indices());
+            for (auto site : compact.sites())
+                ut::expect(std::ranges::equal(compact.neighbors(site.index()),
+                    full.neighbors(site.index())));
+        };
+
+        "geometry retains the requested specification independently of its source"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Parameters::all(1500_pm)
+            };
+            auto const original{ specification };
+            Geometry geometry{ specification };
+            specification.scale = Parameters::all(2000_pm);
+
+            ut::expect(geometry.specification() == original);
+            ut::expect(geometry.shape().parameters() == Parameters::all(1600_pm));
+            ut::expect(geometry.neighbor_cutoff() == original.neighbor_cutoff);
+            ut::expect(geometry.neighbor_cutoff() == geometry.unit_cell().nearest_neighbor_distance());
+            ut::expect(geometry.topology().size() == geometry.sites().size());
         };
     };
 }

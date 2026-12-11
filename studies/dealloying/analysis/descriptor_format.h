@@ -47,7 +47,7 @@ namespace output
 
         static std::string details(Descriptor const& descriptor)
         {
-            if (descriptor.event != kmc::event::Type::diffusion)
+            if (descriptor.event != studies::dealloying::Event::diffusion)
                 return {};
             // The occupancy mask is part of the kinetic class. Without it,
             // different GTC classes produce indistinguishable CSV rows/labels.
@@ -106,7 +106,7 @@ namespace output
         {
             std::string details;
             for (auto&& [element, count] : std::views::zip(
-                lattice::active_elements, descriptor.element_neighbors))
+                studies::dealloying::kinetics::CompositionDependent::elements, descriptor.element_neighbors))
                 if (count)
                     std::format_to(std::back_inserter(details), "{}x{};",
                         static_cast<unsigned>(count), element);

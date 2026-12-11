@@ -4,20 +4,18 @@
 
 #include "atoms.h"
 
-#include "lattice/lattice.h"
-#include "dealloying/process.h"
-#include "dealloying/kinetics/gtc/geometry.h"
+#include "lattice/geometry.h"
 #include "viewer/bridge.h"
 
-using lattice::Lattice;
 using namespace viewer;
 
 using namespace viewer::scene;
 using namespace Magnum::GL;
 
-Atoms::Atoms(Lattice& lattice, Bridge& bridge)
+Atoms::Atoms(Geometry const& lattice, Bridge& bridge, Extension const* extension)
     : lattice_{ lattice },
       visual_bridge_{ bridge },
+      extension_{ extension },
       points_mesh_{ MeshPrimitive::Points }
 {
     points_mesh_.addVertexBuffer(
@@ -30,7 +28,7 @@ Atoms::Atoms(Lattice& lattice, Bridge& bridge)
 
     points_.reserve(std::size(lattice.sites()));
 
-    for (auto& site : lattice.sites())
+    for (auto const& site : lattice.sites())
         points_.emplace_back(site);
     update_all();
 
@@ -174,40 +172,9 @@ void Atoms::rebuild_holograms()
     clear_holograms();
     holograms_dirty_ = false;
 
-    // Temporary study-specific hologram filter until event models expose
-    // their own candidate visualization interfaces.
-    studies::dealloying::process::Diffusion diffusion{};
-
-    auto for_each_diffusion_cluster = [&](auto&& function) {
-        for (auto source_index : highlighted_sites_)
-        {
-            auto& source{ lattice_.sites().at(source_index) };
-            if (not diffusion.is_candidate(source))
-                continue;
-
-            for (auto destination : lattice_.neighbors(source))
-            {
-                std::array<lattice::Site*, 2> const cluster{ &source, destination };
-                const kmc::event::Location location{ cluster[0], cluster[1] };
-
-                if (diffusion.is_candidate(location) and not diffusion.is_rejected(location))
-                    std::invoke(function, cluster);
-            }
-        }
-    };
-
-    // Transition-state holograms first.
-    for_each_diffusion_cluster([&](std::array<lattice::Site*, 2> const& cluster) {
-        for (auto const& position : studies::dealloying::kinetics::gtc::candidate_positions(cluster, lattice_))
-            points_.emplace_back(position, scene::Point::State::transition);
-    });
-
-    // Final-site holograms follow.
-    for_each_diffusion_cluster([&](std::array<lattice::Site*, 2> const& cluster) {
-        const auto position{ cluster[0]->position() +
-            lattice_.displacement(*cluster[0], *cluster[1]) };
-        points_.emplace_back(position, scene::Point::State::final);
-    });
+    if (extension_ and not highlighted_sites_.empty())
+        extension_->append_holograms(visual_bridge_.displayed_microstate(),
+            highlighted_sites_, points_);
 
     points_dirty_ = true;
 }

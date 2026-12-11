@@ -13,9 +13,9 @@ namespace reduction = studies::dealloying::projects::mechanism::postprocess;
 reduction::generate_pore_growth("results/pore-growth", 0.1);
 ~~~
 
-The spacing is in nanometers. The reduction uses the mean of eight signed {111} support distances and interpolates the first recorded crossing of each size threshold. Retreats do not generate repeated observations at earlier thresholds. Measurements cease contributing at the first invalid boundary-contact observation.
+The spacing is in nanometers. The reduction uses the mean of eight signed {111} support distances and interpolates the first recorded crossing of each size threshold. Each threshold contributes its first recorded passage per replicate. Measurements cease contributing at the first invalid boundary-contact observation.
 
-Outputs under `pore_growth/` include raw snapshots, first passages and equal-replicate ensemble statistics. The size is a directional half-width, not a volume-equivalent radius.
+Outputs under `pore_growth/` include raw snapshots, first passages and equal-replicate ensemble statistics. The size coordinate represents a directional half-width.
 
 ## Amplitude profiles
 

@@ -13,6 +13,7 @@ function(kinetalis_add_test_suite suite library)
     kinetalis_target_defaults(${executable})
 
     add_test(NAME ${suite} COMMAND ${executable})
+    set_tests_properties(${suite} PROPERTIES TIMEOUT 180)
     set_property(GLOBAL APPEND PROPERTY KINETALIS_TEST_OBJECTS ${objects})
     set_property(GLOBAL APPEND PROPERTY KINETALIS_TEST_EXECUTABLES ${executable})
 endfunction()
@@ -23,17 +24,25 @@ kinetalis_add_test_suite(kmc Kinetalis::core
     kmc/simulation.cpp
     kmc/process_slots.cpp
     kmc/observer.cpp
+    kmc/analysis_plan.cpp
 )
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
+    lattice/geometry_cache.cpp
     lattice/ordering.cpp
-    lattice/site.cpp
+)
+kinetalis_add_test_suite(microstate Kinetalis::core
+    microstate/atomic.cpp
+)
+kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
+    viewer/trajectory.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
     utility/sequence.cpp
+    utility/shared_cache.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp

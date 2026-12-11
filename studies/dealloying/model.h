@@ -8,7 +8,16 @@
 namespace studies::dealloying
 {
     using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-    using Model = kmc::Model<kinetics::LinearBondBreaking, Processes>;
+    using BaseModel = kmc::Model<kinetics::LinearBondBreaking::MicrostateType,
+        kinetics::LinearBondBreaking, Processes>;
+
+    struct Model : BaseModel
+    {
+        using BaseModel::BaseModel;
+
+        static constexpr bool cache_site_rates{ true };
+    };
+
     using Setup = kmc::Setup<Model>;
     using Campaign = batch::Campaign<Model>;
 }

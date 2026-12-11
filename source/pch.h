@@ -3,7 +3,7 @@
 #include "chemistry/chemistry.h"
 #include "math/math.h"
 #include "physics/physics.h"
-#include "utility/utility.h"
+#include "utility/enums.h"
 
 #include <algorithm>
 #include <array>

@@ -2,7 +2,7 @@
 
 **Composable scientific measurements, diagnostics and data export for lattice-based simulations.**
 
-The output library separates the measurement of a simulation from its physical model and event-selection algorithm. Observers can track structural evolution, kinetic activity, chemical composition and performance without embedding analysis logic into the scheduler.
+The output library separates the measurement of a simulation from its physical model and event-selection algorithm. Observers track structural evolution, kinetic activity, chemical composition and performance through a common measurement interface.
 
 The goal is to make scientific observables reusable, independently testable and consistently defined across different studies.
 
@@ -17,12 +17,13 @@ Create an analysis plan by combining the measurements needed for a particular sc
 #include "output/composition.h"
 #include "output/surface.h"
 
-kmc::AnalysisPlan plan;
+kmc::AnalysisPlan<Model> plan;
 
-plan.add<output::Config>("results");
+plan.add<output::Settings<>>("results");
 plan.add<output::Time>("results");
-plan.add<output::Composition>("results");
-plan.add<output::Surface>("results")
+plan.add<output::Composition<>>("results")
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+plan.add<output::Surface<>>("results")
     .set_resolution({ 100, 1.2 });
 plan.add<control::StepLimit>(10000);
 ~~~
@@ -37,23 +38,23 @@ The library provides observers for common structural, chemical and kinetic quest
 
 | Observer | Measurement | Details |
 | --- | --- | --- |
-| `Config` | Model, processes, lattice, seed and build provenance | [Diagnostics](diagnostics.h) |
+| `Settings<>` | Kinetics, processes, geometry, microstate, seed and build provenance | [Diagnostics](diagnostics.h) |
 | `Time`, `Performance` | Physical time, runtime and cost per accepted step | [Diagnostics](diagnostics.h) |
-| `Lattice` | XYZ configuration snapshots | [Diagnostics](diagnostics.h) |
-| `Composition` | Elemental fractions among occupied sites | [Composition](composition.h) |
-| `CompositionProfile` | Layer-resolved elemental and vacancy fractions | [Profiles](composition_profile.h) |
-| `Surface` | Surface-site counts and broken bonds | [Surface](surface.h) |
-| `Phases` | Phase populations and nearest-neighbor length proxies | [Phases](phases.h) |
-| `SitePopulation` | Physical surface-site populations by species and coordination | [Site populations](site_population.h) |
+| `Microstate<>` | XYZ microstate snapshots | [Diagnostics](diagnostics.h) |
+| `Composition<>` | Elemental fractions among occupied sites | [Composition](composition.h) |
+| `CompositionProfile<>` | Layer-resolved elemental and vacancy fractions | [Profiles](composition_profile.h) |
+| `Surface<>` | Surface-site counts and broken bonds | [Surface](surface.h) |
+| `dealloying::analysis::Phases` | Phase populations and nearest-neighbor length proxies | [Phases](../../studies/dealloying/analysis/phases.h) |
+| `SitePopulation<>` | Physical surface-site populations by species and coordination | [Site populations](site_population.h) |
 | `RateClasses<Model>` | Registered descriptors and rate values | [Rate classes](rate_classes.h) |
 | `KineticStatistics<Model>` | Active slots and accepted/rejected selections | [Statistics](kinetic_statistics.h) |
 | `KineticActivity<Model>` | Selection- and time-weighted class activity | [Activity](kinetic_activity.h) |
 | `GroupedKineticActivity<Model>` | Activity grouped by event, species and coordination | [Grouped activity](grouped_kinetic_activity.h) |
-| `EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](event_flux.h) |
+| `dealloying::analysis::EventFlux` | Residence-time-averaged candidate selection intensity | [Event flux](../../studies/dealloying/analysis/event_flux.h) |
 
-Some observers use the current atomic species configuration or dealloying-oriented phase definitions. Model-specific kinetic observers require the corresponding descriptor interface and formatting specialization.
+Generic observers can be registered with any model. Model-specific kinetic observers declare their model requirement, which the typed analysis plan checks at registration. Their descriptor interface and formatting specialization must also be available. Atomic observers declare their microstate requirements, and dealloying-specific phase and flux observers live in the study. Atomic composition outputs accept an explicit species list (otherwise inferred from the initial occupation).
 
-### 2. Flexible snapshots and configuration export
+### 2. Flexible snapshots and microstate export
 
 Different observables can use different measurement schedules. For example, record inexpensive time measurements more frequently than full atomic configurations.
 
@@ -61,7 +62,7 @@ Different observables can use different measurement schedules. For example, reco
 plan.add<output::Time>("results")
     .set_resolution({ 100, 1.1 });
 
-plan.add<output::Lattice>("results")
+plan.add<output::Microstate<>>("results")
     .set_save_bulk(false)
     .set_resolution({ 10000, 1.5 });
 
@@ -70,38 +71,40 @@ plan.add<output::Performance>("results");
 
 The schedule uses accepted steps, with a minimum step interval and a multiplicative growth factor. Writers capture an initial snapshot and, where applicable, a final snapshot at a distinct accepted step. Finalization remains separate, so a rejection-only tail can advance the terminal physical time without creating a duplicate snapshot key.
 
-XYZ output can omit bulk sites from intermediate snapshots while retaining a full final configuration. Diagnostic metadata records the scientific configuration independently of its measurement data.
+XYZ output can omit bulk sites from intermediate snapshots while retaining a full final microstate. Diagnostic metadata records the scientific microstate independently of its measurement data. `geometry.txt` describes the unit cell, constructed geometry and neighbor topology; `microstate.txt` describes the model-specific physical occupation. XYZ snapshots are written under `microstate/`; the settings observer is named `settings`.
 
 **Explore:** [writer lifecycle](writer.cpp) · [snapshot scheduling](../kmc/observer.h) · [diagnostics](diagnostics.cpp).
 
 ### 3. Structural and chemical evolution
 
-Track changes in the configuration without repeatedly reconstructing the entire lattice. Several observers update their populations incrementally from accepted events.
+Several structural observers track microstate evolution by updating populations incrementally from accepted events.
 
 ~~~cpp
 #include "output/composition_profile.h"
-#include "output/phases.h"
+#include "dealloying/analysis/phases.h"
 #include "output/site_population.h"
 
-plan.add<output::CompositionProfile>("results", math::Axis::z);
-plan.add<output::Phases>("results");
-plan.add<output::SitePopulation>("results");
+plan.add<output::CompositionProfile<>>("results", math::Axis::z)
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+plan.add<studies::dealloying::analysis::Phases>("results");
+plan.add<output::SitePopulation<>>("results")
+    .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 ~~~
 
 These measurements answer distinct questions:
 
 - Global composition measures species fractions among occupied sites; a completely empty solid gives undefined fractions.
 - Composition profiles resolve actual crystallographic layers along a Cartesian axis, normalizing by all sites within each layer, including vacancies.
-- Surface and site-population observers characterize the local atomic environment.
-- Phase observations provide phase fractions and nearest-neighbor interfacial-density proxies, not fitted spatial correlation lengths.
+- Surface and site-population observers characterize the local atomic environment. Their incremental updates assume at most one occupied event site before and after each accepted event (e.g. dissolution, deposition, substitution or a single-atom hop). They subtract the initial occupation and add the final occupation relative to an empty event location, deriving neighborhood changes locally. This update rule applies to single-atom occupancy changes.
+- Phase observations provide phase fractions and characteristic lengths derived from nearest-neighbor interfacial densities.
 
-This distinction is important when interpreting porosity, enrichment and morphological evolution. Surface-site and broken-bond counts are not automatically continuum surface areas.
+This distinction is important when interpreting porosity, enrichment and morphological evolution. Converting surface-site and broken-bond counts to continuum areas requires a geometric model.
 
-**Explore:** [structural observables](REFERENCE.md#geometrical-observables) · [layer profiles](REFERENCE.md#composition-profiles) · [dealloying-specific analysis](../../studies/dealloying/analysis/README.md).
+**Explore:** [surface counts](surface.h) · [layer profiles](#composition-profile-conventions) · [dealloying-specific analysis](../../studies/dealloying/analysis/README.md).
 
 ### 4. Detailed kinetic measurements
 
-The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms rather than only track the overall evolution of a configuration.
+The library distinguishes physical populations, candidate event intensities and actual selected-event outcomes. This makes it possible to investigate kinetic mechanisms alongside overall microstate evolution.
 
 ~~~cpp
 #include "dealloying/model.h"
@@ -109,7 +112,7 @@ The library distinguishes physical populations, candidate event intensities and 
 #include "output/rate_classes.h"
 #include "output/kinetic_statistics.h"
 #include "output/grouped_kinetic_activity.h"
-#include "output/event_flux.h"
+#include "dealloying/analysis/event_flux.h"
 
 using Model = studies::dealloying::Model;
 
@@ -118,23 +121,24 @@ plan.add<output::KineticStatistics<Model>>("results")
     .set_outcomes({ kmc::event::Outcome::accepted,
                     kmc::event::Outcome::rejected });
 plan.add<output::GroupedKineticActivity<Model>>("results");
-plan.add<output::EventFlux>("results");
+plan.add<studies::dealloying::analysis::EventFlux>("results");
 ~~~
 
 For a kinetic class with $N_j$ candidate slots and rate $r_j$, its selection intensity is $\Gamma_j=N_jr_j$. This is different from the number of occupied surface sites and from the number of accepted transitions.
 
-Activity observers provide selection-weighted and residence-time-weighted statistics. Event flux measures the residence-time-averaged candidate intensity, not the measured accepted-event count divided by time. These observables can differ substantially for fluctuating rates and frequent rejection.
+Activity observers provide selection-weighted and residence-time-weighted statistics. Event flux measures the residence-time-averaged candidate intensity; accepted-event counts per elapsed time define realized flux. These observables can differ substantially for fluctuating rates and frequent rejection.
 
-**Explore:** [kinetic measurement definitions](REFERENCE.md#kinetic-observables) · [descriptor formatting](types.h) · [study formatting example](../../studies/dealloying/analysis/descriptor_format.h).
+**Explore:** [kinetic measurement definitions](#kinetic-measurement-conventions) · [descriptor formatting](types.h) · [study formatting example](../../studies/dealloying/analysis/descriptor_format.h).
 
-### 5. Measurements without file output
+### 5. In-memory measurements
 
-A writer may be instantiated without a destination. Its capture hooks still execute, but filesystem writing is skipped. This is useful for interactive analysis, programmatic stopping criteria and tests.
+A writer with an empty destination operates in memory through its capture hooks. This is useful for interactive analysis, programmatic stopping criteria and tests.
 
 ~~~cpp
-kmc::AnalysisPlan plan;
-auto& surface = plan.add<output::Surface>();
-auto& phases = plan.add<output::Phases>();
+// With the default dealloying model and its phase observer header:
+kmc::AnalysisPlan<studies::dealloying::Model> plan;
+auto& surface = plan.add<output::Surface<>>();
+auto& phases = plan.add<studies::dealloying::analysis::Phases>();
 plan.add<control::StepLimit>(100);
 
 // Given a configured simulation:
@@ -142,10 +146,10 @@ simulation.run(plan);
 
 auto surface_sites = surface.sites();
 auto broken_bonds = surface.bonds();
-auto solid = phases.fraction(output::Phases::Phase::solid);
+auto solid = phases.fraction(studies::dealloying::analysis::Phases::Phase::solid);
 ~~~
 
-Not every writer retains a complete measurement history in memory; inspect its public accessors for the state or most recent data it exposes. A writer that only implements filesystem hooks will not produce those files when its destination is empty.
+Consult each writer's public accessors for its retained data, typically the latest measurement or observer state. Filesystem hooks require an output destination.
 
 **Explore:** [writer interface](writer.h) · [observer tests](../../tests/output/observers.cpp).
 
@@ -156,6 +160,7 @@ Derive from `output::Writer` to reuse the scheduling and file-output lifecycle. 
 ~~~cpp
 #include "output/writer.h"
 #include "kmc/simulation.h"
+#include "microstate/atomic/atomic.h"
 
 class SolidFraction : public output::Writer
 {
@@ -169,16 +174,16 @@ private:
 
     void capture_snapshot(kmc::Simulation const& sim) override
     {
-        fraction_ = sim.lattice().solid_fraction();
+        fraction_ = kmc::microstate_of<microstate::Atomic<>>(sim).solid_fraction();
     }
 
     physics::Fraction fraction_{};
 };
 ~~~
 
-This example captures the latest fraction in memory; a `write_snapshot()` override could serialize it. For incremental observables, subscribe to selected and processed events and compare the relevant pre-event and post-event states. The model does not need to be changed.
+This example captures the latest fraction in memory; a `write_snapshot()` override could serialize it. For incremental observables, subscribe to selected and processed events and compare the relevant pre-event and post-event states. Observers extend the measurement protocol independently of the physical model.
 
-**Explore:** [writer hooks](writer.h) · [observer subscriptions](../kmc/observer.h) · [example incremental observer](surface.cpp).
+**Explore:** [writer hooks](writer.h) · [observer subscriptions](../kmc/observer.h) · [example incremental observer](surface.h).
 
 ### 7. Structured data for ensemble analysis
 
@@ -193,22 +198,31 @@ key:step,time/s
 
 The leading `key:` fields identify rows for the [batch aggregation library](../batch/README.md). A composition profile additionally uses a layer key, so matching layers and accepted steps can be compared across replicates.
 
-Step-aligned aggregation does not imply physical-time alignment. Dynamically keyed rate models may produce different activity-column schemas across samples; verify compatibility before aggregating them.
+Step-aligned aggregation uses accepted steps as its common key; physical-time alignment requires a corresponding measurement protocol. Dynamically keyed rate models may produce different activity-column schemas across samples; verify compatibility before aggregating them.
 
-**Explore:** [batch statistics](../batch/README.md) · [measurement conventions](REFERENCE.md).
+**Explore:** [batch statistics](../batch/README.md).
 
 ## Design principles
 
-- **Measurement independent of dynamics:** scientific observables do not prescribe event rates.
+- **Measurement independent of dynamics:** scientific observables measure the simulation independently of event-rate definitions.
 - **Explicit meaning:** distinguish counts, rates, occupancies, averages and numerical proxies.
 - **Selective overhead:** subscribe only to needed events and update locally where practical.
 - **Independent output:** separate capture from serialization, with configurable measurement schedules.
-- **Extensibility:** add new observers and descriptor formatters without modifying the scheduler.
-- **Scientific reproducibility:** retain configuration metadata, units, keys and raw per-sample results.
+- **Extensibility:** extend measurement through observer and descriptor-format interfaces.
+- **Scientific reproducibility:** retain microstate metadata, units, keys and raw per-sample results.
+
+## Kinetic measurement conventions
+
+`KineticStatistics` records active populations and cumulative accepted/rejected selections. For a group $g$, the activity observers distinguish the selection-weighted mean of $\Gamma_g/\Gamma$ from its residence-time-weighted mean. Grouped activity uses event, element and initial coordination as the group key and integrates piecewise-constant intensities lazily using accumulated factors $1/\Gamma$ and $\Delta t/\Gamma$. Individual class activity uses the corresponding class intensity. For the study's phase and flux definitions, see [dealloying analysis](../../studies/dealloying/analysis/README.md#measurement-definitions).
+
+## Composition profile conventions
+
+CompositionProfile groups actual site coordinates along a chosen Cartesian axis into monolayers within a local roundoff tolerance derived from the box extent and coordinate origin. Layer positions and the indexing origin are zero-reference Cartesian positions. Regularly spaced planes permit direct indexing from position using a dimensioned reciprocal spacing; irregular planes use nearest-plane lookup. Only the final nondimensional index is extracted as a scalar. Layer indices are calculated from site coordinates on demand. Only accepted occupancy changes update the layer counters; the observer compares affected sites before and after execution. The observer measures Cartesian monolayers. The geometry must remain fixed during observation.
+
+Generic stopping criteria live in [`kmc/control.h`](../kmc/control.h), independently of diagnostic output writers.
 
 ## Further documentation
 
-- [Technical reference](REFERENCE.md) — exact kinetic, structural and composition-profile definitions.
 - [Output tests](../../tests/output/) — measurement and lifecycle regression tests.
 - [KMC observers](../kmc/README.md) — analysis plans and event callbacks.
 - [Batch](../batch/README.md) — ensemble statistics and postprocessing.

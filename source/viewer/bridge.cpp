@@ -6,10 +6,8 @@
 
 #include "kmc/analysis_plan.h"
 #include "kmc/simulation.h"
-#include "lattice/lattice.h"
 #include "lattice/site.h"
 
-using lattice::Lattice;
 
 using namespace viewer;
 
@@ -17,49 +15,47 @@ namespace
 {
     constexpr PackedState mask8{ 0xFF };
 
-    constexpr unsigned element_shift{ 0 }, coordination_shift{ 8 }, max_neighbors_shift{ 16 },
-        flags_shift{ 24 };
+    constexpr unsigned element_shift{ 0 }, coordination_shift{ 8 }, max_neighbors_shift{ 16 };
 }
 
 static_assert(
     std::atomic<PackedState>::is_always_lock_free,
     "Viewer Bridge requires lock-free 64-bit atomics.");
 
-Bridge::Bridge(Lattice const& lattice, kmc::AnalysisPlan const& analysis_plan)
-    : lattice_{ lattice },
-      analysis_plan_{ analysis_plan },
-      size_{ lattice.sites().size() },
+Bridge::Bridge(Atomic const& crystal, Collect collect, std::vector<kmc::ProcessId> moving_processes)
+    : crystal_{ crystal },
+      displayed_{ &crystal },
+      collect_{ std::move(collect) },
+      moving_processes_{ std::move(moving_processes) },
+      size_{ crystal.size() },
       dirty_word_count_{ (size_ + bits_per_word - 1) / bits_per_word },
       states_{ std::make_unique<std::atomic<PackedState>[]>(size_) },
       dirty_{ std::make_unique<std::atomic<std::uint64_t>[]>(dirty_word_count_) },
       highlighted_{ std::make_unique<std::atomic_bool[]>(size_) }
 {
-    for (auto&& [index, site] : lattice.sites() | std::views::enumerate)
+    for (auto&& [index, site] : crystal.sites() | std::views::enumerate)
         states_[index].store(pack(capture(site)), std::memory_order_relaxed);
 }
 
-SiteState Bridge::capture(lattice::Site const& site) noexcept
+SiteState Bridge::capture(Atomic::Site const& site) noexcept
 {
     return { .element = site.element(),
         .coordination = site.coordination(),
-        .max_neighbors = site.max_neighbors(),
-        .pristine = site.is_pristine() };
+        .max_neighbors = static_cast<Coordination>(site.max_neighbors()) };
 }
 
 PackedState Bridge::pack(SiteState state) noexcept
 {
     return (static_cast<PackedState>(static_cast<std::uint8_t>(state.element)) << element_shift) |
            (static_cast<PackedState>(state.coordination) << coordination_shift) |
-           (static_cast<PackedState>(state.max_neighbors) << max_neighbors_shift) |
-           (static_cast<PackedState>(state.pristine) << flags_shift);
+           (static_cast<PackedState>(state.max_neighbors) << max_neighbors_shift);
 }
 
 SiteState Bridge::unpack(PackedState packed) noexcept
 {
     return { .element = static_cast<chemistry::Element>((packed >> element_shift) & mask8),
-        .coordination = static_cast<lattice::Coordination>((packed >> coordination_shift) & mask8),
-        .max_neighbors = static_cast<lattice::Coordination>((packed >> max_neighbors_shift) & mask8),
-        .pristine = static_cast<bool>((packed >> flags_shift) & mask8) };
+        .coordination = static_cast<Coordination>((packed >> coordination_shift) & mask8),
+        .max_neighbors = static_cast<Coordination>((packed >> max_neighbors_shift) & mask8) };
 }
 
 void Bridge::signal_update(lattice::Index index) noexcept
@@ -69,7 +65,7 @@ void Bridge::signal_update(lattice::Index index) noexcept
         std::memory_order_release);
 }
 
-void Bridge::publish(lattice::Site const& site) noexcept
+void Bridge::publish(Atomic::Site const& site) noexcept
 {
     const auto index{ site.index() };
 
@@ -80,30 +76,34 @@ void Bridge::publish(lattice::Site const& site) noexcept
     signal_update(index);
 }
 
-void Bridge::publish_neighborhood(lattice::Site const& site) noexcept
+void Bridge::observe_processed(kmc::event::Record const& record)
 {
-    for (auto neighbor : lattice_.neighbors(site))
-        publish(*neighbor);
+    publish_event(record, crystal_);
 }
 
-void Bridge::observe_processed(kmc::event::Record const& record)
+void Bridge::publish_event(kmc::event::Record const& record, Atomic const& crystal)
 {
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
 
-    auto const sites{ record.sites() };
+    publish_sites(record.sites(), moves_atom(record.process), crystal);
+}
 
-    // Highlighting follows the moving atom, not arbitrary multi-site events.
-    if (record.type == kmc::event::Type::diffusion)
-    {
-        assert(sites.size() == 2);
-        swap_highlight(sites[0]->index(), sites[1]->index());
-    }
+bool Bridge::moves_atom(kmc::ProcessId process) const
+{
+    return std::ranges::contains(moving_processes_, process);
+}
 
-    for (auto const* site : sites)
+void Bridge::publish_sites(std::span<lattice::Index const> sites, bool moves_atom, Atomic const& crystal)
+{
+    if (sites.size() == 2 and moves_atom and sites[0] != sites[1])
+        swap_highlight(sites[0], sites[1]);
+
+    for (auto index : sites)
     {
-        publish(*site);
-        publish_neighborhood(*site);
+        publish(crystal.site(index));
+        for (auto neighbor : crystal.neighbors(index))
+            publish(neighbor);
     }
 }
 
@@ -173,35 +173,31 @@ void Bridge::update_gui(kmc::Simulation const& simulation, bool append_sample)
                             .time = simulation.time(),
                         } };
 
-    for (auto& observer : analysis_plan_)
-    {
-        status.set_data(*observer);
-
-        if (append_sample)
-            sample.append_data(*observer);
-    }
+    if (collect_)
+        collect_(status, append_sample ? &sample : nullptr);
     {
         std::scoped_lock lock{ gui_mutex_ };
 
         gui_update_required_ = true;
         gui_status_ = std::move(status);
 
-        if (append_sample)
+        if (append_sample and collect_)
             pending_samples_.emplace_back(std::move(sample));
     }
 }
 
-void Bridge::consume_gui(gui::Status& status, std::vector<gui::Sample>& samples)
+bool Bridge::consume_gui(gui::Status& status, std::vector<gui::Sample>& samples)
 {
-    if (gui_update_required_)
-    {
-        std::scoped_lock lock{ gui_mutex_ };
+    if (not gui_update_required_)
+        return false;
 
-        status = std::move(gui_status_);
+    std::scoped_lock lock{ gui_mutex_ };
 
-        samples.clear();
-        samples.swap(pending_samples_);
+    status = std::move(gui_status_);
 
-        gui_update_required_ = false;
-    }
+    samples.clear();
+    samples.swap(pending_samples_);
+
+    gui_update_required_ = false;
+    return true;
 }

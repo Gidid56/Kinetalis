@@ -7,6 +7,8 @@
 #include "utility/file.h"
 
 #include <compare>
+#include <type_traits>
+#include <magic_enum/magic_enum.hpp>
 #include <format>
 #include <iterator>
 #include <map>
@@ -16,25 +18,22 @@
 
 namespace output
 {
-    // Exact activity averages, grouped by event type, element and initial
-    // coordination. Detailed rate classes remain unchanged in the KMC.
-    //
-    // An event contributes dt / total_rate and 1 / total_rate to two global
-    // integrals. A group's intensity is piecewise constant, so its contribution
-    // can be integrated lazily, only when its population changes or at a
-    // snapshot. The per-event work is O(1), apart from changed classes.
+    // Integrate group intensities lazily using global time/rate and inverse-rate sums.
     template <class ModelT>
     class GroupedKineticActivity : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Writer::Writer;
         using SimulationT = kmc::RejectionTreeSimulation<ModelT>;
 
+        using Descriptor = typename ModelT::KineticsType::Descriptor;
+
         struct Group
         {
-            kmc::event::Type event{};
-            chemistry::Element element{};
-            lattice::Coordination coordination{};
+            decltype(Descriptor::event) event{};
+            decltype(Descriptor::element) element{};
+            decltype(Descriptor::coordination) coordination{};
             auto operator<=>(Group const&) const = default;
         };
 
@@ -103,8 +102,7 @@ namespace output
 
         void observe_selected(kmc::event::Record const&) override
         {
-            // The rates and class counts still refer to the state BEFORE
-            // executing this selected (possibly rejected) event.
+            // Rates and counts still describe the pre-event state.
             const double total{simulation_->rate_tree().rate_sum().value()};
             if (not (total > 0.0))
                 return;
@@ -128,9 +126,7 @@ namespace output
 
         void observe_processed(kmc::event::Record const&) override
         {
-            // This callback runs after the KMC has updated affected slots.
-            // The same key can appear several times in the change list; the
-            // cached weight makes repeated notifications harmless.
+            // Repeated changed keys are harmless because weights are cached.
             auto const& classes{simulation_->kinetics().kinetic_classes()};
             auto const& counts{simulation_->class_counts()};
             weights_.resize(classes.size(), 0.0);

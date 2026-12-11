@@ -1,7 +1,10 @@
-#include "../../support/simulation_fixture.h"
+#include "dealloying/setups/setups.h"
+#include "kmc/simulation.h"
+#include "kmc/analysis_plan.h"
 #include "kmc/control.h"
 #include "dealloying/analysis/regime.h"
 #include "output/surface.h"
+#include <boost/ut.hpp>
 #include <chrono>
 #include <filesystem>
 #include <format>
@@ -13,7 +16,16 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace kmc;
-    using namespace test::simulation_fixture;
+    namespace dealloying = studies::dealloying;
+    using Model = dealloying::Model;
+    using TestSimulation = RejectionTreeSimulation<Model>;
+
+    auto make_setup()
+    {
+        auto setup{ dealloying::setups::internal_cavity(0.25, 1.1_V, 300_K, 4_nm) };
+        setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
+        return setup;
+    }
 
     using Condition = studies::dealloying::analysis::Regime::Condition;
     static_assert(magic_enum::enum_contains(Condition::none));
@@ -25,6 +37,50 @@ namespace
             conditions[Condition::none] = 1;
             ut::expect(conditions.at(Condition::none) == 1);
             ut::expect(std::format("{}", Condition::none) == "none");
+        };
+
+        "passivation uses the realized initial site fraction including vacancies"_test = [] {
+            using Regime = studies::dealloying::analysis::Regime;
+            using enum chemistry::Element;
+            auto setup{ make_setup() };
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Model::MicrostateType crystal{ std::move(geometry) };
+                crystal.fill(Ag);
+                for (auto site : crystal.sites())
+                    if (site.index() % 2 == 0)
+                        crystal.set_element(site.index(), Au);
+                crystal.set_element(crystal.center_site().index(), none);
+                return crystal;
+            };
+            TestSimulation simulation{ setup };
+            auto const& crystal{ simulation.microstate() };
+            const auto occupied{ crystal.number_atoms() };
+            const auto sites{ crystal.size() };
+            const auto surface{ crystal.surface_atoms() };
+            const auto x0{ crystal.fraction(Au).value() };
+            const auto occupied_fraction{ x0 * sites / occupied };
+            const auto inventory{ static_cast<double>(sites - occupied) / surface };
+            const auto expected{ x0 / (1 - x0) * inventory };
+            const auto normalized{ occupied_fraction / (1 - occupied_fraction) * inventory };
+            ut::expect(normalized > expected);
+
+            AnalysisPlan<Model> plan;
+            auto& regime{ plan.add<Regime>() };
+            regime.set_marker_conditions(Condition::passivated)
+                .set_threshold(Condition::passivated, (expected + normalized) / 2);
+            plan.add<control::StepLimit>(0);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not regime.has_reached(Condition::passivated));
+            ut::expect(simulation.step() == Step{0});
+
+            TestSimulation reference{ setup };
+            AnalysisPlan<Model> reference_plan;
+            auto& reference_regime{ reference_plan.add<Regime>() };
+            reference_regime.set_marker_conditions(Condition::passivated)
+                .set_threshold(Condition::passivated, expected * 0.99);
+            reference_plan.add<control::StepLimit>(0);
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(reference_regime.has_reached(Condition::passivated));
         };
 
         "regime surface tracks events even without passivation detection"_test = [] {
@@ -41,45 +97,140 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
+            AnalysisPlan<Model> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
-            auto& reference{ plan.add<output::Surface>(root / "reference") };
+            auto& reference{ plan.add<output::Surface<>>(root / "reference") };
             plan.add<control::StepLimit>(40);
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(not plan.requires_class_counts());
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
             ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
-            ut::expect(ut::eq(regime.surface().sites(), simulation.lattice().surface_atoms()));
-            ut::expect(ut::eq(regime.surface().bonds(), simulation.lattice().broken_bonds()));
+            ut::expect(ut::eq(regime.surface().sites(), simulation.microstate().surface_atoms()));
+            ut::expect(ut::eq(regime.surface().bonds(), simulation.microstate().broken_bonds()));
+        };
+
+        "incremental phase correlations agree with a full neighborhood scan"_test = [] {
+            using Phases = dealloying::analysis::Phases;
+            TestSimulation simulation{ make_setup() };
+            struct ReferenceHistory : Observer
+            {
+                std::string_view name() const override { return "reference_history"; }
+                Subscription subscriptions() const override { return Subscription::processed; }
+                void observe_started(Simulation const& simulation) override
+                {
+                    crystal = &microstate_of<Model::MicrostateType>(simulation);
+                    previous.clear();
+                    for (auto site : crystal->sites())
+                        previous.push_back(site.element());
+                    unchanged.assign(previous.size(), true);
+                }
+                void observe_processed(event::Record const& record) override
+                {
+                    if (record.outcome != event::Outcome::accepted)
+                        return;
+                    for (auto site : crystal->sites())
+                    {
+                        const auto i{ site.index() };
+                        if (previous[i] != site.element())
+                            unchanged[i] = false;
+                        previous[i] = site.element();
+                    }
+                }
+                Model::MicrostateType const* crystal{};
+                std::vector<chemistry::Element> previous;
+                std::vector<bool> unchanged;
+            };
+            AnalysisPlan<Model> plan;
+            auto& phases{ plan.add<Phases>() };
+            auto& history{ plan.add<ReferenceHistory>() };
+            plan.add<control::StepLimit>(40);
+            plan.add<control::RejectionLimit>(4096);
+
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.step() == Step{40});
+
+            auto const& crystal{ simulation.microstate() };
+            auto is_phase = [&](auto site, Phases::Phase phase) {
+                switch (phase)
+                {
+                    case Phases::Phase::pore: return site.is_vacant();
+                    case Phases::Phase::solid: return site.is_occupied();
+                    case Phases::Phase::pristine:
+                        return site.is_occupied() and history.unchanged[site.index()];
+                    case Phases::Phase::silver: return site.element() == chemistry::Element::Ag;
+                }
+                return false;
+            };
+            for (auto phase : Phases::active_phases)
+            {
+                std::size_t count{}, correlation{};
+                for (auto site : crystal.sites())
+                    if (is_phase(site, phase))
+                    {
+                        ++count;
+                        for (auto neighbor : crystal.neighbors(site))
+                            correlation += is_phase(neighbor, phase);
+                    }
+
+                for (auto site : crystal.sites())
+                    ut::expect(phases.is_phase(site, phase) == is_phase(site, phase));
+                ut::expect(phases.count(phase) == count);
+                ut::expect(phases.correlation_count(phase) == correlation);
+            }
+        };
+
+        "event flux resolves physical categories from process identities"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            AnalysisPlan<Model> plan;
+            auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
+            flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+            plan.add<control::StepLimit>(40);
+            plan.add<control::RejectionLimit>(4096);
+
+            ut::expect(plan.requires_class_counts());
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            auto const& data{ flux.last_data() };
+            ut::expect(data[dealloying::Event::dissolution].maximum > Rate{});
+            ut::expect(data[dealloying::Event::deposition].maximum == Rate{});
         };
 
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
 
-            AnalysisPlan plain;
+            AnalysisPlan<Model> plain;
             auto& plain_regime{ plain.add<Regime>() };
             ut::expect(not plain.requires_class_counts());
             plain_regime.set_marker_conditions(Regime::Condition::porous);
             ut::expect(not plain.requires_class_counts());
 
-            AnalysisPlan marker_only;
+            AnalysisPlan<Model> marker_only;
             marker_only.add<Regime>().set_marker_conditions(Regime::Condition::arrested);
             ut::expect(marker_only.requires_class_counts());
 
-            AnalysisPlan stopping;
+            AnalysisPlan<Model> stopping;
             auto& regime{ stopping.add<Regime>() };
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
             stopping.add<control::StepLimit>(5);
+            stopping.add<control::RejectionLimit>(4096);
             ut::expect(stopping.requires_class_counts());
 
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
             ut::expect(not simulation.class_counts_enabled());
             ut::expect(simulation.run(stopping) == simulation::Status::analysed);
+            ut::expect(not stopping.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.class_counts_enabled());
-            expect_reference_state(simulation, setup.model.processes(), simulation.step());
+            std::vector<std::size_t> counts(simulation.class_counts().size());
+            for (lattice::Index index{}; index < simulation.microstate().size(); ++index)
+                for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
+                    if (auto key = simulation.slot_class_key(index, slot); key != 0)
+                        ++counts.at(key);
+            ut::expect(counts == simulation.class_counts());
         };
     };
 }

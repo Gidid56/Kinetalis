@@ -12,7 +12,7 @@ using namespace studies::dealloying::analysis;
 
 void Electrochemistry::observe_processed(kmc::event::Record const& record)
 {
-    auto const event{ record.type };
+    auto const event{ Model::ProcessesType::categories().at(record.process - 1) };
 
     if (auto const charge{ charge_transfer(event) }; charge != 0)
     {
@@ -38,7 +38,7 @@ void Electrochemistry::capture_snapshot(kmc::Simulation const& kmc)
 
     auto time_delta{ kmc.time() - last_snapshot()->time };
 
-    for (auto event : magic_enum::enum_values<kmc::event::Type>())
+    for (auto event : magic_enum::enum_values<Event>())
     {
         auto charge_delta{ charge_transfers_[event] - last_data_.charge_transfers[event] };
         now.currents[event] = physics::constant::e * charge_delta / time_delta;

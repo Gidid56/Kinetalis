@@ -17,12 +17,11 @@
 
 namespace output
 {
-    // The model owns its descriptor and kinetic equivalence relation. The writer
-    // aggregates selected event outcomes and active kinetic-class populations.
     template <class ModelT>
     class KineticStatistics : public Writer
     {
     public:
+        using ModelType = ModelT;
         using Outcome = kmc::event::Outcome;
         using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename ModelT::KineticsType::Descriptor;

@@ -2,6 +2,12 @@
 #include <memory>
 #include <chrono>
 #include <thread>
+#include <functional>
+#include <print>
+#include <type_traits>
+#include "bridge.h"
+#include "extension.h"
+#include "trajectory.h"
 #include "viewer/core.h"
 #include "kmc/analysis_plan.h"
 #include "kmc/setup.h"
@@ -18,12 +24,11 @@ public:
     ~Viewer();
 
     template <class ModelT>
-    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, kmc::PlanFactory);
+    kmc::Simulation const& create_simulation(kmc::Setup<ModelT> const&, std::type_identity_t<kmc::PlanFactory<ModelT>>,
+        std::unique_ptr<Extension> scene_extension = {});
 
-    void create_analysis_plan(kmc::PlanFactory);
-
-    // The standalone lattice must outlive the Viewer or the next load.
-    Viewer& load(Lattice&);
+    // The standalone microstate must outlive the Viewer or the next load.
+    Viewer& load(Atomic const&, std::unique_ptr<Extension> scene_extension = {});
     Viewer& set_task(Task);
     Viewer& run() { return set_task(Task::run); }
     Viewer& align_camera_to(math::Vector<3> axis);
@@ -31,15 +36,15 @@ public:
     auto& atoms() const { return *atoms_; }
     auto& bridge() const { return *visual_bridge_; }
     auto& gui() const { return *gui_; }
+    Extension* extension() const noexcept { return extension_.get(); }
 
-    Lattice const* lattice() const noexcept { return lattice_; }
+    Geometry const* geometry() const noexcept { return geometry_; }
     kmc::Simulation const* simulation() const noexcept { return simulation_.get(); }
     Trajectory const* trajectory() const noexcept { return trajectory_; }
-    auto& analysis_plan() { return analysis_plan_; }
 
 private:
     void reset_scene();
-    void display_lattice(Lattice&);
+    void display_geometry(Geometry const&);
     void stop_worker();
     void consume_control_request();
 
@@ -60,6 +65,7 @@ private:
     std::unique_ptr<scene::Frame> frame_;
     std::unique_ptr<camera::ArcBall> camera_;
     std::unique_ptr<GUI> gui_;
+    std::unique_ptr<Extension> extension_;
 
     std::chrono::steady_clock::time_point last_mouse_release_time_{};
     Vector2 last_mouse_click_position_{};
@@ -68,23 +74,65 @@ private:
 
     std::unique_ptr<kmc::Simulation> simulation_{};
 
-    kmc::AnalysisPlan analysis_plan_;
+    std::function<void(std::stop_token)> run_session_;
+    std::function<bool()> session_completed_;
+    std::unique_ptr<Bridge> standalone_bridge_;
     Bridge* visual_bridge_{};
     Trajectory* trajectory_{};
 
     std::jthread worker_;
-    Lattice* lattice_{ nullptr };
+    Geometry const* geometry_{ nullptr };
 };
 
 template <class ModelT>
 kmc::Simulation const&
-viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, kmc::PlanFactory plan_factory)
+viewer::Viewer::create_simulation(kmc::Setup<ModelT> const& setup, std::type_identity_t<kmc::PlanFactory<ModelT>> plan_factory,
+    std::unique_ptr<Extension> scene_extension)
 {
+    static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);
     reset_scene();
     simulation_.reset();
+    extension_ = std::move(scene_extension);
 
-    simulation_ = std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup);
-    create_analysis_plan(plan_factory);
+    auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
+    auto* session{ simulation.get() };
+    auto plan{ std::make_shared<kmc::AnalysisPlan<ModelT>>(plan_factory({})) };
+    auto& crystal{ session->microstate() };
+
+    std::vector<kmc::ProcessId> moving_processes;
+    Bridge::Collect collect;
+    if (extension_)
+    {
+        session->model().processes().for_each([&](auto const&, kmc::SlotId, kmc::ProcessId id) {
+            if (extension_->moves_atom(session->process_name(id)))
+                moving_processes.push_back(id);
+        });
+
+        collect = [p = plan.get(), panel = extension_.get()](gui::Status& status, gui::Sample* sample) {
+            for (auto const& observer : *p)
+                panel->collect(*observer, status, sample);
+        };
+    }
+
+    trajectory_ = &plan->template add<Trajectory>(crystal);
+    visual_bridge_ = &plan->template add<Bridge>(crystal,
+        std::move(collect), std::move(moving_processes));
+    trajectory_->set_viewer_bridge(visual_bridge_);
+    plan->set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
+
+    run_session_ = [session, plan](std::stop_token token) { session->run(*plan, token); };
+    session_completed_ = [plan] { return plan->status() == kmc::AnalysisPlan<ModelT>::Status::completed; };
+
+    simulation_ = std::move(simulation);
+    display_geometry(crystal.geometry());
+
+    std::print(
+        "\nCreated KMC simulation.\n\n{}\n{}\n[Kinetics]\n{}\n[Processes]\n{}\n[Random engine]\n{}\n",
+        crystal.geometry(),
+        crystal,
+        simulation_->kinetics_settings(),
+        simulation_->process_settings(),
+        simulation_->rng());
 
     return *simulation_;
 }

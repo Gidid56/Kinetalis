@@ -7,9 +7,10 @@
 #include <string_view>
 #include <vector>
 #include "dealloying/types.h"
-#include "output/phases.h"
+#include "dealloying/model.h"
+#include "phases.h"
 #include "output/surface.h"
-#include "output/event_flux.h"
+#include "event_flux.h"
 #include "utility/enums.h"
 
 #include <optional>
@@ -19,6 +20,8 @@ namespace studies::dealloying::analysis { class Regime; }
 class studies::dealloying::analysis::Regime : public output::Writer
 {
 public:
+    using ModelType = Model;
+
     enum class Condition : std::uint8_t
     {
         none = 0,
@@ -123,16 +126,16 @@ private:
 
     double max_surface_excess_{};
 
-    output::Phases phases_;
-    output::Surface surface_;
-    output::EventFlux event_flux_;
+    Phases phases_;
+    output::Surface<> surface_;
+    EventFlux event_flux_;
 
     Condition stop_conditions_{}, marker_conditions_{},
         observer_conditions_{}, reached_conditions_{};
 
-    enums::array<Condition, std::optional<output::Phases::Data>> snapshots_{};
+    enums::array<Condition, std::optional<Phases::Data>> snapshots_{};
 
-    std::deque<output::Phases::Data> history_;
+    std::deque<Phases::Data> history_;
     enums::array<Condition, std::optional<double>> thresholds_{};
     enums::array<Condition, std::optional<Fraction>> lookback_periods_{};
 

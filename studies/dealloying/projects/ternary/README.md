@@ -2,7 +2,7 @@
 
 **Planned extension to Ag–Cu–Au alloys.**
 
-The intended starting point is a random ideal solid-solution particle with Ag and Cu dissolving and Au retained. This would provide a minimal multicomponent demonstration before introducing species-specific electrochemical energetics.
+The proposed baseline is a random ideal solid-solution particle with selective dissolution of Ag and Cu and retention of Au. It provides a starting point for studying multicomponent dealloying and species-specific electrochemical energetics.
 
 ## Proposed baseline
 
@@ -13,10 +13,8 @@ The intended starting point is a random ideal solid-solution particle with Ag an
 | Rate convention | TST |
 | Bond-breaking cost | Common 0.15 eV |
 
-## Implementation status
+## Development scope
 
-No campaign or core extension is implemented. The current binary active-element configuration is deliberately unchanged. Supporting this project requires reviewing the kinetic class layout, process eligibility for multiple dissolving elements and species-specific dissolution parameters.
+This is a planned scientific study. The [chemistry library](../../../../source/chemistry/README.md) supports multicomponent site fractions, and the [atomic microstate](../../../../source/microstate/README.md) supports elemental occupations. The project requires a campaign, process eligibility for multiple dissolving elements, suitable kinetic class mappings and species-specific dissolution parameters.
 
-The general [chemistry library](../../../../source/chemistry/README.md) already supports multicomponent site fractions, but this does not establish support for a new species throughout the dealloying model.
-
-**Explore:** [kinetics](../../kinetics/README.md) · [model](../../model.h) · [lattice configuration](../../../../source/lattice/types.h).
+**Explore:** [kinetics](../../kinetics/README.md) · [model](../../model.h) · [atomic microstate](../../../../source/microstate/README.md).

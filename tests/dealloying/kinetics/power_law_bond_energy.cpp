@@ -38,39 +38,39 @@ namespace
             static_assert(kinetics::PowerLawBondEnergy::diffusion_transition_state_coordination == 2.0);
 
             for (auto element : { Ag, Au, Cu })
-                for (auto n : { lattice::Coordination{0}, lattice::Coordination{1}, lattice::Coordination{2} })
+                for (auto n : { studies::dealloying::Coordination{0}, studies::dealloying::Coordination{1}, studies::dealloying::Coordination{2} })
                     expect_energy(model.lattice_energy_barrier(
-                        { event::Type::diffusion, element, n }), Energy{ 0_eV });
+                        { studies::dealloying::Event::diffusion, element, n }), Energy{ 0_eV });
 
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
+                { studies::dealloying::Event::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
+                { studies::dealloying::Event::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
+                { studies::dealloying::Event::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
+                { studies::dealloying::Event::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
+                { studies::dealloying::Event::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
         };
 
         "dissolution retains the full lattice binding energy"_test = [] {
             kinetics::PowerLawBondEnergy model;
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 0 }), Energy{ 0_eV });
+                { studies::dealloying::Event::dissolution, Ag, 0 }), Energy{ 0_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
+                { studies::dealloying::Event::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
             expect_energy(model.lattice_energy_barrier(
-                { event::Type::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
+                { studies::dealloying::Event::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
         };
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
             kinetics::PowerLawBondEnergy model;
             model.set_temperature(300_K).set_potential(0.85_V);
 
-            expect_rate(model.rate({ event::Type::diffusion, Au, 6 }),
+            expect_rate(model.rate({ studies::dealloying::Event::diffusion, Au, 6 }),
                 physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
-            expect_rate(model.rate({ event::Type::diffusion, Ag, 1 }),
+            expect_rate(model.rate({ studies::dealloying::Event::diffusion, Ag, 1 }),
                 physics::equations::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
         };
 
@@ -109,8 +109,8 @@ namespace
                 {
                     old_model.set_temperature(temperature).set_potential(potential);
                     new_model.set_temperature(temperature).set_potential(potential);
-                    expect_rate(new_model.rate({ event::Type::dissolution, Ag, 9 }),
-                        old_model.rate({ event::Type::dissolution, Ag, 9 }));
+                    expect_rate(new_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }),
+                        old_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
                 }
 
             ut::expect(new_model.settings().find("Diffusion TS coordination = 2") !=

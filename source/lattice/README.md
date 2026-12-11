@@ -1,251 +1,76 @@
 # Lattice
 
-**A crystallographic geometry and discrete atomic-configuration library for scientific C++ software.**
+**Crystallographic geometry and topology independent of physical state.**
 
-The lattice library provides reusable building blocks for constructing crystal structures, orienting and scaling simulation domains, defining geometric regions, and populating them with chemical species. It combines the [math](../math/README.md), [physics](../physics/README.md) and [chemistry](../chemistry/README.md) libraries into a physically meaningful representation of atomistic systems.
-
-Its central design is to separate **fixed crystallographic geometry from changing atomic occupancy**. This makes it particularly useful for lattice-based KMC, where atoms move or disappear but the underlying network of possible sites remains unchanged.
-
-## Getting started
+The lattice library defines Bravais lattices, unit cells, geometric shapes, periodic domains and site connectivity. Chemical occupation and coordination belong to the [microstate library](../microstate/README.md).
 
 ~~~cpp
-#include "lattice/lattice.h"
-#include "simulation/random_engine.h"
+#include "lattice/geometry.h"
 
 using namespace lattice;
-using chemistry::Atom;
-using chemistry::Composition;
-using enum chemistry::Element;
-using namespace physics::unit::literals;
-~~~
 
-The examples below are independent unless stated otherwise.
+Geometry geometry{ Specification{
+    .unit_cell = UnitCell::conventional<Bravais::cF>(408_pm),
+    .scale = Parameters::all(10_nm),
+    .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
+} };
 
-## Key features
-
-### 1. Crystallographic structures and the 14 Bravais lattices
-
-The library represents all 14 Bravais lattice types, their crystal systems and centerings. Unit-cell factories provide conventional and selected primitive cells, with arbitrary fractional sites and atomic bases.
-
-~~~cpp
-auto fcc = UnitCell::conventional<Bravais::cF>(408_pm);
-auto bcc = UnitCell::conventional<Bravais::cI>(287_pm);
-auto primitive = UnitCell::primitive<Bravais::cF>(408_pm);
-auto hcp = UnitCell::hcp(250_pm);
-~~~
-
-Lattice parameters and angles are physical quantities, so structures can be specified in natural units without manually converting them to meters or radians. Noncubic cells have corresponding parameter and angle overloads.
-
-~~~cpp
-auto tetragonal = UnitCell::conventional<Bravais::tP>(
-    { 400_pm, 600_pm });
-
-auto triclinic = UnitCell::conventional<Bravais::aP>(
-    { 400_pm, 500_pm, 600_pm },
-    { 80_deg, 85_deg, 75_deg });
-~~~
-
-**Explore:** [Bravais lattice catalogue and basis transformations](bravais.h) · [unit-cell factories](unit_cell.h) · [crystal structure tests](../../tests/lattice/unit_cell.cpp).
-
-### 2. Atomic bases and crystallographic calculations
-
-A unit cell can contain arbitrary atomic bases, including ordered alloys and ionic structures. The geometry and species identities are defined separately.
-
-~~~cpp
-auto ordered_alloy = UnitCell::conventional<Bravais::cF>(405_pm)
-    .fill(Atom{ Au })
-    .set(Index{0}, Atom{ Cu }); // Au3Cu
-
-auto cesium_chloride = UnitCell::conventional<Bravais::cI>(421_pm)
-    .set(Index{0}, Atom{ Cs, 1 })
-    .set(Index{1}, Atom{ Cl, -1 });
-~~~
-
-Geometric queries operate directly on the unit-cell representation:
-
-~~~cpp
-auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
-
-auto volume = cell.volume();
-auto nearest = cell.next_neighbor_distance();
-auto metric = cell.metric();
-auto reciprocal_metric = cell.reciprocal_metric();
-auto normal = cell.miller_plane({ 1, 1, 1 });
-~~~
-
-The direct and reciprocal bases retain length and inverse-length dimensions, respectively. Many geometric calculations support constant evaluation, even when a temporary unit cell allocates and releases its fractional-site storage within the expression.
-
-For explicit physical lattice parameters, use measured or model-specific values. Convenience factories accepting an `Atom` instead estimate cubic or ideal HCP geometry using its display radius.
-
-**Explore:** [unit-cell geometry](unit_cell.h) · [physical geometry types](types.h) · [constant evaluation and coordinates](REFERENCE.md#constant-evaluation).
-
-### 3. Three-dimensional shapes and coordinate transformations
-
-Geometric regions are reusable objects, independent of atomic occupancy. They support containment tests, physical volumes, translation, rotation and transformations between Cartesian and local dimensionless coordinates.
-
-~~~cpp
-auto box = shape::cuboid(10_nm, 10_nm, 20_nm);
-auto particle = shape::sphere(5_nm);
-auto rod = shape::cylinder(2_nm, 15_nm);
-auto cone = shape::cone(3_nm, 8_nm);
-
-rod.rotate(math::Axis::x, 90_deg);
-particle.move_by({ 2_nm, 0_nm, 0_nm });
-
-bool inside = particle.contains(Position{ 2_nm, 0_nm, 0_nm });
-auto volume = particle.volume();
-~~~
-
-A shape can also be used for coordinate transformations:
-
-~~~cpp
-auto box = shape::cube(10_nm);
-auto center = box.position(Coordinate{ 0.5, 0.5, 0.5 });
-auto local = box.coordinate(center);
-~~~
-
-The underlying shapes include general parallelepipeds, ellipsoids, elliptical cylinders and cones; familiar cubic, spherical and cylindrical forms are convenience factories. Use these regions to describe particles, pores, films, interfaces and other spatial configurations.
-
-**Explore:** [shapes and transformations](shape.h) · [geometry tests](../../tests/lattice/geometry.cpp).
-
-### 4. Oriented supercells and periodic boundaries
-
-Construct a simulation lattice from a unit cell, specify a crystallographic surface orientation and choose periodic boundary axes. The supercell is expanded to whole periods to accommodate the requested dimensions.
-
-~~~cpp
-auto cell = UnitCell::conventional<Bravais::cF>(408_pm)
-    .fill(Atom{ Au });
-
-Lattice crystal{ cell, { 1, 1, 1 } }; // (111) plane parallel to xy
-crystal.scale_shape(Parameters{ 10_nm, 10_nm, 15_nm });
-crystal.set_periodic_boundaries(math::Axis::x | math::Axis::y);
-
-crystal.construct_sites();
-crystal.construct_neighbor_list();
-~~~
-
-The nearest-neighbor distance of the unit cell supplies the default cutoff; a different cutoff can be configured before constructing the neighbor graph.
-
-The lattice geometry is then fixed, and periodic displacements and neighbor queries can be reused throughout a simulation. Current periodic domains are rectangular, and nontrivial Miller-oriented supercells require a cubic unit cell.
-
-**Explore:** [lattice construction](lattice.h) · [Miller-oriented supercells](unit_cell.h) · [construction details](REFERENCE.md#construction).
-
-### 5. Flexible chemical configurations
-
-The lattice can be filled uniformly, populated stochastically using multicomponent compositions, or modified in selected regions. The following examples continue from a constructed `crystal`.
-
-~~~cpp
-simulation::RandomEngine rng;
-
-crystal.fill(rng, Composition{{ Ag, 0.75 }, { Au, 0.25 }});
-
-// Introduce a spherical pore.
-crystal.fill(none, shape::sphere(2_nm));
-~~~
-
-The same geometry can describe a particle by removing the material **outside** a region:
-
-~~~cpp
-crystal.fill(Au);
-crystal.fill(none, shape::sphere(4_nm), false);
-~~~
-
-Exact elemental inventories can be imposed when statistical sampling is inappropriate:
-
-~~~cpp
-crystal.fill_exact(rng, {{ Ag, 100 }, { Au, 100 }},
-    crystal.shape());
-~~~
-
-This assigns exactly the requested counts within the selected region, leaving all remaining selected sites vacant, provided the inventory fits.
-
-Continuous concentration gradients are also supported:
-
-~~~cpp
-crystal.gradient_fill(
-    rng,
-    Composition{ Ag }, -3_nm,
-    Composition{ Au },  3_nm);
-~~~
-
-This interpolates site fractions along the z direction, with an optional custom profile function. Regional modifications do not redefine the master alloy. The [dealloying configuration factories](../../studies/dealloying/configurations/) build more specialized geometries from these general operations.
-
-**Explore:** [filling interface](lattice.h) · [filling algorithms](lattice.cpp) · [composition semantics](../chemistry/README.md) · [occupancy details](REFERENCE.md#occupancy-and-geometry).
-
-### 6. Local occupancy and coordination
-
-Each site stores its element, physical position, geometric neighbor count and occupied-neighbor coordination. Changing an occupancy automatically updates the coordination of adjacent sites.
-
-~~~cpp
-auto& site = crystal.center_site();
-site.set_element(crystal, none);
-
-for (auto const* neighbor : crystal.neighbors(site))
+for (auto const& site : geometry.sites())
 {
-    if (neighbor->is_occupied())
-    {
-        auto coordination = neighbor->coordination();
-        auto distance = crystal.displacement(site, *neighbor).norm();
-        // Analyze the local atomic environment.
-    }
+    auto const& position = site.position();
+    auto basis = site.basis_index();
+    auto neighbors = geometry.neighbors(site.index());
 }
 ~~~
 
-This provides an efficient basis for local kinetic rate calculations and structural analysis. Vacancy sites remain in the graph, so dissolution, deposition and diffusion can be represented through occupancy changes without reconstructing the lattice.
+- [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` defines an ordered coordinate basis; each site's `basis_index()` identifies its basis coordinate.
+- [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
+- [Geometry](geometry.h) and [topology](topology.h): Hilbert-ordered sites, cell-based neighbor search, compressed adjacency lists and periodic displacement.
 
-Surface detection compares occupied coordination with the actual number of geometrical neighbors. Represent free surfaces with explicit vacant sites: a missing neighbor beyond a nonperiodic box boundary is not considered a vacancy.
+See the [geometry tests](../../tests/lattice/) for regression checks.
 
-**Explore:** [site representation](site.h) · [occupancy updates](site.cpp) · [lattice contracts](REFERENCE.md#occupancy-and-geometry).
+## Sharing geometry
 
-### 7. Memory-efficient neighbor storage and spatial locality
+`Specification` describes the unit cell (including its ordered basis), Miller orientation,
+scaling, periodic axes and a neighbor cutoff that defaults to the nearest-neighbor distance
+of its immutable unit cell. Scaling accepts either minimum
+physical dimensions or explicit supercell scale factors. The constructor builds sites,
+aligns and orders them, and constructs topology. `Geometry` is immutable and accessed through stable object identities and shared references; its construction specification and realized geometry are read-only. Copy and move operations are disabled.
+The realized shape may differ from the requested dimensions.
 
-Large atomistic simulations require efficient neighborhood access without allocating an individual neighbor list for every site.
-
-The lattice uses:
-
-- A contiguous array of 32-bit neighbor indices, with each site's neighbor range addressed by an offset and count.
-- Spatial bins to accelerate neighbor construction.
-- Temporary periodic images during construction, without retaining duplicate physical sites.
-- Three-dimensional Hilbert ordering to improve spatial locality during repeated neighborhood operations.
-- Cached local coordination and optional element-specific neighbor counts.
-
-The topology is constructed once and reused. These choices are intended to reduce memory overhead and improve locality in simulations with many local updates; they do not imply a universal performance guarantee.
-
-**Explore:** [spatial bins](cells.h) · [neighbor construction and ordering](lattice.cpp) · [storage configuration](types.h) · [geometry tests](../../tests/lattice/geometry.cpp).
-
-### 8. Direct integration with physical quantities and scientific output
-
-Cartesian coordinates, distances and basis vectors are dimension-aware. Fractional coordinates are deliberately dimensionless. Physical positions and displacements remain distinct types, preventing accidental mixing of geometric meanings.
+For topology-only workloads, set `Specification::retain_positions` and/or
+`Specification::retain_basis_indices` to `false` before construction. Both default
+to `true` and are part of the cache key. The constructor uses these arrays to build the topology and releases the optional allocations according to the specification. Topology-only geometries support `size()`, site iteration and neighbor access. Position queries, center-site selection and index-based displacement require retained positions; basis queries require retained basis indices. Unavailable data access throws `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability and select retention according to the initializer, kinetics and observers.
 
 ~~~cpp
-auto occupied = crystal.number_atoms();
-auto solid = crystal.solid_fraction();
-auto gold = crystal.fraction(Au);
-auto surface = crystal.surface_atoms();
+#include "lattice/geometry.h"
 
-auto xyz = crystal.to_xyz_file(true);
+lattice::Specification specification{
+    .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(408_pm),
+    .scale = lattice::Parameters::all(10_nm),
+    .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
+};
+
+lattice::GeometryCache cache;
+auto first = cache.get(specification);
+auto second = cache.get(specification); // same immutable geometry
 ~~~
 
-The lattice provides basic occupancy and structural statistics, and can serialize atomic configurations to XYZ text for external visualization. More specialized analysis, including layer-resolved composition, is implemented separately in the [output library](../output/README.md).
+The cache compares specifications exactly, serializes lookup/construction with a mutex,
+and stores weak references. Geometry lifetime follows shared ownership. Specifications use exact value equality, including the resolved cutoff and retention options. For direct construction, use `std::make_shared<lattice::Geometry const>(specification)`.
 
-**Explore:** [lattice queries and export](lattice.h) · [physical types](types.h) · [output observers](../output/README.md).
+## Construction and numerical conventions
 
-## Design principles and scope
+### Site storage and topology
 
-- **Geometry independent of occupancy:** construct the crystallographic graph once and represent structural evolution through changing site contents.
-- **Physical meaning:** use dimensional quantities for geometry and explicit dimensionless fractional coordinates for crystallographic transformations.
-- **Composition independent of geometry:** combine reusable shapes, unit cells and chemical specifications to build application-specific structures.
-- **Locality and compact storage:** optimize the representation for repeated local neighborhood access.
-- **Separation of physics:** keep kinetic rate laws and study-specific assumptions outside the lattice library.
+Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The position and byte-sized basis-index arrays share the same site ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` exposes the retained position array.
 
-The library supports a broad range of crystal geometries, but the runtime lattice currently stores elemental occupancy, not full charged atoms or molecules. Charged atomic bases are supported at the unit-cell level; charge is not retained in runtime sites. The default maximum coordination and optional element-specific counting configuration reflect the FCC Ag–Au application and must be reviewed for other systems or larger cutoffs.
+A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor search uses spatial bins and temporary periodic images. Contiguous 32-bit neighbor indices represent the graph, with implicit 64-bit offsets for uniform degree and explicit 64-bit offsets for variable degree. This supports arbitrary coordination and more than $2^{32}$ stored neighbor references. The combined count of physical sites and temporary images must fit within the 32-bit index capacity.
 
-The lattice graph does not support continuous atomic relaxation or topology changes during simulation. Arbitrary skew periodic cells and general closest-image searches are not currently supported.
+### Numerical boundaries
 
-## Further documentation
+Periodic images, spatial bins and distance filtering use a common neighbor cutoff expanded by a box-scale roundoff allowance. Shape containment uses fractional coordinates, nominal half-open axial intervals [0, 1) with a local roundoff allowance, and squared-radius comparisons with a dimensionless allowance for curved surfaces.
 
-- [Technical reference](REFERENCE.md) — construction, periodicity, filling, coordination and numerical conventions.
-- [Lattice tests](../../tests/lattice/) — crystal structures, geometry, neighbors and site-state regression tests.
-- [Chemistry](../chemistry/README.md) — atomic identities and composition.
-- [Physics](../physics/README.md) and [mathematics](../math/README.md) — physical quantities and numerical algebra.
-- [Dealloying configuration factories](../../studies/dealloying/configurations/) — application-specific examples.
+Invalid specifications throw during construction. Bravais basis construction, shape transformations and unit-cell queries support constant evaluation; a temporary unit cell can allocate and release its basis vector in a constant expression. Constructing the full geometry and topology remains a runtime operation.
+
+Cartesian `Position` stores zero-reference coordinates; `DisplacementVector` stores signed position differences. Fractional `Coordinate` vectors and `CoordinateBasis` matrices use ordinary doubles; these calculations are already nondimensionalized. The transition to fractional coordinates explicitly extracts numerical values. The basis and reciprocal basis represent signed displacements. Translation accepts signed displacements. `Length` is the reference-independent nonnegative extent; `lattice::Distance`, `lattice::Radius` and `lattice::Parameter` are aliases of the same quantity type. Use signed displacements for translations and zero-reference positions for coordinates.

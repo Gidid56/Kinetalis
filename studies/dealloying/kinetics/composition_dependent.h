@@ -15,21 +15,30 @@ namespace studies::dealloying::kinetics
     class CompositionDependent : public ElectrochemicalInterface
     {
     public:
+        using Environment = microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
+        using MicrostateType = microstate::Atomic<Environment>;
+        static constexpr auto elements{ Environment::species };
+
         struct Descriptor
         {
-            kmc::event::Type event{};
+            Event event{};
             chemistry::Element element{};
-            lattice::Coordination coordination{};
-            std::array<lattice::Coordination, std::size(lattice::active_elements)> element_neighbors{};
+            Coordination coordination{};
+            std::array<Coordination, elements.size()> element_neighbors{};
             auto operator<=>(Descriptor const&) const = default;
         };
 
         CompositionDependent();
-        Descriptor classify(kmc::event::Type, kmc::event::Location const&, lattice::Lattice const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
+        Descriptor classify(auto const& process, kmc::event::Location const& location,
+            MicrostateType const& crystal) const
+        {
+            return classify(process.category, location, crystal);
+        }
         kmc::RateClassKey key(Descriptor const&);
         std::size_t number_keys() const noexcept { return descriptors_.size(); }
         Descriptor const& descriptor(kmc::RateClassKey key) const { return descriptors_.at(key); }
-        std::string settings(std::span<const event::Type> events = magic_enum::enum_values<event::Type>()) const;
+        std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
         kmc::Rate rate(Descriptor const&) const;
 
     private:

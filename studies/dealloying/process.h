@@ -1,9 +1,11 @@
 #pragma once
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include "types.h"
 #include "kmc/event.h"
-#include "lattice/lattice.h"
+#include "microstate/atomic/atomic.h"
+#include "event.h"
 
 #include <format>
 
@@ -11,21 +13,26 @@ namespace studies::dealloying::process
 {
     struct Dissolution
     {
-        static constexpr auto event = kmc::event::Type::dissolution;
-        static constexpr std::size_t cluster_size{ 1 };
+        static constexpr auto category = Event::dissolution;
+        static constexpr std::string_view name{ "dissolution" };
         static constexpr std::size_t slot_count{ 1 };
 
         chemistry::Element element{ chemistry::Element::Ag };
-        lattice::Coordination max_coordination{ 11 };
+        Coordination max_coordination{ 11 };
 
-        bool is_candidate(lattice::Site const& source) const
+        auto location(auto const& source, kmc::SlotId, auto const&) const
+        {
+            return kmc::event::Location{ source.index() };
+        }
+
+        bool is_candidate(auto const& source) const
         {
             return source.element() == element and source.coordination() <= max_coordination;
         }
 
-        void execute(kmc::event::Location const& location, Lattice& lattice) const
+        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
         {
-            location.source().set_element(lattice, chemistry::Element::none);
+            crystal.set_element(location.source(), chemistry::Element::none);
         }
 
         std::string settings() const
@@ -40,48 +47,48 @@ namespace studies::dealloying::process
 
     struct Diffusion
     {
-        static constexpr auto event = kmc::event::Type::diffusion;
-        static constexpr std::size_t cluster_size{ 2 };
-        static constexpr std::size_t slot_count{ lattice::max_coordination };
+        static constexpr auto category = Event::diffusion;
+        static constexpr std::string_view name{ "diffusion" };
+        static constexpr std::size_t slot_count{ 12 };
 
         static constexpr bool allow_isolated_atom_diffusion{ true };
-        lattice::Coordination max_source_coordination{ 9 }, min_target_coordination{ 2 };
+        Coordination max_source_coordination{ 9 }, min_target_coordination{ 2 };
 
-        bool has_slot(lattice::Site const& source, std::size_t slot) const
+        bool has_slot(auto const& source, std::size_t slot) const
         {
             return slot < source.max_neighbors();
         }
 
-        auto location(lattice::Site& source, std::size_t slot, Lattice& lattice) const
+        auto location(auto const& source, std::size_t slot,
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
-            return kmc::event::Location{ &source,
-                lattice.neighbor(source.neighbor_index() + static_cast<lattice::Index>(slot)) };
+            return kmc::event::Location{ source.index(), crystal.geometry().neighbors(source.index())[slot] };
         }
 
-        bool is_candidate(lattice::Site const& source) const
+        bool is_candidate(auto const& source) const
         {
             return source.is_occupied() and source.coordination() <= max_source_coordination;
         }
 
-        bool is_candidate(kmc::event::Location const& location) const
+        bool is_candidate(kmc::event::Location const& location,
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
-            return location.sites()[1]->is_vacant();
+            return crystal.site(location.sites()[1]).is_vacant();
         }
 
         // A selected candidate can still be rejected by additional constraints.
-        bool is_rejected(kmc::event::Location const& location) const
+        bool is_rejected(kmc::event::Location const& location,
+            microstate::IsAtomicMicrostate auto const& crystal) const
         {
             if constexpr (allow_isolated_atom_diffusion)
-                if (location.source().coordination() == 0)
+                if (crystal.coordination(location.source()) == 0)
                     return false;
-            return location.sites()[1]->coordination() <= min_target_coordination;
+            return crystal.coordination(location.sites()[1]) <= min_target_coordination;
         }
 
-        void execute(kmc::event::Location const& location, Lattice& lattice) const
+        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
         {
-            const auto element{ location.source().element() };
-            location.sites()[1]->set_element(lattice, element);
-            location.source().set_element(lattice, chemistry::Element::none);
+            crystal.exchange(location.source(), location.sites()[1]);
         }
 
         std::string settings() const

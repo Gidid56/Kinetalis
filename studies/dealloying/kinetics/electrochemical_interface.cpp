@@ -13,6 +13,8 @@ using physics::Ratio;
 using physics::quantity::Energy;
 
 using namespace kmc;
+using studies::dealloying::Event;
+using studies::dealloying::Coordination;
 using chemistry::Element;
 using namespace studies::dealloying::kinetics;
 
@@ -55,19 +57,19 @@ namespace
     static_assert(fcc_molar_volume(Element::Au).value() > 0);
 }
 
-Fraction ElectrochemicalInterface::transmission_coefficient(event::Type type, Element element) const
+Fraction ElectrochemicalInterface::transmission_coefficient(Event type, Element element) const
 {
     switch (type)
     {
-        case event::Type::diffusion:
-        case event::Type::dissolution: return 1;
-        case event::Type::deposition:
+        case Event::diffusion:
+        case Event::dissolution: return 1;
+        case Event::deposition:
             return physics::ensure<physics::Domain::unit_interval>((fcc_molar_volume(element) * concentration_).as<physics::Reference::ratio>());
         default: return 1;
     }
 }
 
-Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energy lattice_barrier) const
+Energy ElectrochemicalInterface::activation_gibbs_energy(Event type, Energy lattice_barrier) const
 {
     using physics::constant::symbols::e;
     const auto alpha{ electrochemical_parameters_.charge_transfer_coefficient };
@@ -75,16 +77,16 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(event::Type type, Energ
     const auto E{ potential_ };
     switch (type)
     {
-        case event::Type::diffusion: return lattice_barrier;
-        case event::Type::dissolution:
+        case Event::diffusion: return lattice_barrier;
+        case Event::dissolution:
             return lattice_barrier - alpha * e * (E - E_0);
-        case event::Type::deposition:
+        case Event::deposition:
             return electrochemical_parameters_.solvation_energy + physics::complement(alpha) * e * (E - E_0);
         default: throw std::logic_error{ "Activation Gibbs energy is not defined for event." };
     }
 }
 
-Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy barrier,
+Rate ElectrochemicalInterface::rate(Event type, Element element, Energy barrier,
                                      Ratio modulation) const
 {
     using namespace physics::equations::kinetics;
@@ -102,10 +104,10 @@ Rate ElectrochemicalInterface::rate(event::Type type, Element element, Energy ba
            (prefactor * boltzmann_factor(activation_energy, temperature())) * modulation;
 }
 
-std::string ElectrochemicalInterface::settings(std::span<const event::Type> events) const
+std::string ElectrochemicalInterface::settings(std::span<const Event> events) const
 {
     const bool deposition_enabled{
-        std::ranges::find(events, event::Type::deposition) != events.end() };
+        std::ranges::find(events, Event::deposition) != events.end() };
     std::string text;
     std::format_to(std::back_inserter(text),
         "Temperature = {}\nPotential = {:V}\n", temperature(), potential_);
@@ -119,9 +121,9 @@ std::string ElectrochemicalInterface::settings(std::span<const event::Type> even
             "Solvation energy = {:meV}\n", electrochemical_parameters_.solvation_energy);
     std::format_to(std::back_inserter(text),
         "Clamp activation energy = {}\n", electrochemical_parameters_.clamp_activation_energy);
-    for (auto const type : magic_enum::enum_values<event::Type>())
+    for (auto const type : magic_enum::enum_values<Event>())
     {
-        if (type == event::Type::none or std::ranges::find(events, type) == events.end())
+        if (type == Event::none or std::ranges::find(events, type) == events.end())
             continue;
 
         std::format_to(std::back_inserter(text), "{} prefactor = ", magic_enum::enum_name(type));

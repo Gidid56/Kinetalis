@@ -4,7 +4,7 @@
 
 The studies layer specifies the physics and scientific questions that the general-purpose core deliberately leaves open. A study defines elementary processes, kinetic laws, initial configurations, analysis protocols and campaigns. The applications select these definitions and execute them using the shared simulation libraries.
 
-The current reference study is [electrochemical dealloying](dealloying/README.md).
+The reference study is [electrochemical dealloying](dealloying/README.md).
 
 ## Building a new study
 

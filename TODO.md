@@ -1,27 +1,46 @@
 # Roadmap to 1.0
 
-Version 0.7.0 establishes the current architectural and scientific foundation. Prioritize productive research use and verification before undertaking the next major refactoring. The roadmap is ordered by development goals, not fixed release dates.
+Prioritize productive research use, verification and measured performance improvements.
+Versions before 1.0 are development milestones, not fixed release dates.
 
-## 0.7.x — Research use and verification
+## 0.7.1 — Architectural consolidation
 
-- [ ] Use the current framework for production research; correct bugs and document limitations as they arise.
-- [ ] Establish time and memory baselines for representative Ag–Au workloads.
-- [ ] Add end-to-end regression cases and strengthen numerical and physical validation.
-- [ ] Implement a simple reference calculation that recomputes all event rates, to verify local rate updates, event eligibility, rate sums and class populations.
-- [ ] Check documentation examples, links and optional application builds.
+- [x] Separate immutable lattice geometry from mutable physical state and share geometry across independent samples.
+- [x] Introduce model-defined processes, kinetic classification and microstate environments; separate physical descriptors from scheduler bookkeeping.
+- [x] Adapt setup, analysis, output and viewer interfaces to the separated architecture.
+- [x] Reduce retained memory through compact topology and site storage, compact event slots, optional site-rate caching and optional geometry data.
+- [ ] Complete production validation and regression testing; resolve remaining correctness, numerical and build issues.
+- [ ] Verify memory accounting and sharing on parallel production workloads, including the current critical-potential validation.
+- [ ] Audit index and offset limits and construction peaks; demonstrate construction, initialization and KMC execution close to the 32-bit site-index limit (target: four billion sites, four independent replicates).
+- [ ] Document the current implementation and tag v0.7.1 as a reproducible reference revision.
 
-## 0.8 — Architectural generalization
+**Goal:** A verified architectural and scalability baseline. Current storage choices are provisional, not final performance defaults.
 
-- [ ] **Separate lattice geometry from physical state.** Keep positions, basis-site information, connectivity and periodicity in the lattice. Move chemical occupancy and chemical initialization into model-defined state and setup components.
-- [ ] **Separate physical descriptors from scheduler bookkeeping.** Let the simulation own mutable state and caches, with model-defined coordination, species-specific neighbor counts and optional history tracking. Keep eligibility, update flags and rate management in the KMC engine.
-- [ ] Remove global active-element definitions, FCC-specific coordination limits and other dealloying-specific assumptions from the core. Allow different model configurations to coexist in one executable.
-- [ ] Replace the fixed physical event vocabulary with model-defined process identities and explicit state changes. Review event locations and local rate invalidation contracts, distinguishing affected states from rate dependencies.
-- [ ] Adapt initialization, observers, output and viewer/replay interfaces to the separated state representation. Verify correct restoration of live simulation state after replay.
-- [ ] Preserve efficient static dispatch and local updates. Verify existing dealloying behavior and compare performance and memory use against the 0.7 baseline.
+## 0.7.2 — Simulation infrastructure, performance and API stabilization
 
-**Goal:** A geometry-focused lattice library and a physically generic KMC engine, with dealloying-specific configuration owned by the study.
+- [ ] Run the [comparative performance tests](apps/benchmark/PLAN.md) on the tagged baseline and candidate implementations. Measure individual changes before testing combined configurations.
+- [ ] Select throughput-oriented defaults and a memory-efficiency configuration from the measurements; preserve independent control where useful. Keep geometry data retention separate from computational storage policy.
+- [ ] Separate general simulation infrastructure from KMC-specific functionality, including setup, microstate access, analysis sessions, observers and stopping criteria. Generalize batch, output and viewer integration without imposing KMC-specific event or physical-time semantics on other algorithms.
+- [ ] Introduce an observer-driven visualization interface: discover observable data and presentation metadata from the analysis plan, without dependencies on the viewer or ImPlot. Provide reusable scalar displays, line and bar plots with physical units, independent sampling coordinates, and synchronized data transfer to the rendering thread.
+- [ ] Distinguish attempted and accepted moves where required for equilibrium sampling; preserve existing KMC behavior. Introduce a provisional Metropolis implementation if useful for validating the shared interfaces.
+- [ ] Perform a final, focused API review across lattice, microstate, KMC, setup, analysis, output, batch, viewer and foundational libraries. Define public interfaces and model-extension contracts separately from replaceable implementation details.
+- [ ] Strengthen end-to-end and independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay restoration, seed provenance and geometry sharing.
+- [ ] Calibrate numerical tolerances against independent geometric references: coordinate transformations, topology, plane grouping, monolayer selection, curved boundaries and GTC geometry across representative scales, orientations and builds.
+- [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows.
 
-## 0.9 — New physical systems and independent validation
+**Goal:** Algorithm-independent simulation infrastructure, an intentionally stable public API and evidence-based computational defaults. Subsequent development should be primarily additive; internal optimization remains possible without changing public interfaces.
+
+## 0.8.0 — Spin systems and Metropolis Monte Carlo
+
+- [ ] Implement spin microstates and representative magnetic models.
+- [ ] Complete the generic Metropolis implementation and integrate it with shared simulation, analysis, output and batch infrastructure.
+- [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
+- [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
+- [ ] Document the new models and their use of the common framework.
+
+**Goal:** Demonstrate extensibility across physical microstates and simulation algorithms.
+
+## 0.8.1 and later — Molecular systems and independent KMC validation
 
 - [ ] Implement a minimal lattice-gas model with known equilibrium or kinetic reference results.
 - [ ] Extend chemical species and occupation representations to molecules and adsorbates (e.g. CO, O₂, O), including distinct adsorption sites and multi-site occupations where required.
@@ -31,24 +50,20 @@ Version 0.7.0 establishes the current architectural and scientific foundation. P
 - [ ] Benchmark matched workloads against kmos on the same hardware. Record time per accepted event, rejection fractions, lattice size, memory use and local update costs. Include different event densities and descriptor complexities; evaluate alternative event storage only if measurements justify it.
 - [ ] Document the new studies, add regression tests and integrate representative workloads into the benchmark application.
 
-**Goal:** Demonstrate generality beyond dealloying and establish independent evidence of numerical correctness and physical validity.
+**Goal:** Extend KMC to more complex physical systems and establish independent evidence of numerical correctness, physical validity and computational performance.
 
-## 1.0 — Stabilization and release maturity
+## 1.0 — Release maturity
 
-- [ ] Consolidate and document the principal public APIs and model-extension contracts.
-- [ ] Complete representative end-to-end, reference-scheduler and statistical validation tests.
-- [ ] Characterize performance and memory consumption across the supported models and parallel workloads.
-- [ ] Verify supported Windows and Linux builds, optional applications, viewer replay and reproducibility metadata.
-- [ ] Verify documentation examples and ensure research workflows have clear configuration and validation instructions.
-- [ ] Resolve known correctness and reliability issues before stabilizing the interfaces.
-
-**Goal:** A stable, documented and validated research framework, rather than another major expansion of scope.
+1.0 is a conceptual maturity target, not a separately scheduled development phase.
+It may follow the 0.8 series directly if the framework demonstrates sufficient correctness,
+reproducibility, performance, portability, usability, documentation and API stability.
+Address remaining deficiencies as needed rather than planning additional versions in advance.
 
 ## Ongoing and deferred development
 
-- Maintain and extend the mathematics, physics and chemistry libraries as scientific needs arise.
+- Maintain and extend mathematics, physics and chemistry libraries as scientific needs arise.
 - Improve lattice geometry, state storage and execution efficiency based on measured workloads.
-- Evaluate immutable topology sharing and checkpoint/restart support if production workloads justify them.
+- Evaluate further geometry-pool optimizations and checkpoint/restart support if production workloads justify them.
 - Consider additional catalysis systems (e.g. PdO with lateral interactions) after the initial non-dealloying models are established.
 
 Avoid adding generality without a concrete use case. Preserve scientific reproducibility through tagged revisions and explicit model, seed and build provenance.

@@ -15,9 +15,13 @@
 #include <vector>
 #include <utility>
 
+template <class ModelT>
 class kmc::AnalysisPlan
 {
 public:
+    using ModelType = ModelT;
+    using SimulationType = RejectionTreeSimulation<ModelT>;
+
     enum class Status { created, active, completed };
 
     Status status() const noexcept { return status_; }
@@ -40,11 +44,11 @@ public:
     }
 
     // Check before altering simulation caches or starting its runtime timer.
-    void validate_session(Simulation const&) const;
-    void observe_started(Simulation const&);
-    void observe_paused(Simulation const&);
+    void validate_session(SimulationType const&) const;
+    void observe_started(SimulationType const&);
+    void observe_paused(SimulationType const&);
 
-    void observe_step(Simulation const& simulation, Step step)
+    void observe_step(SimulationType const& simulation, Step step)
     {
         for (auto* observer : subscriptions_[Subscription::snapshot])
             observer->observe_step(simulation, step);
@@ -62,7 +66,7 @@ public:
             observer->observe_processed(record);
     }
 
-    void observe_completed(Simulation const&);
+    void observe_completed(SimulationType const&);
 
     [[nodiscard]] bool requires_class_counts() const
     {
@@ -71,7 +75,7 @@ public:
         });
     }
 
-    [[nodiscard]] bool stop_requested(Simulation const& simulation) const
+    [[nodiscard]] bool stop_requested(SimulationType const& simulation) const
     {
         return std::ranges::any_of(subscriptions_[Subscription::stopping], [&](auto const* observer) {
             return observer->stop_requested(simulation);
@@ -84,7 +88,8 @@ public:
     Observer& back() { return *observers_.back(); }
     Observer const& back() const { return *observers_.back(); }
 
-    template <std::derived_from<kmc::Observer> ObserverType, typename... Arguments>
+    template <class ObserverType, typename... Arguments>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType& add(Arguments&&... arguments)
     {
         require_created();
@@ -96,7 +101,8 @@ public:
         return result;
     }
 
-    template <std::derived_from<kmc::Observer> ObserverType>
+    template <class ObserverType>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType* find()
     {
         for (auto& observer : observers_)
@@ -106,7 +112,8 @@ public:
         return nullptr;
     }
 
-    template <std::derived_from<kmc::Observer> ObserverType>
+    template <class ObserverType>
+    requires IsObserverFor<ObserverType, ModelT>
     ObserverType& get()
     {
         if (auto* observer{ find<ObserverType>() })
@@ -155,7 +162,7 @@ private:
     }
 
     Status status_{ Status::created };
-    Simulation const* simulation_{};
+    SimulationType const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
     Observer::Snapshot checkpoint_{};
 
@@ -181,3 +188,66 @@ private:
     std::vector<std::unique_ptr<Observer>> observers_;
     enums::array<Subscription, Subscribers> subscriptions_{};
 };
+
+template <class ModelT>
+void kmc::AnalysisPlan<ModelT>::validate_session(SimulationType const& simulation) const
+{
+    if (status_ == Status::completed)
+        throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
+
+    if (status_ == Status::active)
+    {
+        if (simulation_ != &simulation)
+            throw std::logic_error{ "Analysis plan belongs to a different simulation." };
+        if (checkpoint_ != Observer::Snapshot{ simulation.step(), simulation.time() })
+            throw std::logic_error{ "Simulation advanced outside this analysis session." };
+    }
+}
+
+template <class ModelT>
+void kmc::AnalysisPlan<ModelT>::observe_started(SimulationType const& simulation)
+{
+    validate_session(simulation);
+    if (status_ == Status::active)
+        return;
+
+    simulation_ = &simulation;
+    checkpoint_ = { simulation.step(), simulation.time() };
+    status_ = Status::active;
+
+    try
+    {
+        for (auto& observer : observers_)
+        {
+            observer->initialize_schedule(simulation.step());
+            observer->observe_started(simulation);
+        }
+    }
+    catch (...)
+    {
+        // A partially initialized session cannot safely be restarted.
+        status_ = Status::completed;
+        throw;
+    }
+}
+
+template <class ModelT>
+void kmc::AnalysisPlan<ModelT>::observe_paused(SimulationType const& simulation)
+{
+    if (status_ != Status::active or simulation_ != &simulation)
+        throw std::logic_error{ "Cannot pause an inactive analysis session." };
+
+    checkpoint_ = { simulation.step(), simulation.time() };
+}
+
+template <class ModelT>
+void kmc::AnalysisPlan<ModelT>::observe_completed(SimulationType const& simulation)
+{
+    if (status_ != Status::active or simulation_ != &simulation)
+        throw std::logic_error{ "Cannot complete an inactive analysis session." };
+
+    // Even if a final callback throws, do not allow a second finalization.
+    status_ = Status::completed;
+    for (auto& observer : observers_)
+        observer->observe_completed(simulation);
+}

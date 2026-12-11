@@ -2,7 +2,7 @@
 #include "campaigns.h"
 #include "setups.h"
 #include "profiles.h"
-#include "dealloying/configurations/configurations.h"
+#include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "output/composition_profile.h"
@@ -20,33 +20,30 @@ namespace studies::dealloying::projects::film_detachment
 
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
-            Setup setup;
-            setup.make_lattice = [=] {
-                // Bounds use the rounded cell dimensions, not nominal dimensions.
-                return configurations::thin_film(0.25, side, height, base, {1,1,1},
-                    [=](Lattice& lattice, simulation::RandomEngine& rng) {
-                        const auto half_height{ lattice.shape().parameters().z() / 2u };
-                        const auto substrate{ base };
-                        const auto bottom{ substrate - half_height };
-                        const auto top{ half_height - substrate };
-                        const auto midpoint{ bottom + (top - bottom) / 2u };
-                        switch (profile)
-                        {
-                            case Profile::uniform: break;
-                            case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
-                            case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
-                            case Profile::exponential:
-                                lattice.gradient_fill(rng,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
-                                    bottom,
-                                    chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
-                                    top, [=](double x) {
-                                        return 1 - std::exp(-x * (top - bottom).value() / decay.value());
-                                    });
-                                break;
-                        }
-                    });
-            };
+            // Bounds use the rounded cell dimensions, not nominal dimensions.
+            auto setup{ setups::thin_film(0.25, side, height, base, {1,1,1},
+                [=](setups::Atomic& lattice, simulation::RandomEngine& rng) {
+                    const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
+                    const auto substrate{ base };
+                    const auto bottom{ substrate - half_height };
+                    const auto top{ half_height - substrate };
+                    const auto midpoint{ bottom + (top - bottom) / 2u };
+                    switch (profile)
+                    {
+                        case Profile::uniform: break;
+                        case Profile::stepped: stepped(bottom, midpoint)(lattice, rng); break;
+                        case Profile::linear: linear(0.25, bottom, midpoint)(lattice, rng); break;
+                        case Profile::exponential:
+                            lattice.gradient_fill(rng,
+                                chemistry::Composition{{chemistry::Element::Ag,0.50},{chemistry::Element::Au,0.50}},
+                                bottom,
+                                chemistry::Composition{{chemistry::Element::Ag,0.75},{chemistry::Element::Au,0.25}},
+                                top, [=](double x) {
+                                    return 1 - std::exp(-x * (top - bottom).value() / decay.value());
+                                });
+                            break;
+                    }
+                }) };
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;
@@ -65,12 +62,13 @@ namespace studies::dealloying::projects::film_detachment
                 .replicate_count = replicates,
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::CompositionProfile>(path);
+                    plan.add<output::CompositionProfile<>>(path, math::Axis::z)
+                         .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                     plan.add<analysis::Electrochemistry>(path);
                     plan.add<control::StepLimit>(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
-                        plan.add<output::Lattice>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                        plan.add<output::Microstate<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
                     return plan;
                 },
             };

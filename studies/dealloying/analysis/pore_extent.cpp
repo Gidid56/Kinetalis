@@ -3,7 +3,6 @@
 #include "pore_extent.h"
 
 #include "kmc/simulation.h"
-#include "lattice/lattice.h"
 #include "utility/file.h"
 
 #include <algorithm>
@@ -17,23 +16,24 @@ using namespace studies::dealloying::analysis;
 
 void PoreExtent::capture_init(kmc::Simulation const& kmc)
 {
-    auto const& lattice{ kmc.lattice() };
+    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
+    auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF or
-        lattice.miller_indices() != lattice::Indices::unit_z() or
+        lattice.orientation() != lattice::Indices::unit_z() or
         not lattice.shape().is_rectangular() or
         lattice.periodic_boundaries() != (math::Axis::x | math::Axis::y | math::Axis::z))
         throw std::invalid_argument{
             "Pore extent requires an aligned, fully periodic fcc box."
         };
 
-    auto const& sites{ lattice.sites() };
-    auto const seed{ std::ranges::find_if(sites, &lattice::Site::is_vacant) };
+    auto const sites{ crystal.sites() };
+    auto const seed{ std::ranges::find_if(sites, [](auto site) { return site.is_vacant(); }) };
     if (seed == sites.end() or
-        std::ranges::find_if(std::next(seed), sites.end(), &lattice::Site::is_vacant) !=
+        std::ranges::find_if(std::next(seed), sites.end(), [](auto site) { return site.is_vacant(); }) !=
             sites.end())
         throw std::invalid_argument{ "Pore extent requires exactly one initial vacancy." };
 
-    origin_ = seed->position();
+    origin_ = (*seed).position();
     boundary_reached_ = false;
     last_data_ = {};
 }
@@ -44,14 +44,15 @@ void PoreExtent::capture_snapshot(kmc::Simulation const& kmc)
     if (boundary_reached_)
         return;
 
-    auto const& lattice{ kmc.lattice() };
+    auto const& crystal{ dynamic_cast<kmc::RejectionTreeSimulation<Model> const&>(kmc).microstate() };
+    auto const& lattice{ crystal.geometry() };
     auto const& box{ lattice.shape() };
-    auto const margin{ lattice.unit_cell().next_neighbor_distance() };
+    auto const margin{ lattice.unit_cell().nearest_neighbor_distance() };
     auto const limit{ box.parameters().to<lattice::Displacement>() / 2 -
                       lattice::Displacement{ margin } };
     bool found{};
 
-    for (auto const& site : lattice.sites() | std::views::filter(&lattice::Site::is_vacant))
+    for (auto const& site : crystal.sites() | std::views::filter([](auto site) { return site.is_vacant(); }))
     {
         // Do not interpret a pore close to a periodic face using wrapped positions.
         auto const centered{ abs(site.position() - box.center()) };

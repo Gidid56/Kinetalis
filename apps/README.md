@@ -2,7 +2,7 @@
 
 **Executable entry points for scientific studies, interactive exploration and performance measurements.**
 
-Applications connect concrete study configurations to the reusable Kinetalis libraries. Their purpose is to select and execute a workload, not to implement physical models or numerical algorithms.
+Applications select and execute scientific workloads using the reusable Kinetalis libraries.
 
 ## Choose an application
 
@@ -16,12 +16,12 @@ Each executable has its own entry point and can be enabled independently through
 
 ## Configure a scientific workload
 
-The current applications use the [dealloying study](../studies/dealloying/). Select the desired setup, analysis plan or campaign in the corresponding `main.cpp`, then rebuild the executable.
+The applications provide ready-to-use workloads from the [dealloying study](../studies/dealloying/). Select the desired setup, analysis plan or campaign in the corresponding `main.cpp`, then rebuild the executable.
 
-The same physical model can be explored interactively with the viewer and subsequently used in a batch campaign. For computational performance comparisons, use the benchmark without the additional rendering and measurement overhead.
+The same physical model can be explored interactively with the viewer and subsequently used in a batch campaign. For computational performance comparisons, use the benchmark to isolate computational performance.
 
 ## Where to extend the framework
 
 - [Studies](../studies/) — physical processes, kinetic laws, geometry factories, scientific observables and research campaigns.
 - [Core libraries](../source/) — reusable numerical infrastructure, simulation machinery, measurements and execution.
-- [Applications](./) — lightweight executable configuration and user-facing controls.
+- [Applications](./) — executable entry points and user-facing controls.

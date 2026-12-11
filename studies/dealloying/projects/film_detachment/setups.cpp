@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "setups.h"
-#include "lattice/lattice.h"
+#include "dealloying/setups/setups.h"
+#include "microstate/atomic/atomic.h"
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -28,44 +29,38 @@ namespace studies::dealloying::projects::film_detachment
             throw std::invalid_argument{ "Pillar requires height >= radius and lateral vacuum." };
 
         Setup setup;
-        setup.make_lattice = [=] {
-            using enum chemistry::Element;
-            Lattice lattice{
-                UnitCell::conventional<lattice::Bravais::cF>(chemistry::Atom{ Au }),
-                lattice::Indices{ 1, 1, 1 }
-            };
-            lattice.scale_shape(lattice::Parameters{
-                side, side,
-                substrate_thickness + height + vacuum_thickness });
-            lattice.set_periodic_boundaries(math::Axis::x | math::Axis::y);
-            lattice.construct_sites();
-            lattice.construct_neighbor_list();
+        using enum chemistry::Element;
+        setup.geometry.emplace(lattice::Specification{
+            .unit_cell = setups::fcc_unit_cell(),
+            .orientation = { 1, 1, 1 },
+            .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
+            .periodic_boundaries = math::Axis::x | math::Axis::y
+        });
+        setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+            microstate::Atomic<> crystal{ std::move(geometry) };
+            crystal.set_label("substrate-supported Au pillar");
+            crystal.fill(Au);
 
-            lattice.set_fill_function([=](Lattice& lattice, simulation::RandomEngine&) {
-                lattice.set_label("substrate-supported Au pillar");
-                lattice.fill(Au);
+            // Height includes the hemispherical cap. Anchor the substrate
+            // to the actual bottom of the rounded simulation cell.
+            const physics::quantity::Position origin{};
+            const auto base{ origin - crystal.geometry().shape().parameters().z() / 2u + substrate_thickness };
+            const auto cap_center{ height - radius };
+            const auto r2{ math::square(radius) };
+            for (auto site : crystal.sites())
+            {
+                auto const& position{ site.position() };
+                const auto z{ position.z() - base };
+                if (z <= lattice::Displacement{})
+                    continue;
 
-                // Height includes the hemispherical cap. Anchor the substrate
-                // to the actual bottom of the rounded simulation cell.
-                const physics::quantity::Position origin{};
-                const auto base{ origin - lattice.shape().parameters().z() / 2u + substrate_thickness };
-                const auto cap_center{ height - radius };
-                const auto r2{ math::square(radius) };
-                for (auto& site : lattice.sites())
-                {
-                    auto const& position{ site.position() };
-                    const auto z{ position.z() - base };
-                    if (z <= lattice::Displacement{})
-                        continue;
-
-                    const auto x{ position.x() - origin };
-                    const auto y{ position.y() - origin };
-                    const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
-                    if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
-                        site.set_element(lattice, none);
-                }
-            });
-            return lattice;
+                const auto x{ position.x() - origin };
+                const auto y{ position.y() - origin };
+                const auto dz{ std::max(lattice::Displacement{}, z - cap_center) };
+                if (z > height or math::square(x) + math::square(y) + math::square(dz) > r2)
+                    crystal.set_element(site.index(), none);
+            }
+            return crystal;
         };
 
         setup.model.kinetics()

@@ -1,15 +1,6 @@
 #pragma once
-#include "types.h"
-#include <optional>
-
-#include "dealloying/analysis/regime.h"
-#include "dealloying/model.h"
-#include "dealloying/analysis/descriptor_format.h"
-#include "kmc/model.h"
+#include <any>
 #include "kmc/observer.h"
-#include "output/event_flux.h"
-#include "output/phases.h"
-#include "output/kinetic_statistics.h"
 
 namespace viewer::gui
 {
@@ -20,23 +11,14 @@ namespace viewer::gui
         kmc::Time physical_time{};
         physics::quantity::Duration run_duration{};
         kmc::Temperature temperature{};
-        physics::quantity::ElectricPotential potential{};
-        studies::dealloying::analysis::Regime::Condition reached_conditions{};
 
-        using Model = studies::dealloying::Model;
-        using KineticCounts = output::KineticStatistics<Model>::CountMap;
-        output::KineticStatistics<Model>::Counts kinetic_counts{};
-
-        void set_data(kmc::Observer const&);
+        // Optional, value-owned study-specific data transferred by the bridge.
+        std::any extension{};
     };
 
     struct Sample
     {
         kmc::Observer::Snapshot snapshot{};
-
-        std::optional<output::Phases::Data> phases_data;
-        std::optional<output::EventFlux::Data> event_flux_data;
-
-        void append_data(kmc::Observer const&);
+        std::any extension{};
     };
 }

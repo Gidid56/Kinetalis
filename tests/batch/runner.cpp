@@ -16,6 +16,16 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
+    // These tests exercise dispatch, seeds and output, not physical kinetics.
+    auto make_batch_setup()
+    {
+        auto setup{ make_setup() };
+        setup.geometry->scale = lattice::Parameters::all(800_pm);
+        setup.model.processes().get<SiteRule>().enabled = false;
+        setup.model.processes().get<ClusterRule>().enabled = false;
+        return setup;
+    }
+
     ut::suite<"batch.runner"> tests = [] {
         "hierarchical seeds are fresh at every level"_test = [] {
             auto const root{ utility::file::create_unique_directory(
@@ -32,17 +42,17 @@ namespace
             constexpr std::string_view seed{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"
             };
-            batch::Runner<TestModel> runner{ root, 1 };
+            batch::Runner<TestModel> runner{ root, 1, false };
             const auto success{ runner.run([&] {
                 batch::Campaign<TestModel> campaign;
                 campaign.name = "seeds";
                 campaign.seed = std::string{seed};
                 campaign.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
-                    campaign.setups.push_back(make_setup());
+                    campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    AnalysisPlan plan;
-                    plan.add<output::Config>(path);
+                    AnalysisPlan<TestModel> plan;
+                    plan.add<output::Settings<>>(path);
                     plan.add<output::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
@@ -52,7 +62,11 @@ namespace
             ut::expect(success);
             ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
             ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
-            ut::expect(std::filesystem::exists(root / "seeds" / "setups" / "0" / "samples" / "0" / "provenance.txt"));
+            const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
+            ut::expect(std::filesystem::exists(sample / "provenance.txt"));
+            ut::expect(std::filesystem::exists(sample / "geometry.txt"));
+            ut::expect(std::filesystem::exists(sample / "microstate.txt"));
+            ut::expect(not std::filesystem::exists(sample / "lattice.txt"));
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)
@@ -74,6 +88,43 @@ namespace
                     ut::expect(seen.insert(std::string{actual}).second);
                 }
             }
+        };
+
+        "batch dispatches samples in setup-major order"_test = [] {
+            auto const root{ utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_batch_dispatch_test") };
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
+            } cleanup{ root };
+            std::vector<int> order;
+            batch::Runner<TestModel> runner{ root, 1, false };
+            const auto success{ runner.run([&] {
+                batch::Campaign<TestModel> campaign;
+                campaign.name = "dispatch";
+                campaign.replicate_count = 3;
+                for (int i{}; i < 2; ++i)
+                {
+                    auto setup{ make_batch_setup() };
+                    auto initialize{ setup.initialize };
+                    setup.initialize =
+                        [&, i, initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                            order.push_back(i);
+                            return initialize(std::move(geometry), rng);
+                        };
+                    campaign.setups.push_back(std::move(setup));
+                }
+                campaign.analysis_plan = [](std::filesystem::path const& path) {
+                    AnalysisPlan<TestModel> plan;
+                    plan.add<output::Time>(path);
+                    plan.add<StopWithoutStepping>(false);
+                    return plan;
+                };
+                return campaign;
+            }) };
+            ut::expect(success);
+            ut::expect(order == std::vector<int>{0,0,0,1,1,1});
         };
 
         "batch skips postprocessing when a sample fails"_test = [] {
@@ -100,14 +151,14 @@ namespace
             for (bool fail : { true, false })
             {
                 bool postprocessed{};
-                batch::Runner<TestModel> runner{ root, 1 };
+                batch::Runner<TestModel> runner{ root, 1, false };
                 auto const success{ runner.run([&] {
                     batch::Campaign<TestModel> campaign;
                     campaign.name = fail ? "failure" : "success";
                     campaign.replicate_count = 1;
-                    campaign.setups.push_back(make_setup());
+                    campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
-                        AnalysisPlan plan;
+                        AnalysisPlan<TestModel> plan;
                         if (fail and path.filename() == "0")
                         {
                             utility::file::write<utility::file::Type::txt>(path / "partial", "partial data");

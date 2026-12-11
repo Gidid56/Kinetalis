@@ -1,10 +1,11 @@
 #pragma once
-#include <array>
+#include <atomic>
+#include <optional>
 #include <stop_token>
-#include <vector>
 #include "kmc/observer.h"
 #include "kmc/event.h"
 #include "types.h"
+#include "trajectory_record.h"
 
 class viewer::Trajectory : public kmc::Observer
 {
@@ -16,7 +17,8 @@ public:
         forwards
     };
 
-    explicit Trajectory(Lattice& lattice) : lattice_{ lattice } { }
+    using MicrostateType = Atomic;
+    explicit Trajectory(Atomic const& crystal) : crystal_{ crystal } { }
 
     void set_viewer_bridge(Bridge* bridge) { viewer_bridge_ = bridge; }
 
@@ -30,46 +32,22 @@ public:
 private:
     std::string_view name() const override { return "trajectory_recorder"; }
 
-    void apply_step(Direction);
+    void apply_step();
     void make_step(Direction);
     bool finished(Direction) const;
 
 public:
     void replay_all(std::stop_token);
     void replay(std::stop_token);
-    auto playback_step() const { return playback_step_; }
+    auto playback_step() const { return playback_step_.load(std::memory_order_relaxed); }
 
 private:
-    Lattice& lattice_;
+    Atomic const& crystal_;
+    std::optional<Atomic> replay_;
     Bridge* viewer_bridge_{};
 
-    kmc::Step playback_step_{};
+    std::atomic<kmc::Step> playback_step_{};
 
-    struct SiteSnapshot
-    {
-        chemistry::Element element{};
-        bool pristine{};
-
-        static SiteSnapshot capture(lattice::Site const& site)
-        {
-            return { site.element(), site.is_pristine() };
-        }
-
-        void restore(lattice::Site& site, Lattice& lattice) const
-        {
-            site.set_element(lattice, element);
-            site.set_pristine(pristine);
-        }
-    };
-
-    using SiteSnapshots = std::array<SiteSnapshot, kmc::event::Location::capacity>;
-
-    struct RecordedEvent
-    {
-        kmc::event::Record record;
-        SiteSnapshots before;
-        SiteSnapshots after;
-    };
-
-    std::vector<RecordedEvent> records_;
+    detail::TrajectoryRecord pending_;
+    detail::TrajectoryHistory records_;
 };

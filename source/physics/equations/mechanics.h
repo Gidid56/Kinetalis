@@ -5,8 +5,20 @@
 
 namespace physics::equations::mechanics
 {
-    using namespace physics::quantity;
-    using math::functions::square;
+    using quantity::Acceleration;
+    using quantity::Displacement;
+    using quantity::Duration;
+    using quantity::Force;
+    using quantity::Impulse;
+    using quantity::Length;
+    using quantity::Mass;
+    using quantity::Momentum;
+    using quantity::Power;
+    using quantity::Speed;
+    using quantity::Velocity;
+    using quantity::Work;
+
+    using math::square;
 
     constexpr Velocity average_velocity(Displacement displacement, Duration time)
     {

@@ -101,8 +101,8 @@ namespace
             static_assert(Vector<4, int>::axis_index(Axis::w) == 3);
 
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)Vector<3, int>::axis_index(Axis::r3);
-            })) << "radius flags are not Cartesian coordinate axes";
+                (void)Vector<3, int>::axis_index(Axis::x | Axis::y);
+            })) << "combined axes cannot index a vector";
 
             ut::expect(ut::throws<std::out_of_range>([] {
                 (void)Vector<2, int>::axis_index(Axis::z);

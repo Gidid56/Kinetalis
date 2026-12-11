@@ -1,8 +1,6 @@
 #include "pch.h"
 #include "geometry.h"
 
-#include "lattice/lattice.h"
-#include "lattice/site.h"
 
 using namespace lattice;
 
@@ -23,31 +21,27 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
     return result;
 }
 
-std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(std::array<Site*, 2> const& cluster, Lattice const& lattice)
+std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(std::array<Index, 2> const& cluster, microstate::Atomic<> const& crystal)
 {
-    /*
-		Temporary dynamic construction of minimal GTC path proposals.
-
-		The returned positions are the geometric midpoints of all admissible
-		one- or two-contact arc segments.  For a two-segment path, both segment
-		midpoints are inserted.  Exact path grouping is deliberately not retained
-		by this temporary std::vector<Position> interface.
-	*/
-    if (lattice.unit_cell().bravais() != Bravais::cF or not (cluster[0]->is_occupied() and cluster[1]->is_vacant()))
+    // Return segment midpoints for visualization, without retaining path grouping.
+    auto const& lattice{ crystal.geometry() };
+    if (lattice.unit_cell().bravais() != Bravais::cF or not (crystal.site(cluster[0]).is_occupied() and crystal.site(cluster[1]).is_vacant()))
         return {};
 
     constexpr std::size_t samples_per_arc{ 64 };
-    constexpr double coordinate_tolerance{ 8 * epsilon::coordinate };
-    const Distance length_tolerance{ 8u * epsilon::distance };
-    const auto area_tolerance{ math::square(length_tolerance) };
+    // Arc degeneracy and contact tests use local nearest-neighbor units.
+    constexpr double coordinate_tolerance{ 1e-7 };
     using SignedArea = physics::Quantity<physics::dimension::Area>;
 
     const DisplacementVector initial{};
-    const auto final{ lattice.displacement(*cluster[0], *cluster[1]) };
+    const auto final{ lattice.displacement(cluster[0], cluster[1]) };
     const Distance nearest_neighbor_distance{ final.norm() };
+    const auto reference_distance{ lattice.unit_cell().nearest_neighbor_distance() };
+    const Distance length_tolerance{ reference_distance * physics::Ratio{ coordinate_tolerance } };
+    const auto area_tolerance{ math::square(reference_distance) * physics::Ratio{ coordinate_tolerance } };
 
     if (nearest_neighbor_distance <= length_tolerance or
-        physics::abs(nearest_neighbor_distance - lattice.unit_cell().next_neighbor_distance()) >
+        physics::abs(nearest_neighbor_distance - reference_distance) >
             length_tolerance)
         return {};
 
@@ -55,14 +49,14 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
 
     struct LocalNeighbor
     {
-        Site const* site{};
+        Index site{};
         DisplacementVector position{};
         bool initial_neighbor{};
         bool final_neighbor{};
     };
 
     std::vector<LocalNeighbor> local_neighbors;
-    local_neighbors.reserve(2 * max_coordination);
+    local_neighbors.reserve(24);
 
     auto contact_residual =
         [&](DisplacementVector const& position, bool initial_neighbor, bool final_neighbor) {
@@ -74,15 +68,15 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
             return residual;
         };
 
-    auto insert_neighbor = [&](Site const& endpoint, bool initial_endpoint) {
+    auto insert_neighbor = [&](Index endpoint, bool initial_endpoint) {
         for (auto neighbor : lattice.neighbors(endpoint))
         {
             if (neighbor == cluster[0] or neighbor == cluster[1])
                 continue;
 
             const DisplacementVector candidate_position{
-                initial_endpoint ? lattice.displacement(*cluster[0], *neighbor)
-                                 : final + lattice.displacement(*cluster[1], *neighbor)
+                initial_endpoint ? lattice.displacement(cluster[0], neighbor)
+                                 : final + lattice.displacement(cluster[1], neighbor)
             };
 
             auto entry{ std::ranges::find(local_neighbors, neighbor, &LocalNeighbor::site) };
@@ -108,15 +102,15 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
         }
     };
 
-    insert_neighbor(*cluster[0], true);
-    insert_neighbor(*cluster[1], false);
+    insert_neighbor(cluster[0], true);
+    insert_neighbor(cluster[1], false);
 
     std::ranges::sort(local_neighbors, {}, [](LocalNeighbor const& neighbor) {
-        return neighbor.site->index();
+        return neighbor.site;
     });
 
-    auto occupied = [](LocalNeighbor const& neighbor) {
-        return neighbor.site->is_occupied();
+    auto occupied = [&](LocalNeighbor const& neighbor) {
+        return crystal.site(neighbor.site).is_occupied();
     };
 
     auto is_contact = [&](DisplacementVector const& point, DisplacementVector const& support) {
@@ -307,8 +301,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
                      common_neighbors[right]->position))
                 append_unique(arc.midpoint);
 
-    // Hollow-mediated two-segment paths.  One occupied common neighbor is
-    // retained as a support while the second support changes at the junction.
+    // Keep one common support while the second changes at the hollow junction.
     for (auto persistent : common_neighbors)
         for (auto first_support : initial_neighbors)
         {
@@ -358,7 +351,7 @@ std::vector<Position> studies::dealloying::kinetics::gtc::candidate_positions(st
     std::vector<Position> world_positions;
     world_positions.reserve(transition_states.size());
     for (auto const& transition_state : transition_states)
-        world_positions.emplace_back(cluster[0]->position() + transition_state);
+        world_positions.emplace_back(lattice.position(cluster[0]) + transition_state);
 
     return world_positions;
 }

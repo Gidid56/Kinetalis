@@ -6,22 +6,12 @@ add_library(Kinetalis::core ALIAS kinetalis_core)
 target_sources(
     kinetalis_core
     PRIVATE
-        lattice/lattice.cpp
-        lattice/shape.cpp
-        lattice/site.cpp
-        lattice/unit_cell.cpp
-        
+        lattice/geometry.cpp
 
-        kmc/analysis_plan.cpp
         kmc/control.cpp
 
         output/writer.cpp
         output/diagnostics.cpp
-        output/composition.cpp
-        output/composition_profile.cpp
-        output/phases.cpp
-        output/surface.cpp
-        output/event_flux.cpp
         utility/csv.cpp
 
         "simulation/random_engine.cpp"
@@ -107,7 +97,6 @@ if(KINETALIS_BUILD_VIEWER)
         PRIVATE
             viewer/bridge.cpp
             viewer/gui.cpp
-            viewer/sample.cpp
             viewer/trajectory.cpp
             viewer/viewer.cpp
 
@@ -142,7 +131,6 @@ if(KINETALIS_BUILD_VIEWER)
         kinetalis_viewer_runtime
         PUBLIC
             Kinetalis::core
-            Kinetalis::dealloying
             Kinetalis::implot
             Corrade::Main
             Corrade::PluginManager

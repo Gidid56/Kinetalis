@@ -20,8 +20,8 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    static_assert(std::same_as<decltype(std::declval<AnalysisPlan&>().back()), Observer&>);
-    static_assert(std::same_as<decltype(std::declval<AnalysisPlan const&>().back()), Observer const&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan<TestModel>&>().back()), Observer&>);
+    static_assert(std::same_as<decltype(std::declval<AnalysisPlan<TestModel> const&>().back()), Observer const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
@@ -41,13 +41,15 @@ namespace
             TestSimulation first{ setup };
             TestSimulation second{ setup };
 
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             plan.add<control::StepLimit>(1);
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(not plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
 
             ut::expect(first.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(first));
             ut::expect(ut::eq(first.step(), Step{ 1 }));
             ut::expect(plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
@@ -60,6 +62,46 @@ namespace
             limit.set_cap(1_h);
             ut::expect(not limit.stop_requested(simulation));
             ut::expect(limit.subscriptions() == Observer::Subscription::stopping);
+        };
+
+        "rejection limit counts consecutive selections and resets on acceptance"_test = [] {
+            TestSimulation simulation{ make_setup() };
+            control::RejectionLimit limit{ 2 };
+            const event::Record rejected{ event::Location{ lattice::Index{0} }, 1, true, 1 };
+            const event::Record accepted{ event::Location{ lattice::Index{0} }, 1, false, 1 };
+
+            ut::expect(not limit.stop_requested(simulation));
+            limit.observe_selected(rejected);
+            ut::expect(not limit.stop_requested(simulation));
+            limit.observe_selected(accepted);
+            limit.observe_selected(rejected);
+            ut::expect(not limit.stop_requested(simulation));
+            limit.observe_selected(rejected);
+            ut::expect(limit.stop_requested(simulation));
+            ut::expect(control::RejectionLimit{0}.stop_requested(simulation));
+            ut::expect(limit.subscriptions() ==
+                (Observer::Subscription::selected | Observer::Subscription::stopping));
+        };
+
+        "rejection-only simulations terminate through the rejection limit"_test = [] {
+            auto setup{ make_setup() };
+            setup.model.processes().get<ClusterRule>().enabled = false;
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(Element::Au);
+                const auto neighbor{ crystal.geometry().neighbors(0).front() };
+                crystal.set_element(0, Element::none);
+                crystal.set_element(neighbor, Element::Ag);
+                return crystal;
+            };
+
+            TestSimulation simulation{ setup };
+            AnalysisPlan<TestModel> plan;
+            auto& limit{ plan.add<control::RejectionLimit>(3) };
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(limit.stop_requested(simulation));
+            ut::expect(simulation.step() == Step{0});
+            ut::expect(simulation.rejection_fraction().value() == 1.0);
         };
 
         "direct observer scheduling captures only due snapshots"_test = [] {
@@ -101,12 +143,14 @@ namespace
 
             TestSimulation simulation{ make_setup() }, other{ make_setup() };
             std::stop_source stop;
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& probe{ plan.add<Probe>(stop) };
             plan.add<control::StepLimit>(8);
-            using Status = AnalysisPlan::Status;
+            plan.add<control::RejectionLimit>(4096);
+            using Status = AnalysisPlan<TestModel>::Status;
             ut::expect(plan.status() == Status::created);
             ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(plan.status() == Status::active);
             ut::expect(simulation.step() == Step{ 3 });
             ut::expect(probe.starts == 1u and probe.completions == 0u);
@@ -116,6 +160,7 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] { plan.set_resolution({ 1, 1.0 }); }));
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(plan.status() == Status::completed);
             ut::expect(probe.starts == 1u and probe.completions == 1u);
             ut::expect(probe.processed == 8u);
@@ -127,13 +172,17 @@ namespace
             TestSimulation simulation{ make_setup() };
             std::stop_source stop;
             stop.request_stop();
-            AnalysisPlan paused;
+            AnalysisPlan<TestModel> paused;
             paused.add<control::StepLimit>(10);
+            paused.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(paused, stop.get_token()) == simulation::Status::paused);
+            ut::expect(not paused.get<control::RejectionLimit>().stop_requested(simulation));
 
-            AnalysisPlan intervening;
+            AnalysisPlan<TestModel> intervening;
             intervening.add<control::StepLimit>(2);
+            intervening.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(intervening) == simulation::Status::analysed);
+            ut::expect(not intervening.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
             ut::expect(simulation.step() == Step{ 2 });
         };
@@ -143,9 +192,9 @@ namespace
             setup.model.processes().get<SiteRule>().enabled = false;
             setup.model.processes().get<ClusterRule>().enabled = false;
             TestSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
-            ut::expect(plan.status() == AnalysisPlan::Status::completed);
+            ut::expect(plan.status() == AnalysisPlan<TestModel>::Status::completed);
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
         };
 
@@ -180,7 +229,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
             auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
             auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };
@@ -188,8 +237,10 @@ namespace
             disabled.active_ = false;
             fast.active_ = true;
             plan.add<control::StepLimit>(5);
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), Step{ 5 }));
             ut::expect(ut::eq(disabled.started_, std::size_t{ 1 }));
             ut::expect(ut::eq(disabled.completed_, std::size_t{ 1 }));

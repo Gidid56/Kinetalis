@@ -1,6 +1,5 @@
 #pragma once
 #include <cstddef>
-#include "chemistry/element.h"
 #include "physics/physics.h"
 
 #include <cstdint>
@@ -31,10 +30,11 @@ namespace kmc
     namespace event { class Record; }
 
     class Kinetics;
-    template <class KineticsT, class ProcessesT> class Model;
+    template <class MicrostateT, class KineticsT, class ProcessesT> class Model;
     class Simulation;
 
     using SlotId = std::size_t;
+    using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 
     template <class ModelT>
     struct Setup;
@@ -44,13 +44,15 @@ namespace kmc
 
     class Observer;
 
-    class AnalysisPlan;
+    template <class ModelT> class AnalysisPlan;
 
-    using PlanFactory = std::function<kmc::AnalysisPlan(std::filesystem::path const&)>;
+    template <class ModelT>
+    using PlanFactory = std::function<AnalysisPlan<ModelT>(std::filesystem::path const&)>;
 }
 
 namespace control
 {
     class StepLimit;
+    class RejectionLimit;
     class WallTimeLimit;
 }

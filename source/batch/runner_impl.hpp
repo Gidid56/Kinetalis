@@ -17,7 +17,6 @@
 #include "utility/csv.h"
 #include "utility/file.h"
 #include "utility/build_info.h"
-#include "utility/format.h"
 
 #include <algorithm>
 #include <exception>
@@ -45,7 +44,8 @@ namespace batch
 
             if (counts_[sample::State::failed] != 0)
             {
-                std::print(stderr, "Postprocessing skipped: campaign contains failed samples.\n");
+                if (verbose_)
+                    std::print(stderr, "Postprocessing skipped: campaign contains failed samples.\n");
                 return false;
             }
 
@@ -55,7 +55,8 @@ namespace batch
         }
         catch (std::exception const& exception)
         {
-            std::print(stderr, "\n[{:%T}] Error: {}\n", WallClock::now(), exception.what());
+            if (verbose_)
+                std::print(stderr, "\n[{:%T}] Error: {}\n", WallClock::now(), exception.what());
             return false;
         }
     }
@@ -72,7 +73,8 @@ namespace batch
 
         generate_seeds();
 
-        terminal_ = std::make_unique<Terminal>(campaign_.sample_count(), worker_count());
+        if (verbose_)
+            terminal_ = std::make_unique<Terminal>(campaign_.sample_count(), worker_count());
     }
 
     template <class ModelT>
@@ -114,11 +116,12 @@ namespace batch
     template <class ModelT>
     void Runner<ModelT>::write_init() const
     {
-        std::print(
-            "\n[{:%T}] Starting campaign '{}'.\n{}\n",
-            WallClock::now(),
-            campaign_path_.filename().string(),
-            campaign_info());
+        if (verbose_)
+            std::print(
+                "\n[{:%T}] Starting campaign '{}'.\n{}\n",
+                WallClock::now(),
+                campaign_path_.filename().string(),
+                campaign_info());
 
         write_campaign();
         write_setups();
@@ -177,11 +180,12 @@ namespace batch
             std::format("completed_samples = {}\nfailed_samples = {}\n",
                 counts_[sample::State::completed], counts_[sample::State::failed]));
 
-        std::print(
-            "\n[{:%T}] Campaign completed with {} successful and {} failed samples.\n",
-            WallClock::now(),
-            counts_[sample::State::completed],
-            counts_[sample::State::failed]);
+        if (verbose_)
+            std::print(
+                "\n[{:%T}] Campaign completed with {} successful and {} failed samples.\n",
+                WallClock::now(),
+                counts_[sample::State::completed],
+                counts_[sample::State::failed]);
     }
 
     template <class ModelT>
@@ -211,30 +215,36 @@ namespace batch
     {
         while (true)
         {
-            auto const sample_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
+            auto const dispatch_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
 
-            if (sample_index >= campaign_.sample_count())
+            if (dispatch_index >= campaign_.sample_count())
                 return;
 
-            auto const name{ sample_name(sample_index) };
+            // Dispatch setup-major while preserving the existing sample IDs and seeds.
+            auto const setup_index{ dispatch_index / campaign_.replicate_count };
+            auto const replicate_index{ dispatch_index % campaign_.replicate_count };
+            auto const sample_index{ replicate_index * campaign_.setups.size() + setup_index };
 
             try
             {
-                terminal_->report(sample_index, sample::State::running, name);
+                if (terminal_)
+                    terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                 run_sample(sample_index);
-                terminal_->report(sample_index, sample::State::completed);
+                if (terminal_)
+                    terminal_->report(sample_index, sample::State::completed);
                 record(sample::State::completed);
             }
             catch (std::exception const& exception)
             {
-                terminal_->report(sample_index, sample::State::failed, exception.what());
+                if (terminal_)
+                    terminal_->report(sample_index, sample::State::failed, exception.what());
                 record(sample::State::failed);
             }
         }
     }
 
     template <class ModelT>
-    void Runner<ModelT>::run_sample(std::size_t sample_index) const
+    void Runner<ModelT>::run_sample(std::size_t sample_index)
     {
         auto setup{ campaign_.setups[sample_setup_index(sample_index)] };
         setup.seed = seeds_[sample_index];
@@ -242,7 +252,7 @@ namespace batch
         auto const path{ sample_path(sample_index) };
         std::filesystem::create_directories(path);
 
-        kmc::RejectionTreeSimulation<ModelT> simulation{ setup };
+        kmc::RejectionTreeSimulation<ModelT> simulation{ setup, &geometry_cache_ };
         auto analysis_plan{ std::invoke(campaign_.analysis_plan, path) };
 
         simulation.run(analysis_plan);
@@ -258,7 +268,8 @@ namespace batch
     template <class ModelT>
     void Runner<ModelT>::postprocess() const
     {
-        std::print("\n[{:%T}] Starting postprocessor.\n", WallClock::now());
+        if (verbose_)
+            std::print("\n[{:%T}] Starting postprocessor.\n", WallClock::now());
 
         if (campaign_.replicate_count > 1)
             campaign::aggregate(campaign_path_);
@@ -267,7 +278,8 @@ namespace batch
             return;
 
         std::invoke(campaign_.postprocessor, campaign_path_);
-        std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
+        if (verbose_)
+            std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
     }
 
     template <class ModelT>

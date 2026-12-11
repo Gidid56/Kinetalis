@@ -1,57 +1,84 @@
 #pragma once
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <span>
 #include <stdexcept>
 #include <vector>
-#include "site.h"
+#include "types.h"
 
 class lattice::Cells
 {
 public:
     static constexpr auto index_shifts{ Indices{ -1, 0, 1 }.cartesian_product() };
 
-    explicit Cells(Sites const& sites, Distance cell_size) : cell_size_{ cell_size }
+    explicit Cells(Positions const& sites, Distance cell_size) : Cells{ sites, Positions{}, cell_size } {}
+
+    Cells(Positions const& sites, auto const& images, Distance cell_size) : cell_size_{ cell_size }
     {
+        cell_size_.validate<physics::Domain::positive>();
         if (sites.empty())
             return;
 
-        if (sites.size() >= std::numeric_limits<Index>::max())
+        constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
+        if (sites.size() > max_sites or images.size() > max_sites - sites.size())
             throw std::overflow_error{ "Increase lattice::Index size." };
 
-        determine_bounds(sites);
+        determine_bounds(sites, images);
 
         offsets_.assign(cell_count() + 1, Index{});
 
         count_sites(sites);
+        count_sites(images);
         accumulate_offsets();
-        assign_sites(sites);
+        sites_.resize(sites.size() + images.size());
+        assign_sites(sites, 0);
+        assign_sites(images, sites.size());
+
+        // Restore offsets after using them as insertion cursors.
+        for (std::size_t i{ offsets_.size() - 1 }; i > 0; --i)
+            offsets_[i] = offsets_[i - 1];
+
+        offsets_.front() = 0;
     }
 
 private:
-    void determine_bounds(Sites const& sites)
+    void determine_bounds(Positions const& sites, auto const& images)
     {
         min_cell_ = indices(sites.front());
-        auto max_cell{ min_cell_ };
+        max_cell_ = min_cell_;
 
-        for (auto const& site : sites)
+        auto include = [&](auto const& group) {
+            for (auto const& site : group)
+            {
+                auto const cell{ indices(site) };
+
+                min_cell_ = { std::min(min_cell_.x(), cell.x()),
+                    std::min(min_cell_.y(), cell.y()),
+                    std::min(min_cell_.z(), cell.z()) };
+
+                max_cell_ = { std::max(max_cell_.x(), cell.x()),
+                    std::max(max_cell_.y(), cell.y()),
+                    std::max(max_cell_.z(), cell.z()) };
+            }
+        };
+        include(sites);
+        include(images);
+
+        // Widen before subtraction: individual valid cell indices need not
+        // have a difference representable as int.
+        for (std::size_t axis{}; axis < 3; ++axis)
         {
-            auto const cell{ indices(site) };
-
-            min_cell_ = { std::min(min_cell_.x(), cell.x()),
-                std::min(min_cell_.y(), cell.y()),
-                std::min(min_cell_.z(), cell.z()) };
-
-            max_cell = { std::max(max_cell.x(), cell.x()),
-                std::max(max_cell.y(), cell.y()),
-                std::max(max_cell.z(), cell.z()) };
+            const auto dimension{ static_cast<std::int64_t>(max_cell_[axis]) - min_cell_[axis] + 1 };
+            if (dimension > std::numeric_limits<int>::max())
+                throw std::overflow_error{ "Cell grid dimension exceeds the integer range." };
+            dimensions_[axis] = static_cast<int>(dimension);
         }
-
-        dimensions_ = max_cell - min_cell_ + 1;
     }
 
-    void count_sites(Sites const& sites)
+    void count_sites(auto const& sites)
     {
         for (auto const& site : sites)
             ++offsets_[linear_index(indices(site)) + 1];
@@ -63,36 +90,35 @@ private:
             offsets_[i] += offsets_[i - 1];
     }
 
-    void assign_sites(Sites const& sites)
+    void assign_sites(auto const& sites, std::size_t first)
     {
-        sites_.resize(sites.size());
-
         // Use offsets as insertion cursors to avoid another cell-sized allocation.
         for (std::size_t site_index{}; site_index < sites.size(); ++site_index)
         {
             auto const cell{ linear_index(indices(sites[site_index])) };
-            sites_[offsets_[cell]++] = static_cast<Index>(site_index);
+            sites_[offsets_[cell]++] = static_cast<Index>(first + site_index);
         }
-
-        // Restore offsets after using them as cursors.
-        for (std::size_t i{ offsets_.size() - 1 }; i > 0; --i)
-            offsets_[i] = offsets_[i - 1];
-
-        offsets_.front() = 0;
     }
 
 public:
-    Indices indices(Site const& site) const
+    Indices indices(Position const& position) const
     {
-        return (site.position() / cell_size_).values().to<int>();
+        return (position / cell_size_).values().transform([](double value) {
+            // Preserve truncation toward zero and leave room for neighbor shifts.
+            const auto index{ math::round<int>(std::trunc(value)) };
+            if (index == std::numeric_limits<int>::min() or index == std::numeric_limits<int>::max())
+                throw std::out_of_range{ "Cell index leaves no room for neighbor shifts." };
+            return index;
+        });
     }
 
     std::span<Index const> sites(Indices const& cell) const
     {
-        auto const relative{ cell - min_cell_ };
-
-        if (relative.x() < 0 or relative.x() >= dimensions_.x() or relative.y() < 0 or
-            relative.y() >= dimensions_.y() or relative.z() < 0 or relative.z() >= dimensions_.z())
+        // Check absolute bounds before subtracting to avoid signed overflow
+        // for neighboring cells outside the grid.
+        if (offsets_.empty() or cell.x() < min_cell_.x() or cell.x() > max_cell_.x() or
+            cell.y() < min_cell_.y() or cell.y() > max_cell_.y() or
+            cell.z() < min_cell_.z() or cell.z() > max_cell_.z())
             return {};
 
         auto const index{ linear_index(cell) };
@@ -119,8 +145,9 @@ private:
         auto const y{ static_cast<std::size_t>(dimensions_.y()) };
         auto const z{ static_cast<std::size_t>(dimensions_.z()) };
 
-        if (x > std::numeric_limits<std::size_t>::max() / y or
-            x * y > std::numeric_limits<std::size_t>::max() / z)
+        // Reserve one extra entry for the terminal offset.
+        const auto limit{ offsets_.max_size() - 1 };
+        if (x > limit / y or x * y > limit / z)
             throw std::overflow_error{ "Cell list is too large." };
 
         return x * y * z;
@@ -128,6 +155,7 @@ private:
 
     Distance cell_size_;
     Indices min_cell_{};
+    Indices max_cell_{};
     Indices dimensions_{};
 
     std::vector<Index> offsets_;

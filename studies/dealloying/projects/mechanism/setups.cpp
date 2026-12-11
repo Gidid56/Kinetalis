@@ -2,7 +2,6 @@
 #include "setups.h"
 #include "reference_critical_potential.h"
 #include "dealloying/setups/setups.h"
-#include "dealloying/configurations/configurations.h"
 
 using namespace physics::unit::literals;
 
@@ -24,12 +23,8 @@ namespace studies::dealloying::projects::mechanism
 
     Setup spherical_geometry(lattice::Radius radius, bool inverted)
     {
-        Setup setup;
-
-        setup.make_lattice = [radius, inverted] {
-            return configurations::nanoparticle(
-                chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true);
-        };
+        auto setup{ setups::nanoparticle(
+            chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true) };
         setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
 
         return setup;

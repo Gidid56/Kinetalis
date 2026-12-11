@@ -14,11 +14,11 @@ namespace studies::dealloying::projects::mechanism::plans
 {
     using namespace physics::unit::literals;
 
-    kmc::AnalysisPlan regime_outcome(std::filesystem::path const& path)
+    kmc::AnalysisPlan<Model> regime_outcome(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan plan = analysis::plans::basic(path);
+        kmc::AnalysisPlan<Model> plan = analysis::plans::basic(path);
 
-        plan.add<control::WallTimeLimit>(1_min);
+        plan.add<control::WallTimeLimit>(24_h);
 
         using enum analysis::Regime::Condition;
 
@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::mechanism::plans
             .set_resolution({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
             .set_save_lattice(false)
             .set_stop_conditions(porous | arrested)
-            .set_marker_conditions(bifurcated | passivated | porous | arrested)
+            //.set_marker_conditions(bifurcated | passivated | porous | arrested)
 
             // Mechanism-investigation regime-detection thresholds.
             .set_threshold(bifurcated, 1.0) // R_vol / ℓ_ac
@@ -37,7 +37,7 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan amplitude_profiles(std::filesystem::path const& path)
+    kmc::AnalysisPlan<Model> amplitude_profiles(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
@@ -49,7 +49,7 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan pore_growth(std::filesystem::path const& path)
+    kmc::AnalysisPlan<Model> pore_growth(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
@@ -63,15 +63,16 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan geometry(std::filesystem::path const& path)
+    kmc::AnalysisPlan<Model> geometry(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan plan = regime_outcome(path);
+        kmc::AnalysisPlan<Model> plan = regime_outcome(path);
 
         plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
 
         // Group kinetic-class activity without scanning all environments at each event.
         plan.add<output::GroupedKineticActivity<Model>>(path);
-        plan.add<output::SitePopulation>(path);
+        plan.add<output::SitePopulation<>>(path)
+            .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;
     }

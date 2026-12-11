@@ -7,6 +7,8 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
+#include "kmc/control.h"
+#include <utility>
 
 using namespace physics::unit::literals;
 
@@ -19,11 +21,11 @@ namespace studies::dealloying::projects::mechanism
         {
             std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
 
-            for (lattice::Coordination coordination{ 7 }; coordination <= 10; ++coordination)
-                descriptors.emplace_back(kmc::event::Type::dissolution, chemistry::Element::Ag, coordination);
+            for (Coordination coordination{ 7 }; coordination <= 10; ++coordination)
+                descriptors.emplace_back(Event::dissolution, chemistry::Element::Ag, coordination);
 
-            for (lattice::Coordination coordination{ 5 }; coordination <= 7; ++coordination)
-                descriptors.emplace_back(kmc::event::Type::diffusion, chemistry::Element::Au, coordination);
+            for (Coordination coordination{ 5 }; coordination <= 7; ++coordination)
+                descriptors.emplace_back(Event::diffusion, chemistry::Element::Au, coordination);
 
             return descriptors;
         }
@@ -36,6 +38,9 @@ namespace studies::dealloying::projects::mechanism
 
         std::vector const temperature_range{ sequence::linear<kmc::Temperature>(250_K, 350_K, 25_K) };
 
+        std::vector const small_overpotential_range{
+            sequence::linear<physics::quantity::Voltage>(-6_mV, 6_mV, 2_mV)
+        };
         std::vector const critical_overpotential_range{
             sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
         };
@@ -130,6 +135,32 @@ namespace studies::dealloying::projects::mechanism
                 subcritical_overpotentials,
                 full_composition_range),
             .analysis_plan = plans::regime_outcome,
+            .postprocessor = dealloying::postprocess::summarize_regimes,
+        };
+    }
+
+    Campaign critical_potential_validation()
+    {
+        auto setups{ internal_cavity_scan(
+            BoxSizePreset::bifurcation,
+            small_overpotential_range, // critical_overpotential_range,
+            { 0.02 }) };
+        for (auto& setup : setups)
+        {
+            setup.geometry->retain_positions = false;
+            setup.geometry->retain_basis_indices = false;
+        }
+
+        return {
+            .name = "critical potential validation",
+            .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
+            .replicate_count = 4,
+            .setups = std::move(setups),
+            .analysis_plan = [](std::filesystem::path const& path) {
+                auto plan{ plans::regime_outcome(path) };
+                plan.get<control::WallTimeLimit>().set_cap(8_h);
+                return plan;
+            },
             .postprocessor = dealloying::postprocess::summarize_regimes,
         };
     }

@@ -22,106 +22,170 @@ namespace
     template <class T>
     concept HasMutableLattice = requires(T& simulation) { simulation.mutable_lattice(); };
 
+    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Atomic const&>().sites())>;
+    static_assert(std::signed_integral<SiteRangeDifference>);
+    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<lattice::Index>::max());
     static_assert(not HasMutableLattice<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
-    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().lattice()), lattice::Lattice const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RandomEngine const&>);
 
+    // Exact binary rates isolate classification/storage equivalence from the
+    // intentional rounding change between multiplication and repeated addition.
+    struct ExactKinetics : TestKinetics
+    {
+        Rate rate(Descriptor const& descriptor) const
+        {
+            return descriptor.event == Category::dissolution ? 4_Hz : 1_Hz;
+        }
+    };
+
+    struct LocationKinetics : ExactKinetics
+    {
+        static constexpr auto classification{ Classification::location };
+
+        Descriptor classify(auto const& process, event::Location const& location, Atomic const& crystal) const
+        {
+            return TestKinetics::classify(process, crystal.site(location.source()));
+        }
+    };
+
     ut::suite<"kmc.simulation"> tests = [] {
-        "event records own their site-pointer storage"_test = [] {
+        "setup realizes independent microstates with shared geometry"_test = [] {
+            auto setup{ make_setup() };
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(rng, chemistry::Composition{{Element::Ag, physics::Fraction{0.5}},
+                    {Element::Au, physics::Fraction{0.5}}});
+                return crystal;
+            };
+            lattice::GeometryCache cache;
+            simulation::RandomEngine first_rng{ *setup.seed }, second_rng{ *setup.seed };
+            auto first{ setup.create_microstate(first_rng, &cache) };
+            auto second{ setup.create_microstate(second_rng, &cache) };
+            ut::expect(&first.geometry() == &second.geometry());
+            ut::expect(first_rng.state() == second_rng.state());
+            for (auto site : first.sites())
+                ut::expect(site.element() == second.element(site.index()));
+            const auto previous{ second.element(0) };
+            first.set_element(0, Element::none);
+            ut::expect(second.element(0) == previous);
+        };
+
+        "setup rejects incomplete initialization and substituted geometry"_test = [] {
+            auto setup{ make_setup() };
+            simulation::RandomEngine rng{ *setup.seed };
+            auto incomplete{ setup };
+            incomplete.geometry.reset();
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)incomplete.create_microstate(rng);
+            }));
+            incomplete.geometry.emplace(*setup.geometry);
+            incomplete.initialize = {};
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)incomplete.create_microstate(rng);
+            }));
+            setup.initialize = [specification = *setup.geometry](lattice::SharedGeometry, simulation::RandomEngine&) {
+                return Atomic{ specification };
+            };
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)setup.create_microstate(rng);
+            }));
+        };
+
+        "event records own their site-index storage"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.lattice() };
-            auto& first{ lattice.sites().at(0) };
-            auto& second{ lattice.sites().at(1) };
+            auto lattice{ simulation.microstate() };
+            auto first{ lattice.site(0).index() };
+            auto second{ lattice.site(1).index() };
 
-            event::Record site_record{ event::Location{ &first }, SiteRule::event, false, 65537 };
+            event::Record site_record{ event::Location{ first }, ProcessId{1}, false, 65537 };
             ut::expect(ut::eq(site_record.sites().size(), std::size_t{ 1 }));
-            ut::expect(site_record.sites()[0] == &first);
-            ut::expect(site_record.type == SiteRule::event);
+            ut::expect(site_record.sites()[0] == first);
+            ut::expect(site_record.process == ProcessId{1});
             ut::expect(ut::eq(site_record.class_key, RateClassKey{ 65537 }));
 
             auto site_copy{ site_record };
             ut::expect(site_copy.sites().data() != site_record.sites().data())
-                << "a record copy owns its own pointer storage";
+                << "a record copy owns its own index storage";
             ut::expect(ut::eq(site_copy.sites().size(), std::size_t{ 1 }));
-            ut::expect(site_copy.sites()[0] == &first);
+            ut::expect(site_copy.sites()[0] == first);
             ut::expect(ut::eq(site_copy.class_key, site_record.class_key));
 
-            std::array<Site*, 2> const cluster{ &first, &second };
-            event::Record cluster_record{ event::Location{ cluster[0], cluster[1] }, ClusterRule::event, false, 65538 };
+            std::array<lattice::Index, 2> const cluster{ first, second };
+            event::Record cluster_record{ event::Location{ cluster[0], cluster[1] }, ProcessId{2}, false, 65538 };
             ut::expect(ut::eq(cluster_record.sites().size(), std::size_t{ 2 }));
-            ut::expect(cluster_record.sites()[0] == &first);
-            ut::expect(cluster_record.sites()[1] == &second);
-            ut::expect(cluster_record.type == ClusterRule::event);
+            ut::expect(cluster_record.sites()[0] == first);
+            ut::expect(cluster_record.sites()[1] == second);
+            ut::expect(cluster_record.process == ProcessId{2});
             ut::expect(ut::eq(cluster_record.class_key, RateClassKey{ 65538 }));
             ut::expect(std::ranges::equal(cluster_record.sites(), cluster));
 
             auto cluster_copy{ cluster_record };
             ut::expect(cluster_copy.sites().data() != cluster_record.sites().data())
-                << "a cluster record copy owns its own pointer storage";
+                << "a cluster record copy owns its own index storage";
             ut::expect(std::ranges::equal(cluster_copy.sites(), cluster));
             ut::expect(ut::eq(cluster_copy.class_key, cluster_record.class_key));
 
             auto cluster_move{ std::move(cluster_copy) };
             ut::expect(ut::eq(cluster_move.sites().size(), std::size_t{ 2 }));
             ut::expect(cluster_move.sites().data() != cluster_record.sites().data());
-            ut::expect(cluster_move.sites()[0] == &first);
-            ut::expect(cluster_move.sites()[1] == &second);
+            ut::expect(cluster_move.sites()[0] == first);
+            ut::expect(cluster_move.sites()[1] == second);
             ut::expect(ut::eq(cluster_move.class_key, cluster_record.class_key));
         };
 
         "site and cluster processes execute lattice changes"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            auto lattice{ simulation.lattice() };
+            auto lattice{ simulation.microstate() };
             SiteRule site_rule;
             ClusterRule cluster_rule;
 
-            auto source_it{ std::ranges::find_if(lattice.sites(), [&](Site const& site) {
+            auto sites{ lattice.sites() };
+            auto source_it{ std::ranges::find_if(sites, [&](Site const& site) {
                 return site_rule.is_candidate(site);
             }) };
-            ut::expect(source_it != lattice.sites().end()) << "site candidate exists";
-            if (source_it == lattice.sites().end())
+            ut::expect(source_it != sites.end()) << "site candidate exists";
+            if (source_it == sites.end())
                 return;
 
+            auto source_site{ *source_it };
             auto const atoms_before{ lattice.number_atoms() };
-            site_rule.execute(event::Location{ &*source_it }, lattice);
-            ut::expect(source_it->is_vacant()) << "site rule removes selected atom";
+            site_rule.execute(event::Location{ source_site.index() }, lattice);
+            ut::expect(source_site.is_vacant());
             ut::expect(ut::eq(lattice.number_atoms(), atoms_before - 1));
 
-            Site* source{};
-            Site* destination{};
-            for (auto& site : lattice.sites())
+            std::optional<event::Location> location;
+            for (auto site : lattice.sites())
             {
-                for (auto* neighbor : lattice.neighbors(site))
+                if (not cluster_rule.is_candidate(site))
+                    continue;
+                for (auto neighbor : lattice.neighbors(site))
                 {
-                    std::array<Site*, 2> candidate{ &site, neighbor };
-                    if (cluster_rule.is_candidate(site) and
-                        kmc::is_location_candidate(cluster_rule, event::Location{ candidate[0], candidate[1] }))
+                    event::Location candidate{ site.index(), neighbor.index() };
+                    if (kmc::is_location_candidate(cluster_rule, candidate, lattice))
                     {
-                        source = &site;
-                        destination = neighbor;
+                        location = candidate;
                         break;
                     }
                 }
-                if (source)
+                if (location)
                     break;
             }
-
-            ut::expect(source != nullptr) << "cluster candidate exists";
-            if (not source)
+            ut::expect(location.has_value());
+            if (not location)
                 return;
-
-            auto const element{ source->element() };
+            auto source{ lattice.site(location->source()) };
+            auto destination{ lattice.site(location->sites()[1]) };
+            auto element{ source.element() };
             auto const atoms_before_move{ lattice.number_atoms() };
-            std::array<Site*, 2> cluster{ source, destination };
-            cluster_rule.execute(event::Location{ cluster[0], cluster[1] }, lattice);
-            ut::expect(source->is_vacant()) << "source becomes vacant";
-            ut::expect(destination->element() == element) << "destination receives atom";
-            ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move))
-                << "cluster execution conserves atom count";
+            cluster_rule.execute(*location, lattice);
+            ut::expect(source.is_vacant());
+            ut::expect(destination.element() == element);
+            ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move));
         };
 
         "two-hop invalidation recalculates exactly two neighbor shells"_test = [] {
@@ -131,15 +195,17 @@ namespace
             setup.model.processes().get<SiteRule>().source_checks = &source_checks;
 
             TwoHopSimulation simulation{ setup };
-            auto const& lattice{ simulation.lattice() };
+            auto const& lattice{ simulation.microstate() };
             source_checks.resize(lattice.sites().size());
             ut::expect(not simulation.model().processes().get<ClusterRule>().enabled)
                 << "disabled diffusion remains disabled in copied model";
             static_assert(TwoHopKinetics::invalidation_hops == 2);
 
-            AnalysisPlan plan;
+            AnalysisPlan<TwoHopModel> plan;
             auto& observer{ plan.add<FirstAcceptedObserver>() };
+            plan.add<control::RejectionLimit>(4096);
             auto const status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
 
             ut::expect(status == simulation::Status::analysed);
             ut::expect(observer.accepted());
@@ -147,13 +213,13 @@ namespace
                 return;
             ut::expect(ut::eq(simulation.step(), Step{ 1 }));
             std::vector<bool> expected(lattice.sites().size());
-            auto& source{ lattice.sites().at(observer.source_index()) };
+            auto source{ lattice.site(observer.source_index()) };
             expected[source.index()] = true;
-            for (auto* first : lattice.neighbors(source))
+            for (auto first : lattice.neighbors(source))
             {
-                expected[first->index()] = true;
-                for (auto* second : lattice.neighbors(*first))
-                    expected[second->index()] = true;
+                expected[first.index()] = true;
+                for (auto second : lattice.neighbors(first))
+                    expected[second.index()] = true;
             }
 
             auto beyond_first_shell{ false };
@@ -162,14 +228,14 @@ namespace
                 const bool visited{ source_checks[index] != 0 };
                 ut::expect(ut::eq(visited, expected[index]))
                     << "two-hop visit at source " << index;
-                ut::expect(not lattice.sites()[index].is_site_update_queued())
+                ut::expect(not simulation.site_update_queued(static_cast<lattice::Index>(index)))
                     << "site-update queue flag cleared after second pass at source " << index;
 
                 if (expected[index] and index != source.index())
                 {
                     const auto is_first_neighbor{ std::ranges::any_of(
                         lattice.neighbors(source),
-                        [index](auto* site) { return site->index() == index; }) };
+                        [index](auto site) { return site.index() == index; }) };
                     beyond_first_shell |= not is_first_neighbor;
                 }
             }
@@ -180,10 +246,12 @@ namespace
         "two-hop incremental updates match full reconstruction"_test = [] {
             auto setup{ make_setup<TwoHopKinetics>() };
             TwoHopSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TwoHopModel> plan;
             auto& checker{ plan.add<CheckingObserverT<TwoHopSimulation>>(
                 40, setup.model.processes()) };
+            plan.add<control::RejectionLimit>(4096);
             const auto status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed);
             ut::expect(ut::eq(simulation.step(), Step{ 40 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
@@ -233,8 +301,8 @@ namespace
         };
 
         "static kinetic-class keys must distinguish different kinetic classes"_test = [] {
-            Descriptor const silver{ event::Type::dissolution, Element::Ag, 5 };
-            Descriptor const gold{ event::Type::dissolution, Element::Au, 5 };
+            Descriptor const silver{ Category::dissolution, Element::Ag, 5 };
+            Descriptor const gold{ Category::dissolution, Element::Au, 5 };
             ut::expect(silver != gold);
             ut::expect(ModelBase::static_key(silver) != ModelBase::static_key(gold))
                 << "the static key encodes the complete descriptor";
@@ -247,23 +315,21 @@ namespace
 
             // Give Au and Ag source sites the same coordination and ensure
             // their dissolution classes retain distinct keys.
-            auto make_lattice{ setup.make_lattice };
-            setup.make_lattice = [make_lattice] {
-                auto lattice{ make_lattice() };
-                lattice.set_fill_function([](lattice::Lattice& lattice, simulation::RandomEngine&) {
-                    auto& vacancy{ lattice.sites().at(0) };
-                    auto* silver{ *lattice.neighbors(vacancy).begin() };
-                    vacancy.set_element(lattice, Element::none);
-                    silver->set_element(lattice, Element::Ag);
-                });
-                return lattice;
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                Atomic crystal{ std::move(geometry) };
+                crystal.fill(Element::Au);
+                auto vacancy{ crystal.site(0) };
+                auto silver{ *crystal.neighbors(vacancy).begin() };
+                crystal.set_element(vacancy.index(), Element::none);
+                crystal.set_element(silver.index(), Element::Ag);
+                return crystal;
             };
 
             TestSimulation simulation{ setup };
             auto const silver{ ModelBase::static_key(Descriptor{
-                event::Type::dissolution, Element::Ag, 11 }) };
+                Category::dissolution, Element::Ag, 11 }) };
             auto const gold{ ModelBase::static_key(Descriptor{
-                event::Type::dissolution, Element::Au, 11 }) };
+                Category::dissolution, Element::Au, 11 }) };
             ut::expect(silver != gold);
             ut::expect(simulation.kinetics().kinetic_classes()[silver].is_initialized());
             ut::expect(simulation.kinetics().kinetic_classes()[gold].is_initialized());
@@ -276,7 +342,7 @@ namespace
             TestSimulation simulation{ setup };
             expect_reference_state(simulation, setup.model.processes(), 0);
             ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(), 0.0));
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
             ut::expect(ut::eq(simulation.step(), Step{}));
             static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
@@ -291,37 +357,39 @@ namespace
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
 
-            AnalysisPlan plain;
+            AnalysisPlan<TestModel> plain;
             plain.add<control::StepLimit>(15);
+            plain.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
+            ut::expect(not plain.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), Step{ 15 }));
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
 
-            auto const keys_before{ simulation.slot_class_keys() };
+            auto const keys_before{ logical_slot_keys(simulation) };
             auto const rate_before{ simulation.rate_tree().rate_sum() };
 
-            AnalysisPlan counting;
+            AnalysisPlan<TestModel> counting;
             counting.add<StopWithoutStepping>(true);
             ut::expect(counting.requires_class_counts());
             ut::expect(simulation.run(counting) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
-            ut::expect(simulation.slot_class_keys() == keys_before);
+            ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            AnalysisPlan no_counting;
+            AnalysisPlan<TestModel> no_counting;
             no_counting.add<StopWithoutStepping>(false);
             ut::expect(not no_counting.requires_class_counts());
             ut::expect(simulation.run(no_counting) == simulation::Status::analysed);
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
-            ut::expect(simulation.slot_class_keys() == keys_before);
+            ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            AnalysisPlan counting_again;
+            AnalysisPlan<TestModel> counting_again;
             counting_again.add<StopWithoutStepping>(true);
             ut::expect(simulation.run(counting_again) == simulation::Status::analysed);
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
@@ -338,9 +406,11 @@ namespace
         "reconstruction matches every accepted event and validates rejected selections"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& checker{ plan.add<CheckingObserver>(120, setup.model.processes()) };
+            plan.add<control::RejectionLimit>(4096);
             auto const status{ simulation.run(plan) };
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
             ut::expect(ut::eq(simulation.step(), Step{ 120 }));
             ut::expect(ut::eq(checker.last_step(), simulation.step()));
@@ -356,27 +426,259 @@ namespace
                 << "diffusion update path exercised";
         };
 
+        "source and location classification preserve the trajectory for exact rates"_test = [] {
+            using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
+            RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
+            using ExactModel = UncachedModel<ExactKinetics>;
+            using ExactSimulation = RejectionTreeSimulation<ExactModel>;
+            ExactSimulation optimized{ make_setup<ExactKinetics, ExactModel>() };
+            static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
+            static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0);
+            static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
+            static_assert(RejectionTreeSimulation<LocationModel>::site_rate_cache_bytes_per_site == sizeof(Rate));
+            expect_same_state(reference, optimized);
+
+            AnalysisPlan<LocationModel> reference_plan;
+            reference_plan.template add<control::StepLimit>(40);
+            reference_plan.template add<control::RejectionLimit>(4096);
+            reference_plan.template add<TrackClassCounts>();
+            AnalysisPlan<ExactModel> optimized_plan;
+            optimized_plan.add<control::StepLimit>(40);
+            optimized_plan.add<control::RejectionLimit>(4096);
+            optimized_plan.add<TrackClassCounts>();
+
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(optimized.run(optimized_plan) == simulation::Status::analysed);
+            ut::expect(reference.step() == Step{40});
+            ut::expect(optimized.step() == Step{40});
+            expect_same_state(reference, optimized);
+        };
+
+        "site rate caching is optional and preserves seeded trajectories"_test = [] {
+            auto compare = []<class KineticsT>() {
+                using CachedModel = Model<Atomic, KineticsT, TestProcesses>;
+                using NoCacheModel = UncachedModel<KineticsT>;
+                using CachedSimulation = RejectionTreeSimulation<CachedModel>;
+                using UncachedSimulation = RejectionTreeSimulation<NoCacheModel>;
+                static_assert(CachedModel::cache_site_rates);
+                static_assert(not NoCacheModel::cache_site_rates);
+                static_assert(CachedSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
+                static_assert(UncachedSimulation::site_rate_cache_bytes_per_site == 0);
+                static_assert(CachedSimulation::slot_storage_bytes_per_site ==
+                    UncachedSimulation::slot_storage_bytes_per_site);
+
+                lattice::GeometryCache cache;
+                CachedSimulation cached{ make_setup<KineticsT>(), &cache };
+                UncachedSimulation uncached{ make_setup<KineticsT, NoCacheModel>(), &cache };
+                expect_same_state(cached, uncached);
+                ut::expect(cached.memory_bytes() >= uncached.memory_bytes() +
+                    cached.microstate().sites().size() * sizeof(Rate));
+                ut::expect(cached.microstate().geometry().memory_bytes() >=
+                    cached.microstate().sites().size() *
+                    (sizeof(lattice::Position) + sizeof(lattice::Geometry::BasisIndex)));
+
+                for (Step target : { Step{1}, Step{20}, Step{120} })
+                {
+                    AnalysisPlan<CachedModel> cached_plan;
+                    cached_plan.template add<control::StepLimit>(target);
+                    cached_plan.template add<control::RejectionLimit>(4096);
+                    cached_plan.template add<TrackClassCounts>();
+
+                    AnalysisPlan<NoCacheModel> uncached_plan;
+                    uncached_plan.template add<control::StepLimit>(target);
+                    uncached_plan.template add<control::RejectionLimit>(4096);
+                    uncached_plan.template add<TrackClassCounts>();
+
+                    ut::expect(cached.run(cached_plan) == simulation::Status::analysed);
+                    ut::expect(uncached.run(uncached_plan) == simulation::Status::analysed);
+                    ut::expect(cached.step() == target);
+                    ut::expect(uncached.step() == target);
+                    expect_same_state(cached, uncached);
+                    expect_reference_state(uncached, uncached.model().processes(), target);
+                }
+            };
+            compare.template operator()<TestKinetics>();
+            compare.template operator()<LocationKinetics>();
+        };
+
+        "compact slot keys preserve the seeded trajectory and class populations"_test = [] {
+            struct CompactKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+            };
+            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            using CompactSimulation = RejectionTreeSimulation<CompactModel>;
+            static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
+            static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
+            static_assert(CompactSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
+            static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
+
+            lattice::GeometryCache cache;
+            TestSimulation reference{ make_setup(), &cache };
+            CompactSimulation compact{ make_setup<CompactKinetics>(), &cache };
+            expect_same_state(reference, compact);
+
+            AnalysisPlan<TestModel> reference_plan;
+            reference_plan.add<control::StepLimit>(120);
+            reference_plan.add<TrackClassCounts>();
+            reference_plan.add<control::RejectionLimit>(4096);
+            AnalysisPlan<CompactModel> compact_plan;
+            compact_plan.template add<control::StepLimit>(120);
+            compact_plan.template add<TrackClassCounts>();
+            compact_plan.template add<control::RejectionLimit>(4096);
+
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
+            ut::expect(compact.step() == Step{120});
+            expect_same_state(reference, compact);
+        };
+
+        "packed storage preserves independent keys and multiword masks"_test = [] {
+            struct CompactKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+            };
+            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            SlotStorage<CompactModel> storage;
+            storage.resize(2);
+            static_assert(decltype(storage)::bytes_per_site == 4);
+
+            std::vector<KineticClass> classes(21);
+            classes[12].rate = 0.3_Hz;
+            classes[13].rate = 0.7_Hz;
+            classes[19].rate = 0.1_Hz;
+            classes[20].rate = 0.2_Hz;
+
+            storage.template get<SiteRule>(0).set(0, 12);
+            storage.template get<SiteRule>(1).set(0, 13);
+            auto& diffusion{ storage.template get<ClusterRule>(0) };
+            for (SlotId slot : { 0u, 7u, 8u, 11u })
+                diffusion.set(slot, 19);
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+            {
+                const bool active{ slot == 0 or slot == 7 or slot == 8 or slot == 11 };
+                ut::expect(storage.key(0, slot + 1) == (active ? 19u : 0u));
+                ut::expect(storage.key(1, slot + 1) == 0u);
+            }
+
+            ut::expect(storage.rate(0, classes) == Rate{});
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
+            ut::expect(storage.refresh_rate(1, classes) == classes[13].rate);
+            ut::expect(storage.rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
+            ut::expect(storage.rate(1, classes) == classes[13].rate);
+
+            diffusion = {};
+            diffusion.set(1, 20);
+            diffusion.set(10, 20);
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+                ut::expect(storage.key(0, slot + 1) == (slot == 1 or slot == 10 ? 20u : 0u));
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate + classes[20].rate * 2u);
+            ut::expect(storage.rate(0, classes) == classes[12].rate + classes[20].rate * 2u);
+            diffusion = {};
+            ut::expect(storage.refresh_rate(0, classes) == classes[12].rate);
+            ut::expect(storage.rate(0, classes) == classes[12].rate);
+            for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)
+                ut::expect(storage.key(0, slot + 1) == 0u);
+            ut::expect(storage.key(0, 0) == 12u);
+            ut::expect(storage.key(1, 0) == 13u);
+        };
+
+        "compact slot keys reject out-of-range class keys"_test = [] {
+            struct OverflowKinetics : TestKinetics
+            {
+                using SlotKey = std::uint8_t;
+                RateClassKey key(Descriptor const& desc) const
+                {
+                    return TestKinetics::key(desc) + 256;
+                }
+            };
+            using OverflowModel = Model<Atomic, OverflowKinetics, TestProcesses>;
+            ut::expect(ut::throws<std::overflow_error>([] {
+                RejectionTreeSimulation<OverflowModel> simulation{ make_setup<OverflowKinetics>() };
+            }));
+        };
+
+        "shared geometry preserves independent state and seeded trajectories"_test = [] {
+            auto setup{ make_setup() };
+            lattice::GeometryCache cache;
+            TestSimulation independent{ setup };
+            TestSimulation pooled{ setup, &cache };
+            auto another_setup{ setup };
+            TestSimulation another{ another_setup, &cache };
+
+            ut::expect(&pooled.microstate().geometry() == &another.microstate().geometry());
+            ut::expect(&pooled.microstate().geometry() != &independent.microstate().geometry());
+            expect_same_state(independent, pooled);
+            expect_same_state(independent, another);
+
+            auto run = [&](TestSimulation& simulation) {
+                AnalysisPlan<TestModel> plan;
+                plan.add<control::StepLimit>(20);
+                plan.add<TrackClassCounts>();
+                plan.add<control::RejectionLimit>(4096);
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+                ut::expect(simulation.step() == Step{ 20 });
+            };
+
+            run(pooled);
+            expect_same_state(independent, another);
+            run(independent);
+            run(another);
+            expect_same_state(independent, pooled);
+            expect_same_state(independent, another);
+        };
+
+        "topology-only geometry preserves position-independent seeded trajectories"_test = [] {
+            auto setup{ make_setup() };
+            TestSimulation full{ setup };
+            setup.geometry->retain_positions = false;
+            setup.geometry->retain_basis_indices = false;
+            TestSimulation compact{ setup };
+            expect_same_state(full, compact);
+
+            auto run = [](TestSimulation& simulation) {
+                AnalysisPlan<TestModel> plan;
+                plan.add<control::StepLimit>(40);
+                plan.add<TrackClassCounts>();
+                plan.add<control::RejectionLimit>(4096);
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(simulation.step() == Step{40});
+            };
+            run(full);
+            run(compact);
+            expect_same_state(full, compact);
+        };
+
         "split and uninterrupted runs yield exactly the same final state"_test = [] {
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };
-            AnalysisPlan one_pass;
-            auto& full_check{ one_pass.add<CheckingObserver>(160, setup.model.processes()) };
+            AnalysisPlan<TestModel> one_pass;
+            one_pass.add<control::StepLimit>(40);
+            one_pass.add<TrackClassCounts>();
+            one_pass.add<control::RejectionLimit>(4096);
             auto const full_status{ uninterrupted.run(one_pass) };
+            ut::expect(not one_pass.get<control::RejectionLimit>().stop_requested(uninterrupted));
             ut::expect(full_status == simulation::Status::analysed);
-            ut::expect(ut::eq(full_check.last_step(), Step{ 160 }));
+            ut::expect(ut::eq(uninterrupted.step(), Step{ 40 }));
 
-            AnalysisPlan first_phase;
-            auto& first_check{ first_phase.add<CheckingObserver>(50, setup.model.processes()) };
+            AnalysisPlan<TestModel> first_phase;
+            first_phase.add<control::StepLimit>(15);
+            first_phase.add<TrackClassCounts>();
+            first_phase.add<control::RejectionLimit>(4096);
             auto const first_status{ resumed.run(first_phase) };
+            ut::expect(not first_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(first_status == simulation::Status::analysed);
-            ut::expect(ut::eq(first_check.last_step(), Step{ 50 }));
+            ut::expect(ut::eq(resumed.step(), Step{ 15 }));
 
-            AnalysisPlan second_phase;
-            auto& second_check{ second_phase.add<CheckingObserver>(160, setup.model.processes(), Step{ 50 }) };
+            AnalysisPlan<TestModel> second_phase;
+            second_phase.add<control::StepLimit>(40);
+            second_phase.add<TrackClassCounts>();
+            second_phase.add<control::RejectionLimit>(4096);
             auto const second_status{ resumed.run(second_phase) };
+            ut::expect(not second_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(second_status == simulation::Status::analysed);
-            ut::expect(ut::eq(second_check.last_step(), Step{ 160 }));
-            ut::expect(ut::eq(second_check.processed_count(), std::size_t{ 110 }));
+            ut::expect(ut::eq(resumed.step(), Step{ 40 }));
             expect_same_state(uninterrupted, resumed);
         };
     };

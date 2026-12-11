@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::nanoparticle
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan = analysis::plans::basic(path);
                 plan.add<output::Time>(path);
-                plan.add<output::Surface>(path);
+                plan.add<output::Surface<>>(path);
                 plan.add<control::WallTimeLimit>(1_min);
                 return plan;
             },

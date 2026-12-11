@@ -5,7 +5,7 @@
 #include "output/kinetic_activity.h"
 #include "output/kinetic_statistics.h"
 #include "output/site_population.h"
-#include "output/event_flux.h"
+#include "output/surface.h"
 #include "utility/csv.h"
 #include <chrono>
 #include <filesystem>
@@ -45,6 +45,33 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"output.observers"> tests = [] {
+        "runtime excludes observer initialization and finalization"_test = [] {
+            struct Probe final : output::Writer
+            {
+                physics::quantity::Duration initial{}, terminal{};
+                std::string_view name() const override { return "runtime-probe"; }
+                void capture_init(Simulation const& simulation) override
+                {
+                    initial = simulation.run_duration();
+                }
+                void capture_final(Simulation const& simulation) override
+                {
+                    terminal = simulation.run_duration();
+                }
+            };
+
+            TestSimulation simulation{ make_setup() };
+            ut::expect(simulation.run_duration() == physics::quantity::Duration{});
+            AnalysisPlan<TestModel> plan;
+            auto& probe{ plan.add<Probe>() };
+            plan.add<control::StepLimit>(20);
+            plan.add<control::RejectionLimit>(4096);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.step() == Step{20});
+            ut::expect(probe.initial == physics::quantity::Duration{});
+            ut::expect(probe.terminal == simulation.run_duration());
+        };
+
         "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
             struct Probe final : output::Writer
             {
@@ -60,16 +87,20 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan first;
+            AnalysisPlan<TestModel> first;
             first.add<control::StepLimit>(5);
+            first.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
+            ut::expect(not first.get<control::RejectionLimit>().stop_requested(simulation));
             const auto start_time{ simulation.time() };
 
-            AnalysisPlan second;
+            AnalysisPlan<TestModel> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
-            second.add<output::EventFlux>();
+
             second.add<control::StepLimit>(14);
+            second.add<control::RejectionLimit>(4096);
             ut::expect(simulation.run(second) == simulation::Status::analysed);
+            ut::expect(not second.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(probe.starts == 1u and probe.completions == 1u);
             std::vector<Step> steps;
             for (auto const& snapshot : probe.snapshots)
@@ -109,7 +140,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
             auto& stop{ plan.add<StopAfterRejection>() };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -141,7 +172,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
+            AnalysisPlan<TestModel> plan;
             plan.add<output::KineticActivity<TestModel>>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
@@ -167,23 +198,89 @@ namespace
             using Outcome = event::Outcome;
             using Subscription = Observer::Subscription;
 
-            AnalysisPlan accepted;
+            AnalysisPlan<TestModel> accepted;
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(a).subscriptions(), Subscription::selected));
 
-            AnalysisPlan active;
+            AnalysisPlan<TestModel> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
             ut::expect(not Observer::has_subscription(
                 static_cast<Observer const&>(b).subscriptions(), Subscription::selected));
 
-            AnalysisPlan all;
+            AnalysisPlan<TestModel> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
             ut::expect(Observer::has_subscription(
                 static_cast<Observer const&>(c).subscriptions(), Subscription::selected));
+        };
+
+        "occupation-based measurements agree with full scans after every event"_test = [] {
+            struct Verify final : Observer
+            {
+                Verify(TestSimulation const& sim, output::Surface<> const& surface,
+                    output::SitePopulation<> const& populations)
+                    : sim_{ sim }, surface_{ surface }, populations_{ populations } {}
+                std::string_view name() const override { return "verify_local_measurements"; }
+                Subscription subscriptions() const override { return Subscription::processed; }
+                void observe_processed(event::Record const&) override
+                {
+                    auto const& crystal{ sim_.microstate() };
+                    ut::expect(ut::eq(surface_.sites(), crystal.surface_atoms()));
+                    ut::expect(ut::eq(surface_.bonds(), crystal.broken_bonds()));
+
+                    output::SitePopulation<>::Counts expected;
+                    for (auto site : crystal.sites())
+                        if (site.is_occupied() and site.is_surface())
+                            ++expected[{ site.element(), site.coordination() }];
+
+                    for (auto const& [key, count] : expected)
+                        ut::expect(ut::eq(populations_.counts().at(key), count));
+                    for (auto const& [key, count] : populations_.counts())
+                        ut::expect(ut::eq(count, expected[key]));
+                    ++events;
+                }
+                TestSimulation const& sim_;
+                output::Surface<> const& surface_;
+                output::SitePopulation<> const& populations_;
+                std::size_t events{};
+            };
+
+            for (bool diffusion : { false, true })
+            {
+                auto setup{ make_setup() };
+                setup.model.processes().get<SiteRule>().enabled = not diffusion;
+                setup.model.processes().get<ClusterRule>().enabled = diffusion;
+                setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
+
+                // Guarantee eight eligible dissolution events independently of
+                // the general integration fixture's initial occupation pattern.
+                if (not diffusion)
+                    setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
+                        Atomic crystal{ std::move(geometry) };
+                        crystal.fill(chemistry::Element::none);
+                        const auto center{ crystal.center_site().index() };
+                        crystal.set_element(center, chemistry::Element::Au);
+                        for (auto neighbor : crystal.geometry().neighbors(center) | std::views::take(8))
+                            crystal.set_element(neighbor, chemistry::Element::Ag);
+                        return crystal;
+                    };
+
+                TestSimulation simulation{ setup };
+                AnalysisPlan<TestModel> plan;
+                auto& surface{ plan.add<output::Surface<>>() };
+                auto& populations{ plan.add<output::SitePopulation<>>() };
+                auto& verify{ plan.add<Verify>(simulation, surface, populations) };
+                plan.add<control::StepLimit>(8);
+                plan.add<control::RejectionLimit>(4096);
+
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+                ut::expect(ut::eq(simulation.step(), Step{8}));
+                ut::expect(ut::eq(verify.events, std::size_t{8}));
+            }
         };
 
         "legacy output observers write consistent predefined CSV columns"_test = [] {
@@ -199,8 +296,9 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            AnalysisPlan plan;
-            plan.add<output::Composition>(root)
+            AnalysisPlan<TestModel> plan;
+            plan.add<output::Composition<>>(root)
+                .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<output::Time>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
@@ -210,13 +308,15 @@ namespace
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
-            auto& site_population{ plan.add<output::SitePopulation>(root)
+            auto& site_population{ plan.add<output::SitePopulation<>>(root)
+                .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
-            plan.add<output::EventFlux>(root)
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+
             plan.add<CheckingObserver>(32, setup.model.processes());
+            plan.add<control::RejectionLimit>(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
             ut::expect(not statistics.counts().at(event::Outcome::active).empty());
@@ -227,8 +327,8 @@ namespace
             ut::expect(not std::filesystem::exists(statistics_root / "rejected"));
             ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
-            std::map<output::SitePopulation::SiteKey, std::size_t> expected_sites;
-            for (auto const& site : simulation.lattice().sites())
+            std::map<output::SitePopulation<>::SiteKey, std::size_t> expected_sites;
+            for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];
             for (auto const& [site, count] : expected_sites)
@@ -255,7 +355,7 @@ namespace
                 return lines;
             };
 
-            auto const site_columns{ lattice::active_elements.size() * lattice::max_coordination + 2 };
+            auto const site_columns{ elements.size() * max_coordination + 2 };
             for (auto const* file : {
                 "site_population/site_count",
                 "site_population/population",
@@ -294,10 +394,6 @@ namespace
                 }
             }
 
-            // Three declared event types plus step and time, two fields per type.
-            auto const flux_columns{ std::size_t{ 2 } +
-                2 * (magic_enum::enum_values<event::Type>().size() - 1) };
-            read_csv("event_flux", flux_columns);
 
             auto composition_path{ root / "composition.csv" };
             ut::expect(std::filesystem::exists(composition_path));
@@ -305,7 +401,7 @@ namespace
             ut::expect(composition.rows_match_header());
             ut::expect(ut::eq(composition.size(), std::size_t{ 34 }));
             utility::csv::Table::Row expected_composition_header{ "key:step", "time/s" };
-            for (auto element : lattice::active_elements)
+            for (auto element : elements)
                 expected_composition_header.push_back(std::format("{}_fraction", element));
             ut::expect(composition.front() == expected_composition_header)
                 << "composition header uses the configured element order";
@@ -313,8 +409,8 @@ namespace
             auto const site_data{ utility::csv::Table{}.read(root / "site_population/site_count") };
             ut::expect(site_data.rows_match_header());
             utility::csv::Table::Row expected_site_header{ "key:step", "time/s" };
-            for (auto element : lattice::active_elements)
-                for (lattice::Coordination coordination{}; coordination < lattice::max_coordination;
+            for (auto element : elements)
+                for (Coordination coordination{}; coordination < max_coordination;
                     ++coordination)
                     expected_site_header.push_back(std::format("{}_{}",
                         magic_enum::enum_name(element), static_cast<unsigned>(coordination)));

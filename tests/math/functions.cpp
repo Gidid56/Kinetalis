@@ -240,8 +240,7 @@ namespace
             static_assert(not is_dim<3>(Axis::w));
 
             static_assert(is_dim<4>(Axis::w));
-            static_assert(not is_dim<4>(Axis::r2));
-            static_assert(not is_dim<4>(Axis::r3));
+            static_assert(not is_dim<4>(static_cast<Axis>(1u << 7)));
         };
 
         "sign and ordinal text helpers produce familiar notation"_test = [] {

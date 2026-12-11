@@ -9,8 +9,8 @@
 | [fonts/](fonts/) | Inter font used by the graphical viewer. |
 | [shaders/](shaders/) | Vertex and fragment shaders used for atomic rendering. |
 
-The spreadsheets and reference documents support maintenance and provenance; ordinary CMake builds and simulations do not load them. The physics literal generator uses the C++ unit definitions, not the spreadsheets directly.
+The spreadsheets and reference documents provide data provenance and maintenance resources. The physics literal generator reads the C++ unit definitions.
 
-Font and shader assets are copied to the viewer executable's runtime resource directory during its build. They are not required for headless simulations.
+Font and shader assets are copied to the viewer executable's runtime resource directory during its build. Headless applications use the core libraries.
 
 **Related documentation:** [physics](../source/physics/README.md) · [chemistry](../source/chemistry/README.md) · [random engine](../source/simulation/README.md) · [viewer](../source/viewer/README.md) · [development tools](../tools/README.md).

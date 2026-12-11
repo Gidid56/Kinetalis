@@ -9,13 +9,16 @@
 
 namespace kmc
 {
-    // Rates and event types are cached by kinetics; populations are not.
+    // The information needed to classify an eligible event.
+    enum class Classification { source, location };
+
+    // Rates and process identities are cached by kinetics; populations are not.
     struct KineticClass
     {
         Rate rate{};
-        event::Type type{ event::Type::none };
+        ProcessId process{};
 
-        bool is_initialized() const noexcept { return type != event::Type::none; }
+        bool is_initialized() const noexcept { return process != ProcessId{}; }
         bool operator==(KineticClass const&) const = default;
     };
 
@@ -23,6 +26,10 @@ namespace kmc
     class Kinetics
     {
     public:
+        // Storage width of per-site event slots; public class keys remain full-width.
+        using SlotKey = RateClassKey;
+        static constexpr auto classification{ Classification::location };
+
         static constexpr Temperature standard_temperature{ 25_degC };
 
         auto& set_temperature(this auto& self, Temperature temperature)
@@ -39,8 +46,10 @@ namespace kmc
         void resize_classes(std::size_t count) { kinetic_classes_.resize(count); }
 
         template <class Calculate>
-        RateClassKey register_class(RateClassKey key, event::Type type, Calculate&& calculate)
+        RateClassKey register_class(RateClassKey key, ProcessId process, Calculate&& calculate)
         {
+            if (process == ProcessId{})
+                throw std::logic_error{ "Process ID zero is reserved." };
             if (key == RateClassKey{})
                 throw std::logic_error{ "Active event maps to reserved key zero." };
             if (key >= kinetic_classes_.size())
@@ -50,8 +59,10 @@ namespace kmc
             if (not entry.is_initialized())
             {
                 entry.rate = checked_rate(calculate());
-                entry.type = type;
+                entry.process = process;
             }
+            else if (entry.process != process)
+                throw std::logic_error{ "Kinetic class key belongs to another process." };
             return key;
         }
 

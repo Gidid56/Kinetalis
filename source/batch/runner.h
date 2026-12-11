@@ -6,6 +6,7 @@
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "kmc/types.h"
+#include "lattice/geometry.h"
 
 #include <atomic>
 #include <memory>
@@ -18,9 +19,10 @@ template <class ModelT>
 class batch::Runner
 {
 public:
-    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count)
+    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose = true)
         : results_path_{ std::move(results_path) },
-          concurrency_count_{ concurrency_count }
+          concurrency_count_{ concurrency_count },
+          verbose_{ verbose }
     {
         if (concurrency_count == 0)
             throw std::invalid_argument{ "Batch concurrency must be positive." };
@@ -46,7 +48,7 @@ private:
 
     void run_samples();
     void run_worker();
-    void run_sample(std::size_t) const;
+    void run_sample(std::size_t);
     void record(sample::State);
 
     void postprocess() const;
@@ -60,12 +62,14 @@ private:
     bool used_{}; // Runner is one-time use only
 
     Campaign<ModelT> campaign_;
+    lattice::GeometryCache geometry_cache_;
 
     std::unique_ptr<Terminal> terminal_{};
 
     std::filesystem::path results_path_, campaign_path_;
 
     std::size_t concurrency_count_;
+    bool verbose_;
 
     std::string seed_generator_name_;
     std::vector<simulation::Seed> seeds_;

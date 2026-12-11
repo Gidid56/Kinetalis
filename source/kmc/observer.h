@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <concepts>
 #include <string>
 #include "types.h"
 #include <magic_enum/magic_enum_bitwise.hpp>
@@ -100,8 +101,7 @@ public:
 
     virtual bool stop_requested(Simulation const&) const { return false; }
 
-    // Event, snapshot and stopping callbacks are dispatched by subscription.
-    // Lifecycle callbacks are delivered to all observers.
+    // Lifecycle callbacks do not require a subscription.
     virtual Subscription subscriptions() const { return Subscription::all; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
@@ -121,7 +121,7 @@ protected:
     Resolution resolution_{};
 
 private:
-    friend class kmc::AnalysisPlan;
+    template <class> friend class kmc::AnalysisPlan;
 
     void initialize_schedule(Step start) noexcept
     {
@@ -133,3 +133,12 @@ private:
     Step next_snapshot_step_{};
 };
 
+namespace kmc
+{
+    template <class ObserverT, class ModelT>
+    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
+        (not requires { typename ObserverT::ModelType; } or
+            std::same_as<typename ObserverT::ModelType, ModelT>) and
+        (not requires { typename ObserverT::MicrostateType; } or
+            std::same_as<typename ObserverT::MicrostateType, typename ModelT::MicrostateType>);
+}

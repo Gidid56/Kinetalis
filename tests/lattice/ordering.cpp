@@ -1,4 +1,4 @@
-#include "lattice/lattice.h"
+#include "lattice/geometry.h"
 
 #include <algorithm>
 #include <array>
@@ -19,17 +19,13 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using chemistry::Element;
 
-    Lattice make_fcc(Parameters dimensions = Parameters::all(1600_pm))
+    Geometry make_fcc(Parameters dimensions = Parameters::all(1600_pm))
     {
-        auto cell{ UnitCell::conventional<Bravais::cF>(400_pm).fill(
-            chemistry::Atom{ Element::Au }) };
-        Lattice lattice{ cell };
-        lattice.scale_shape(dimensions);
-        lattice.construct_sites();
-        lattice.construct_neighbor_list();
-        return lattice;
+        return Geometry{ Specification{
+            .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+            .scale = dimensions
+        } };
     }
 
     ut::suite<"lattice.ordering"> ordering_tests = [] {
@@ -37,9 +33,10 @@ namespace
             auto lattice{ make_fcc() };
             constexpr int half_cells{ 8 };
             std::set<std::array<int, 3>> expected;
-            for (int x{1}; x <= half_cells; ++x)
-                for (int y{1}; y <= half_cells; ++y)
-                    for (int z{1}; z <= half_cells; ++z)
+            // The lower box face is included and the upper face is excluded.
+            for (int x{}; x < half_cells; ++x)
+                for (int y{}; y < half_cells; ++y)
+                    for (int z{}; z < half_cells; ++z)
                         if ((x + y + z) % 2 == 1)
                             expected.insert({ x, y, z });
 
@@ -73,11 +70,12 @@ namespace
                 auto const& b{ second.sites()[i] };
                 ut::expect(a.position() == b.position()) << "position and index reproducibility";
                 ut::expect(ut::eq(a.index(), b.index()));
+                ut::expect(ut::eq(a.basis_index(), b.basis_index()));
                 std::vector<Index> left, right;
-                for (auto const* n : first.neighbors(a))
-                    left.push_back(n->index());
-                for (auto const* n : second.neighbors(b))
-                    right.push_back(n->index());
+                for (auto n : first.neighbors(a.index()))
+                    left.push_back(n);
+                for (auto n : second.neighbors(b.index()))
+                    right.push_back(n);
                 ut::expect(left == right) << "neighbor ordering reproducibility";
             }
         };
@@ -94,9 +92,9 @@ namespace
 
                 std::uint64_t hilbert_distance{}, shuffled_distance{};
                 for (auto const& site : lattice.sites())
-                    for (auto const* neighbor : lattice.neighbors(site))
+                    for (auto neighbor : lattice.neighbors(site.index()))
                     {
-                        auto const i{ site.index() }, j{ neighbor->index() };
+                        auto const i{ site.index() }, j{ neighbor };
                         hilbert_distance += i > j ? i - j : j - i;
                         auto const ri{ randomized[i] }, rj{ randomized[j] };
                         shuffled_distance += ri > rj ? ri - rj : rj - ri;

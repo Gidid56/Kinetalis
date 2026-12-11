@@ -81,7 +81,7 @@ namespace studies::dealloying::projects::mechanism::postprocess
         {
             std::smatch match;
             if (not std::regex_search(text, match, expression))
-                throw std::runtime_error(std::format("Cannot read {} from lattice.txt", what));
+                throw std::runtime_error(std::format("Cannot read {} from sample metadata", what));
             return std::stod(match[1].str());
         }
 
@@ -101,10 +101,14 @@ namespace studies::dealloying::projects::mechanism::postprocess
 
         inline LatticeMetadata lattice_metadata(std::filesystem::path const& sample_path)
         {
-            auto const text = load_text(sample_path / "lattice.txt");
-            auto const sites = get_regex_double(text, std::regex(R"((\d+)\s+sites\b)"), "site count");
+            const auto geometry_path{ sample_path / "geometry.txt" };
+            const bool modern{ std::filesystem::exists(geometry_path) };
+            auto const text = load_text(modern ? geometry_path : sample_path / "lattice.txt");
+            auto const sites = get_regex_double(text, modern
+                ? std::regex(R"(Site count\s*=\s*(\d+))")
+                : std::regex(R"((\d+)\s+sites\b)"), "site count");
             auto const dnn = get_regex_double(
-                text, std::regex(R"(Next neighbor distance\s+([\d.eE+-]+)\s+nm)"),
+                text, std::regex(R"((?:Next neighbor|Nearest[- ]neighbor) distance\s*(?:=\s*)?([\d.eE+-]+)\s+nm)"),
                 "nearest-neighbor distance");
             if (sites <= 0 or dnn <= 0)
                 throw std::runtime_error("Invalid lattice geometry");
@@ -154,10 +158,14 @@ namespace studies::dealloying::projects::mechanism::postprocess
             auto const pore_idx = column(header, "pore_fraction");
             auto const length_idx = column(header, "pore_correlation_length/nm");
 
-            // Read composition from per-run initial lattice metadata.
-            auto const lattice_text = load_text(sample / "lattice.txt");
+            // Read initial occupation, retaining support for earlier simulation results.
+            auto const microstate_path{ sample / "microstate.txt" };
+            auto const legacy_configuration_path{ sample / "configuration.txt" };
+            auto const lattice_text = load_text(std::filesystem::exists(microstate_path)
+                ? microstate_path : std::filesystem::exists(legacy_configuration_path)
+                    ? legacy_configuration_path : sample / "lattice.txt");
             auto const au_percent = get_regex_double(
-                lattice_text, std::regex(R"(\bAu\s+([\d.]+)\s+%)"), "Au composition");
+                lattice_text, std::regex(R"(\bAu\s+([\d.eE+-]+)\s*%)"), "Au composition");
             auto const x0 = au_percent / 100.0;
             physics::validate<physics::Domain::positive>(x0);
             if (x0 >= 1)
