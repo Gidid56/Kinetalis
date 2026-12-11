@@ -30,6 +30,13 @@ namespace
     constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
     constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
 
+    float property_label_width()
+    {
+        return std::max({ CalcTextSize("Dealloying regime").x,
+                          CalcTextSize("Rejection fraction").x,
+                          CalcTextSize("Box surface area").x }) + GetStyle().CellPadding.x;
+    }
+
     void set_next_panel(bool right, bool two_panels)
     {
         const auto* viewport{ GetMainViewport() };
@@ -39,7 +46,12 @@ namespace
 
         // Keep the two side panels independent of their contents and leave the scene visible.
         const auto width_limit{ two_panels ? 0.46f * available_width : available_width };
-        const auto width{ std::min(18.0f * GetFontSize(), width_limit) };
+        const auto& style{ GetStyle() };
+        const auto preferred_width{ right
+            ? 24.0f * GetFontSize()
+            : 2 * (property_label_width() + 2 * style.CellPadding.x)
+                + 2 * style.WindowPadding.x };
+        const auto width{ std::min(preferred_width, width_limit) };
         SetNextWindowSize({ width, 0.0f });
         SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
         SetNextWindowPos(
@@ -48,22 +60,35 @@ namespace
             ImGuiCond_Always, { right ? 1.0f : 0.0f, 0.0f });
     }
 
-    bool begin_properties(char const* id, bool selected = false)
+    bool begin_properties(char const* id, bool observable = false)
     {
         const auto available{ GetContentRegionAvail().x };
         if (not BeginTable(id, 2, table))
             return false;
 
-        const auto preferred{ selected
-            ? CalcTextSize("Coordination").x
-            : std::max({ CalcTextSize("Dealloying regime").x,
-                         CalcTextSize("Rejection fraction").x,
-                         CalcTextSize("Box surface area").x }) };
-        const auto label_width{ std::min(preferred + GetStyle().CellPadding.x,
-            0.48f * available) };
-        TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-        TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        if (observable)
+        {
+            const auto label_width{ std::min(property_label_width(), 0.48f * available) };
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        }
+        else
+        {
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+        }
         return true;
+    }
+
+    // Keep neighboring controls on one row only when the next item fits.
+    void same_line_if_fits(char const* label, bool framed = true)
+    {
+        const auto item_width{ CalcTextSize(label).x + (framed
+            ? GetFrameHeight() + GetStyle().ItemInnerSpacing.x
+            : 2 * GetStyle().FramePadding.x) };
+        if (GetContentRegionAvail().x - (GetItemRectMax().x - GetCursorScreenPos().x)
+            >= GetStyle().ItemSpacing.x + item_width)
+            SameLine();
     }
 
     void cell_text(std::string_view value)
@@ -161,9 +186,9 @@ void GUI::show_simulation()
         auto selected_task{ static_cast<int>(bridge.task()) };
 
         RadioButton("Run", &selected_task, static_cast<int>(Task::run));
-        SameLine();
+        same_line_if_fits("Pause");
         RadioButton("Pause", &selected_task, static_cast<int>(Task::pause));
-        SameLine();
+        same_line_if_fits("Replay");
         RadioButton("Replay", &selected_task, static_cast<int>(Task::replay));
 
         const auto requested_task{ static_cast<Task>(selected_task) };
@@ -221,7 +246,7 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
     PushID("selected_site");
     if (TreeNodeEx("Geometry", opened))
     {
-        if (begin_properties("Selected site geometry", true))
+        if (begin_properties("Selected site geometry"))
         {
             property_row("Site index", std::format(locale_, "{:L}", index));
             property_row("Position", std::format(
@@ -235,7 +260,7 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
 
     if (TreeNodeEx("Microstate", opened))
     {
-        if (begin_properties("Selected site microstate", true))
+        if (begin_properties("Selected site microstate"))
         {
             property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
             property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
@@ -255,7 +280,7 @@ void GUI::show_view()
         auto view_mode{ magic_enum::enum_integer(atoms.view_mode()) };
         TextUnformatted("Color by");
         RadioButton("Element", &view_mode, std::to_underlying(ViewMode::elements));
-        SameLine();
+        same_line_if_fits("Coordination");
         RadioButton("Coordination", &view_mode, std::to_underlying(ViewMode::coordination));
 
 #ifndef NDEBUG
@@ -267,29 +292,29 @@ void GUI::show_view()
 
         auto show_bulk{ atoms.show_bulk() };
         Checkbox("Axes", &show_axes_);
-        SameLine();
+        same_line_if_fits("Bulk atoms");
         Checkbox("Bulk atoms", &show_bulk);
         atoms.set_show_bulk(show_bulk);
-        SameLine();
+        same_line_if_fits("Boundary");
         Checkbox("Boundary", &show_frame_);
 
         Separator();
         TextUnformatted("Camera");
         if (Button("-X"))
             viewer_.align_camera_to(-math::Vector<3>::unit_x());
-        SameLine();
+        same_line_if_fits("+X", false);
         if (Button("+X"))
             viewer_.align_camera_to(math::Vector<3>::unit_x());
-        SameLine();
+        same_line_if_fits("-Y", false);
         if (Button("-Y"))
             viewer_.align_camera_to(-math::Vector<3>::unit_y());
-        SameLine();
+        same_line_if_fits("+Y", false);
         if (Button("+Y"))
             viewer_.align_camera_to(math::Vector<3>::unit_y());
-        SameLine();
+        same_line_if_fits("-Z", false);
         if (Button("-Z"))
             viewer_.align_camera_to(-math::Vector<3>::unit_z());
-        SameLine();
+        same_line_if_fits("+Z", false);
         if (Button("+Z"))
             viewer_.align_camera_to(math::Vector<3>::unit_z());
         Separator();
@@ -363,7 +388,7 @@ void GUI::show_observables()
 {
     if (auto const* extension{ viewer_.extension() })
     {
-        if (begin_properties("Observable status"))
+        if (begin_properties("Observable status", true))
         {
             extension->show_status();
             EndTable();
