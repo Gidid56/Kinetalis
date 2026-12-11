@@ -32,9 +32,20 @@ namespace
 
     float property_label_width()
     {
-        return std::max({ CalcTextSize("Dealloying regime").x,
-                          CalcTextSize("Rejection fraction").x,
-                          CalcTextSize("Box surface area").x }) + GetStyle().CellPadding.x;
+        return std::max({ CalcTextSize("Rejection fraction").x,
+                          CalcTextSize("Representation").x,
+                          CalcTextSize("Bravais lattice").x,
+                          CalcTextSize("Accepted steps").x });
+    }
+
+    float property_value_width()
+    {
+        // Reserve room for typical single-line values rather than matching label width.
+        return std::max({ CalcTextSize("1.2345e+08 s").x,
+                          CalcTextSize("4,294,967,294").x,
+                          CalcTextSize("x: -123.456 nm").x,
+                          CalcTextSize("9999 ns/step").x,
+                          CalcTextSize("Silver (Ag)").x });
     }
 
     void set_next_panel(bool right, bool two_panels)
@@ -49,8 +60,9 @@ namespace
         const auto& style{ GetStyle() };
         const auto preferred_width{ right
             ? 24.0f * GetFontSize()
-            : 2 * (property_label_width() + 2 * style.CellPadding.x)
-                + 2 * style.WindowPadding.x };
+            : property_label_width() + property_value_width()
+                + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
+                + style.ScrollbarSize };
         const auto width{ std::min(preferred_width, width_limit) };
         SetNextWindowSize({ width, 0.0f });
         SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
@@ -68,14 +80,16 @@ namespace
 
         if (observable)
         {
-            const auto label_width{ std::min(property_label_width(), 0.48f * available) };
+            const auto label_width{ std::min(CalcTextSize("Dealloying regime").x + GetStyle().CellPadding.x,
+                0.48f * available) };
             TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
             TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
         }
         else
         {
-            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch, 1.0f);
-            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+            const auto label_width{ std::min(property_label_width(), 0.60f * available) };
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
         }
         return true;
     }
@@ -216,7 +230,7 @@ void GUI::show_simulation_status()
 {
     if (begin_properties("Simulation status"))
     {
-        property_row("Algorithm", "Kinetic Monte Carlo");
+        property_row("Algorithm", "KMC");
         property_row("Physical time", std::format("{:s;.5g}", status_.physical_time));
         property_row("Accepted steps", std::format(locale_, "{:L}", status_.step));
         property_row("Rejection fraction", std::format("{:%;.1f}", status_.rejection_fraction));
@@ -243,32 +257,21 @@ void GUI::show_selection(lattice::Index index, Geometry const& lattice)
     auto const site{ lattice.site(index) };
     auto const state{ viewer_.bridge().state(index) };
 
-    PushID("selected_site");
-    if (TreeNodeEx("Geometry", opened))
+    if (begin_properties("Selected site"))
     {
-        if (begin_properties("Selected site geometry"))
-        {
-            property_row("Site index", std::format(locale_, "{:L}", index));
-            property_row("Position", std::format(
-                "x: {:nm;.6g}\ny: {:nm;.6g}\nz: {:nm;.6g}",
-                site.position().x(), site.position().y(), site.position().z()));
-            property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
-            EndTable();
-        }
-        TreePop();
+#ifndef NDEBUG
+        property_row("Site index", std::format(locale_, "{:L}", index));
+#endif
+        property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
+        property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+        property_row("Position", std::format(
+            "x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
+            site.position().x(), site.position().y(), site.position().z()));
+#ifndef NDEBUG
+        property_row("Neighbors", std::format(locale_, "{:L}", lattice.neighbor_count(index)));
+#endif
+        EndTable();
     }
-
-    if (TreeNodeEx("Microstate", opened))
-    {
-        if (begin_properties("Selected site microstate"))
-        {
-            property_row("Element", std::format("{} ({})", name(state.element), symbol(state.element)));
-            property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
-            EndTable();
-        }
-        TreePop();
-    }
-    PopID();
 }
 
 void GUI::show_view()
@@ -337,8 +340,6 @@ void GUI::show_geometry(Geometry const& lattice)
             "x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
             dimensions.x(), dimensions.y(), dimensions.z()));
         property_row("Sites", std::format(locale_, "{:L}", lattice.size()));
-        property_row("Box surface area", std::format("{:nm;.6g}", lattice.shape().surface_area()));
-        property_row("Volume", std::format("{:nm;.6g}", lattice.shape().volume()));
 
         auto const axes{ magic_enum::enum_flags_name(lattice.periodic_boundaries(), ' ') };
         property_row("Periodic axes", axes.empty() ? "None" : axes.c_str());
