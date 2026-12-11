@@ -18,8 +18,8 @@ namespace viewer
 
         virtual void collect(kmc::Observer const&, gui::Status&, gui::Sample*) const {}
         virtual void synchronize(gui::Status const&, std::span<gui::Sample const>) {}
-        virtual void show_status() const {} // Append rows to the simulation table.
-        virtual void draw() const {}        // Append panels to the main window.
+        virtual void show_status() const {} // Append rows to the observable status table.
+        virtual void draw() const {}        // Append plots and panels to the Observables section.
 
         // Invoked when creating a simulation, before its worker starts.
         virtual bool moves_atom(std::string_view) const { return false; }
