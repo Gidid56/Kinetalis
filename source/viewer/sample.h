@@ -18,7 +18,7 @@ namespace viewer::gui
 
     struct Sample
     {
-        kmc::Observer::Snapshot snapshot{};
+        kmc::Snapshot snapshot{};
         std::any extension{};
     };
 }

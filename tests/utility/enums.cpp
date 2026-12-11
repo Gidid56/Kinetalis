@@ -10,7 +10,7 @@ using namespace boost::ut::literals;
 
 namespace
 {
-    using Subscription = kmc::Observer::Subscription;
+    using Subscription = kmc::Subscription;
 
     enum class TestFlags : std::uint8_t
     {

@@ -27,7 +27,7 @@ namespace studies::dealloying::projects::nanoparticle
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan = analysis::plans::basic(path);
                 plan.add<kmc::observers::Time>(path);
-                plan.add<kmc::observers::Surface<SimulationType>>(path);
+                plan.add<kmc::observers::Surface>(path);
                 plan.add<control::WallTimeLimit>(1_min);
                 return plan;
             },

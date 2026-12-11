@@ -91,9 +91,8 @@ private:
     Step next_snapshot_step_{};
 };
 
-// A concrete observer chooses the narrowest simulation interface it needs.
-// The plan binds typed callbacks at registration; the common base contains
-// only metadata and snapshot scheduling, never an erased simulation reference.
+// All observers in a plan use its concrete simulation type. The common
+// base is retained for simulation-independent metadata (e.g. the viewer).
 template <class SimulationT>
 class simulation::Observer : public ObserverBase
 {

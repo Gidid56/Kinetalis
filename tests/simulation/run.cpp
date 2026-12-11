@@ -29,13 +29,13 @@ namespace
 
     using Plan = simulation::AnalysisPlan<TestSimulation>;
 
-    struct Probe : simulation::Observer<>
+    struct Probe : simulation::Observer<TestSimulation>
     {
         explicit Probe(std::stop_source* stop = nullptr) : stop_{ stop } {}
         std::string_view name() const override { return "probe"; }
-        void observe_started(simulation::Base const&) override { ++starts; }
-        void observe_completed(simulation::Base const&) override { ++completions; }
-        void take_snapshot(simulation::Base const& sim) override
+        void observe_started(TestSimulation const&) override { ++starts; }
+        void observe_completed(TestSimulation const&) override { ++completions; }
+        void take_snapshot(TestSimulation const& sim) override
         {
             ++snapshots;
             if (stop_ and sim.step() == 1)
@@ -60,11 +60,13 @@ namespace
     static_assert(not simulation::IsObserverFor<TypedProbe, simulation::Base>);
 
     ut::suite<"simulation.run"> tests = [] {
-        "typed and general observers coexist without erasing the simulation type"_test = [] {
+        "typed and reusable observers coexist with the same simulation type"_test = [] {
             TestSimulation sim;
             Plan plan;
             auto& typed = plan.add<TypedProbe>().set_resolution({1, 1.0});
-            plan.add<control::StepLimit>(2);
+            auto& limit = plan.add<control::StepLimit>(2);
+            static_assert(std::same_as<decltype(limit), control::StepLimit<TestSimulation>&>);
+            ut::expect(&plan.get<control::StepLimit>() == &limit);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(typed.start == &sim and typed.end == &sim);
             ut::expect(typed.last_step == simulation::Step{2});

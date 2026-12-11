@@ -488,8 +488,8 @@ namespace
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(8);
             plan.add<control::RejectionLimit>(4096);
-            auto& grouped{plan.add<kmc::observers::GroupedKineticActivity<GtcSimulation>>()};
-            auto& detailed{plan.add<kmc::observers::KineticActivity<GtcSimulation>>()};
+            auto& grouped{plan.add<kmc::observers::GroupedKineticActivity>()};
+            auto& detailed{plan.add<kmc::observers::KineticActivity>()};
             grouped.set_resolution({1,1.0});
             detailed.set_resolution({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);

@@ -47,6 +47,7 @@ namespace studies::dealloying::projects::monolayer
     using Model = kmc::Model<kinetics::LinearBondBreaking::MicrostateType, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
     using Setup = simulation::Setup<Model>;
     using SimulationType = kmc::RejectionTreeSimulation<Model>;
+    using AnalysisPlan = simulation::AnalysisPlan<SimulationType>;
     using Campaign = batch::Campaign<SimulationType>;
 
     Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side = 30_nm,

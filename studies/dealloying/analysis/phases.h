@@ -34,7 +34,7 @@ public:
         Phase::silver,
     };
 
-    struct Data : public kmc::Observer::Snapshot
+    struct Data : public kmc::Snapshot
     {
         enums::array<Phase, physics::Fraction> fractions{};
         enums::array<Phase, physics::quantity::Length> correlation_lengths{};

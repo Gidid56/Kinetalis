@@ -47,15 +47,15 @@ namespace
 
     ut::suite<"output.observers"> tests = [] {
         "runtime excludes observer initialization and finalization"_test = [] {
-            struct Probe final : kmc::observers::Writer<>
+            struct Probe final : kmc::observers::Writer<TestSimulation>
             {
                 physics::quantity::Duration initial{}, terminal{};
                 std::string_view name() const override { return "runtime-probe"; }
-                void capture_init(Simulation const& simulation) override
+                void capture_init(TestSimulation const& simulation) override
                 {
                     initial = simulation.run_duration();
                 }
-                void capture_final(Simulation const& simulation) override
+                void capture_final(TestSimulation const& simulation) override
                 {
                     terminal = simulation.run_duration();
                 }
@@ -74,17 +74,17 @@ namespace
         };
 
         "new analysis sessions initialize writers and schedule snapshots relative to their origin"_test = [] {
-            struct Probe final : kmc::observers::Writer<>
+            struct Probe final : kmc::observers::Writer<TestSimulation>
             {
-                std::vector<kmc::Observer::Snapshot> snapshots;
+                std::vector<kmc::Snapshot> snapshots;
                 std::size_t starts{}, completions{};
                 std::string_view name() const override { return "session-probe"; }
-                void capture_init(Simulation const&) override { ++starts; }
-                void capture_snapshot(Simulation const& simulation) override
+                void capture_init(TestSimulation const&) override { ++starts; }
+                void capture_snapshot(TestSimulation const& simulation) override
                 {
                     snapshots.push_back({ simulation.step(), simulation.time() });
                 }
-                void capture_final(Simulation const&) override { ++completions; }
+                void capture_final(TestSimulation const&) override { ++completions; }
             };
 
             TestSimulation simulation{ make_setup() };
@@ -112,7 +112,7 @@ namespace
         };
 
         "terminal rejection does not duplicate a step snapshot"_test = [] {
-            struct StopAfterRejection final : Observer
+            struct StopAfterRejection final : kmc::Observer<TestSimulation>
             {
                 bool rejected{};
                 std::string_view name() const override { return "stop-after-rejection"; }
@@ -120,23 +120,23 @@ namespace
                 {
                     rejected = record.outcome == event::Outcome::rejected;
                 }
-                bool stop_requested(Simulation const& simulation) const override
+                bool stop_requested(TestSimulation const& simulation) const override
                 {
                     return rejected or simulation.step() >= 120;
                 }
             };
-            struct Probe final : kmc::observers::Writer<>
+            struct Probe final : kmc::observers::Writer<TestSimulation>
             {
-                std::vector<kmc::Observer::Snapshot> snapshots;
-                std::optional<kmc::Observer::Snapshot> terminal;
+                std::vector<kmc::Snapshot> snapshots;
+                std::optional<kmc::Snapshot> terminal;
                 std::string_view name() const override { return "snapshot-probe"; }
-                void capture_snapshot(Simulation const& simulation) override
+                void capture_snapshot(TestSimulation const& simulation) override
                 {
                     snapshots.push_back({ simulation.step(), simulation.time() });
                 }
-                void capture_final(Simulation const& simulation) override
+                void capture_final(TestSimulation const& simulation) override
                 {
-                    terminal = kmc::Observer::Snapshot{ simulation.step(), simulation.time() };
+                    terminal = kmc::Snapshot{ simulation.step(), simulation.time() };
                 }
             };
 
@@ -174,7 +174,7 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<kmc::observers::KineticActivity<TestSimulation>>(root);
+            plan.add<kmc::observers::KineticActivity>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
             auto const activity{ utility::csv::Table{}.read(root / "kinetic_activity/activity") };
@@ -197,29 +197,29 @@ namespace
         "kinetic statistics request only the necessary observer services"_test = [] {
             using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             using Outcome = event::Outcome;
-            using Subscription = Observer::Subscription;
+            using Subscription = kmc::Subscription;
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> accepted;
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
             ut::expect(not accepted.requires_class_counts());
-            ut::expect(Observer::has_subscription(
+            ut::expect(kmc::has_subscription(
                 static_cast<kmc::observers::Writer<TestSimulation> const&>(a).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
             ut::expect(active.requires_class_counts());
-            ut::expect(not Observer::has_subscription(
+            ut::expect(not kmc::has_subscription(
                 static_cast<kmc::observers::Writer<TestSimulation> const&>(b).subscriptions(), Subscription::selected));
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> all;
             auto const& c{ all.add<Statistics>() };
             ut::expect(all.requires_class_counts());
-            ut::expect(Observer::has_subscription(
+            ut::expect(kmc::has_subscription(
                 static_cast<kmc::observers::Writer<TestSimulation> const&>(c).subscriptions(), Subscription::selected));
         };
 
         "occupation-based measurements agree with full scans after every event"_test = [] {
-            struct Verify final : Observer
+            struct Verify final : kmc::Observer<TestSimulation>
             {
                 Verify(TestSimulation const& sim, kmc::observers::Surface<TestSimulation> const& surface,
                     kmc::observers::SitePopulation<TestSimulation> const& populations)
@@ -271,8 +271,8 @@ namespace
 
                 TestSimulation simulation{ setup };
                 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                auto& surface{ plan.add<kmc::observers::Surface<TestSimulation>>() };
-                auto& populations{ plan.add<kmc::observers::SitePopulation<TestSimulation>>() };
+                auto& surface{ plan.add<kmc::observers::Surface>() };
+                auto& populations{ plan.add<kmc::observers::SitePopulation>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations) };
                 plan.add<control::StepLimit>(8);
                 plan.add<control::RejectionLimit>(4096);
@@ -298,18 +298,18 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<kmc::observers::Composition<TestSimulation>>(root)
+            plan.add<kmc::observers::Composition>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<kmc::observers::Time>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<kmc::observers::KineticActivity<TestSimulation>>(root)
+            plan.add<kmc::observers::KineticActivity>(root)
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
-            auto& site_population{ plan.add<kmc::observers::SitePopulation<TestSimulation>>(root)
+            auto& site_population{ plan.add<kmc::observers::SitePopulation>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 

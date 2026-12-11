@@ -53,7 +53,7 @@ namespace
                     campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                    plan.add<kmc::observers::Settings<TestSimulation>>(path);
+                    plan.add<kmc::observers::Settings>(path);
                     plan.add<kmc::observers::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
@@ -129,10 +129,10 @@ namespace
         };
 
         "batch skips postprocessing when a sample fails"_test = [] {
-            struct FailingObserver final : Observer
+            struct FailingObserver final : kmc::Observer<TestSimulation>
             {
                 std::string_view name() const override { return "failing-observer"; }
-                void observe_started(Simulation const&) override
+                void observe_started(TestSimulation const&) override
                 {
                     throw std::runtime_error{ "deliberate sample failure" };
                 }

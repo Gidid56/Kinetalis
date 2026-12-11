@@ -148,11 +148,11 @@ auto setup = dealloying::setups::thin_film(
     0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
 
 kmc::RejectionTreeSimulation<Model> simulation{ setup };
-simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+dealloying::AnalysisPlan plan;
 
 plan.add<kmc::observers::Time>("results");
-plan.add<kmc::observers::Surface<kmc::RejectionTreeSimulation<Model>>>("results");
-plan.add<kmc::observers::CompositionProfile<kmc::RejectionTreeSimulation<Model>>>("results", math::Axis::z)
+plan.add<kmc::observers::Surface>("results");
+plan.add<kmc::observers::CompositionProfile>("results", math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<control::StepLimit>(10000);
 

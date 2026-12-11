@@ -24,8 +24,8 @@ namespace studies::dealloying::projects::nanorod
                 .analysis_plan = [](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
                     plan.add<kmc::observers::Time>(path);
-                    plan.add<kmc::observers::Surface<SimulationType>>(path);
-                    plan.add<microstate::atomic::observers::Configuration<SimulationType>>(path).set_resolution({1000,2.0});
+                    plan.add<kmc::observers::Surface>(path);
+                    plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({1000,2.0});
                     plan.add<control::WallTimeLimit>(1_min);
                     return plan;
                 },

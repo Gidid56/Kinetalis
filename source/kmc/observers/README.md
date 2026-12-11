@@ -1,6 +1,6 @@
 # KMC observers
 
-The KMC observers bind measurements to continuous-time event selection and accepted occupancy changes. Observers that access a particular physical model or microstate are parameterized by the concrete simulation type.
+The KMC observers bind measurements to continuous-time event selection and accepted occupancy changes. All observers are parameterized by the concrete simulation type; the analysis plan can supply the argument automatically.
 
 | Observer | Measurement |
 | --- | --- |
@@ -23,8 +23,8 @@ The KMC observers bind measurements to continuous-time event selection and accep
 
 using Simulation = studies::dealloying::SimulationType;
 simulation::AnalysisPlan<Simulation> plan;
-plan.add<kmc::observers::Surface<Simulation>>("results");
-plan.add<kmc::observers::KineticStatistics<Simulation>>("results");
+plan.add<kmc::observers::Surface>("results");
+plan.add<kmc::observers::KineticStatistics>("results");
 ~~~
 
 Structural observers initialize their atomic measurement state once and update affected sites before and after accepted events. The measurement implementations live in [microstate/atomic/measurements](../../microstate/atomic/measurements/). Surface and site-population updates retain the single-occupied-site transition assumption. Physical residence-time accumulation belongs to KMC.

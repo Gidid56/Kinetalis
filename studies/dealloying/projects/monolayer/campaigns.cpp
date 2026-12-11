@@ -50,14 +50,14 @@ namespace studies::dealloying::projects::monolayer
                 .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
                 .replicate_count = 1,
                 .analysis_plan = [](std::filesystem::path const& path) {
-                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
-                    plan.add<kmc::observers::Settings<SimulationType>>(path);
-                    plan.add<kmc::observers::RateClasses<SimulationType>>(path);
+                    AnalysisPlan plan;
+                    plan.add<kmc::observers::Settings>(path);
+                    plan.add<kmc::observers::RateClasses>(path);
                     plan.add<kmc::observers::Time>(path);
                     plan.add<simulation::observers::Performance>(path);
                     plan.add<control::StepLimit>(1'000'000);
                     plan.set_resolution({1000,1.5});
-                    plan.add<microstate::atomic::observers::Configuration<SimulationType>>(path).set_resolution({10000,2.0});
+                    plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({10000,2.0});
                     return plan;
                 },
             };

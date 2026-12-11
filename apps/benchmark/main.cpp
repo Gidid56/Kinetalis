@@ -56,7 +56,7 @@ namespace
         kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
         auto const lattice_sites{ simulation.microstate().sites().size() };
 
-        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<studies::dealloying::Model>> plan;
+        studies::dealloying::AnalysisPlan plan;
         plan.add<control::StepLimit>(steps);
 
         auto const run_start{ Clock::now() };

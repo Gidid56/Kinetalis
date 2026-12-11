@@ -440,30 +440,33 @@ namespace test::simulation_fixture
 
     using CheckingObserver = CheckingObserverT<>;
 
-    struct TrackClassCounts final : Observer
+    template <class SimulationT>
+    struct TrackClassCounts final : kmc::Observer<SimulationT>
     {
         bool requires_class_counts() const override { return true; }
-        Subscription subscriptions() const override { return Subscription::none; }
+        kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
         std::string_view name() const override { return "track-class-counts"; }
     };
 
-    struct StopWithoutStepping final : Observer
+    template <class SimulationT>
+    struct StopWithoutStepping final : kmc::Observer<SimulationT>
     {
         explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }
 
         bool requires_class_counts() const override { return track_counts_; }
-        bool stop_requested(Simulation const&) const override { return true; }
+        bool stop_requested(SimulationT const&) const override { return true; }
         std::string_view name() const override { return "stop-without-stepping"; }
 
     private:
         bool track_counts_{};
     };
 
-    class FirstAcceptedObserver final : public Observer
+    template <class SimulationT>
+    class FirstAcceptedObserver final : public kmc::Observer<SimulationT>
     {
     public:
         std::string_view name() const override { return "first-accepted-event"; }
-        bool stop_requested(Simulation const&) const override { return accepted_; }
+        bool stop_requested(SimulationT const&) const override { return accepted_; }
 
         void observe_processed(event::Record const& record) override
         {

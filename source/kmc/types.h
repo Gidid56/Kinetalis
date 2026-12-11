@@ -37,13 +37,11 @@ namespace kmc
     template <class ModelT>
     class RejectionTreeSimulation;
 
-    class Observer;
+    template <class SimulationT> class Observer;
 
 }
 
 namespace control
 {
-    class StepLimit;
-    class RejectionLimit;
-    class WallTimeLimit;
+    template <class SimulationT> class RejectionLimit;
 }

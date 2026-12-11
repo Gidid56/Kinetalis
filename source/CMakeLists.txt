@@ -8,8 +8,6 @@ target_sources(
     PRIVATE
         lattice/geometry.cpp
 
-        kmc/control.cpp
-        simulation/control.cpp
 
         utility/csv.cpp
 

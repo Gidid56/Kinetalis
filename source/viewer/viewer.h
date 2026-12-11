@@ -114,8 +114,8 @@ viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::t
         };
     }
 
-    trajectory_ = &plan->template add<Trajectory>(crystal);
-    visual_bridge_ = &plan->template add<Bridge>(crystal,
+    trajectory_ = &plan->template add<TrajectoryObserver>(crystal);
+    visual_bridge_ = &plan->template add<BridgeObserver>(crystal,
         std::move(collect), std::move(moving_processes));
     trajectory_->set_viewer_bridge(visual_bridge_);
     plan->set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });

@@ -16,28 +16,28 @@ namespace studies::dealloying::analysis::plans
 {
     using namespace physics::unit::literals;
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> basic(std::filesystem::path const& path)
+    AnalysisPlan basic(std::filesystem::path const& path)
     {
-        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+        AnalysisPlan plan;
 
-        plan.add<kmc::observers::Settings<SimulationType>>(path);
-        plan.add<kmc::observers::RateClasses<SimulationType>>(path);
+        plan.add<kmc::observers::Settings>(path);
+        plan.add<kmc::observers::RateClasses>(path);
         plan.add<simulation::observers::Performance>(path);
         plan.add<kmc::observers::Time>(path);
 
         return plan;
     }
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> statistics(std::filesystem::path const& path)
+    AnalysisPlan statistics(std::filesystem::path const& path)
     {
-        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = basic(path);
+        AnalysisPlan plan = basic(path);
 
         plan.add<Phases>(path);
         plan.add<EventFlux>(path);
-        plan.add<kmc::observers::Surface<SimulationType>>(path);
-        plan.add<kmc::observers::KineticStatistics<SimulationType>>(path).set_resolution(
+        plan.add<kmc::observers::Surface>(path);
+        plan.add<kmc::observers::KineticStatistics>(path).set_resolution(
             { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
-        plan.add<kmc::observers::Composition<SimulationType>>(path).set_elements(
+        plan.add<kmc::observers::Composition>(path).set_elements(
             { chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

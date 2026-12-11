@@ -20,20 +20,20 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>&>().back()), simulation::ObserverBase&>);
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> const&>().back()), simulation::ObserverBase const&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>&>().back()), simulation::Observer<TestSimulation>&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> const&>().back()), simulation::Observer<TestSimulation> const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                Observer::validate({ 0, 1.0 });
+                simulation::ObserverBase::validate({ 0, 1.0 });
             }));
             for (double factor : { 0.5, std::numeric_limits<double>::infinity(),
                     std::numeric_limits<double>::quiet_NaN() })
                 ut::expect(ut::throws<std::invalid_argument>([=] {
-                    Observer::validate({ 1, factor });
+                    simulation::ObserverBase::validate({ 1, factor });
                 }));
-            Observer::validate({ 1, 1.0 });
+            simulation::ObserverBase::validate({ 1, 1.0 });
         };
 
         "stopping predicates use the supplied simulation without retaining a pointer"_test = [] {
@@ -57,7 +57,7 @@ namespace
 
         "wall time limit uses runtime rather than physical simulation time"_test = [] {
             TestSimulation simulation{ make_setup() };
-            control::WallTimeLimit limit{ 0_s };
+            control::WallTimeLimit<TestSimulation> limit{ 0_s };
             ut::expect(limit.stop_requested(simulation));
             limit.set_cap(1_h);
             ut::expect(not limit.stop_requested(simulation));
@@ -66,7 +66,7 @@ namespace
 
         "rejection limit counts consecutive selections and resets on acceptance"_test = [] {
             TestSimulation simulation{ make_setup() };
-            control::RejectionLimit limit{ 2 };
+            control::RejectionLimit<TestSimulation> limit{ 2 };
             const event::Record rejected{ event::Location{ lattice::Index{0} }, 1, true, 1 };
             const event::Record accepted{ event::Location{ lattice::Index{0} }, 1, false, 1 };
 
@@ -78,9 +78,9 @@ namespace
             ut::expect(not limit.stop_requested(simulation));
             limit.observe_selected(rejected);
             ut::expect(limit.stop_requested(simulation));
-            ut::expect(control::RejectionLimit{0}.stop_requested(simulation));
+            ut::expect(control::RejectionLimit<TestSimulation>{0}.stop_requested(simulation));
             ut::expect(limit.subscriptions() ==
-                (Observer::Subscription::selected | Observer::Subscription::stopping));
+                (kmc::Subscription::selected | kmc::Subscription::stopping));
         };
 
         "rejection-only simulations terminate through the rejection limit"_test = [] {
@@ -107,11 +107,11 @@ namespace
         };
 
         "direct observer scheduling captures only due snapshots"_test = [] {
-            struct Probe final : Observer
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 std::size_t count{};
                 std::string_view name() const override { return "schedule-probe"; }
-                void take_snapshot(Simulation const&) override { ++count; }
+                void take_snapshot(TestSimulation const&) override { ++count; }
             };
 
             TestSimulation simulation{ make_setup() };
@@ -128,17 +128,17 @@ namespace
         };
 
         "a paused session resumes exactly once and completed plans cannot restart"_test = [] {
-            struct Probe final : Observer
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 explicit Probe(std::stop_source& stop) : stop_{ stop } { }
                 std::string_view name() const override { return "lifecycle-probe"; }
-                void observe_started(Simulation const&) override { ++starts; }
+                void observe_started(TestSimulation const&) override { ++starts; }
                 void observe_processed(event::Record const&) override
                 {
                     if (++processed == 3)
                         stop_.request_stop();
                 }
-                void observe_completed(Simulation const&) override { ++completions; }
+                void observe_completed(TestSimulation const&) override { ++completions; }
                 std::stop_source& stop_;
                 std::size_t starts{}, processed{}, completions{};
             };
@@ -201,10 +201,10 @@ namespace
         };
 
         "observer dispatch respects subscriptions and independent snapshot deadlines"_test = [] {
-            struct Probe final : Observer
+            struct Probe final : kmc::Observer<TestSimulation>
             {
                 explicit Probe(bool active, Resolution resolution)
-                    : Observer{ resolution }, active_{ active } { }
+                    : kmc::Observer<TestSimulation>{ resolution }, active_{ active } { }
 
                 std::string_view name() const override { return "dispatch-probe"; }
             private:
@@ -215,12 +215,12 @@ namespace
 
             public:
                 // If the disabled observer is polled, it would terminate the run.
-                bool stop_requested(Simulation const&) const override { return not active_; }
+                bool stop_requested(TestSimulation const&) const override { return not active_; }
                 void observe_selected(event::Record const&) override { ++selected_; }
                 void observe_processed(event::Record const&) override { ++processed_; }
-                void observe_started(Simulation const&) override { ++started_; }
-                void observe_completed(Simulation const&) override { ++completed_; }
-                void take_snapshot(Simulation const& simulation) override
+                void observe_started(TestSimulation const&) override { ++started_; }
+                void observe_completed(TestSimulation const&) override { ++completed_; }
+                void take_snapshot(TestSimulation const& simulation) override
                 {
                     snapshots_.push_back(simulation.step());
                 }
@@ -232,9 +232,9 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& disabled{ plan.add<Probe>(true, Observer::Resolution{ 1, 1.0 }) };
-            auto& fast{ plan.add<Probe>(false, Observer::Resolution{ 2, 1.0 }) };
-            auto& slow{ plan.add<Probe>(true, Observer::Resolution{ 3, 1.0 }) };
+            auto& disabled{ plan.add<Probe>(true, simulation::ObserverBase::Resolution{ 1, 1.0 }) };
+            auto& fast{ plan.add<Probe>(false, simulation::ObserverBase::Resolution{ 2, 1.0 }) };
+            auto& slow{ plan.add<Probe>(true, simulation::ObserverBase::Resolution{ 3, 1.0 }) };
             // Settings changed after registration must be reflected at run entry.
             disabled.active_ = false;
             fast.active_ = true;

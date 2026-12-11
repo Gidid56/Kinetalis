@@ -20,36 +20,42 @@ namespace kmc
         virtual bool requires_class_counts() const { return false; }
     };
 
+    enum class Subscription : std::uint8_t
+    {
+        none = 0,
+        selected = 1 << 0,
+        processed = 1 << 1,
+        snapshot = 1 << 2,
+        stopping = 1 << 3,
+        all = 0x0f,
+    };
+
+    MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Subscription);
+
+    constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
+    {
+        return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
+    }
+
+    struct Snapshot
+    {
+        simulation::Step step{};
+        Time time{};
+        static Snapshot capture(auto const& sim) { return { sim.step(), sim.time() }; }
+        friend bool operator==(Snapshot const&, Snapshot const&) = default;
+    };
+
     // Convenience interface for observers that need typed KMC lifecycle hooks.
-    class Observer : public simulation::Observer<Simulation>, public EventObserver
+    template <class SimulationT>
+    class Observer : public simulation::Observer<SimulationT>, public EventObserver
     {
     public:
         using SimulationBaseType = Simulation;
-        using simulation::Observer<Simulation>::Observer;
-        enum class Subscription : std::uint8_t
-        {
-            none = 0,
-            selected = 1 << 0,
-            processed = 1 << 1,
-            snapshot = 1 << 2,
-            stopping = 1 << 3,
-            all = 0x0f,
-        };
-
-        MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
-
+        using simulation::Observer<SimulationT>::Observer;
+        using Subscription = kmc::Subscription;
+        using Snapshot = kmc::Snapshot;
         static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
-        {
-            return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
-        }
-
-        struct Snapshot
-        {
-            simulation::Step step{};
-            Time time{};
-            static Snapshot capture(auto const& sim) { return { sim.step(), sim.time() }; }
-            friend bool operator==(Snapshot const&, Snapshot const&) = default;
-        };
+        { return kmc::has_subscription(flags, flag); }
 
         virtual Subscription subscriptions() const { return Subscription::all; }
 

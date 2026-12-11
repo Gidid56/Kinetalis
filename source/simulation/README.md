@@ -99,9 +99,19 @@ Physical time describes stochastic evolution under the KMC scheduler; computatio
 
 The common `Base::run()` function manages the analysis session, pause/resume, stopping criteria and computational timing. It uses C++23 explicit-object static dispatch to call the concrete algorithm's `iterate(plan)` function. An optional `prepare_run(plan)` hook configures algorithm-specific observation requirements before execution.
 
-`simulation::AnalysisPlan<SimulationT>` owns heterogeneous `simulation::Observer<SimulationT>` instances through their shared metadata interface (`ObserverBase`). Registration binds lifecycle callbacks to their declared simulation interface and schedules snapshots by accepted steps. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria include `control::StepLimit`, `control::AttemptLimit` and `control::WallTimeLimit`.
+`simulation::AnalysisPlan<SimulationT>` owns heterogeneous observers through `simulation::Observer<SimulationT>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The shared `ObserverBase` provides simulation-independent metadata and scheduling state, including for viewer extensions. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria include `control::StepLimit`, `control::AttemptLimit` and `control::WallTimeLimit`.
 
 Physical time and event-specific measurements remain algorithm-specific. Rejection-sensitive equilibrium averages must account for all attempted moves, even when snapshots are published at accepted-step intervals.
+
+Register a reusable observer template without repeating the simulation type:
+
+~~~cpp
+simulation::AnalysisPlan<SimulationT> plan;
+auto& limit = plan.add<control::StepLimit>(1000);
+auto& same_limit = plan.get<control::StepLimit>();
+~~~
+
+The explicitly instantiated form `plan.add<control::StepLimit<SimulationT>>(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
 
 ## Design principles
 

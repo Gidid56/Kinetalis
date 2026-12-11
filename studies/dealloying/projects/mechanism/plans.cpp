@@ -14,9 +14,9 @@ namespace studies::dealloying::projects::mechanism::plans
 {
     using namespace physics::unit::literals;
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> regime_outcome(std::filesystem::path const& path)
+    AnalysisPlan regime_outcome(std::filesystem::path const& path)
     {
-        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = analysis::plans::basic(path);
+        AnalysisPlan plan = analysis::plans::basic(path);
 
         plan.add<control::WallTimeLimit>(24_h);
 
@@ -37,7 +37,7 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> amplitude_profiles(std::filesystem::path const& path)
+    AnalysisPlan amplitude_profiles(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
@@ -49,29 +49,29 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> pore_growth(std::filesystem::path const& path)
+    AnalysisPlan pore_growth(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
         auto& extent{ plan.add<analysis::PoreExtent>(path) };
 
         using enum kmc::event::Outcome;
-        plan.add<kmc::observers::KineticStatistics<SimulationType>>(path)
+        plan.add<kmc::observers::KineticStatistics>(path)
             .set_outcomes({ active, accepted })
             .set_resolution(extent.resolution());
 
         return plan;
     }
 
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> geometry(std::filesystem::path const& path)
+    AnalysisPlan geometry(std::filesystem::path const& path)
     {
-        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan = regime_outcome(path);
+        AnalysisPlan plan = regime_outcome(path);
 
         plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
 
         // Group kinetic-class activity without scanning all environments at each event.
-        plan.add<kmc::observers::GroupedKineticActivity<SimulationType>>(path);
-        plan.add<kmc::observers::SitePopulation<SimulationType>>(path)
+        plan.add<kmc::observers::GroupedKineticActivity>(path);
+        plan.add<kmc::observers::SitePopulation>(path)
             .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

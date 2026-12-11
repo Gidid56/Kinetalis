@@ -12,12 +12,13 @@
 #include "sample.h"
 #include "state.h"
 
-class viewer::Bridge final : public kmc::Observer
+class viewer::Bridge
 {
 public:
     using MicrostateType = Atomic;
     using Collect = std::function<void(gui::Status&, gui::Sample*)>;
 
+    virtual ~Bridge() = default;
     explicit Bridge(Atomic const&, Collect collect = {}, std::vector<kmc::ProcessId> moving_processes = {});
 
     // Only inspect the displayed microstate while the worker is paused.
@@ -27,14 +28,9 @@ public:
     bool moves_atom(kmc::ProcessId) const;
     void publish_sites(std::span<lattice::Index const>, bool moves_atom, Atomic const&);
 
-    Subscription subscriptions() const override
-    {
-        return Subscription::processed | Subscription::snapshot;
-    }
-
-    void observe_processed(kmc::event::Record const&) override;
-    void take_snapshot(kmc::Simulation const&) override;
-    void observe_completed(kmc::Simulation const&) override;
+    void observe_processed(kmc::event::Record const&);
+    void take_snapshot(kmc::Simulation const&);
+    void observe_completed(kmc::Simulation const&);
 
     int replay_rate() const { return replay_rate_.load(std::memory_order_relaxed); }
 
@@ -104,8 +100,6 @@ public:
     void set_replay_rate(int rate) noexcept { replay_rate_.store(rate, std::memory_order_relaxed); }
 
 private:
-    std::string_view name() const override { return "viewer_bridge"; }
-
     void update_gui(kmc::Simulation const&, bool append_sample);
     void signal_update(lattice::Index index) noexcept;
     void publish(Atomic::Site const&) noexcept;
@@ -138,3 +132,24 @@ private:
     std::atomic<Task> task_{ Task::pause }, task_request_{ Task::none };
     std::atomic<int> replay_rate_{};
 };
+
+namespace viewer
+{
+    template <class SimulationT>
+    class BridgeObserver final : public Bridge, public kmc::Observer<SimulationT>
+    {
+    public:
+        using Bridge::Bridge;
+        std::string_view name() const override { return "viewer_bridge"; }
+        kmc::Subscription subscriptions() const override
+        {
+            return kmc::Subscription::processed | kmc::Subscription::snapshot;
+        }
+        void observe_processed(kmc::event::Record const& record) override
+        {
+            Bridge::observe_processed(record);
+        }
+        void take_snapshot(SimulationT const& sim) override { Bridge::take_snapshot(sim); }
+        void observe_completed(SimulationT const& sim) override { Bridge::observe_completed(sim); }
+    };
+}

@@ -99,7 +99,7 @@ namespace
 
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
-            auto& reference{ plan.add<kmc::observers::Surface<TestSimulation>>(root / "reference") };
+            auto& reference{ plan.add<kmc::observers::Surface>(root / "reference") };
             plan.add<control::StepLimit>(40);
             plan.add<control::RejectionLimit>(4096);
 

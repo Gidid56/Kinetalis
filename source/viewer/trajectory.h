@@ -7,7 +7,7 @@
 #include "types.h"
 #include "trajectory_record.h"
 
-class viewer::Trajectory : public kmc::Observer
+class viewer::Trajectory
 {
 public:
     enum class Direction
@@ -22,16 +22,10 @@ public:
 
     void set_viewer_bridge(Bridge* bridge) { viewer_bridge_ = bridge; }
 
-    Subscription subscriptions() const override
-    {
-        return Subscription::selected | Subscription::processed;
-    }
-    void observe_selected(kmc::event::Record const&) override;
-    void observe_processed(kmc::event::Record const&) override;
+    void observe_selected(kmc::event::Record const&);
+    void observe_processed(kmc::event::Record const&);
 
 private:
-    std::string_view name() const override { return "trajectory_recorder"; }
-
     void apply_step();
     void make_step(Direction);
     bool finished(Direction) const;
@@ -51,3 +45,26 @@ private:
     detail::TrajectoryRecord pending_;
     detail::TrajectoryHistory records_;
 };
+
+namespace viewer
+{
+    template <class SimulationT>
+    class TrajectoryObserver final : public Trajectory, public kmc::Observer<SimulationT>
+    {
+    public:
+        using Trajectory::Trajectory;
+        std::string_view name() const override { return "trajectory_recorder"; }
+        kmc::Subscription subscriptions() const override
+        {
+            return kmc::Subscription::selected | kmc::Subscription::processed;
+        }
+        void observe_selected(kmc::event::Record const& record) override
+        {
+            Trajectory::observe_selected(record);
+        }
+        void observe_processed(kmc::event::Record const& record) override
+        {
+            Trajectory::observe_processed(record);
+        }
+    };
+}

@@ -33,7 +33,7 @@ namespace
             };
             RejectionTreeSimulation<CompositionModel> simulation{ setup };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CompositionModel>> plan;
-            auto& site_population{ plan.add<kmc::observers::SitePopulation<kmc::RejectionTreeSimulation<CompositionModel>>>() };
+            auto& site_population{ plan.add<kmc::observers::SitePopulation>() };
             plan.add<control::StepLimit>(25);
             plan.add<control::RejectionLimit>(4096);
 

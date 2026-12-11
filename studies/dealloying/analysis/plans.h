@@ -5,6 +5,6 @@
 
 namespace studies::dealloying::analysis::plans
 {
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> basic(std::filesystem::path const& path);
-    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> statistics(std::filesystem::path const& path);
+    AnalysisPlan basic(std::filesystem::path const& path);
+    AnalysisPlan statistics(std::filesystem::path const& path);
 }

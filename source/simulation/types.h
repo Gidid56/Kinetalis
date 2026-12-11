@@ -26,7 +26,7 @@ namespace simulation
 
     class Base;
     class ObserverBase;
-    template <class SimulationT = Base> class Observer;
+    template <class SimulationT> class Observer;
     template <class SimulationT> class AnalysisPlan;
     template <class SimulationT>
     using PlanFactory = std::function<AnalysisPlan<SimulationT>(std::filesystem::path const&)>;

@@ -26,7 +26,7 @@ auto setup = dealloying::setups::internal_cavity(
 
 kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
 
-simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
+dealloying::AnalysisPlan plan;
 plan.add<kmc::observers::Time>("results");
 plan.add<control::StepLimit>(100);
 
@@ -35,7 +35,7 @@ auto status = simulation.run(plan);
 
 This runs until the accepted-step limit is reached or no selectable events remain. For parameter sweeps and independent replicates, use the [batch library](../batch/README.md).
 
-The analysis plan is bound to the concrete simulation type. Observers that declare a `ModelType` or `MicrostateType` are accepted only when the corresponding type matches; generic observers remain reusable across models.
+The analysis plan and all its observers use the same concrete simulation type. Pass an observer template to `add`, `find` or `get` to let the plan supply that type, or pass an explicitly instantiated or study-specific observer.
 
 ## Key features
 
@@ -138,7 +138,7 @@ auto setup = dealloying::setups::internal_cavity(
 setup.model.kinetics().set_temperature(350_K);
 ~~~
 
-Static dispatch keeps the model-specific event path independent of virtual process calls. Generic observers use the non-templated simulation interface.
+Static dispatch keeps the model-specific event path independent of virtual process calls. Reusable observers are parameterized by the simulation type.
 
 **Explore:** [model](model.h) · [setup](../simulation/setup.h) · [simulation interface](simulation.h) · [model example](../../studies/dealloying/model.h).
 
@@ -167,7 +167,7 @@ An analysis plan composes observers independently of the kinetic model. It may r
 
 simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
 
-plan.add<kmc::observers::Surface<dealloying::SimulationType>>("results")
+plan.add<kmc::observers::Surface>("results")
     .set_resolution({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");

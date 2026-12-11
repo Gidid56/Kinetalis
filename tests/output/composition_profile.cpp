@@ -46,9 +46,9 @@ namespace
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& x{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>(std::filesystem::path{}, math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
-            auto& y{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>(std::filesystem::path{}, math::Axis::y) };
-            auto& z{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>() };
+            auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}, math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
+            auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}, math::Axis::y) };
+            auto& z{ plan.add<kmc::observers::CompositionProfile>() };
             plan.add<control::StepLimit>(100);
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);
@@ -78,7 +78,7 @@ namespace
 
             TestSimulation simulation{ setup };
             simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& profile{ plan.add<kmc::observers::CompositionProfile<TestSimulation>>() };
+            auto& profile{ plan.add<kmc::observers::CompositionProfile>() };
             plan.add<control::StepLimit>(100);
             plan.add<control::RejectionLimit>(4096);
             simulation.run(plan);

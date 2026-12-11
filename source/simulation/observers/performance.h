@@ -5,17 +5,19 @@
 
 namespace simulation::observers
 {
-    class Performance : public output::Writer<simulation::Base>
+    template <class SimulationT>
+    class Performance : public output::Writer<SimulationT>
     {
     public:
-        using Writer::Writer;
+        using output::Writer<SimulationT>::Writer;
+        using output::Writer<SimulationT>::writer_path;
     private:
         std::string_view name() const override { return "performance"; }
-        void write_init(simulation::Base const&) override
+        void write_init(SimulationT const&) override
         {
             utility::file::write<utility::file::Type::csv>(writer_path(), "key:step,runtime/s,per_step/ns\n");
         }
-        void write_snapshot(simulation::Base const& sim) override
+        void write_snapshot(SimulationT const& sim) override
         {
             if (not sim.step()) return;
             utility::file::append<utility::file::Type::csv>(writer_path(),
