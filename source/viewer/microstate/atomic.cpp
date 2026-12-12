@@ -381,13 +381,16 @@ void View::show_properties(Task task)
 void View::show_controls()
 {
     int mode = static_cast<int>(mode_);
-    ImGui::RadioButton("Element", &mode, static_cast<int>(ViewMode::elements));
-    ui::same_line_if_fits("Coordination");
-    ImGui::RadioButton("Coordination", &mode, static_cast<int>(ViewMode::coordination));
+    constexpr std::pair<char const*, ViewMode> modes[]{
+        {"Coordination", ViewMode::coordination},
+        {"Element", ViewMode::elements},
 #ifndef NDEBUG
-    ui::same_line_if_fits("Site index");
-    ImGui::RadioButton("Site index", &mode, static_cast<int>(ViewMode::id));
+        {"Site index", ViewMode::id},
 #endif
+    };
+    ui::centered_controls(std::size(modes),
+        [&](auto i) { return ui::control_width(modes[i].first); },
+        [&](auto i) { ImGui::RadioButton(modes[i].first, &mode, static_cast<int>(modes[i].second)); });
     if (mode != static_cast<int>(mode_))
     {
         mode_ = static_cast<ViewMode>(mode);
@@ -395,11 +398,9 @@ void View::show_controls()
     }
 }
 
-void View::show_visibility_controls()
+std::vector<PhysicalView::VisibilityControl> View::visibility_controls()
 {
-    ui::same_line_if_fits("Bulk atoms");
-    if (ImGui::Checkbox("Bulk atoms", &show_bulk_))
-        update_all();
+    return {{"Bulk atoms", &show_bulk_, [this] { update_all(); }}};
 }
 
 void View::show_inspection()
