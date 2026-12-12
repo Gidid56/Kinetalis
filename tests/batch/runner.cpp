@@ -3,6 +3,7 @@
 #include "kmc/observers/time.h"
 #include "batch/runner.h"
 #include "utility/file.h"
+#include "utility/build_info.h"
 #include "utility/csv.h"
 #include <set>
 #include <filesystem>
@@ -43,8 +44,8 @@ namespace
             constexpr std::string_view seed{
                 "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"
             };
-            batch::Runner<TestSimulation> runner{ root, 1, false };
-            const auto success{ runner.run([&] {
+            batch::Runner runner{ root, 1, false };
+            const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
                 campaign.name = "seeds";
                 campaign.seed = std::string{seed};
@@ -61,6 +62,8 @@ namespace
                 return campaign;
             }) };
             ut::expect(success);
+            ut::expect(runner.sample_count() == 12u);
+            ut::expect(runner.worker_count() == 1u);
             ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
             ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
             const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
@@ -100,8 +103,8 @@ namespace
                 ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
             } cleanup{ root };
             std::vector<int> order;
-            batch::Runner<TestSimulation> runner{ root, 1, false };
-            const auto success{ runner.run([&] {
+            batch::Runner runner{ root, 1, false };
+            const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
                 campaign.name = "dispatch";
                 campaign.replicate_count = 3;
@@ -128,6 +131,20 @@ namespace
             ut::expect(order == std::vector<int>{0,0,0,1,1,1});
         };
 
+        "a failed campaign factory consumes the single-use runner"_test = [] {
+            batch::Runner runner{std::filesystem::temp_directory_path(), 2, false};
+            ut::expect(runner.sample_count() == 0u);
+            ut::expect(runner.worker_count() == 0u);
+            unsigned calls{};
+            auto factory = [&]() -> batch::Campaign<TestSimulation> {
+                ++calls;
+                throw std::runtime_error{"deliberate campaign failure"};
+            };
+            ut::expect(not runner.run<TestSimulation>(factory));
+            ut::expect(ut::throws<std::logic_error>([&] { runner.run<TestSimulation>(factory); }));
+            ut::expect(calls == 1u);
+        };
+
         "batch skips postprocessing when a sample fails"_test = [] {
             struct FailingObserver final : kmc::Observer<TestSimulation>
             {
@@ -152,8 +169,8 @@ namespace
             for (bool fail : { true, false })
             {
                 bool postprocessed{};
-                batch::Runner<TestSimulation> runner{ root, 1, false };
-                auto const success{ runner.run([&] {
+                batch::Runner runner{ root, 1, false };
+                auto const success{ runner.run<TestSimulation>([&] {
                     batch::Campaign<TestSimulation> campaign;
                     campaign.name = fail ? "failure" : "success";
                     campaign.replicate_count = 1;

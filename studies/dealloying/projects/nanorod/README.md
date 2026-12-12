@@ -30,7 +30,7 @@ The rounded cube dimension defines the axial period. Time, composition, surface 
 #include "dealloying/projects/nanorod/campaigns.h"
 
 // Given a batch runner for the default dealloying model:
-runner.run(studies::dealloying::projects::nanorod::junction_scan);
+runner.run<studies::dealloying::Simulation>(studies::dealloying::projects::nanorod::junction_scan);
 ~~~
 
 The parameters define an exploratory protocol. For quantitative comparisons, select stopping conditions in terms of physical time or the scientific observable of interest.

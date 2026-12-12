@@ -12,7 +12,6 @@ namespace batch
     template <class Simulation_>
     struct Campaign;
 
-    template <class Simulation_>
     class Runner;
     class Terminal;
 

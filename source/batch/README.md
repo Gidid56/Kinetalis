@@ -15,9 +15,9 @@ The [dealloying study](../../studies/dealloying/) supplies ready-to-run campaign
 namespace dealloying = studies::dealloying;
 
 // Inside a function:
-batch::Runner<dealloying::Simulation> runner{ "results", 8 };
+batch::Runner runner{ "results", 8 };
 
-bool successful = runner.run(
+bool successful = runner.run<dealloying::Simulation>(
     dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
@@ -52,8 +52,8 @@ auto make_campaign = [] {
     };
 };
 
-batch::Runner<dealloying::Simulation> runner{ "results", 4 };
-bool successful = runner.run(make_campaign);
+batch::Runner runner{ "results", 4 };
+bool successful = runner.run<dealloying::Simulation>(make_campaign);
 ~~~
 
 This example creates eight samples: two setups with four independent replicates each. Every sample owns a fresh simulation and analysis plan. The same mechanism supports sweeps of temperature, potential, geometry or any other model parameters.
@@ -65,15 +65,15 @@ This example creates eight samples: two setups with four independent replicates 
 The runner distributes independent simulations across a configurable pool of worker threads. A single simulation follows its own sequential KMC trajectory.
 
 ~~~cpp
-batch::Runner<dealloying::Simulation> runner{ "results", 16 };
-bool successful = runner.run(make_campaign);
+batch::Runner runner{ "results", 16 };
+bool successful = runner.run<dealloying::Simulation>(make_campaign);
 ~~~
 
 Workers dispatch samples in setup order: all replicates of a setup are assigned before any replicate of the next setup. Workers can execute samples from successive setups concurrently. The number of workers is bounded by both the requested concurrency and the total sample count. Progress reporting tracks running, completed and failed samples. Pass `false` as the third constructor argument (`Runner{ path, concurrency, false }`) to disable the runner's terminal output, including progress and error messages; execution, return status and recorded results are independent of terminal reporting.
 
-The runner owns a geometry cache. Concurrent samples with exactly equal geometry specifications share one immutable geometry, even across setups, while physical state and rates remain independent. Geometry is released when its last owner is destroyed; later requests may reconstruct it. Arrange setups with similar geometries consecutively to reduce simultaneous geometry allocation. Choose concurrency according to available CPU cores and memory per simulation. The runner is single-use; create a new runner for each campaign. Failed samples are reported and prevent automatic postprocessing.
+The non-templated runner owns scheduling and output infrastructure. Only `run<Simulation>()` binds the typed campaign and constructs each simulation and its analysis plan; the rest is implemented in `runner.cpp`. The runner owns a geometry cache. Concurrent samples with exactly equal geometry specifications share one immutable geometry, even across setups, while physical state and rates remain independent. Geometry is released when its last owner is destroyed; later requests may reconstruct it. Arrange setups with similar geometries consecutively to reduce simultaneous geometry allocation. Choose concurrency according to available CPU cores and memory per simulation. The runner is single-use; create a new runner for each campaign. Failed samples are reported and prevent automatic postprocessing.
 
-**Explore:** [runner API](runner.h) · [worker implementation](runner_impl.hpp) · [terminal reporting](terminal.h).
+**Explore:** [runner API](runner.h) · [worker implementation](runner.cpp) · [terminal reporting](terminal.h).
 
 ### 3. Reproducible ensembles and seed management
 
@@ -105,7 +105,7 @@ If no seed is specified, the runner initializes the campaign RNG from the random
 
 Changing setup order can change derived seeds; retain the recorded sample seed for reproducing an individual trajectory. Bitwise reproduction requires matching seeds, physical models, software revisions and build environments.
 
-**Explore:** [seed derivation](runner_impl.hpp) · [RNG](../simulation/README.md).
+**Explore:** [seed derivation](runner.cpp) · [RNG](../simulation/README.md).
 
 ### 4. Automatically organized results and provenance
 
@@ -143,7 +143,7 @@ This is a simplified example with two replicates per setup. For a single replica
 
 The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, RNG (`rng.txt`) and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
 
-**Explore:** [output organization](runner_impl.hpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake).
+**Explore:** [output organization](runner.cpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake).
 
 ### 5. Statistical aggregation of replicates
 

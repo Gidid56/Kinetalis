@@ -45,7 +45,7 @@ The example displays a particle with 25 at.% Au and nominal radius 8.64 nm.
 #include "dealloying/projects/nanoparticle/campaigns.h"
 
 // Given a batch runner for the default dealloying model:
-runner.run(studies::dealloying::projects::nanoparticle::size_scan);
+runner.run<studies::dealloying::Simulation>(studies::dealloying::projects::nanoparticle::size_scan);
 ~~~
 
 This exploratory campaign uses illustrative kinetic parameters to investigate geometry effects. Quantitative comparison with the cited work requires matching its kinetic calibration, measurement protocol and ensemble statistics.

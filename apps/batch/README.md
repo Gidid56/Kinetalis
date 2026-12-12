@@ -29,12 +29,12 @@ See the [root build instructions](../../README.md#get-started) for prerequisites
 Select a scientific workload by passing a campaign factory to the runner in the [entry point](main.cpp):
 
 ~~~cpp
-batch::Runner<dealloying::Simulation> runner{
+batch::Runner runner{
     options.results_directory,
     options.concurrency_count
 };
 
-const auto successful = runner.run(
+const auto successful = runner.run<dealloying::Simulation>(
     dealloying::projects::mechanism::critical_potential_vs_composition);
 ~~~
 
@@ -72,12 +72,12 @@ Set `HOME` when supplying `--results-dir`. Explicit relative paths are resolved 
 
 ## Start with a small campaign
 
-Research campaigns can contain many long-running simulations. For a smoke test, replace the factory passed to `runner.run()` with a small, bounded workload. Include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `simulation/limit.h`:
+Research campaigns can contain many long-running simulations. For a smoke test, replace the factory passed to `runner.run<dealloying::Simulation>()` with a small, bounded workload. Include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `simulation/limit.h`:
 
 ~~~cpp
 using namespace physics::unit::literals;
 
-const auto successful = runner.run([] {
+const auto successful = runner.run<dealloying::Simulation>([] {
     return dealloying::Campaign{
         .name = "smoke-test",
         .replicate_count = 2,

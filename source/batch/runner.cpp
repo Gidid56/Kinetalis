@@ -1,4 +1,4 @@
-#pragma once
+#include "batch/runner.h"
 #include <atomic>
 #include <cstddef>
 #include <filesystem>
@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "simulation/analysis_plan.h"
 #include "simulation/rng.h"
 #include "utility/csv.h"
 #include "utility/file.h"
@@ -28,18 +27,27 @@ namespace batch
     using namespace utility;
     using enum file::Type;
 
-    template <class Simulation_>
-    bool Runner<Simulation_>::run(CampaignFactory<Simulation_> campaign)
+    Runner::Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose)
+        : results_path_{std::move(results_path)},
+          concurrency_count_{concurrency_count},
+          verbose_{verbose}
+    {
+        if (concurrency_count == 0)
+            throw std::invalid_argument{"Batch concurrency must be positive."};
+    }
+
+    bool Runner::run_impl(std::function<Execution()> const& factory)
     {
         if (std::exchange(used_, true))
             throw std::logic_error{ "Runner can only be used once." };
 
         try
         {
-            initialize(std::move(campaign));
+            auto const execution = factory();
+            initialize(execution);
 
-            write_init();
-            run_samples();
+            write_init(execution);
+            run_samples(execution);
             write_final();
 
             if (counts_[sample::State::failed] != 0)
@@ -49,7 +57,7 @@ namespace batch
                 return false;
             }
 
-            postprocess();
+            postprocess(execution.postprocessor);
 
             return true;
         }
@@ -61,37 +69,33 @@ namespace batch
         }
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::initialize(CampaignFactory<Simulation_> campaign)
+    void Runner::initialize(Execution const& execution)
     {
-        campaign_ = campaign();
+        setup_count_ = execution.setup_names.size();
+        replicate_count_ = execution.replicate_count;
+        campaign_path_ = file::create_unique_directory(results_path_,
+            execution.name.empty() ? "campaign" : execution.name);
 
-        if (campaign_.name.empty())
-            campaign_.name = "campaign";
-
-        campaign_path_ = file::create_unique_directory(results_path_, campaign_.name);
-
-        generate_seeds();
+        generate_seeds(execution.seed);
 
         if (verbose_)
-            terminal_ = std::make_unique<Terminal>(campaign_.sample_count(), worker_count());
+            terminal_ = std::make_unique<Terminal>(sample_count(), worker_count());
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::generate_seeds()
+    void Runner::generate_seeds(std::string const& seed)
     {
-        simulation::RNG campaign_rng{ campaign_.seed };
+        simulation::RNG campaign_rng{ seed };
 
         rng_info_ = std::format("{}", campaign_rng);
-        seeds_.resize(campaign_.sample_count());
+        seeds_.resize(sample_count());
 
-        auto const setup_count{ campaign_.setups.size() };
+        auto const setup_count{ setup_count_ };
 
         for (std::size_t setup_index{}; setup_index < setup_count; ++setup_index)
         {
             simulation::RNG replicate_rng{ campaign_rng.generate_seed() };
 
-            for (std::size_t replicate_index{}; replicate_index < campaign_.replicate_count;
+            for (std::size_t replicate_index{}; replicate_index < replicate_count_;
                 ++replicate_index)
             {
                 auto const sample_index{ replicate_index * setup_count + setup_index };
@@ -101,20 +105,18 @@ namespace batch
         }
     }
 
-    template <class Simulation_>
-    std::string Runner<Simulation_>::campaign_info() const
+    std::string Runner::campaign_info() const
     {
         return std::format(
             "Campaign {}\n"
             "{} setups × {} replicates = {} total samples.\n",
             rng_info_,
-            campaign_.setups.size(),
-            campaign_.replicate_count,
-            campaign_.sample_count());
+            setup_count_,
+            replicate_count_,
+            sample_count());
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::write_init() const
+    void Runner::write_init(Execution const& execution) const
     {
         if (verbose_)
             std::print(
@@ -123,40 +125,35 @@ namespace batch
                 campaign_path_.filename().string(),
                 campaign_info());
 
-        write_campaign();
-        write_setups();
+        write_campaign(execution);
+        write_setups(execution.setup_names);
         write_samples();
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::write_campaign() const
+    void Runner::write_campaign(Execution const& execution) const
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
-        auto analysis_plan{ std::invoke(campaign_.analysis_plan, campaign_path_) };
-        file::write<file::Type::csv>(
-            campaign_path_ / "observer_resolution",
-            analysis_plan.output_resolution());
-        file::write<txt>(campaign_path_ / "observer_settings", analysis_plan.settings());
+        auto const [resolution, settings] = execution.observer_settings(campaign_path_);
+        file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);
+        file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::write_setups() const
+    void Runner::write_setups(std::vector<std::string> const& setup_names) const
     {
         std::string text{ "setup,description\n" };
 
-        for (std::size_t setup_index{}; auto const& setup : campaign_.setups)
+        for (std::size_t setup_index{}; auto const& name : setup_names)
             std::format_to(
                 std::back_inserter(text),
                 "{},{}\n",
                 setup_index++,
-                csv::Table::encode_field(setup.name));
+                csv::Table::encode_field(name));
 
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::write_samples() const
+    void Runner::write_samples() const
     {
         std::string text{ "sample,setup,replicate,seed\n" };
 
@@ -172,8 +169,7 @@ namespace batch
         file::write<file::Type::csv>(campaign_path_ / "samples", text);
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::write_final() const
+    void Runner::write_final() const
     {
         file::append<txt>(
             campaign_path_ / "campaign",
@@ -188,48 +184,46 @@ namespace batch
                 counts_[sample::State::failed]);
     }
 
-    template <class Simulation_>
-    std::size_t Runner<Simulation_>::sample_count() const
+    std::size_t Runner::sample_count() const
     {
-        return campaign_.sample_count();
+        return setup_count_ * replicate_count_;
     }
 
-    template <class Simulation_>
-    std::size_t Runner<Simulation_>::worker_count() const
+    std::size_t Runner::worker_count() const
     {
         return std::min(concurrency_count_, sample_count());
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::run_samples()
+    void Runner::run_samples(Execution const& execution)
     {
         std::vector<std::jthread> workers;
         workers.reserve(worker_count());
 
         for (std::size_t worker{}; worker < worker_count(); ++worker)
-            workers.emplace_back([this] { run_worker(); });
+            workers.emplace_back([this, &execution] { run_worker(execution); });
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::run_worker()
+    void Runner::run_worker(Execution const& execution)
     {
         while (true)
         {
             auto const dispatch_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
 
-            if (dispatch_index >= campaign_.sample_count())
+            if (dispatch_index >= sample_count())
                 return;
 
             // Dispatch setup-major while preserving the existing sample IDs and seeds.
-            auto const setup_index{ dispatch_index / campaign_.replicate_count };
-            auto const replicate_index{ dispatch_index % campaign_.replicate_count };
-            auto const sample_index{ replicate_index * campaign_.setups.size() + setup_index };
+            auto const setup_index{ dispatch_index / replicate_count_ };
+            auto const replicate_index{ dispatch_index % replicate_count_ };
+            auto const sample_index{ replicate_index * setup_count_ + setup_index };
 
             try
             {
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
-                run_sample(sample_index);
+                auto const path = sample_path(sample_index);
+                std::filesystem::create_directories(path);
+                execution.run_sample(setup_index, seeds_[sample_index], path);
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::completed);
                 record(sample::State::completed);
@@ -243,83 +237,62 @@ namespace batch
         }
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::run_sample(std::size_t sample_index)
-    {
-        auto setup{ campaign_.setups[sample_setup_index(sample_index)] };
-        setup.seed = seeds_[sample_index];
-
-        auto const path{ sample_path(sample_index) };
-        std::filesystem::create_directories(path);
-
-        Simulation_ simulation{ setup, &geometry_cache_ };
-        auto analysis_plan{ std::invoke(campaign_.analysis_plan, path) };
-
-        simulation.run(analysis_plan);
-    }
-
-    template <class Simulation_>
-    void Runner<Simulation_>::record(sample::State state)
+    void Runner::record(sample::State state)
     {
         std::scoped_lock lock{ counts_mutex_ };
         ++counts_.at(state);
     }
 
-    template <class Simulation_>
-    void Runner<Simulation_>::postprocess() const
+    void Runner::postprocess(Postprocessor const& postprocessor) const
     {
         if (verbose_)
             std::print("\n[{:%T}] Starting postprocessor.\n", WallClock::now());
 
-        if (campaign_.replicate_count > 1)
+        if (replicate_count_ > 1)
             campaign::aggregate(campaign_path_);
 
-        if (not campaign_.postprocessor)
+        if (not postprocessor)
             return;
 
-        std::invoke(campaign_.postprocessor, campaign_path_);
+        std::invoke(postprocessor, campaign_path_);
         if (verbose_)
             std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
     }
 
-    template <class Simulation_>
-    std::size_t Runner<Simulation_>::sample_setup_index(std::size_t sample_index) const
+    std::size_t Runner::sample_setup_index(std::size_t sample_index) const
     {
-        return sample_index % campaign_.setups.size();
+        return sample_index % setup_count_;
     }
 
-    template <class Simulation_>
-    std::size_t Runner<Simulation_>::sample_replicate_index(std::size_t sample_index) const
+    std::size_t Runner::sample_replicate_index(std::size_t sample_index) const
     {
-        return sample_index / campaign_.setups.size();
+        return sample_index / setup_count_;
     }
 
-    inline std::size_t index_width(std::size_t count) { return std::to_string(count - 1).size(); };
+    static std::size_t index_width(std::size_t count) { return std::to_string(count - 1).size(); }
 
-    template <class Simulation_>
-    std::string Runner<Simulation_>::sample_name(std::size_t sample_index) const
+    std::string Runner::sample_name(std::size_t sample_index) const
     {
         return std::format(
             "{:0{}}/{:0{}}",
             sample_setup_index(sample_index),
-            index_width(campaign_.setups.size()),
+            index_width(setup_count_),
             sample_replicate_index(sample_index),
-            index_width(campaign_.replicate_count));
+            index_width(replicate_count_));
     }
 
-    template <class Simulation_>
-    std::filesystem::path Runner<Simulation_>::sample_path(std::size_t sample_index) const
+    std::filesystem::path Runner::sample_path(std::size_t sample_index) const
     {
         auto const setup_index{ sample_setup_index(sample_index) };
-        auto const setup_count{ campaign_.setups.size() };
+        auto const setup_count{ setup_count_ };
         auto const setup_path{ std::format("{:0{}}", setup_index, index_width(setup_count)) };
         auto path{ campaign_path_ / "setups" / setup_path };
 
-        if (campaign_.replicate_count > 1)
+        if (replicate_count_ > 1)
             path /= std::format(
                 "samples/{:0{}}",
                 sample_replicate_index(sample_index),
-                index_width(campaign_.replicate_count));
+                index_width(replicate_count_));
 
         return path;
     }
