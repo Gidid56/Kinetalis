@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
@@ -32,14 +33,19 @@ class batch::statistics::Samples
 public:
     void add(double value) { values_.push_back(value); }
 
+    // Undefined input observations make the corresponding statistic undefined.
+    // Never pass NaN to an ordering algorithm.
+
     double mean() const
     {
+        if (not all_finite()) return std::numeric_limits<double>::quiet_NaN();
         return std::ranges::fold_left(values_, 0.0, std::plus{}) /
                static_cast<double>(values_.size());
     }
 
     double median() const
     {
+        if (not all_finite()) return std::numeric_limits<double>::quiet_NaN();
         auto values{ values_ };
         auto const middle{ values.begin() + values.size() / 2 };
 
@@ -53,7 +59,7 @@ public:
 
     double standard_deviation() const
     {
-        if (values_.size() < 2)
+        if (values_.size() < 2 or not all_finite())
             return std::numeric_limits<double>::quiet_NaN();
 
         auto const sum_squared_deviation{ std::ranges::fold_left(
@@ -68,6 +74,13 @@ public:
     }
 
 private:
+    bool all_finite() const
+    {
+        return not values_.empty() and std::ranges::all_of(values_, [](double value) {
+            return std::isfinite(value);
+        });
+    }
+
     std::vector<double> values_;
 };
 
