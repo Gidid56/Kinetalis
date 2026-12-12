@@ -26,28 +26,31 @@ namespace studies::catalysis::analysis
         void initialize(Simulation_ const& sim) override
         {
             auto const& state{sim.microstate()};
-            kinetics_ = &sim.kinetics();
             sites_ = state.size();
             n_co_ = state.count(co);
             has_oxygen_ = state.species_table().contains(oxygen);
             n_o_ = has_oxygen_ ? state.count(oxygen) : 0;
-            adsorbed_ = desorbed_ = produced_ = 0;
+            counts_.fill(0);
             start_ = sim.time();
             elapsed_ = {};
             select_activity_unit(sim.rate_tree().rate_sum() / physics::constant::N_A);
             if (not root_.empty())
                 utility::file::write<utility::file::Type::csv>(root_ / name(),
-                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat\n");
+                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,O2_adsorption,O2_desorption,CO_diffusion,O_diffusion,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat,O2_adsorption/kat,O2_desorption/kat\n");
         }
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            switch (kinetics_->descriptor(event.class_key))
+            constexpr auto categories{Simulation_::Model::Processes::categories()};
+            const auto category{categories.at(event.process - 1)};
+            ++counts_[static_cast<std::size_t>(category)];
+            switch (category)
             {
-                case process::Category::co_adsorption: ++n_co_; ++adsorbed_; break;
-                case process::Category::co_desorption: --n_co_; ++desorbed_; break;
+                case process::Category::co_adsorption: ++n_co_; break;
+                case process::Category::co_desorption: --n_co_; break;
                 case process::Category::oxygen_adsorption: n_o_ += 2; break;
-                case process::Category::oxidation: --n_co_; --n_o_; ++produced_; break;
+                case process::Category::oxygen_desorption: n_o_ -= 2; break;
+                case process::Category::oxidation: --n_co_; --n_o_; break;
                 default: break;
             }
         }
@@ -55,18 +58,23 @@ namespace studies::catalysis::analysis
         double co_fraction() const noexcept { return fraction(n_co_); }
         double oxygen_fraction() const noexcept { return fraction(n_o_); }
         double vacancy_fraction() const noexcept { return fraction(sites_ - n_co_ - n_o_); }
-        auto adsorbed() const noexcept { return adsorbed_; }
-        auto desorbed() const noexcept { return desorbed_; }
-        auto produced() const noexcept { return produced_; }
+        auto count(process::Category category) const noexcept { return counts_[static_cast<std::size_t>(category)]; }
+        auto adsorbed() const noexcept { return count(process::Category::co_adsorption); }
+        auto desorbed() const noexcept { return count(process::Category::co_desorption); }
+        auto produced() const noexcept { return count(process::Category::oxidation); }
 
         void snapshot(Simulation_ const& sim) override
         {
             elapsed_ = physics::ensure<physics::Domain::non_negative>(sim.time() - start_);
             if (not root_.empty())
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
-                    std::format("{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
-                        co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed_, desorbed_, produced_,
-                        activity_rate(adsorbed_).value(), activity_rate(desorbed_).value(), activity_rate(produced_).value()));
+                    std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
+                        co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
+                        count(process::Category::oxygen_adsorption), count(process::Category::oxygen_desorption),
+                        count(process::Category::co_diffusion), count(process::Category::oxygen_diffusion),
+                        activity_rate(adsorbed()).value(), activity_rate(desorbed()).value(), activity_rate(produced()).value(),
+                        activity_rate(count(process::Category::oxygen_adsorption)).value(),
+                        activity_rate(count(process::Category::oxygen_desorption)).value()));
         }
 
         void describe(simulation::Observables& out) const override
@@ -79,11 +87,21 @@ namespace studies::catalysis::analysis
             coverage.curves.push_back({"Vacant", {}, {vacancy_fraction()}});
             auto& activity{out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
-            activity.curves.push_back({"CO adsorption", {}, {display_activity(adsorbed_)}});
-            if (has_oxygen_)
-                activity.curves.push_back({"CO2 production", {}, {display_activity(produced_)}});
-            else
-                activity.curves.push_back({"CO desorption", {}, {display_activity(desorbed_)}});
+            constexpr auto categories{Simulation_::Model::Processes::categories()};
+            for (auto category : categories)
+            {
+                std::string_view label;
+                switch (category)
+                {
+                    case process::Category::co_adsorption: label = "CO adsorption"; break;
+                    case process::Category::co_desorption: label = "CO desorption"; break;
+                    case process::Category::oxygen_adsorption: label = "O2 adsorption"; break;
+                    case process::Category::oxygen_desorption: label = "O2 desorption"; break;
+                    case process::Category::oxidation: label = "CO2 production"; break;
+                    default: continue; // Diffusion does not transform chemical species.
+                }
+                activity.curves.push_back({std::string{label}, {}, {display_activity(count(category))}});
+            }
         }
 
     private:
@@ -128,10 +146,9 @@ namespace studies::catalysis::analysis
                 }
         }
 
-        typename Simulation_::Model::Kinetics const* kinetics_{};
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        simulation::Step adsorbed_{}, desorbed_{}, produced_{};
+        std::array<simulation::Step, 8> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{1.};
