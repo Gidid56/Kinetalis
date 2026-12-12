@@ -56,7 +56,7 @@ The [state buffer](synchronization/state_buffer.h) coalesces updates per site. I
 Observers implement the graphics-independent [observable contract](../simulation/observables.h) as needed. The analysis plan calls the viewer's snapshot consumer immediately after each observer computes its own snapshot; configured sampling intervals are preserved.
 
 - Named status values and scalar history curves.
-- Multi-series history plots with accepted steps, attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis.
+- Multi-series history plots with accepted steps by default, or attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis. Observers may specify a different default using `ObservablePlot::default_coordinate`. Explicit profile and distribution coordinates are unchanged.
 - Profiles and distributions with independent coordinates.
 - Individually collapsible plots, initially closed, with log/linear axes and observer-defined units. Time coordinates are shown in seconds.
 
