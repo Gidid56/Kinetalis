@@ -62,7 +62,8 @@ namespace viewer::atomic
         Overlay overlay_;
         StateBuffer<std::uint64_t> states_;
         std::unique_ptr<std::atomic_bool[]> highlighted_;
-        std::atomic<ObjectId> selected_{};
+        std::atomic<ObjectId> selected_{}; // Atom tracked by the worker.
+        std::optional<ObjectId> inspected_site_; // Render-thread override: inspect a fixed site (0 clears inspection).
         rendering::Spheres spheres_;
         std::unique_ptr<AtomicReplay> replay_;
         ViewMode mode_{ViewMode::coordination};
