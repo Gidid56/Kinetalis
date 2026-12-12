@@ -25,6 +25,39 @@ namespace kmc::observers
     class SitePopulation : public kmc::Observer<SimulationT>
     {
     public:
+        void describe(simulation::Observables& out) const override
+        {
+            auto& plot = out.plot("Surface site populations", simulation::ObservableKind::distribution,
+                "Count", "", "Coordination");
+            for (auto element : elements_)
+            {
+                simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
+                for (std::size_t n{}; n < max_coordination_; ++n)
+                {
+                    curve.x.push_back(static_cast<double>(n));
+                    auto it = counts_.find({element, static_cast<microstate::atomic::Count>(n)});
+                    curve.y.push_back(it == counts_.end() ? 0.0 : static_cast<double>(it->second));
+                }
+                plot.curves.push_back(std::move(curve));
+            }
+            if (last_data_.residence_time.value() > 0.0)
+            {
+                auto& weighted = out.plot("Time-weighted surface populations", simulation::ObservableKind::distribution,
+                    "Population fraction", "", "Coordination");
+                for (auto element : elements_)
+                {
+                    simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
+                    for (std::size_t n{}; n < max_coordination_; ++n)
+                    {
+                        curve.x.push_back(static_cast<double>(n));
+                        auto it = last_data_.sites.find({element, static_cast<microstate::atomic::Count>(n)});
+                        curve.y.push_back(it == last_data_.sites.end() ? 0.0 :
+                            it->second.population_time / last_data_.residence_time);
+                    }
+                    weighted.curves.push_back(std::move(curve));
+                }
+            }
+        }
         explicit SitePopulation(std::filesystem::path const& root = {}) : root_{ root } {}
         using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;

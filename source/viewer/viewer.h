@@ -1,18 +1,23 @@
 #pragma once
 #include <memory>
 #include <chrono>
-#include <thread>
 #include <functional>
-#include <print>
 #include <type_traits>
-#include "bridge.h"
-#include "extension.h"
-#include "trajectory.h"
-#include "viewer/core.h"
-#include "simulation/analysis_plan.h"
-#include "simulation/setup.h"
-#include "kmc/simulation.h"
-#include "state.h"
+#include <utility>
+#include "core.h"
+#include "physical.h"
+#include "session.h"
+#include "controller.h"
+
+namespace viewer
+{
+    // Unregistered simulation types can still be inspected through scientific plots.
+    template <class SimulationT>
+    struct SimulationVisualization
+    {
+        static std::unique_ptr<PhysicalView> connect(Session<SimulationT>&) { return {}; }
+    };
+}
 
 class viewer::Viewer : public Magnum::Platform::Application
 {
@@ -20,118 +25,70 @@ class viewer::Viewer : public Magnum::Platform::Application
     static char** argv;
 
 public:
-    explicit Viewer(const Arguments& = { argc, argv });
+    explicit Viewer(const Arguments& = {argc, argv});
     ~Viewer();
 
-    template <class ModelT, class ExtensionT = Extension>
-    kmc::Simulation const& create_simulation(simulation::Setup<ModelT> const&, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>>,
-        std::unique_ptr<ExtensionT> scene_extension = {});
+    template <class SimulationT, class Bind>
+    SimulationT const& create_simulation(typename SimulationT::SetupType const& setup,
+        std::type_identity_t<simulation::PlanFactory<SimulationT>> factory, Bind&& bind)
+    {
+        reset_scene();
+        auto session = std::make_unique<Session<SimulationT>>(setup, factory);
+        auto physical = std::invoke(std::forward<Bind>(bind), *session);
+        session->prepare();
+        auto const& simulation = session->simulation();
+        install(std::move(session), std::move(physical));
+        return simulation;
+    }
 
-    // The standalone microstate must outlive the Viewer or the next load.
-    Viewer& load(Atomic const&, std::unique_ptr<Extension> scene_extension = {});
-    Viewer& set_task(Task);
+    template <class SimulationT>
+    SimulationT const& create_simulation(typename SimulationT::SetupType const& setup,
+        std::type_identity_t<simulation::PlanFactory<SimulationT>> factory)
+    {
+        return create_simulation<SimulationT>(setup, std::move(factory),
+            [](auto& session) { return SimulationVisualization<SimulationT>::connect(session); });
+    }
+
+    Viewer& load(std::unique_ptr<PhysicalView>);
+    template <class MicrostateT>
+    requires requires(MicrostateT const& state) { MicrostateVisualization<MicrostateT>::create(state); }
+    Viewer& load(MicrostateT const& state)
+    {
+        return load(MicrostateVisualization<MicrostateT>::create(state));
+    }
+
+    Viewer& set_task(Task task) { controller_.set_task(task); return *this; }
     Viewer& run() { return set_task(Task::run); }
     Viewer& align_camera_to(math::Vector<3> axis);
 
-    auto& atoms() const { return *atoms_; }
-    auto& bridge() const { return *visual_bridge_; }
-    auto& gui() const { return *gui_; }
-    Extension* extension() const noexcept { return extension_.get(); }
-
-    Geometry const* geometry() const noexcept { return geometry_; }
-    kmc::Simulation const* simulation() const noexcept { return simulation_.get(); }
-    Trajectory const* trajectory() const noexcept { return trajectory_; }
+    PhysicalView* physical() const noexcept { return physical_.get(); }
+    SessionInterface* session() const noexcept { return session_.get(); }
+    Controller& controller() noexcept { return controller_; }
+    Geometry const* geometry() const noexcept { return physical_ ? &physical_->geometry() : nullptr; }
 
 private:
     void reset_scene();
-    void display_geometry(Geometry const&);
-    void stop_worker();
-    void consume_control_request();
-
+    void install(std::unique_ptr<SessionInterface>, std::unique_ptr<PhysicalView>);
     void drawEvent() override;
     void viewportEvent(ViewportEvent&) override;
     void pointerPressEvent(PointerEvent&) override;
-    void pointerMoveEvent(PointerMoveEvent&) override;
+    void pointerMoveEvent(PointerEvent&) override;
     void pointerReleaseEvent(PointerEvent&) override;
     void scrollEvent(ScrollEvent&) override;
     void keyPressEvent(KeyEvent&) override;
     void keyReleaseEvent(KeyEvent&) override;
     void textInputEvent(TextInputEvent&) override;
-
     void double_click_event(PointerEvent&);
 
-    std::unique_ptr<scene::Atoms> atoms_;
+    std::unique_ptr<SessionInterface> session_;
+    std::unique_ptr<PhysicalView> physical_;
+    Controller controller_;
     std::unique_ptr<scene::Axes> axes_;
     std::unique_ptr<scene::Frame> frame_;
     std::unique_ptr<camera::ArcBall> camera_;
     std::unique_ptr<GUI> gui_;
-    std::unique_ptr<Extension> extension_;
-
     std::chrono::steady_clock::time_point last_mouse_release_time_{};
     Vector2 last_mouse_click_position_{};
     Framebuffer index_buffer_;
     Renderbuffer color_buffer_, depth_buffer_;
-
-    std::unique_ptr<kmc::Simulation> simulation_{};
-
-    std::function<void(std::stop_token)> run_session_;
-    std::function<bool()> session_completed_;
-    std::unique_ptr<Bridge> standalone_bridge_;
-    Bridge* visual_bridge_{};
-    Trajectory* trajectory_{};
-
-    std::jthread worker_;
-    Geometry const* geometry_{ nullptr };
 };
-
-template <class ModelT, class ExtensionT>
-kmc::Simulation const&
-viewer::Viewer::create_simulation(simulation::Setup<ModelT> const& setup, std::type_identity_t<simulation::PlanFactory<kmc::RejectionTreeSimulation<ModelT>>> plan_factory,
-    std::unique_ptr<ExtensionT> scene_extension)
-{
-    static_assert(std::same_as<typename ModelT::MicrostateType, Atomic>);
-    reset_scene();
-    simulation_.reset();
-    auto* panel = scene_extension.get();
-    extension_ = std::move(scene_extension);
-
-    auto simulation{ std::make_unique<kmc::RejectionTreeSimulation<ModelT>>(setup) };
-    auto* session{ simulation.get() };
-    auto plan{ std::make_shared<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ModelT>>>(plan_factory({})) };
-    auto& crystal{ session->microstate() };
-
-    std::vector<kmc::ProcessId> moving_processes;
-    Bridge::Collect collect;
-    if (extension_)
-    {
-        session->model().processes().for_each([&](auto const&, kmc::SlotId, kmc::ProcessId id) {
-            if (extension_->moves_atom(session->process_name(id)))
-                moving_processes.push_back(id);
-        });
-
-        if constexpr (requires { panel->bind(*plan); })
-            collect = panel->bind(*plan);
-    }
-
-    trajectory_ = &plan->template add<TrajectoryObserver>(crystal);
-    visual_bridge_ = &plan->template add<BridgeObserver>(crystal,
-        std::move(collect), std::move(moving_processes));
-    trajectory_->set_viewer_bridge(visual_bridge_);
-    plan->set_resolution({ .min_snapshot_step = 100, .snapshot_scale_factor = 1.05 });
-
-    run_session_ = [session, plan](std::stop_token token) { session->run(*plan, token); };
-    session_completed_ = [plan] { return plan->status() == simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ModelT>>::Status::completed; };
-
-    simulation_ = std::move(simulation);
-    display_geometry(crystal.geometry());
-
-    std::print(
-        "\nCreated KMC simulation.\n\n{}\n{}\n[Kinetics]\n{}\n[Processes]\n{}\n[RNG]\n{}\n",
-        crystal.geometry(),
-        crystal,
-        simulation_->kinetics_settings(),
-        simulation_->process_settings(),
-        simulation_->rng());
-
-    return *simulation_;
-}

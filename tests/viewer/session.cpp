@@ -1,0 +1,113 @@
+#include "viewer/session.h"
+#include "viewer/controller.h"
+#include "viewer/scientific/history.h"
+#include "viewer/synchronization/state_buffer.h"
+#include "simulation/control.h"
+#include <boost/ut.hpp>
+#include <array>
+#include <stop_token>
+#include <vector>
+
+namespace ut = boost::ut;
+using namespace boost::ut::literals;
+
+namespace
+{
+    // This algorithm has neither atoms nor KMC nor physical time.
+    class TestSimulation final : public simulation::Base
+    {
+    public:
+        struct SetupType {};
+        explicit TestSimulation(SetupType const&) : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
+    private:
+        friend class simulation::Base;
+        bool iterate(simulation::AnalysisPlan<TestSimulation>&)
+        {
+            record_attempt(attempts() % 2 != 0);
+            return true;
+        }
+    };
+
+    struct Measurement : simulation::Observer<TestSimulation>
+    {
+        explicit Measurement(std::string label) : label_{std::move(label)} {}
+        std::string_view name() const override { return label_; }
+        void snapshot(TestSimulation const& sim) override { value = static_cast<double>(sim.attempts()); }
+        void describe(simulation::Observables& out) const override
+        {
+            out.series("Attempts", "", value);
+        }
+        bool observes_stopping() const override { return false; }
+        std::string label_;
+        double value{};
+    };
+
+    ut::suite<"viewer.session"> tests = [] {
+        "state transfer coalesces updates and handles partial words"_test = [] {
+            viewer::StateBuffer<std::uint64_t> buffer{65};
+            buffer.publish(0, 1);
+            buffer.publish(0, 9);
+            buffer.publish(64, 7);
+            std::vector<std::pair<std::size_t, std::uint64_t>> seen;
+            ut::expect(buffer.consume([&](auto i, auto state) { seen.emplace_back(i, state); }));
+            ut::expect(seen.size() == std::size_t{2});
+            ut::expect(seen.front().first == std::size_t{0} and seen.front().second == std::uint64_t{9});
+            ut::expect(seen.back().first == std::size_t{64} and seen.back().second == std::uint64_t{7});
+            ut::expect(not buffer.consume([](auto, auto) {}));
+            buffer.mark(64);
+            ut::expect(buffer.consume([](auto, auto value) { ut::expect(value == std::uint64_t{7}); }));
+        };
+
+        "non KMC session publishes actual independent snapshot coordinates"_test = [] {
+            viewer::Session<TestSimulation> session{{}, [](auto const&) {
+                simulation::AnalysisPlan<TestSimulation> plan;
+                plan.add<Measurement>("fast").set_resolution({2, 1.0});
+                plan.add<Measurement>("slow").set_resolution({3, 1.0});
+                plan.add<control::StepLimit>(5);
+                return plan;
+            }};
+            session.prepare();
+            session.run({});
+            ut::expect(session.completed());
+            auto batch = session.samples().consume();
+            ut::expect(batch.progress.has_value());
+            ut::expect(batch.progress->coordinates.step == simulation::Step{5});
+            ut::expect(batch.progress->coordinates.attempts == simulation::Step{10});
+            ut::expect(not batch.progress->coordinates.time_seconds.has_value());
+            viewer::ScientificHistory history;
+            history.consume(std::move(batch));
+            auto const& fast = history.panels.at({0, "Attempts"}).curves.at("Attempts");
+            auto const& slow = history.panels.at({1, "Attempts"}).curves.at("Attempts");
+            ut::expect(fast.y == std::vector<double>{0, 4, 8, 10});
+            ut::expect(slow.y == std::vector<double>{0, 6, 10});
+            ut::expect(fast.coordinates.back().attempts == simulation::Step{10});
+            ut::expect(slow.coordinates[1].step == simulation::Step{3});
+        };
+
+        "bounded scientific channel and display history report discarded data"_test = [] {
+            viewer::SampleBuffer buffer{2};
+            auto publish = [&](simulation::Step step) {
+                simulation::Observables data;
+                data.series("Energy", "eV", static_cast<double>(step));
+                buffer.publish(viewer::ScientificSample{0, "energy", {step,step,0,{},{}}, std::move(data)});
+            };
+            publish(1); publish(2); publish(3);
+            auto batch = buffer.consume();
+            ut::expect(batch.dropped == std::size_t{1});
+            ut::expect(batch.samples.size() == std::size_t{2});
+            viewer::ScientificHistory history{4};
+            history.consume(std::move(batch));
+            for (simulation::Step step{4}; step < 20; ++step)
+            {
+                publish(step);
+                history.consume(buffer.consume());
+            }
+            auto const& panel = history.panels.at({0, "Energy"});
+            auto const& curve = panel.curves.at("Energy");
+            ut::expect(curve.y.size() <= std::size_t{4});
+            ut::expect(curve.y.front() == 2.0 and curve.y.back() == 19.0);
+            ut::expect(panel.decimated > std::size_t{0});
+            ut::expect(history.dropped == std::size_t{1});
+        };
+    };
+}

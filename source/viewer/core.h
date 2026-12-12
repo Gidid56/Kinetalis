@@ -1,7 +1,6 @@
 #pragma once
 #include <cstdint>
 #include <concepts>
-#include "chemistry/chemistry.h"
 #include "math/math.h"
 #include "physics/physics.h"
 #include "utility/color.h"

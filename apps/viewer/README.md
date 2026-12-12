@@ -1,84 +1,36 @@
 # Viewer application
 
-**Interactively explore atomic configurations, kinetic mechanisms and structural evolution.**
+The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It currently demonstrates the Ag–Au dealloying model; observer data are presented without study-specific plotting code.
 
-The viewer executable connects a chosen study setup and analysis plan to the graphical [viewer library](../../source/viewer/README.md). It is intended for interactive scientific exploration before or alongside production batch campaigns.
-
-## Build and launch
-
-Initialize the graphical Git submodules, then build the optional viewer target. On Windows, select **Windows | Viewer | Release** in Visual Studio, or use an MSVC Developer PowerShell:
+## Build and run
 
 ~~~powershell
 git submodule update --init --recursive
 cmake --preset windows-viewer-release
 cmake --build --preset build-windows-viewer-release
-
 Push-Location .\build\windows-viewer-release\Release\bin
 .\kinetalis_viewer.exe
 Pop-Location
 ~~~
 
-Run from the executable's output directory so the copied shader and font resources are found. The viewer requires an OpenGL-capable system. See the [root README](../../README.md#interactive-viewer) for dependencies.
+Run from the output directory so the shaders and font can be found.
 
-## Choose the simulation
+## Configure the scene
 
-The [application entry point](main.cpp) configures an internal-cavity Ag–Au dealloying simulation with 10 at.% Au, a model potential of 0.85 V, a temperature of 300 K and a nominal box side of 30 nm.
-
-Change the setup and analysis-plan factory to explore other geometries or measurements:
+Edit [main.cpp](main.cpp) to select a setup and analysis plan. The viewer creates the concrete simulation and attaches its atomic physical adapter. The adapter also supports optional transition-path overlays, moving-atom tracking and a bounded replay history.
 
 ~~~cpp
-using namespace physics::unit::literals;
-using namespace studies::dealloying;
-
+#include "viewer/kmc/atomic.h"
+// Given a configured dealloying setup and analysis-plan factory:
 viewer::Viewer window;
-
-auto setup = setups::nanoparticle(
-    0.25, 0.98_V, 300_K, 8_nm, 1_nm);
-
-window.create_simulation(setup, analysis::plans::statistics,
-    std::make_unique<visualization::Visualization>(
-        setup.model.processes().get<process::Diffusion>()));
-
+window.create_simulation<studies::dealloying::SimulationType>(setup, factory);
 return window.run().exec();
 ~~~
 
-The example uses a nominal particle radius of 8 nm and 1 nm padding. The available setup and analysis factories are defined in [setups.h](../../studies/dealloying/setups/setups.h) and [plans.h](../../studies/dealloying/analysis/plans.h). Rebuild after changing the entry point.
+A standalone atomic configuration can be shown with `window.load(crystal)`. Keep the configuration alive for the lifetime of the scene. The generic core can also display scientific observables without a physical visualization.
 
-Use the same setup definitions in the batch application when exploring a microstate intended for statistical analysis.
+## Interaction
 
-## Interactive controls
+Use Run, Pause and Replay to control the session. Double-click a visible site while paused to inspect or highlight it; right-click clears selection. Selected atoms can follow declared diffusion processes. Drag to rotate, Shift-drag to translate, scroll to zoom and use the camera buttons or X/Y/Z keys for axis alignment.
 
-| Control | Purpose |
-| --- | --- |
-| Run / Pause | Execute new events or stop the simulation for inspection. |
-| Replay | Revisit accepted events, forwards or backwards, at a configurable rate. |
-| Elements / Coordination / ID | Change the atomic representation. |
-| Bulk / Axes / Frame | Toggle bulk sites and geometric context. |
-| Double-click | Select a site and inspect its local atomic state. |
-| X, Y, Z / Home | Align the camera to an axis or reset it. |
-
-The statistics analysis plan adds structural and kinetic observations to the basic plan. The optional dealloying extension shows supported in-memory measurements alongside the atomic microstate. Include `dealloying/visualization/visualization.h` to use it. Playback displays recorded microstates; physical time, RNG state and analysis plots describe the live simulation.
-
-See the [viewer feature overview](../../source/viewer/README.md) for details and [synchronization and replay contracts](../../source/viewer/README.md#synchronization-and-replay-contracts) for synchronization and trajectory semantics.
-
-## Display a static lattice
-
-The viewer supports standalone inspection of static microstates. For example, display a passivation schematic:
-
-~~~cpp
-#include "dealloying/schematics/schematics.h"
-
-// Inside run_viewer():
-auto crystal = studies::dealloying::schematics::passivation(2);
-
-viewer::Viewer window;
-window.load(crystal);
-
-return window.exec();
-~~~
-
-Keep the external microstate alive for the viewer's lifetime. Standalone mode provides camera and site-inspection controls.
-
-## Scope
-
-Configure the application in C++. The optional dealloying extension supplies scientific analysis panels through the generic viewer interface. Full trajectory recording grows with the number of accepted events (12 bytes per event, plus small block overhead). For long simulations and raw scientific datasets, use [kinetalis_batch](../batch/README.md).
+The Observables panel discovers data from the analysis plan. Choose visible plots, reorder panels, switch horizontal coordinates, change supported display units and use log or linear axes. Display history is bounded; use batch file output for complete scientific records. Replay retains a configurable window of recent accepted events, not the complete history of an arbitrarily long simulation.

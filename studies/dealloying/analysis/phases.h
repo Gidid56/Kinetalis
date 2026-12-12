@@ -16,6 +16,18 @@ namespace studies::dealloying::analysis { class Phases; }
 class studies::dealloying::analysis::Phases : public kmc::Observer<SimulationType>
 {
 public:
+    void describe(simulation::Observables& out) const override
+    {
+        auto& fractions = out.plot("Phase fractions", simulation::ObservableKind::history, "Fraction");
+        for (auto phase : active_phases)
+            fractions.curves.push_back({std::string{magic_enum::enum_name(phase)}, {}, {fraction(phase).value()}});
+        auto& lengths = out.plot("Phase correlation lengths", simulation::ObservableKind::history,
+            "Correlation length", "nm", {}, {}, true, true);
+        for (auto phase : active_phases)
+            lengths.curves.push_back({std::string{magic_enum::enum_name(phase)}, {},
+                {correlation_length(phase).value() / 1e-9}});
+    }
+
     using ModelType = Model;
     using MicrostateType = Model::MicrostateType;
     enum class Phase

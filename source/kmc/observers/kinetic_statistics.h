@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include <format>
 #include <iterator>
@@ -55,6 +56,53 @@ namespace kmc::observers
                 if (enabled_[outcome])
                     result[outcome] = descriptor_counts(outcome);
             return result;
+        }
+
+        void describe(simulation::Observables& out) const override
+        {
+            for (auto outcome : magic_enum::enum_values<Outcome>())
+            {
+                if (not enabled_[outcome]) continue;
+                auto const data = descriptor_counts(outcome);
+                auto title = std::string{magic_enum::enum_name(outcome)} + " kinetic populations";
+                if constexpr (requires(Descriptor const& d) { d.element; d.coordination; })
+                {
+                    auto& plot = out.plot(title, simulation::ObservableKind::distribution,
+                        "Count", "", "Coordination", "", false, true);
+                    std::map<std::string, std::map<unsigned, double>> groups;
+                    unsigned maximum{};
+                    for (auto const& [descriptor, count] : data)
+                    {
+                        const auto n = static_cast<unsigned>(descriptor.coordination);
+                        groups[std::format("{}", descriptor.element)][n] += static_cast<double>(count);
+                        maximum = std::max(maximum, n);
+                    }
+                    for (auto const& [label, counts] : groups)
+                    {
+                        simulation::ObservableCurve curve{label, {}, {}};
+                        for (unsigned n{}; n <= maximum; ++n)
+                        {
+                            curve.x.push_back(n);
+                            auto it = counts.find(n);
+                            curve.y.push_back(it == counts.end() ? 0.0 : it->second);
+                        }
+                        plot.curves.push_back(std::move(curve));
+                    }
+                }
+                else
+                {
+                    auto& plot = out.plot(title, simulation::ObservableKind::distribution,
+                        "Count", "", "Kinetic class", "", false, true);
+                    simulation::ObservableCurve curve{"Population", {}, {}};
+                    auto const& counts = counts_[outcome];
+                    for (std::size_t i{1}; i < counts.size(); ++i)
+                    {
+                        curve.x.push_back(static_cast<double>(i));
+                        curve.y.push_back(static_cast<double>(counts[i]));
+                    }
+                    plot.curves.push_back(std::move(curve));
+                }
+            }
         }
 
     private:

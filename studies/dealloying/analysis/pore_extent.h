@@ -17,6 +17,15 @@ namespace studies::dealloying::analysis { class PoreExtent; }
 class studies::dealloying::analysis::PoreExtent : public kmc::Observer<SimulationType>
 {
 public:
+    void describe(simulation::Observables& out) const override
+    {
+        auto& plot = out.plot("Directional pore extent", simulation::ObservableKind::history,
+            "Support distance", "nm");
+        for (std::size_t i{}; i < directions.size(); ++i)
+            plot.curves.push_back({std::format("Direction {}", i + 1), {},
+                {last_data_.valid ? last_data_.radii[i].value() / 1e-9 : std::numeric_limits<double>::quiet_NaN()}});
+    }
+
     using ModelType = Model;
 
     explicit PoreExtent(std::filesystem::path const& root = {}) : root_{ root } {}

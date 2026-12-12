@@ -39,6 +39,7 @@ kinetalis_add_test_suite(microstate Kinetalis::core
 )
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp
+    viewer/session.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
@@ -77,7 +78,7 @@ file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS
 )
 list(FILTER public_headers EXCLUDE REGEX "/(pch|literals\\.generated)\\.h$")
 if(NOT KINETALIS_BUILD_VIEWER)
-    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/")
+    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/|/studies/[^/]+/visualization/")
 elseif(NOT WIN32)
     list(FILTER public_headers EXCLUDE REGEX "/source/viewer/dialog/windows\\.h$")
 endif()

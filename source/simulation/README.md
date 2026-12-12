@@ -93,7 +93,7 @@ auto physical_time = sim.time();
 
 Physical time describes stochastic evolution under the KMC scheduler; computational runtime measures execution on the computer. The read-only public state interface helps keep lattice occupancy, cached rates and random-number consumption consistent.
 
-**Explore:** [base state](base.h) · [setup](setup.h) · [microstate access](microstate_access.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
+**Explore:** [base state](base.h) · [setup](setup.h) · [simulation types](types.h) · [KMC](../kmc/README.md).
 
 ## Shared execution and analysis
 
@@ -114,6 +114,19 @@ auto& same_limit = plan.get<control::StepLimit>();
 ~~~
 
 The explicitly instantiated form `plan.add<control::StepLimit<SimulationT>>(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
+
+## Scientific observables
+
+An observer may override `describe(Observables&)` to expose its completed measurement as named scalars, historical series, profiles or distributions. This is a value-owned scientific contract without graphics-library types. The plan can install a snapshot consumer before execution; it runs after each observer's own snapshot and receives the exact simulation coordinates. When no consumer is attached, scientific descriptions are not evaluated. File output and measurement scheduling are unchanged.
+
+~~~cpp
+void describe(simulation::Observables& out) const override
+{
+    out.series("Surface sites", "", static_cast<double>(sites_));
+}
+~~~
+
+The viewer attaches a consumer and maintains plotting history independently. See [scientific visualization](../viewer/README.md).
 
 ## Design principles
 

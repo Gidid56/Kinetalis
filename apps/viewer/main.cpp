@@ -1,48 +1,34 @@
 #include "pch.h"
-
-#include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/schematics/schematics.h"
-#include "dealloying/visualization/visualization.h"
 #include "dealloying/projects/mechanism/plans.h"
-#include "viewer/core.h"
-#include "viewer/viewer.h"
+#include "dealloying/visualization/transition_paths.h"
+#include "viewer/kmc/atomic.h"
 
 using viewer::Viewer;
 using namespace physics::unit::literals;
-
 using namespace studies::dealloying;
 
 int run_viewer()
 {
     Viewer viewer;
-
-    //auto schematic = schematics::passivation(0);
-    //viewer.load(schematic, std::make_unique<visualization::Visualization>());
-
-    auto setup = setups::internal_cavity(
-        0.10,  // Au site fraction of master alloy
-        0.85_V,         // Model potential
-        300_K           // Temperature
-    );
-    //setup.seed = simulation::RNG::parse_seed();
-
-    viewer.create_simulation(setup,
+    auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
+    viewer.create_simulation<SimulationType>(setup,
         projects::mechanism::plans::regime_outcome,
-        //analysis::plans::statistics,
-        std::make_unique<visualization::Visualization>(
-            setup.model.processes().get<process::Diffusion>()));
-
+        [&](auto& session) {
+            return viewer::adapters::connect_atomic(session, {
+                .overlay = visualization::transition_paths(setup.model.processes().get<process::Diffusion>()),
+                .moves_atom = [](std::string_view name) { return name == process::Diffusion::name; },
+                .trajectory_limit = 1'000'000
+            });
+        });
     return viewer.run().exec();
 }
 
 int main()
 {
-    try
-    {
-        return run_viewer();
-    }
-    catch (const std::exception& exception)
+    try { return run_viewer(); }
+    catch (std::exception const& exception)
     {
         std::print("\nError: {}\n\n", exception.what());
         return EXIT_FAILURE;

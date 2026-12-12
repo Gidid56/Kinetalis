@@ -17,6 +17,12 @@ namespace studies::dealloying::analysis { class Electrochemistry; }
 class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<SimulationType>
 {
 public:
+    void describe(simulation::Observables& out) const override
+    {
+        out.series("Net charge transfer", "e", static_cast<double>(last_data_.net_charge_transfer()));
+        out.series("Net current", "A", last_data_.net_current().value());
+    }
+
     using ModelType = Model;
 
     using ChargeTransfer = std::int64_t;

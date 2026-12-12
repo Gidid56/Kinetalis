@@ -44,6 +44,24 @@ namespace kmc::observers
 
         auto const& last_data() const noexcept { return last_data_; }
 
+        void describe(simulation::Observables& out) const override
+        {
+            auto& plot = out.plot("Kinetic activity by class", simulation::ObservableKind::distribution,
+                "Activity fraction", "", "Kinetic class");
+            simulation::ObservableCurve selected{"Attempt-weighted", {}, {}};
+            simulation::ObservableCurve weighted{"Time-weighted", {}, {}};
+            if (last_data_.samples and last_data_.residence_time.value() > 0.0)
+                for (std::size_t i{1}; i < last_data_.classes.size(); ++i)
+                {
+                    selected.x.push_back(static_cast<double>(i));
+                    weighted.x.push_back(static_cast<double>(i));
+                    selected.y.push_back(last_data_.classes[i].activity_fraction / last_data_.samples);
+                    weighted.y.push_back(last_data_.classes[i].activity_time / last_data_.residence_time);
+                }
+            plot.curves.push_back(std::move(selected));
+            plot.curves.push_back(std::move(weighted));
+        }
+
     private:
         // Static-key kinetics can enumerate every descriptor without creating
         // or activating its rate cache. Dynamically keyed models cannot.

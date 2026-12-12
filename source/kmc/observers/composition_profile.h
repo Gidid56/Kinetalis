@@ -21,6 +21,25 @@ namespace kmc::observers
     class CompositionProfile : public kmc::Observer<SimulationT>
     {
     public:
+        void describe(simulation::Observables& out) const override
+        {
+            using namespace physics::unit::literals;
+            auto& plot = out.plot("Composition profile", simulation::ObservableKind::profile,
+                "Site fraction", "", std::string{magic_enum::enum_flags_name(axis_)}, "nm");
+            auto add = [&](Element element, std::string label) {
+                simulation::ObservableCurve curve{std::move(label), {}, {}};
+                for (auto const& layer : layers_)
+                {
+                    curve.x.push_back((layer.position - Position{}).value() / 1e-9);
+                    curve.y.push_back(layer.fraction(element));
+                }
+                plot.curves.push_back(std::move(curve));
+            };
+            add(Element::none, "Vacancies");
+            for (auto element : elements_)
+                if (element != Element::none)
+                    add(element, std::string{magic_enum::enum_name(element)});
+        }
         using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;
 

@@ -3,6 +3,8 @@
 #include <concepts>
 #include <string>
 #include "types.h"
+#include "observables.h"
+#include <functional>
 #include "base.h"
 #include "math/functions.h"
 
@@ -59,6 +61,9 @@ public:
 
     virtual std::string_view name() const = 0;
     virtual std::string settings() const { return {}; }
+    virtual void describe(Observables&) const {}
+
+    using SnapshotConsumer = std::function<void(Observer const&, SimulationT const&)>;
 
     auto const& resolution() const { return resolution_; }
     std::size_t snapshot_index() const noexcept { return snapshot_index_; }
@@ -114,8 +119,11 @@ private:
         snapshot(simulation);
         last_snapshot_step_ = step;
         ++snapshot_index_;
+        if (snapshot_consumer_)
+            snapshot_consumer_(*this, simulation);
     }
 
+    SnapshotConsumer snapshot_consumer_;
     std::optional<Step> last_snapshot_step_;
     std::size_t snapshot_index_{};
 

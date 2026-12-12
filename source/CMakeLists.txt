@@ -92,17 +92,17 @@ if(KINETALIS_BUILD_VIEWER)
     target_sources(
         kinetalis_viewer_runtime
         PRIVATE
-            viewer/bridge.cpp
             viewer/gui.cpp
-            viewer/trajectory.cpp
             viewer/viewer.cpp
+            viewer/microstate/atomic.cpp
+            viewer/scientific/plots.cpp
+            viewer/rendering/spheres.cpp
+            viewer/rendering/lines.cpp
+            viewer/rendering/sphere_shaders.cpp
 
-            viewer/scene/atoms.cpp
             viewer/scene/axes.cpp
             viewer/scene/camera.cpp
             viewer/scene/frame.cpp
-            viewer/scene/point.cpp
-            viewer/scene/shaders.cpp
 
             "${PROJECT_SOURCE_DIR}/resources/shaders/shader.frag"
             "${PROJECT_SOURCE_DIR}/resources/shaders/shader.vert"

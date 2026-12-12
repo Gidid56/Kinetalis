@@ -1,0 +1,409 @@
+#include "atomic.h"
+#include "atomic_replay.h"
+#include "utility/file.h"
+#include "chemistry/atom.h"
+#include "utility/enums.h"
+#include <algorithm>
+#include <format>
+#include <array>
+#ifdef _WIN32
+#include "viewer/dialog/windows.h"
+#endif
+
+using namespace viewer;
+using namespace viewer::atomic;
+using namespace physics::unit::literals;
+
+namespace utility::color
+{
+    constexpr std::array colors{
+        white,
+        red,
+        green,
+        blue,
+        yellow,
+        maroon,
+        cyan,
+        gray,
+        teal,
+        olive,
+        navy,
+        magenta,
+        silver,
+        lime,
+        black,
+        purple,
+        darkBlue,
+        firebrick,
+        darkOrange,
+        paleVioletRed,
+        slateGray,
+        hotPink,
+        slateBlue,
+        darkMagenta,
+        darkTurquoise,
+        ghostWhite,
+        chocolate,
+        lightBlue,
+        mediumOrchid,
+        blanchedAlmond,
+        darkOrchid,
+        deepPink,
+        lightGoldenrodYellow,
+        turquoise,
+        thistle,
+        lawnGreen,
+        orangeRed,
+        papayaWhip,
+        aquamarine,
+        darkSalmon,
+        rosyBrown,
+        mediumAquamarine,
+        gold,
+        moccasin,
+        dimGray,
+        lightCyan,
+        lemonChiffon,
+        mediumSlateBlue,
+        salmon,
+        cadetBlue,
+        oldLace,
+        limeGreen,
+        steelBlue,
+        peru,
+        lightSlateGray,
+        tomato,
+        brown,
+        plum,
+        lightCoral,
+        lightYellow,
+        lightGreen,
+        orange,
+        mediumSeaGreen,
+        blueViolet,
+        indigo,
+        cornsilk,
+        oliveDrab,
+        tan,
+        azure,
+        greenYellow,
+        chartreuse,
+        navajoWhite,
+        darkViolet,
+        khaki,
+        indianRed,
+        bisque,
+        lightSkyBlue,
+        linen,
+        darkOliveGreen,
+        sandyBrown,
+        paleGreen,
+        mediumVioletRed,
+        cornflowerBlue,
+        paleTurquoise,
+        lightPink,
+        darkSlateGray,
+        lightSalmon,
+        dodgerBlue,
+        seaGreen,
+        sienna,
+        darkSlateBlue,
+        lightGray,
+        lightSteelBlue,
+        royalBlue,
+        lightSeaGreen,
+        deepSkyBlue,
+        mediumBlue,
+        floralWhite,
+        darkGray,
+        darkKhaki,
+        saddleBrown,
+        lavenderBlush,
+        darkGoldenrod,
+        darkRed,
+        aliceBlue,
+        crimson,
+        peachPuff,
+        midnightBlue,
+        violet,
+        paleGoldenrod,
+        seashell,
+        springGreen,
+        goldenrod,
+        mediumPurple,
+        mediumSpringGreen,
+        powderBlue,
+        coral,
+        yellowGreen,
+        skyBlue,
+        gainsboro,
+        snow,
+        antiqueWhite,
+        burlywood,
+        forestGreen,
+        mediumTurquoise,
+        lavender,
+        darkSeaGreen,
+        beige,
+        mistyRose,
+        mintCream,
+        whiteSmoke,
+        darkGreen,
+        orchid,
+        honeydew,
+        wheat,
+        pink,
+        darkCyan,
+        ivory,
+    };
+}
+
+constexpr auto scale(auto max) { return 4.f / max; };
+constexpr auto ad(auto max) { return max * (1 / 4.f); };
+constexpr auto kink(auto max) { return max * (2 / 4.f); };
+constexpr auto surface(auto max) { return max * (3 / 4.f); };
+constexpr auto bulk(auto max) { return max; };
+
+constexpr auto red = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
+    if (coordination <= kink(max))
+        return 1;
+    if (coordination >= surface(max))
+        return 0;
+    return 1 - (coordination - kink(max)) * scale(max);
+};
+
+constexpr auto green = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
+    if (coordination <= ad(max))
+        return 1;
+    if (coordination <= kink(max))
+        return 1 - (coordination - ad(max)) * scale(max);
+    if (coordination <= surface(max))
+        return (coordination - kink(max)) * scale(max);
+    return 1 - (coordination - surface(max)) * scale(max);
+};
+
+constexpr auto blue = [](Coordination coordination, auto max) -> Magnum::Color3::Type {
+    if (coordination <= ad(max))
+        return 1 - coordination * scale(max);
+    if (coordination <= surface(max))
+        return 0;
+    return (coordination - surface(max)) * scale(max);
+};
+
+Magnum::Color3 color_neighbors(Coordination coordination, auto max)
+{
+    if (max == 0)
+        return { 1.0f, 1.0f, 1.0f };
+    return { red(coordination, max), green(coordination, max), blue(coordination, max) };
+}
+
+Magnum::Color3 color_element(chemistry::Element element) { return to_magnum(color(element)); }
+
+Magnum::Color3 color_id(std::uint64_t id)
+{
+    using utility::color::colors;
+    return to_magnum(colors.at(id % std::size(colors)));
+}
+
+
+namespace
+{
+    Color4 site_color(State state, ViewMode mode, lattice::Index index)
+    {
+        if (mode == ViewMode::elements) return Color4{color_element(state.element), 1.f};
+        if (mode == ViewMode::id) return Color4{color_id(index), 1.f};
+        return Color4{color_neighbors(state.coordination, state.max_neighbors), 1.f};
+    }
+
+    void text_row(std::string_view name, std::string const& value)
+    {
+        ImGui::TextUnformatted(name.data(), name.data() + name.size());
+        ImGui::SameLine();
+        ImGui::TextWrapped("%s", value.c_str());
+    }
+}
+
+View::View(Microstate const& live, Overlay overlay)
+    : live_{live}, displayed_{&live}, overlay_{std::move(overlay)}, states_{live.size()},
+      highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()}
+{
+    for (auto site : live.sites()) publish(site);
+    update_all();
+}
+
+View::~View() = default;
+
+Replay* View::replay() noexcept { return replay_.get(); }
+AtomicReplay& View::enable_replay(std::size_t limit)
+{
+    if (not replay_) replay_ = std::make_unique<AtomicReplay>(live_, *this, limit);
+    return *replay_;
+}
+
+State View::capture(Microstate::Site const& site) noexcept
+{
+    return {site.element(), site.coordination(), static_cast<Coordination>(site.max_neighbors())};
+}
+
+std::uint64_t View::pack(State state) noexcept
+{
+    return static_cast<std::uint64_t>(state.element) |
+        (static_cast<std::uint64_t>(state.coordination) << 8) |
+        (static_cast<std::uint64_t>(state.max_neighbors) << 16);
+}
+
+State View::unpack(std::uint64_t value) noexcept
+{
+    return {static_cast<chemistry::Element>(value & 0xff),
+        static_cast<Coordination>((value >> 8) & 0xff),
+        static_cast<Coordination>((value >> 16) & 0xff)};
+}
+
+void View::publish(Microstate::Site const& site) noexcept
+{
+    states_.publish(site.index(), pack(capture(site)));
+}
+
+void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom, Microstate const& state)
+{
+    if (moves_atom and sites.size() == 2 and sites[0] != sites[1])
+    {
+        const bool first = highlighted_[sites[0]].load(std::memory_order_relaxed);
+        const bool second = highlighted_[sites[1]].load(std::memory_order_relaxed);
+        highlighted_[sites[0]].store(second, std::memory_order_relaxed);
+        highlighted_[sites[1]].store(first, std::memory_order_relaxed);
+        const auto selected = selected_.load(std::memory_order_relaxed);
+        if (selected == sites[0] + 1) selected_.store(sites[1] + 1, std::memory_order_release);
+        else if (selected == sites[1] + 1) selected_.store(sites[0] + 1, std::memory_order_release);
+    }
+    for (auto index : sites)
+    {
+        publish(state.site(index));
+        for (auto neighbor : state.neighbors(index)) publish(neighbor);
+    }
+}
+
+void View::update(lattice::Index index)
+{
+    const auto state = unpack(states_.state(index));
+    const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
+    auto color = site_color(state, mode_, index);
+    if (highlighted) color *= 1.5f;
+    const auto radius = (state.element == chemistry::Element::none or
+        (not show_bulk_ and state.is_bulk())) ? 0.f :
+        static_cast<float>((chemistry::Atom{state.element}.display_radius() / 1_nm).value());
+    spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, index + 1});
+}
+
+void View::update_all()
+{
+    for (std::size_t i{}; i < states_.size(); ++i) update(static_cast<lattice::Index>(i));
+}
+
+void View::update_overlays()
+{
+    std::vector<rendering::Sphere> overlays;
+    if (task_ == Task::pause and overlay_)
+    {
+        highlighted_sites_.clear();
+        for (std::size_t i{}; i < states_.size(); ++i)
+            if (highlighted_[i].load(std::memory_order_acquire))
+                highlighted_sites_.push_back(static_cast<lattice::Index>(i));
+        if (not highlighted_sites_.empty())
+            overlay_(*displayed_, highlighted_sites_, overlays);
+    }
+    for (auto& sphere : overlays) sphere.id = 0;
+    spheres_.set_overlays(overlays);
+    overlays_dirty_ = false;
+}
+
+void View::synchronize(Task task)
+{
+    if (task != task_)
+    {
+        task_ = task;
+        overlays_dirty_ = true;
+    }
+    if (states_.consume([this](std::size_t index, std::uint64_t) { update(static_cast<lattice::Index>(index)); })
+        if (task_ == Task::pause) overlays_dirty_ = true;
+    if (overlays_dirty_) update_overlays();
+}
+
+void View::draw(Camera3D& camera, bool picking) { spheres_.draw(camera, picking); }
+
+void View::select(ObjectId id)
+{
+    // The renderer may inspect synchronized state while running, but changing
+    // atom tracking is only allowed while paused to avoid racing a move.
+    if (task_ != Task::pause or id == 0 or id > states_.size()) return;
+    auto const index = id - 1;
+    highlighted_[index].store(not highlighted_[index].load(std::memory_order_relaxed), std::memory_order_release);
+    selected_.store(highlighted_[index].load() ? id : 0, std::memory_order_release);
+    states_.mark(index);
+    overlays_dirty_ = true;
+}
+
+void View::clear_selection()
+{
+    if (task_ != Task::pause) return;
+    for (std::size_t i{}; i < states_.size(); ++i)
+        if (highlighted_[i].exchange(false)) states_.mark(i);
+    selected_.store(0, std::memory_order_release);
+    overlays_dirty_ = true;
+}
+
+void View::show_properties(Task task)
+{
+    if (not ImGui::CollapsingHeader("Microstate", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    text_row("Representation", "Atomic");
+    ImGui::BeginDisabled(task != Task::pause);
+#ifdef _WIN32
+    if (ImGui::Button("Export XYZ"))
+    {
+        const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
+        if (auto path = dialog::show_save_file_dialog_windows(L"Export microstate", L"microstate", L"xyz", filters, 1))
+        {
+            try { utility::file::write<utility::file::Type::xyz>(std::filesystem::path{*path}, displayed_->to_xyz_file(show_bulk_)); export_error_.clear(); }
+            catch (std::exception const& e) { export_error_ = e.what(); }
+        }
+    }
+#else
+    if (ImGui::Button("Export XYZ to microstate.xyz"))
+    {
+        try { utility::file::write<utility::file::Type::xyz>("microstate", displayed_->to_xyz_file(show_bulk_)); export_error_.clear(); }
+        catch (std::exception const& e) { export_error_ = e.what(); }
+    }
+#endif
+    ImGui::EndDisabled();
+    if (not export_error_.empty()) ImGui::TextWrapped("%s", export_error_.c_str());
+}
+
+void View::show_controls()
+{
+    int mode = static_cast<int>(mode_);
+    ImGui::RadioButton("Element", &mode, static_cast<int>(ViewMode::elements));
+    ImGui::SameLine();
+    ImGui::RadioButton("Coordination", &mode, static_cast<int>(ViewMode::coordination));
+#ifndef NDEBUG
+    ImGui::RadioButton("Site index", &mode, static_cast<int>(ViewMode::id));
+#endif
+    const bool bulk_changed = ImGui::Checkbox("Bulk atoms", &show_bulk_);
+    if (mode != static_cast<int>(mode_) or bulk_changed)
+    {
+        mode_ = static_cast<ViewMode>(mode);
+        update_all();
+    }
+}
+
+void View::show_inspection()
+{
+    const auto id = selected_.load(std::memory_order_acquire);
+    if (not id or not ImGui::CollapsingHeader("Inspection", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    const auto index = id - 1;
+    const auto state = unpack(states_.state(index));
+    const auto position = geometry().position(index);
+    text_row("Site index", std::format("{}", index));
+    text_row("Element", std::format("{} ({})", chemistry::name(state.element), chemistry::symbol(state.element)));
+    text_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+    text_row("Position", std::format("{:nm;.5g}, {:nm;.5g}, {:nm;.5g}", position.x(), position.y(), position.z()));
+}

@@ -14,6 +14,13 @@ namespace kmc::observers
     class Composition : public kmc::Observer<SimulationT>
     {
     public:
+        void describe(simulation::Observables& out) const override
+        {
+            auto& plot = out.plot("Composition", simulation::ObservableKind::history,
+                "Occupied-site fraction");
+            for (auto element : elements_)
+                plot.curves.push_back({std::string{magic_enum::enum_name(element)}, {}, {fraction(element)}});
+        }
         explicit Composition(std::filesystem::path const& root = {}) : root_{ root } {}
         using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;

@@ -12,6 +12,15 @@ namespace studies::dealloying::analysis { class EventFlux; }
 class studies::dealloying::analysis::EventFlux : public kmc::Observer<SimulationType>
 {
 public:
+    void describe(simulation::Observables& out) const override
+    {
+        auto& plot = out.plot("Event fluxes", simulation::ObservableKind::history,
+            "Rate", "Hz", {}, {}, true, true);
+        for (auto event : magic_enum::enum_values<Event>())
+            plot.curves.push_back({std::string{magic_enum::enum_name(event)}, {},
+                {data_[event].value ? data_[event].value->value() : std::numeric_limits<double>::quiet_NaN()}});
+    }
+
     using ModelType = Model;
     struct FluxData
     {

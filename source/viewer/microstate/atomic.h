@@ -1,0 +1,85 @@
+#pragma once
+#include "viewer/physical.h"
+#include "viewer/rendering/spheres.h"
+#include "viewer/synchronization/state_buffer.h"
+#include "microstate/atomic/atomic.h"
+#include <functional>
+#include <memory>
+#include <atomic>
+#include <vector>
+#include <span>
+#include <optional>
+
+namespace viewer::atomic
+{
+    using Microstate = microstate::Atomic<>;
+    using Coordination = microstate::atomic::Count;
+    struct State
+    {
+        chemistry::Element element{};
+        Coordination coordination{}, max_neighbors{};
+        bool is_bulk() const noexcept { return coordination == max_neighbors; }
+    };
+    enum class ViewMode { elements, coordination, id };
+
+    using Overlay = std::function<void(Microstate const&,
+        std::span<lattice::Index const>, std::vector<rendering::Sphere>&)>;
+
+    class AtomicReplay;
+
+    class View final : public PhysicalView
+    {
+    public:
+        explicit View(Microstate const&, Overlay = {});
+        ~View() override;
+
+        Geometry const& geometry() const noexcept override { return live_.geometry(); }
+        void synchronize(Task) override;
+        void draw(Camera3D&, bool picking) override;
+        void select(ObjectId) override;
+        void clear_selection() override;
+        void show_properties(Task) override;
+        void show_controls() override;
+        void show_inspection() override;
+        Replay* replay() noexcept override;
+
+        AtomicReplay& enable_replay(std::size_t max_records);
+        void display(Microstate const& state) noexcept { displayed_ = &state; }
+        void publish_sites(std::span<lattice::Index const>, bool moves_atom, Microstate const&);
+
+    private:
+        static std::uint64_t pack(State) noexcept;
+        static State unpack(std::uint64_t) noexcept;
+        static State capture(Microstate::Site const&) noexcept;
+        void publish(Microstate::Site const&) noexcept;
+        void update(lattice::Index);
+        void update_all();
+        void update_overlays();
+
+        Microstate const& live_;
+        Microstate const* displayed_;
+        Overlay overlay_;
+        StateBuffer<std::uint64_t> states_;
+        std::unique_ptr<std::atomic_bool[]> highlighted_;
+        std::atomic<ObjectId> selected_{};
+        rendering::Spheres spheres_;
+        std::unique_ptr<AtomicReplay> replay_;
+        ViewMode mode_{ViewMode::coordination};
+        Task task_{Task::pause};
+        bool show_bulk_{}, overlays_dirty_{true};
+        std::vector<lattice::Index> highlighted_sites_;
+        std::string export_error_;
+    };
+}
+
+namespace viewer
+{
+    template <>
+    struct MicrostateVisualization<atomic::Microstate>
+    {
+        static std::unique_ptr<PhysicalView> create(atomic::Microstate const& state)
+        {
+            return std::make_unique<atomic::View>(state);
+        }
+    };
+}

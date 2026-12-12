@@ -47,6 +47,7 @@ template <class ModelT>
 class kmc::RejectionTreeSimulation final : public Simulation
 {
 public:
+    static constexpr std::string_view algorithm_name{"KMC"};
     using ModelType = ModelT;
     using SetupType = simulation::Setup<ModelT>;
     using AnalysisPlanType = simulation::AnalysisPlan<RejectionTreeSimulation>;

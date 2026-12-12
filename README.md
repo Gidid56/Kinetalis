@@ -269,7 +269,7 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
-The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; the dealloying extension supplies study-specific analysis panels. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
+The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; observers expose scientific measurements directly to the generic plotting interface. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests
 
@@ -307,7 +307,7 @@ Every module has its own feature-oriented README with examples, implementation d
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
 | [Batch](source/batch/README.md) | Parallel campaigns, provenance and ensemble statistics |
-| [Viewer](source/viewer/README.md) | Interactive rendering, inspection and trajectory replay |
+| [Viewer](source/viewer/README.md) | Interactive physical scenes, automatic scientific plots and bounded trajectory replay |
 | [Utility](source/utility/README.md) | CSV, files, timers and shared implementation helpers |
 
 ### Extend the framework

@@ -40,6 +40,16 @@ public:
             observer->set_resolution(resolution);
     }
 
+    // The consumer is installed before execution and sees each completed
+    // observer snapshot at that observer's own resolution.
+    void set_snapshot_consumer(typename ObserverType::SnapshotConsumer consumer)
+    {
+        require_created();
+        snapshot_consumer_ = std::move(consumer);
+        for (auto& observer : observers_)
+            observer->snapshot_consumer_ = snapshot_consumer_;
+    }
+
     // Optional observer settings may change subscriptions after add().
     // Refresh once before each run, not in the event dispatch hot path.
     void refresh_subscriptions()
@@ -85,6 +95,7 @@ public:
         auto observer = std::make_unique<ObserverT>(std::forward<Arguments>(arguments)...);
 
         auto& result = *observer;
+        result.snapshot_consumer_ = snapshot_consumer_;
         observers_.push_back(std::move(observer));
         register_subscriptions(result);
         return result;
@@ -185,6 +196,7 @@ private:
         Registry::register_observer(observer);
     }
 
+    typename ObserverType::SnapshotConsumer snapshot_consumer_;
     std::vector<std::unique_ptr<ObserverType>> observers_;
     std::vector<ObserverType*> snapshots_, stopping_;
 };

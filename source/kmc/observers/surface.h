@@ -13,6 +13,11 @@ namespace kmc::observers
     class Surface : public kmc::Observer<SimulationT>
     {
     public:
+        void describe(simulation::Observables& out) const override
+        {
+            out.series("Surface sites", "", static_cast<double>(sites_));
+            out.series("Broken bonds", "", static_cast<double>(bonds_));
+        }
         explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
         using typename kmc::Observer<SimulationT>::Subscription;
         using C = typename SimulationT::MicrostateType;

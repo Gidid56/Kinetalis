@@ -52,6 +52,23 @@ namespace kmc::observers
 
         auto const& last_data() const noexcept { return last_data_; }
 
+        void describe(simulation::Observables& out) const override
+        {
+            auto& plot = out.plot("Time-weighted activity", simulation::ObservableKind::distribution,
+                "Activity fraction", "", "Coordination");
+            std::map<std::string, simulation::ObservableCurve> curves;
+            if (last_data_.residence_time.value() > 0.0)
+                for (auto const& [key, value] : last_data_.groups)
+                {
+                    auto label = std::format("{} {}", magic_enum::enum_name(key.event), key.element);
+                    auto& curve = curves[label];
+                    curve.label = label;
+                    curve.x.push_back(static_cast<double>(key.coordination));
+                    curve.y.push_back(value.activity_time / last_data_.residence_time.value());
+                }
+            for (auto& [_, curve] : curves) plot.curves.push_back(std::move(curve));
+        }
+
     private:
         struct GroupState
         {
