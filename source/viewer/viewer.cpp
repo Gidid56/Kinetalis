@@ -129,7 +129,8 @@ Viewer& Viewer::align_camera_to(math::Vector<3> axis)
                      Magnum::Math::tan(camera_->field_of_view() / 2) };
     const auto center{ to_magnum(geometry_->shape().center()) };
 
-    camera_->set_view_parameters(center + to_magnum(top_surface), center, to_magnum(up_axis));
+    constexpr float alignment_distance_scale{0.85f};
+    camera_->set_view_parameters(center + alignment_distance_scale * to_magnum(top_surface), center, to_magnum(up_axis));
 
     return *this;
 }
@@ -150,13 +151,13 @@ void Viewer::drawEvent()
         axes_->draw(camera_->camera());
 
     Renderer::disable(Renderer::Feature::DepthTest);
-    //Renderer::enable(Renderer::Feature::ScissorTest);
+    Renderer::enable(Renderer::Feature::ScissorTest);
 
     gui_->draw();
 
     controller_.consume_request();
 
-    //Renderer::disable(Renderer::Feature::ScissorTest);
+    Renderer::disable(Renderer::Feature::ScissorTest);
     Renderer::enable(Renderer::Feature::DepthTest);
 
     swapBuffers();
@@ -239,19 +240,25 @@ void Viewer::double_click_event(PointerEvent& event)
 {
     if (not physical_ or not gui_->show_scene()) return;
 
-    const Vector2 position = event.position() * Vector2{framebufferSize()} / Vector2{windowSize()};
-    auto pixel = Vector2i{Magnum::Math::round(position)};
-    pixel.y() = index_buffer_.viewport().sizeY() - pixel.y() - 1;
     const auto size = index_buffer_.viewport().size();
-    if (pixel.x() < 0 or pixel.y() < 0 or pixel.x() >= size.x() or pixel.y() >= size.y()) return;
+    const auto window = windowSize();
+    if (window.x() <= 0 or window.y() <= 0 or size.x() <= 0 or size.y() <= 0) return;
+    const Vector2 position = event.position() * Vector2{size} / Vector2{window};
+    if (position.x() < 0 or position.y() < 0 or position.x() >= size.x() or position.y() >= size.y()) return;
+    auto pixel = Vector2i{position};
+    pixel.y() = size.y() - pixel.y() - 1;
 
     physical_->synchronize(controller_.task());
     Renderer::disable(Renderer::Feature::Blending);
+    Renderer::disable(Renderer::Feature::ScissorTest);
     Renderer::enable(Renderer::Feature::DepthTest);
-    index_buffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth).bind();
+    Renderer::setDepthMask(true);
+    index_buffer_.bind();
+    index_buffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth);
     physical_->draw(camera_->camera(), true);
-    const auto id = index_buffer_.read(Magnum::Range2Di::fromSize(pixel, {1, 1}),
-        {Magnum::PixelFormat::R32UI}).pixels<Magnum::UnsignedInt>()[0][0];
+    const auto image = index_buffer_.read(Magnum::Range2Di::fromSize(pixel, {1, 1}),
+        {Magnum::PixelFormat::R32UI});
+    const auto id = image.pixels<Magnum::UnsignedInt>()[0][0];
     defaultFramebuffer.bind();
     Renderer::enable(Renderer::Feature::Blending);
     if (id) physical_->select(id);
