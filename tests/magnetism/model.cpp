@@ -1,4 +1,6 @@
 #include "magnetism/model.h"
+#include "magnetism/setups/setups.h"
+#include "magnetism/analysis/plans.h"
 #include "metropolis/simulation.h"
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
@@ -123,7 +125,49 @@ namespace
     static_assert(not magnetic::IsHamiltonianFor<LocalField, microstate::Spins<spin::XY>>);
     static_assert(std::same_as<magnetic::Model<spin::Ising>, magnetic::Model<spin::Ising, Exchange>>);
 
+    template <class Model_>
+    void check_study_factories()
+    {
+        using Sim = magnetic::Simulation<Model_>;
+        using Value = typename Model_::Value;
+        const Model_ model{Exchange{0.01_eV}, 300_K};
+        auto aligned = magnetic::setups::aligned(model, magnetic::setups::fcc(1200_pm));
+        auto random = magnetic::setups::random(model, magnetic::setups::fcc(1200_pm));
+        random.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+        Sim ordered{aligned}, disordered{random}, reference{random};
+        ut::expect(ordered.microstate().size() > 0u);
+        ut::expect(ordered.model().temperature() == model.temperature());
+        for (std::size_t i{}; i < ordered.microstate().size(); ++i)
+        {
+            auto const& value = ordered.microstate().spins()[i];
+            if constexpr (std::same_as<Value, spin::Ising>)
+                ut::expect(value == 1);
+            else if constexpr (std::same_as<Value, spin::XY>)
+                ut::expect(value == Value::unit_x());
+            else
+                ut::expect(value == Value::unit_z());
+            ut::expect(disordered.microstate().spins()[i] == reference.microstate().spins()[i]);
+        }
+
+        auto basic = magnetic::analysis::plans::basic<Model_>({});
+        ut::expect(basic.size() == std::size_t{3});
+        auto statistics = magnetic::analysis::plans::statistics<Model_>({});
+        ut::expect(statistics.size() == std::size_t{4});
+        ut::expect(statistics.template find<metropolis::Energy>() != nullptr);
+        ut::expect(statistics.template find<metropolis::Acceptance>() != nullptr);
+        ut::expect(statistics.template find<magnetic::Magnetization>() != nullptr);
+        statistics.template add<simulation::limit::Attempts>().set_limit(10);
+        ut::expect(disordered.run(statistics) == simulation::Status::analysed);
+        ut::expect(disordered.attempts() == simulation::Step{10});
+    }
+
     ut::suite<"magnetism.model"> tests = [] {
+        "study setup and plan factories support all spin representations"_test = [] {
+            check_study_factories<magnetic::IsingModel>();
+            check_study_factories<magnetic::XYModel>();
+            check_study_factories<magnetic::HeisenbergModel>();
+        };
+
         "Hamiltonians can be substituted independently of the spin proposal mechanism"_test = [] {
             using Model = magnetic::Model<spin::Ising, LocalField>;
             using Simulation = metropolis::Simulation<Model>;
