@@ -12,7 +12,7 @@ The default model represents Ag–Au alloys on a fixed FCC lattice. Ag dissolves
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 
 using namespace physics::unit::literals;
 using namespace studies::dealloying;
@@ -21,7 +21,7 @@ auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
 kmc::Simulation<Model> simulation{ setup };
 
 auto plan = analysis::plans::statistics("results");
-plan.add<control::StepLimit>().set_limit(1000);
+plan.add<simulation::limit::Steps>().set_limit(1000);
 simulation.run(plan);
 ~~~
 

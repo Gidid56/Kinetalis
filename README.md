@@ -135,7 +135,7 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
 #include "kmc/observers/composition_profile.h"
@@ -154,7 +154,7 @@ plan.add<kmc::observers::Time>("results");
 plan.add<kmc::observers::Surface>("results");
 plan.add<kmc::observers::CompositionProfile>("results").set_axis(math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
-plan.add<control::StepLimit>().set_limit(10000);
+plan.add<simulation::limit::Steps>().set_limit(10000);
 
 simulation.run(plan);
 ~~~
@@ -233,7 +233,7 @@ auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
 kmc::Simulation<Model> simulation{setup};
 
 auto plan = analysis::plans::statistics("results");
-plan.add<control::StepLimit>().set_limit(1000);
+plan.add<simulation::limit::Steps>().set_limit(1000);
 simulation.run(plan);
 ~~~
 

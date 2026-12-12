@@ -8,7 +8,7 @@
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/observers/composition_profile.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>
@@ -72,7 +72,7 @@ namespace
                 ut::expect(kinetics.temperature() == 300_K);
             }
             auto plan{ campaign.analysis_plan({}) };
-            ut::expect(plan.find<control::WallTimeLimit>() != nullptr);
+            ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
             ut::expect(plan.find<studies::dealloying::analysis::Regime>() != nullptr);
         };
 
@@ -115,10 +115,10 @@ namespace
                 ut::expect(mobile_gold > 0u);
 
                 simulation::AnalysisPlan<kmc::Simulation<monolayer::Model>> plan;
-                plan.add<control::StepLimit>().set_limit(100);
-                plan.add<control::RejectionLimit>().set_limit(4096);
+                plan.add<simulation::limit::Steps>().set_limit(100);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
                 sim.run(plan);
-                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(sim));
+                ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(sim));
                 ut::expect(sim.step() > 0u);
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);

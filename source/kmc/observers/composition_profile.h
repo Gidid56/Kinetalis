@@ -26,7 +26,7 @@ namespace kmc::observers
             using namespace physics::unit::literals;
             auto& plot = out.profile("Composition profile", "Site fraction", "", std::string{magic_enum::enum_flags_name(axis_)}, "nm");
             auto add = [&](Element element, std::string label) {
-                simulation::ObservableCurve curve{std::move(label), {}, {}};
+                simulation::observable::Curve curve{std::move(label), {}, {}};
                 for (auto const& layer : layers_)
                 {
                     curve.x.push_back((layer.position - Position{}).value() / 1e-9);

@@ -76,7 +76,7 @@ Element sampling respects physical site fractions, including implicit vacancies.
 
 ### 4. Simulation setup and shared state
 
-[`simulation::Base`](base.h) owns the RNG, accepted-step and rejection counters, simulation status and computational timers. `attempts()` is the sum of accepted steps and rejections. [`simulation::Setup<Model_>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `Microstate` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
+[`simulation::Base`](base.h) owns the RNG, accepted-step and rejection counters, and the computational timer. `attempts()` is the sum of accepted steps and rejections. [`simulation::Setup<Model_>`](setup.h) bundles a model, geometry specification, seeded microstate initializer, name and optional seed. It depends only on the model's `Microstate` and the geometry interface, not on KMC. The concrete simulation owns the physical microstate. Its initializer receives shared immutable geometry and the simulation RNG; history-dependent measurements belong to analysis observers.
 
 The concrete simulation exposes its microstate directly through `microstate()`. Typed observers use this interface without an intermediate microstate-access capability.
 
@@ -99,9 +99,9 @@ Physical time describes stochastic evolution under the KMC scheduler; computatio
 
 The common `Base::run()` function manages the analysis session, pause/resume, stopping criteria and computational timing. It uses C++23 explicit-object static dispatch to call the concrete algorithm's `iterate(plan)` function. An optional `prepare_run(plan)` hook configures algorithm-specific observation requirements before execution.
 
-`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan alone owns the optional snapshot consumer. Snapshot observation defaults to enabled; stopping checks are opt-in. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal accepted states once each. Finalization always sees the terminal simulation state, including a rejection-only tail. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria include `control::StepLimit`, `control::AttemptLimit`, `control::RejectionLimit` and `control::WallTimeLimit`.
+`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan alone owns the optional snapshot consumer. Snapshot observation defaults to enabled; stopping checks are opt-in. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal accepted states once each. Finalization always sees the terminal simulation state, including a rejection-only tail. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria ([limit.h](limit.h)) include `simulation::limit::Steps`, `simulation::limit::Attempts`, `simulation::limit::Rejections` and `simulation::limit::Runtime`.
 
-The simulation tracks consecutive rejections in addition to accepted steps and total attempts. `RejectionLimit` stops after a session-relative consecutive rejection streak: a new plan excludes earlier attempts, while pausing and resuming preserves the streak.
+The simulation tracks consecutive rejections in addition to accepted steps and total attempts. `simulation::limit::Rejections` stops after a session-relative consecutive rejection streak: a new plan excludes earlier attempts, while pausing and resuming preserves the streak.
 
 Physical time and event-specific measurements remain algorithm-specific. Rejection-sensitive equilibrium averages must account for all attempted moves, even when snapshots are published at accepted-step intervals.
 
@@ -109,15 +109,17 @@ Register a reusable observer template without repeating the simulation type:
 
 ~~~cpp
 simulation::AnalysisPlan<Simulation_> plan;
-auto& limit = plan.add<control::StepLimit>().set_limit(1000);
-auto& same_limit = plan.get<control::StepLimit>();
+auto& limit = plan.add<simulation::limit::Steps>().set_limit(1000);
+auto& same_limit = plan.get<simulation::limit::Steps>();
 ~~~
 
-Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<control::StepLimit<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
+Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<simulation::limit::Steps<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
+
+The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and per-step performance.
 
 ## Scientific observables
 
-An observer may override `describe(Observables&)` to expose its completed measurement as named scalars, historical series, profiles or distributions. This is a value-owned scientific contract without graphics-library types. The plan can install a snapshot consumer before execution; it runs after each observer's own snapshot and receives the exact simulation coordinates. When no consumer is attached, scientific descriptions are not evaluated. File output and measurement scheduling are unchanged.
+An observer may override `describe(Observables&)` to expose its completed measurement as named scalars, historical series, profiles or distributions. This is a value-owned scientific contract without graphics-library types. `simulation::Observables` is the measurement container; the supporting plot, curve and coordinate types are in `simulation::observable` ([observable.h](observable.h)). The plan can install a snapshot consumer before execution; it runs after each observer's own snapshot and receives the exact simulation coordinates. When no consumer is attached, scientific descriptions are not evaluated. File output and measurement scheduling are unchanged.
 
 ~~~cpp
 void describe(simulation::Observables& out) const override

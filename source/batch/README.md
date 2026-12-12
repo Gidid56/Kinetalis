@@ -32,7 +32,7 @@ A campaign combines physical setups with a common analysis-plan factory, replica
 ~~~cpp
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 
 using namespace physics::unit::literals;
 
@@ -46,7 +46,7 @@ auto make_campaign = [] {
         },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
-            plan.add<control::StepLimit>().set_limit(1000);
+            plan.add<simulation::limit::Steps>().set_limit(1000);
             return plan;
         },
     };

@@ -78,7 +78,7 @@ namespace kmc::observers
                     }
                     for (auto const& [label, counts] : groups)
                     {
-                        simulation::ObservableCurve curve{label, {}, {}};
+                        simulation::observable::Curve curve{label, {}, {}};
                         for (unsigned n{}; n <= maximum; ++n)
                         {
                             curve.x.push_back(n);
@@ -92,7 +92,7 @@ namespace kmc::observers
                 {
                     auto& plot = out.distribution(title, "Count", "", "Kinetic class");
                     plot.log_y = true;
-                    simulation::ObservableCurve curve{"Population", {}, {}};
+                    simulation::observable::Curve curve{"Population", {}, {}};
                     auto const& counts = counts_[outcome];
                     for (std::size_t i{1}; i < counts.size(); ++i)
                     {

@@ -1,6 +1,6 @@
 #include "../support/simulation_fixture.h"
 #include "kmc/observers/composition_profile.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>
@@ -49,10 +49,10 @@ namespace
             auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
             auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
             auto& z{ plan.add<kmc::observers::CompositionProfile>() };
-            plan.add<control::StepLimit>().set_limit(100);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(100);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             simulation.run(plan);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step() > 0u);
             ut::expect(x.uses_direct_indexing() and y.uses_direct_indexing() and z.uses_direct_indexing());
             check_profile(x, simulation, math::Axis::x);
@@ -79,10 +79,10 @@ namespace
             TestSimulation simulation{ setup };
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& profile{ plan.add<kmc::observers::CompositionProfile>() };
-            plan.add<control::StepLimit>().set_limit(100);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(100);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             simulation.run(plan);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step() == simulation::Step{ 100 });
             ut::expect(not profile.uses_direct_indexing());
             check_profile(profile, simulation, math::Axis::z);

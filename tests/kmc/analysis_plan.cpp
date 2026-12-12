@@ -1,5 +1,5 @@
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/simulation.h"
 
 #include <boost/ut.hpp>
@@ -59,16 +59,16 @@ namespace
             FirstPlan plan;
             auto& generic{ plan.add<GenericObserver>() };
             auto& local{ plan.add<LocalObserver>() };
-            auto& limit{ plan.add<control::StepLimit>().set_limit(10) };
+            auto& limit{ plan.add<simulation::limit::Steps>().set_limit(10) };
             static_assert(std::same_as<decltype(generic), GenericObserver<First>&>);
-            static_assert(std::same_as<decltype(limit), control::StepLimit<First>&>);
+            static_assert(std::same_as<decltype(limit), simulation::limit::Steps<First>&>);
 
             ut::expect(plan.size() == 3u);
             ut::expect(plan.find<GenericObserver>() == &generic);
             ut::expect(plan.find<GenericObserver<First>>() == &generic);
             ut::expect(&plan.get<LocalObserver>() == &local);
-            ut::expect(&plan.get<control::StepLimit>() == &limit);
-            ut::expect(&plan.get<control::StepLimit<First>>() == &limit);
+            ut::expect(&plan.get<simulation::limit::Steps>() == &limit);
+            ut::expect(&plan.get<simulation::limit::Steps<First>>() == &limit);
             ut::expect(plan.status() == FirstPlan::Status::created);
         };
 

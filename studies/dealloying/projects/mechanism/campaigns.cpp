@@ -7,7 +7,7 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include <utility>
 
 using namespace physics::unit::literals;
@@ -158,7 +158,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = std::move(setups),
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan{ plans::regime_outcome(path) };
-                plan.get<control::WallTimeLimit>().set_limit(8_h);
+                plan.get<simulation::limit::Runtime>().set_limit(8_h);
                 return plan;
             },
             .postprocessor = dealloying::postprocess::summarize_regimes,

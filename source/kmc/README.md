@@ -14,7 +14,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/observers/time.h"
 
 using namespace physics::unit::literals;
@@ -28,7 +28,7 @@ kmc::Simulation<dealloying::Model> simulation{ setup };
 
 dealloying::AnalysisPlan plan;
 plan.add<kmc::observers::Time>("results");
-plan.add<control::StepLimit>().set_limit(100);
+plan.add<simulation::limit::Steps>().set_limit(100);
 
 auto status = simulation.run(plan);
 ~~~
@@ -171,16 +171,16 @@ plan.add<kmc::observers::Surface>("results")
     .set_resolution({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");
-plan.add<control::StepLimit>().set_limit(10000);
-plan.add<control::WallTimeLimit>().set_limit(10_min);
-plan.add<control::RejectionLimit>().set_limit(4096);
+plan.add<simulation::limit::Steps>().set_limit(10000);
+plan.add<simulation::limit::Runtime>().set_limit(10_min);
+plan.add<simulation::limit::Rejections>().set_limit(4096);
 ~~~
 
-`StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `RejectionLimit` stops the session after the specified number of consecutive rejected attempts. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
+`simulation::limit::Steps` and `simulation::limit::Runtime` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `simulation::limit::Rejections` stops the session after the specified number of consecutive rejected attempts. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Snapshots are enabled by default. Observers explicitly opt in to selection, accepted processing and stopping checks by overriding `observes_selected()`, `observes_processed()` and `observes_stopping()`. Selection includes rejected attempts; processing is delivered only for accepted events after state and rate updates. Class population tracking is enabled only when requested.
 
-**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [observer catalogue](observers/README.md).
+**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](limit.h) · [observer catalogue](observers/README.md).
 
 ### 6. Controlled simulation sessions
 

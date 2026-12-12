@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "plans.h"
 #include "kmc/observers/settings.h"
-#include "simulation/observers/performance.h"
+#include "simulation/performance.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/composition.h"
 #include "kmc/observers/rate_classes.h"
@@ -22,7 +22,7 @@ namespace studies::dealloying::analysis::plans
 
         plan.add<kmc::observers::Settings>(path);
         plan.add<kmc::observers::RateClasses>(path);
-        plan.add<simulation::observers::Performance>(path);
+        plan.add<simulation::Performance>(path);
         plan.add<kmc::observers::Time>(path);
 
         return plan;

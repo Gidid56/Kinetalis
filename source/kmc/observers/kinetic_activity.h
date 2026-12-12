@@ -46,8 +46,8 @@ namespace kmc::observers
         void describe(simulation::Observables& out) const override
         {
             auto& plot = out.distribution("Kinetic activity by class", "Activity fraction", "", "Kinetic class");
-            simulation::ObservableCurve selected{"Attempt-weighted", {}, {}};
-            simulation::ObservableCurve weighted{"Time-weighted", {}, {}};
+            simulation::observable::Curve selected{"Attempt-weighted", {}, {}};
+            simulation::observable::Curve weighted{"Time-weighted", {}, {}};
             if (last_data_.samples and last_data_.residence_time.value() > 0.0)
                 for (std::size_t i{1}; i < last_data_.classes.size(); ++i)
                 {

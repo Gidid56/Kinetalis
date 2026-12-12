@@ -1,7 +1,7 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "microstate/atomic/atomic.h"
 
 #include <boost/ut.hpp>
@@ -464,11 +464,11 @@ namespace
             auto const initial_classes{ simulation.kinetics().kinetic_classes() };
             simulation::AnalysisPlan<kmc::Simulation<ProbeModel>> plan;
             auto& selected{ plan.add<SelectedSlots>() };
-            plan.add<control::StepLimit>().set_limit(320);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(320);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), simulation::Step{ 320 }));
             ut::expect(logical_slot_keys(simulation) == initial_keys);
             ut::expect(simulation.kinetics().kinetic_classes() == initial_classes);

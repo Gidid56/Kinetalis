@@ -1,5 +1,5 @@
 #include "../../support/simulation_fixture.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/process.h"
 #include "kmc/observers/site_population.h"
@@ -34,11 +34,11 @@ namespace
             kmc::Simulation<CompositionModel> simulation{ setup };
             simulation::AnalysisPlan<kmc::Simulation<CompositionModel>> plan;
             auto& site_population{ plan.add<kmc::observers::SitePopulation>() };
-            plan.add<control::StepLimit>().set_limit(25);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(25);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             std::map<kmc::observers::SitePopulation<kmc::Simulation<CompositionModel>>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())

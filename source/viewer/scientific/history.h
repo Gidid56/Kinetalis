@@ -9,9 +9,9 @@
 
 namespace viewer
 {
-    using Coordinate = simulation::SampleCoordinate;
+    using Coordinate = simulation::observable::Coordinate;
 
-    inline std::optional<double> coordinate(simulation::SampleCoordinates const& sample, Coordinate axis)
+    inline std::optional<double> coordinate(simulation::observable::Coordinates const& sample, Coordinate axis)
     {
         switch (axis)
         {
@@ -31,13 +31,13 @@ namespace viewer
     public:
         struct Curve
         {
-            std::vector<simulation::SampleCoordinates> coordinates;
+            std::vector<simulation::observable::Coordinates> coordinates;
             std::vector<double> x, y;
         };
 
         struct Panel
         {
-            simulation::ObservablePlot descriptor;
+            simulation::observable::Plot descriptor;
             std::map<std::string, Curve> curves;
             Coordinate axis{Coordinate::steps};
             bool log_x{}, log_y{};
@@ -80,12 +80,12 @@ namespace viewer
                         panel.descriptor = std::move(plot);
                     }
 
-                    if (kind != simulation::ObservableKind::history)
+                    if (kind != simulation::observable::Kind::history)
                         panel.curves.clear();
                     for (auto& curve : curves)
                     {
                         auto& dest = panel.curves[curve.label];
-                        if (kind == simulation::ObservableKind::history)
+                        if (kind == simulation::observable::Kind::history)
                         {
                             if (curve.y.size() != 1) continue;
                             if (dest.y.size() >= limit_)

@@ -2,12 +2,12 @@
 #include "observer.h"
 #include "physics/format.h"
 
-namespace control
+namespace simulation::limit
 {
-    template <class Simulation_> class StepLimit;
-    template <class Simulation_> class AttemptLimit;
-    template <class Simulation_> class RejectionLimit;
-    template <class Simulation_> class WallTimeLimit;
+    template <class Simulation_> class Steps;
+    template <class Simulation_> class Attempts;
+    template <class Simulation_> class Rejections;
+    template <class Simulation_> class Runtime;
 }
 
 #include <algorithm>
@@ -18,7 +18,7 @@ namespace control
 #include <string_view>
 
 template <class Simulation_>
-class control::StepLimit : public simulation::Observer<Simulation_>
+class simulation::limit::Steps : public simulation::Observer<Simulation_>
 {
 public:
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
@@ -35,7 +35,7 @@ private:
 };
 
 template <class Simulation_>
-class control::AttemptLimit : public simulation::Observer<Simulation_>
+class simulation::limit::Attempts : public simulation::Observer<Simulation_>
 {
 public:
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
@@ -57,7 +57,7 @@ private:
 
 // Stop after consecutive rejected attempts within the current analysis session.
 template <class Simulation_>
-class control::RejectionLimit : public simulation::Observer<Simulation_>
+class simulation::limit::Rejections : public simulation::Observer<Simulation_>
 {
 public:
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
@@ -87,7 +87,7 @@ private:
 };
 
 template <class Simulation_>
-class control::WallTimeLimit : public simulation::Observer<Simulation_>
+class simulation::limit::Runtime : public simulation::Observer<Simulation_>
 {
 public:
     // Limit computational runtime, not the physical simulation time.

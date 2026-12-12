@@ -71,7 +71,7 @@ namespace viewer
                 {
                     const auto source = sources_.try_emplace(&observer, sources_.size()).first->second;
                     samples_.publish(ScientificSample{source,
-                        std::string{observer.name()}, simulation::SampleCoordinates::capture(sim),
+                        std::string{observer.name()}, simulation::observable::Coordinates::capture(sim),
                         std::move(data)});
                 }
             });
@@ -105,7 +105,7 @@ namespace viewer
 
         void publish_progress(Simulation const& sim)
         {
-            Progress result{simulation::SampleCoordinates::capture(sim), sim.rejection_fraction().value(), {}};
+            Progress result{simulation::observable::Coordinates::capture(sim), sim.rejection_fraction().value(), {}};
             if constexpr (requires { sim.temperature(); })
                 result.properties.emplace_back("Temperature", std::format("{}", sim.temperature()));
             samples_.publish(std::move(result));

@@ -1,7 +1,7 @@
 #include "../support/simulation_fixture.h"
 
 #include "kmc/observers/time.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/observers/composition.h"
 #include "kmc/observers/kinetic_activity.h"
 #include "kmc/observers/kinetic_statistics.h"
@@ -65,8 +65,8 @@ namespace
             ut::expect(simulation.run_duration() == physics::quantity::Duration{});
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>() };
-            plan.add<control::StepLimit>().set_limit(20);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(20);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.step() == simulation::Step{20});
             ut::expect(probe.initial == physics::quantity::Duration{});
@@ -89,19 +89,19 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> first;
-            first.add<control::StepLimit>().set_limit(5);
-            first.add<control::RejectionLimit>().set_limit(4096);
+            first.add<simulation::limit::Steps>().set_limit(5);
+            first.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
-            ut::expect(not first.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not first.get<simulation::limit::Rejections>().stop_requested(simulation));
             const auto start_time{ simulation.time() };
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
 
-            second.add<control::StepLimit>().set_limit(14);
-            second.add<control::RejectionLimit>().set_limit(4096);
+            second.add<simulation::limit::Steps>().set_limit(14);
+            second.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(second) == simulation::Status::analysed);
-            ut::expect(not second.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not second.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(probe.starts == 1u and probe.completions == 1u);
             std::vector<simulation::Step> steps;
             for (auto const& snapshot : probe.snapshots)
@@ -281,11 +281,11 @@ namespace
                 auto& populations{ plan.add<kmc::observers::SitePopulation>() };
                 auto& composition{ plan.add<kmc::observers::Composition>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations, composition) };
-                plan.add<control::StepLimit>().set_limit(8);
-                plan.add<control::RejectionLimit>().set_limit(4096);
+                plan.add<simulation::limit::Steps>().set_limit(8);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
 
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
-                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+                ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
                 ut::expect(ut::eq(simulation.step(), simulation::Step{8}));
                 ut::expect(ut::eq(verify.events, std::size_t{8}));
             }
@@ -321,10 +321,10 @@ namespace
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
             plan.add<CheckingObserver>(32, setup.model.processes());
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(not statistics.counts().at(event::Outcome::accepted).empty())
                 << "descriptor-based statistics record accepted kinetic events";
             ut::expect(not statistics.counts().at(event::Outcome::active).empty());

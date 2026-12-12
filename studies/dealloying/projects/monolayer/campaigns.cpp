@@ -3,9 +3,9 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/rng.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/observers/settings.h"
-#include "simulation/observers/performance.h"
+#include "simulation/performance.h"
 #include "microstate/atomic/observers/configuration.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/rate_classes.h"
@@ -54,8 +54,8 @@ namespace studies::dealloying::projects::monolayer
                     plan.add<kmc::observers::Settings>(path);
                     plan.add<kmc::observers::RateClasses>(path);
                     plan.add<kmc::observers::Time>(path);
-                    plan.add<simulation::observers::Performance>(path);
-                    plan.add<control::StepLimit>().set_limit(1'000'000);
+                    plan.add<simulation::Performance>(path);
+                    plan.add<simulation::limit::Steps>().set_limit(1'000'000);
                     plan.set_resolution({1000,1.5});
                     plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({10000,2.0});
                     return plan;

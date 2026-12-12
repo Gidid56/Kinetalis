@@ -1,5 +1,5 @@
 #pragma once
-#include "simulation/observables.h"
+#include "simulation/observable.h"
 #include <mutex>
 #include <deque>
 #include <vector>
@@ -12,7 +12,7 @@ namespace viewer
 {
     struct Progress
     {
-        simulation::SampleCoordinates coordinates;
+        simulation::observable::Coordinates coordinates;
         double rejection_fraction{};
         std::vector<std::pair<std::string, std::string>> properties;
     };
@@ -21,7 +21,7 @@ namespace viewer
     {
         std::size_t source{};
         std::string observer;
-        simulation::SampleCoordinates coordinates;
+        simulation::observable::Coordinates coordinates;
         simulation::Observables data;
     };
 

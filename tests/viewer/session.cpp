@@ -3,7 +3,7 @@
 #include "viewer/scientific/history.h"
 #include "viewer/number_format.h"
 #include "viewer/synchronization/state_buffer.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <array>
 #include <stop_token>
@@ -64,7 +64,7 @@ namespace
                 simulation::AnalysisPlan<TestSimulation> plan;
                 plan.add<Measurement>("fast").set_resolution({2, 1.0});
                 plan.add<Measurement>("slow").set_resolution({3, 1.0});
-                plan.add<control::StepLimit>().set_limit(5);
+                plan.add<simulation::limit::Steps>().set_limit(5);
                 return plan;
             }};
             ut::expect(session.algorithm_name().empty());
@@ -89,7 +89,7 @@ namespace
         "viewer bindings configure the session once before execution"_test = [] {
             viewer::Session<TestSimulation> session{{}, [](auto const&) {
                 simulation::AnalysisPlan<TestSimulation> plan;
-                plan.add<control::StepLimit>().set_limit(2);
+                plan.add<simulation::limit::Steps>().set_limit(2);
                 return plan;
             }};
             auto binding = [](TestSimulation const& sim, auto& plan) {
@@ -106,7 +106,7 @@ namespace
         };
 
         "history defaults to accepted steps and honors available observer coordinates"_test = [] {
-            using C = simulation::SampleCoordinate;
+            using C = simulation::observable::Coordinate;
             viewer::SampleBuffer buffer{4};
             simulation::Observables data;
             data.series("Default", "", 1.0);

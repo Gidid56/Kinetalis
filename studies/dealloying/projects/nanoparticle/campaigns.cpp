@@ -2,7 +2,7 @@
 #include "campaigns.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
@@ -28,7 +28,7 @@ namespace studies::dealloying::projects::nanoparticle
                 auto plan = analysis::plans::basic(path);
                 plan.add<kmc::observers::Time>(path);
                 plan.add<kmc::observers::Surface>(path);
-                plan.add<control::WallTimeLimit>().set_limit(1_min);
+                plan.add<simulation::limit::Runtime>().set_limit(1_min);
                 return plan;
             },
         };

@@ -1,5 +1,5 @@
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 
 #include <boost/ut.hpp>
 #include <stop_token>
@@ -83,9 +83,9 @@ namespace
             TestSimulation sim;
             Plan plan;
             auto& typed = plan.add<TypedProbe>().set_resolution({1, 1.0});
-            auto& limit = plan.add<control::StepLimit>().set_limit(2);
-            static_assert(std::same_as<decltype(limit), control::StepLimit<TestSimulation>&>);
-            ut::expect(&plan.get<control::StepLimit>() == &limit);
+            auto& limit = plan.add<simulation::limit::Steps>().set_limit(2);
+            static_assert(std::same_as<decltype(limit), simulation::limit::Steps<TestSimulation>&>);
+            ut::expect(&plan.get<simulation::limit::Steps>() == &limit);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(typed.start == &sim and typed.end == &sim);
             ut::expect(typed.last_step == simulation::Step{2});
@@ -94,7 +94,7 @@ namespace
         "generic run tracks accepted and rejected moves independently"_test = [] {
             TestSimulation sim;
             Plan plan;
-            plan.add<control::AttemptLimit>().set_limit(5);
+            plan.add<simulation::limit::Attempts>().set_limit(5);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(sim.step() == simulation::Step{2});
             ut::expect(sim.attempts() == simulation::Step{5});
@@ -104,7 +104,7 @@ namespace
 
         "rejection limit is independent of KMC events and resets on acceptance"_test = [] {
             TestSimulation sim;
-            control::RejectionLimit<TestSimulation> limit;
+            simulation::limit::Rejections<TestSimulation> limit;
             limit.set_limit(2);
             limit.initialize(sim);
             ut::expect(not limit.observes_snapshots() and limit.observes_stopping());
@@ -117,7 +117,7 @@ namespace
             ut::expect(not limit.stop_requested(sim));
             sim.attempt(false);
             ut::expect(limit.stop_requested(sim));
-            ut::expect(control::RejectionLimit<TestSimulation>{}.set_limit(0).stop_requested(sim));
+            ut::expect(simulation::limit::Rejections<TestSimulation>{}.set_limit(0).stop_requested(sim));
             limit.initialize(sim);
             ut::expect(not limit.stop_requested(sim));
             sim.attempt(false);
@@ -129,12 +129,12 @@ namespace
         "new plans exclude previous rejections while paused plans preserve their streak"_test = [] {
             RejectingSimulation sim;
             simulation::AnalysisPlan<RejectingSimulation> first;
-            first.add<control::RejectionLimit>().set_limit(3);
+            first.add<simulation::limit::Rejections>().set_limit(3);
             ut::expect(sim.run(first) == simulation::Status::analysed);
             ut::expect(sim.attempts() == simulation::Step{3});
 
             simulation::AnalysisPlan<RejectingSimulation> next;
-            auto& limit = next.add<control::RejectionLimit>().set_limit(2);
+            auto& limit = next.add<simulation::limit::Rejections>().set_limit(2);
             std::stop_source stop;
             sim.pause_after_attempt = &stop;
             ut::expect(sim.run(next, stop.get_token()) == simulation::Status::paused);
@@ -153,7 +153,7 @@ namespace
             std::stop_source stop;
             Plan plan;
             auto& probe = plan.add<Probe>(&stop).set_resolution({1, 1.0});
-            plan.add<control::StepLimit>().set_limit(3);
+            plan.add<simulation::limit::Steps>().set_limit(3);
             ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(sim.step() == simulation::Step{1});
             ut::expect(sim.attempts() == simulation::Step{2});
@@ -171,7 +171,7 @@ namespace
             Plan paused;
             ut::expect(sim.run(paused, stop.get_token()) == simulation::Status::paused);
             Plan intervening;
-            intervening.add<control::AttemptLimit>().set_limit(1);
+            intervening.add<simulation::limit::Attempts>().set_limit(1);
             ut::expect(sim.run(intervening) == simulation::Status::analysed);
             ut::expect(sim.step() == simulation::Step{});
             ut::expect(ut::throws<std::logic_error>([&] { sim.run(paused); }));
@@ -181,7 +181,7 @@ namespace
             TestSimulation sim;
             Plan plan;
             auto& probe = plan.add<Probe>();
-            plan.add<control::StepLimit>().set_limit(0);
+            plan.add<simulation::limit::Steps>().set_limit(0);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(probe.starts == 1u and probe.snapshots == 1u and probe.completions == 1u);
         };

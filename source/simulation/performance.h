@@ -3,7 +3,7 @@
 #include "utility/file.h"
 #include "physics/format.h"
 
-namespace simulation::observers
+namespace simulation
 {
     template <class Simulation_>
     class Performance : public simulation::Observer<Simulation_>

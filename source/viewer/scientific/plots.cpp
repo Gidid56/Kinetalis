@@ -30,7 +30,7 @@ namespace viewer
         void draw_panel(ScientificHistory::Panel& panel, Progress const& progress)
         {
             auto const& descriptor = panel.descriptor;
-            const bool historical = descriptor.kind == simulation::ObservableKind::history;
+            const bool historical = descriptor.kind == simulation::observable::Kind::history;
             ImGui::Checkbox("Log X", &panel.log_x);
             ui::same_line_if_fits("Log Y");
             ImGui::Checkbox("Log Y", &panel.log_y);
@@ -86,7 +86,7 @@ namespace viewer
                             std::optional<double>{curve.x[i]};
                         const auto px = plot_value(raw_x.value_or(std::numeric_limits<double>::quiet_NaN()), panel.log_x);
                         const auto py = plot_value(curve.y[i], panel.log_y);
-                        if (descriptor.kind == simulation::ObservableKind::distribution)
+                        if (descriptor.kind == simulation::observable::Kind::distribution)
                         {
                             if (not std::isfinite(px) or not std::isfinite(py)) continue;
                             x.push_back(px + offset);
@@ -97,7 +97,7 @@ namespace viewer
                     if (not y.empty())
                     {
                         const auto count = static_cast<int>(y.size());
-                        if (descriptor.kind == simulation::ObservableKind::distribution)
+                        if (descriptor.kind == simulation::observable::Kind::distribution)
                             ImPlot::PlotBars(name.c_str(), x.data(), y.data(), count, width);
                         else
                             ImPlot::PlotLine(name.c_str(), x.data(), y.data(), count);

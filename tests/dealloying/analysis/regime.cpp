@@ -1,7 +1,7 @@
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "dealloying/analysis/regime.h"
 #include "kmc/observers/surface.h"
 #include <boost/ut.hpp>
@@ -68,7 +68,7 @@ namespace
             auto& regime{ plan.add<Regime>() };
             regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, (expected + normalized) / 2);
-            plan.add<control::StepLimit>().set_limit(0);
+            plan.add<simulation::limit::Steps>().set_limit(0);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not regime.has_reached(Condition::passivated));
             ut::expect(simulation.step() == simulation::Step{0});
@@ -78,7 +78,7 @@ namespace
             auto& reference_regime{ reference_plan.add<Regime>() };
             reference_regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, expected * 0.99);
-            reference_plan.add<control::StepLimit>().set_limit(0);
+            reference_plan.add<simulation::limit::Steps>().set_limit(0);
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(reference_regime.has_reached(Condition::passivated));
         };
@@ -100,12 +100,12 @@ namespace
             simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<kmc::observers::Surface>(root / "reference") };
-            plan.add<control::StepLimit>().set_limit(40);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(40);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(not kmc::requires_class_counts(plan));
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
             ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
             ut::expect(ut::eq(regime.surface().sites(), simulation.microstate().surface_atoms()));
@@ -149,8 +149,8 @@ namespace
             simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& phases{ plan.add<Phases>() };
             auto& history{ plan.add<ReferenceHistory>() };
-            plan.add<control::StepLimit>().set_limit(40);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(40);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.step() == simulation::Step{40});
@@ -190,12 +190,12 @@ namespace
             simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
             flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<control::StepLimit>().set_limit(40);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<simulation::limit::Steps>().set_limit(40);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(kmc::requires_class_counts(plan));
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             auto const& data{ flux.last_data() };
             ut::expect(data[dealloying::Event::dissolution].maximum > Rate{});
             ut::expect(data[dealloying::Event::deposition].maximum == Rate{});
@@ -218,15 +218,15 @@ namespace
             auto& regime{ stopping.add<Regime>() };
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
-            stopping.add<control::StepLimit>().set_limit(5);
-            stopping.add<control::RejectionLimit>().set_limit(4096);
+            stopping.add<simulation::limit::Steps>().set_limit(5);
+            stopping.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(kmc::requires_class_counts(stopping));
 
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
             ut::expect(not simulation.class_counts_enabled());
             ut::expect(simulation.run(stopping) == simulation::Status::analysed);
-            ut::expect(not stopping.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not stopping.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.class_counts_enabled());
             std::vector<std::size_t> counts(simulation.class_counts().size());
             for (lattice::Index index{}; index < simulation.microstate().size(); ++index)

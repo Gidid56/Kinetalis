@@ -5,7 +5,7 @@
 #include "dealloying/analysis/pore_extent.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "kmc/observers/kinetic_statistics.h"
 #include "kmc/observers/grouped_kinetic_activity.h"
 #include "kmc/observers/site_population.h"
@@ -18,7 +18,7 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         AnalysisPlan plan = analysis::plans::basic(path);
 
-        plan.add<control::WallTimeLimit>().set_limit(24_h);
+        plan.add<simulation::limit::Runtime>().set_limit(24_h);
 
         using enum analysis::Regime::Condition;
 

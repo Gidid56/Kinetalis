@@ -6,7 +6,7 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "kmc/observers/composition_profile.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "microstate/atomic/observers/configuration.h"
 #include <cmath>
 
@@ -65,7 +65,7 @@ namespace studies::dealloying::projects::film_detachment
                     plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)
                          .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                     plan.add<analysis::Electrochemistry>(path);
-                    plan.add<control::StepLimit>().set_limit(steps);
+                    plan.add<simulation::limit::Steps>().set_limit(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
                         plan.add<microstate::atomic::observers::Configuration>(path).set_save_bulk(true).set_resolution({1000,1.5});

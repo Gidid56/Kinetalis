@@ -1,4 +1,4 @@
-#include "simulation/control.h"
+#include "simulation/limit.h"
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
@@ -153,8 +153,11 @@ namespace
     class GtcReferenceObserver : public simulation::Observer<GtcSimulation>, public kmc::EventObserver
     {
     public:
-        explicit GtcReferenceObserver(simulation::Step target)
-            : simulation::Observer<GtcSimulation>{Resolution{1,1.0}},target_{target} {}
+        auto& set_target(simulation::Step target)
+        {
+            target_ = target;
+            return *this;
+        }
 
         std::string_view name() const override { return "gtc-full-reference"; }
         bool requires_class_counts() const override { return true; }
@@ -477,24 +480,24 @@ namespace
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
             simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
-            plan.add<GtcReferenceObserver>(12);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<GtcReferenceObserver>().set_target(12).set_resolution({1, 1.0});
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step()==12u);
         };
 
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
             simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
-            plan.add<GtcReferenceObserver>(8);
-            plan.add<control::RejectionLimit>().set_limit(4096);
+            plan.add<GtcReferenceObserver>().set_target(8).set_resolution({1, 1.0});
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             auto& grouped{plan.add<kmc::observers::GroupedKineticActivity>()};
             auto& detailed{plan.add<kmc::observers::KineticActivity>()};
             grouped.set_resolution({1,1.0});
             detailed.set_resolution({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
 
             auto const& grouped_data{grouped.last_data()};
             auto const& detailed_data{detailed.last_data()};

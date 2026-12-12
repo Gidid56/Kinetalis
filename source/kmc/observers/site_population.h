@@ -30,7 +30,7 @@ namespace kmc::observers
             auto& plot = out.distribution("Surface site populations", "Count", "", "Coordination");
             for (auto element : elements_)
             {
-                simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
+                simulation::observable::Curve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
                 for (std::size_t n{}; n < max_coordination_; ++n)
                 {
                     curve.x.push_back(static_cast<double>(n));
@@ -44,7 +44,7 @@ namespace kmc::observers
                 auto& weighted = out.distribution("Time-weighted surface populations", "Population fraction", "", "Coordination");
                 for (auto element : elements_)
                 {
-                    simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
+                    simulation::observable::Curve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
                     for (std::size_t n{}; n < max_coordination_; ++n)
                     {
                         curve.x.push_back(static_cast<double>(n));

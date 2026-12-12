@@ -2,7 +2,7 @@
 #include "dealloying/setups/setups.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/simulation.h"
-#include "simulation/control.h"
+#include "simulation/limit.h"
 
 #include <algorithm>
 #include <cmath>
@@ -57,7 +57,7 @@ namespace
         auto const lattice_sites{ simulation.microstate().sites().size() };
 
         studies::dealloying::AnalysisPlan plan;
-        plan.add<control::StepLimit>().set_limit(steps);
+        plan.add<simulation::limit::Steps>().set_limit(steps);
 
         auto const run_start{ Clock::now() };
         auto const status{ simulation.run(plan) };

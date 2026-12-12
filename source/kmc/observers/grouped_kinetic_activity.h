@@ -54,7 +54,7 @@ namespace kmc::observers
         void describe(simulation::Observables& out) const override
         {
             auto& plot = out.distribution("Time-weighted activity", "Activity fraction", "", "Coordination");
-            std::map<std::string, simulation::ObservableCurve> curves;
+            std::map<std::string, simulation::observable::Curve> curves;
             if (last_data_.residence_time.value() > 0.0)
                 for (auto const& [key, value] : last_data_.groups)
                 {
