@@ -192,6 +192,7 @@ namespace studies::dealloying::kinetics::gtc
             Mask required{};
             Mask blocked{};
             std::vector<Weights> samples;
+            std::vector<Point> positions;
         };
 
         struct Templates
@@ -232,6 +233,7 @@ namespace studies::dealloying::kinetics::gtc
                         return;
                     Path path;
                     path.required=required;
+                    path.positions=positions;
                     path.samples.reserve(positions.size());
                     for (auto const& point:positions)
                     {
@@ -365,12 +367,35 @@ namespace studies::dealloying::kinetics::gtc
                 return result;
             }
         };
+        Cache& cache()
+        {
+            static Cache instance;
+            return instance;
+        }
     }
 
     double saddle_coordination(std::uint32_t occupancy)
     {
-        static Cache cache;
-        return cache.lookup(occupancy);
+        return cache().lookup(occupancy);
+    }
+
+    std::vector<std::vector<std::array<double, 3>>> candidate_paths(std::uint32_t occupancy)
+    {
+        if (occupancy & ~full_mask)
+            throw std::invalid_argument{"GTC occupancy mask exceeds 18 bits."};
+        std::vector<std::vector<std::array<double, 3>>> result;
+        for (auto const& path : cache().geometry.paths)
+        {
+            if ((occupancy & path.required) != path.required or (occupancy & path.blocked) != 0)
+                continue;
+            auto& points{result.emplace_back()};
+            points.reserve(path.positions.size());
+            for (auto const& point : path.positions)
+                points.push_back({point.x, point.y, point.z});
+        }
+        if (result.empty())
+            result.push_back({{0.,0.,0.},{.5,.5,0.},{1.,1.,0.}});
+        return result;
     }
 
     unsigned final_coordination(std::uint32_t occupancy)

@@ -20,6 +20,9 @@ namespace studies::dealloying::kinetics::gtc
 
         Mask classify(lattice::Index source, lattice::Index target,
             microstate::Atomic<> const& crystal) const;
+        // Convert canonical half-cell coordinates to the actual hop's world frame.
+        lattice::Position world_position(lattice::Index source, lattice::Index target,
+            std::array<double, 3> const& point) const;
         bool belongs_to(lattice::Geometry const& geometry) const noexcept
         {
             return geometry_.get() == &geometry;

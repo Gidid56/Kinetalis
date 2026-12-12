@@ -99,14 +99,8 @@ namespace viewer
         using Setup = typename Simulation_::Setup;
         using Options = typename Visualization_::Options;
 
-        Application& create(Setup const& setup, simulation::PlanFactory<Simulation_> factory)
-        {
-            Viewer::create<Simulation_>(setup, std::move(factory));
-            return *this;
-        }
-
         Application& create(Setup const& setup, simulation::PlanFactory<Simulation_> factory,
-            Options options)
+            Options options = {})
         {
             Viewer::create<Simulation_, Visualization_>(setup, std::move(factory), std::move(options));
             return *this;

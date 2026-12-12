@@ -310,3 +310,22 @@ FccEnvironment::Mask FccEnvironment::classify(
     }
     return mask;
 }
+
+lattice::Position FccEnvironment::world_position(
+    lattice::Index source, lattice::Index target, std::array<double, 3> const& point) const
+{
+    const auto direction{direction_of(geometry_->displacement(source, target))};
+    const auto rotation{to_reference(fcc_directions[direction])};
+    std::array<double, 3> local{};
+    for (std::size_t i{}; i < 3; ++i)
+        local[rotation.permutation[i]] = rotation.signs[i] * point[i];
+
+    std::array<double, 3> world{};
+    const auto scale{nearest_neighbor_distance_ / std::numbers::sqrt2};
+    for (std::size_t i{}; i < 3; ++i)
+        for (std::size_t j{}; j < 3; ++j)
+            world[j] += local[i] * cubic_axes_[i][j] * scale;
+
+    return geometry_->position(source) + lattice::DisplacementVector{
+        lattice::Displacement{world[0]}, lattice::Displacement{world[1]}, lattice::Displacement{world[2]}};
+}

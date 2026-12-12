@@ -1,6 +1,7 @@
 #pragma once
 #include "viewer/physical.h"
 #include "viewer/rendering/spheres.h"
+#include "viewer/rendering/lines.h"
 #include "viewer/synchronization/state_buffer.h"
 #include "microstate/atomic/atomic.h"
 #include <functional>
@@ -23,7 +24,8 @@ namespace viewer::atomic
     enum class ViewMode { elements, coordination, id };
 
     using Overlay = std::function<void(Microstate const&,
-        std::span<lattice::Index const>, std::vector<rendering::Sphere>&)>;
+        std::span<lattice::Index const>, std::vector<rendering::Sphere>&,
+        std::vector<rendering::Line>&)>;
 
     class View final : public PhysicalView
     {
@@ -63,6 +65,7 @@ namespace viewer::atomic
         std::atomic<ObjectId> selected_{}; // Atom tracked by the worker.
         std::optional<ObjectId> inspected_site_; // Render-thread override: inspect a fixed site (0 clears inspection).
         rendering::Spheres spheres_;
+        rendering::Lines paths_;
         std::unique_ptr<Replay> replay_;
         ViewMode mode_{ViewMode::coordination};
         Task task_{Task::pause};

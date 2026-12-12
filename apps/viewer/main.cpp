@@ -10,8 +10,7 @@ int run_viewer()
 {
     Viewer viewer;
     auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-    viewer.create(setup, projects::mechanism::plans::regime_outcome,
-        { .transition_paths = true });
+    viewer.create(setup, projects::mechanism::plans::regime_outcome);
     return viewer.run().exec();
 }
 

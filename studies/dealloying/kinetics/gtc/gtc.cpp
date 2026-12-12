@@ -33,6 +33,23 @@ GTC::Descriptor GTC::classify(
     return result;
 }
 
+std::vector<std::vector<lattice::Position>> GTC::transition_paths(
+    event::Location const& location, Microstate const& crystal) const
+{
+    if (location.size() != 2)
+        return {};
+    const auto descriptor{classify(Event::diffusion, location, crystal)};
+    std::vector<std::vector<lattice::Position>> result;
+    for (auto const& path : candidate_paths(descriptor.environment))
+    {
+        auto& positions{result.emplace_back()};
+        positions.reserve(path.size());
+        for (auto const& point : path)
+            positions.push_back(environment_->world_position(location.source(), location.sites()[1], point));
+    }
+    return result;
+}
+
 RateClassKey GTC::key(Descriptor const& desc)
 {
     if (desc.transition_state_coordination)

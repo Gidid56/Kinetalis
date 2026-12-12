@@ -1,8 +1,6 @@
 #pragma once
 #include "microstate/atomic/atomic.h"
-#include <array>
 #include <span>
-#include <vector>
 
 namespace studies::dealloying::kinetics::gtc
 {
@@ -16,8 +14,4 @@ namespace studies::dealloying::kinetics::gtc
                                   lattice::Distance nearest_neighbor_distance,
                                   double width = default_distance_width);
 
-    // Current geometry prototype: isolated segment midpoints, not complete paths
-    // or validated saddle points. For visualization only until path grouping is solved.
-    std::vector<lattice::Position> candidate_positions(
-        std::array<lattice::Index, 2> const& cluster, microstate::Atomic<> const& crystal);
 }

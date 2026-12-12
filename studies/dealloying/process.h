@@ -86,6 +86,14 @@ namespace studies::dealloying::process
             return crystal.coordination(location.sites()[1]) <= min_target_coordination;
         }
 
+        // Optional physical paths are supplied by the configured kinetics, if available.
+        auto transition_paths(kmc::event::Location const& location,
+            microstate::IsAtomicMicrostate auto const& crystal, auto const& kinetics) const
+            requires requires { kinetics.transition_paths(location, crystal); }
+        {
+            return kinetics.transition_paths(location, crystal);
+        }
+
         void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
         {
             crystal.exchange(location.source(), location.sites()[1]);

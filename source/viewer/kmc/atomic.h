@@ -4,30 +4,27 @@
 #include "viewer/microstate/atomic_replay.h"
 #include "kmc/simulation.h"
 #include "kmc/event.h"
+#include "chemistry/atom.h"
 #include <concepts>
 #include <string_view>
 #include <utility>
-#include <algorithm>
 #include <vector>
 
 namespace viewer::adapters
 {
     struct AtomicOptions
     {
-        atomic::Overlay overlay;
-        std::vector<std::string_view> moving_processes;
+        bool physical{true};
         std::size_t trajectory_limit{1'000'000'000}; // zero disables replay
     };
 
-    // The only algorithm-specific connection: feed accepted KMC changes into
-    // the atomic view and its reversible recorder.
     template <class Simulation_>
     class AtomicKMCObserver final : public ::kmc::Observer<Simulation_>
     {
     public:
         AtomicKMCObserver(atomic::View& view, atomic::Microstate const& state,
-            atomic::Replay* replay, std::vector<::kmc::ProcessId> moving)
-            : view_{view}, state_{state}, replay_{replay}, moving_{std::move(moving)} {}
+            atomic::Replay* replay)
+            : view_{view}, state_{state}, replay_{replay} {}
 
         std::string_view name() const override { return "viewer_atomic"; }
         bool observes_snapshots() const override { return false; }
@@ -37,38 +34,87 @@ namespace viewer::adapters
         void observe_selected(::kmc::event::Record const& record) override
         {
             if (replay_ and record.outcome == ::kmc::event::Outcome::accepted)
-                replay_->before(record.sites(), moves(record.process));
+                replay_->before(record.sites(), moves(record));
         }
 
         void observe_processed(::kmc::event::Record const& record) override
         {
             if (replay_) replay_->after();
-            view_.publish_sites(record.sites(), moves(record.process), state_);
+            view_.publish_sites(record.sites(), moves(record), state_);
         }
 
     private:
-        bool moves(::kmc::ProcessId id) const { return std::ranges::contains(moving_, id); }
+        // Atomic KMC currently interprets distinct source/target sites as a move.
+        static bool moves(::kmc::event::Record const& record)
+        {
+            auto const sites{record.sites()};
+            return sites.size() == 2 and sites[0] != sites[1];
+        }
+
         atomic::View& view_;
         atomic::Microstate const& state_;
         atomic::Replay* replay_;
-        std::vector<::kmc::ProcessId> moving_;
     };
+
+    // Enumerate the actual model's eligible events on the displayed state.
+    // The callback is evaluated only while paused, including paused replay.
+    template <class Model_>
+    atomic::Overlay candidate_overlay(Model_ const& model)
+    {
+        return [&model](atomic::Microstate const& state,
+            std::span<lattice::Index const> highlighted,
+            std::vector<rendering::Sphere>& points,
+            std::vector<rendering::Line>& lines) {
+            using namespace physics::unit::literals;
+            auto const& geometry{state.geometry()};
+            for (auto index : highlighted)
+            {
+                auto const source{state.site(index)};
+                const auto element{source.element()};
+                const float radius{element == chemistry::Element::none
+                    ? .06f : static_cast<float>((chemistry::Atom{element}.display_radius() / 1_nm).value())};
+                model.processes().for_each([&](auto const& process, auto, auto) {
+                    if (not process.is_candidate(source)) return;
+                    for (::kmc::SlotId slot{}; slot < process.slot_count; ++slot)
+                    {
+                        if (not ::kmc::has_slot(process, source, slot)) continue;
+                        auto const location{process.location(source, slot, state)};
+                        if (not ::kmc::is_location_candidate(process, location, state) or
+                            ::kmc::is_rejected(process, location, state)) continue;
+
+                        const Color4 endpoint_color{to_magnum(utility::color::lightSteelBlue), .75f};
+                        for (auto target : location.sites())
+                        {
+                            const auto position{source.position() + geometry.displacement(index, target)};
+                            points.push_back({to_magnum(position), radius, endpoint_color, 0});
+                        }
+
+                        auto draw_paths = [&](auto const& paths) {
+                            const Color4 path_color{to_magnum(utility::color::lightSalmon), 1.f};
+                            for (auto const& path : paths)
+                                for (std::size_t i{1}; i < path.size(); ++i)
+                                    lines.push_back({to_magnum(path[i-1]), to_magnum(path[i]), path_color});
+                        };
+                        if constexpr (requires { process.transition_paths(location, state, model.kinetics()); })
+                            draw_paths(process.transition_paths(location, state, model.kinetics()));
+                        else if constexpr (requires { process.transition_paths(location, state); })
+                            draw_paths(process.transition_paths(location, state));
+                    }
+                });
+            }
+        };
+    }
 
     template <class Simulation_>
     std::unique_ptr<PhysicalView> connect_atomic(Simulation_ const& sim,
         simulation::AnalysisPlan<Simulation_>& plan, AtomicOptions options = {})
     {
         static_assert(std::same_as<typename Simulation_::Microstate, atomic::Microstate>);
+        if (not options.physical) return {};
         auto const& state = sim.microstate();
-        auto view = std::make_unique<atomic::View>(state, std::move(options.overlay));
+        auto view = std::make_unique<atomic::View>(state, candidate_overlay(sim.model()));
         auto* replay = options.trajectory_limit ? &view->enable_replay(options.trajectory_limit) : nullptr;
-        std::vector<::kmc::ProcessId> moving;
-        if (not options.moving_processes.empty())
-            sim.model().processes().for_each([&](auto const&, ::kmc::SlotId, ::kmc::ProcessId id) {
-                if (std::ranges::contains(options.moving_processes, std::string_view{sim.process_name(id)}))
-                    moving.push_back(id);
-            });
-        plan.template add<AtomicKMCObserver>(*view, state, replay, std::move(moving));
+        plan.template add<AtomicKMCObserver>(*view, state, replay);
         return view;
     }
 }

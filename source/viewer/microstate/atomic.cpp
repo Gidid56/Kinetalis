@@ -300,6 +300,7 @@ void View::update_all()
 void View::update_overlays()
 {
     std::vector<rendering::Sphere> overlays;
+    std::vector<rendering::Line> paths;
     if (task_ == Task::pause and overlay_)
     {
         highlighted_sites_.clear();
@@ -307,10 +308,11 @@ void View::update_overlays()
             if (highlighted_[i].load(std::memory_order_acquire))
                 highlighted_sites_.push_back(static_cast<lattice::Index>(i));
         if (not highlighted_sites_.empty())
-            overlay_(*displayed_, highlighted_sites_, overlays);
+            overlay_(*displayed_, highlighted_sites_, overlays, paths);
     }
     for (auto& sphere : overlays) sphere.id = 0;
     spheres_.set_overlays(overlays);
+    paths_.set(paths);
     overlays_dirty_ = false;
 }
 
@@ -328,7 +330,11 @@ void View::synchronize(Task task)
     if (overlays_dirty_) update_overlays();
 }
 
-void View::draw(Camera3D& camera, bool picking) { spheres_.draw(camera, picking); }
+void View::draw(Camera3D& camera, bool picking)
+{
+    spheres_.draw(camera, picking);
+    if (not picking and task_ == Task::pause) paths_.draw(camera);
+}
 
 void View::select(ObjectId id)
 {

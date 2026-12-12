@@ -34,6 +34,9 @@ namespace studies::dealloying::kinetics::gtc
             auto operator<=>(Descriptor const&) const = default;
         };
 
+        std::vector<std::vector<lattice::Position>> transition_paths(
+            kmc::event::Location const&, Microstate const&) const;
+
         Descriptor classify(Event, kmc::event::Location const&, Microstate const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
             Microstate const& crystal) const
