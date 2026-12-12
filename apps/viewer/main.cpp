@@ -18,8 +18,7 @@ int run_viewer()
         [&](auto& session) {
             return viewer::adapters::connect_atomic(session, {
                 .overlay = visualization::transition_paths(setup.model.processes().get<process::Diffusion>()),
-                .moves_atom = [](std::string_view name) { return name == process::Diffusion::name; },
-                .trajectory_limit = 1'000'000
+                .moves_atom = [](std::string_view name) { return name == process::Diffusion::name; }
             });
         });
     return viewer.run().exec();
