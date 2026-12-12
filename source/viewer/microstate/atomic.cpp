@@ -329,27 +329,42 @@ void View::draw(Camera3D& camera, bool picking) { spheres_.draw(camera, picking)
 
 void View::select(ObjectId id)
 {
-    // The renderer may inspect synchronized state while running, but changing
-    // atom tracking is only allowed while paused to avoid racing a move.
-    if (task_ != Task::pause or id == 0 or id > states_.size()) return;
+    if (id == 0 or id > states_.size()) return;
+    // Read-only inspection is independent of tracking and safe during execution.
+    if (task_ != Task::pause)
+    {
+        inspected_site_ = id;
+        return;
+    }
+
     auto const index = id - 1;
-    highlighted_[index].store(not highlighted_[index].load(std::memory_order_relaxed), std::memory_order_release);
-    selected_.store(highlighted_[index].load() ? id : 0, std::memory_order_release);
+    const bool highlighted = not highlighted_[index].load(std::memory_order_relaxed);
+    highlighted_[index].store(highlighted, std::memory_order_release);
+    selected_.store(highlighted ? id : 0, std::memory_order_release);
+    if (highlighted) inspected_site_.reset();
+    else inspected_site_ = id; // Turning off a highlight does not dismiss inspection.
     states_.mark(index);
     overlays_dirty_ = true;
 }
 
 void View::clear_selection()
 {
-    if (task_ != Task::pause) return;
+    if (task_ != Task::pause)
+    {
+        inspected_site_ = ObjectId{0};
+        return;
+    }
     for (std::size_t i{}; i < states_.size(); ++i)
         if (highlighted_[i].exchange(false)) states_.mark(i);
     selected_.store(0, std::memory_order_release);
+    inspected_site_.reset();
     overlays_dirty_ = true;
 }
 
 void View::show_export_controls(Task task)
 {
+    ImGui::Separator();
+    ImGui::TextUnformatted(show_bulk_ ? "Export all atoms" : "Export surface atoms");
     ImGui::BeginDisabled(task != Task::pause);
 #ifdef _WIN32
     if (ImGui::Button("Export XYZ"))
@@ -399,8 +414,13 @@ std::vector<PhysicalView::VisibilityControl> View::visibility_controls()
 
 void View::show_inspection()
 {
-    const auto id = selected_.load(std::memory_order_acquire);
-    if (not id or not ImGui::CollapsingHeader("Inspection", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    if (not ImGui::CollapsingHeader("Inspection", ImGuiTreeNodeFlags_DefaultOpen)) return;
+    const auto id = inspected_site_.value_or(selected_.load(std::memory_order_acquire));
+    if (not id or id > states_.size())
+    {
+        ImGui::TextWrapped("Double-click an atom to inspect.");
+        return;
+    }
     const auto index = id - 1;
     const auto state = unpack(states_.state(index));
     const auto position = geometry().position(index);
