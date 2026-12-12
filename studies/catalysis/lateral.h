@@ -25,15 +25,15 @@ namespace studies::catalysis
 
         auto interaction() const noexcept { return interaction_; }
 
-        Descriptor classify(auto const& process, kmc::event::Location const& event,
+        Descriptor classify(auto const& reaction, kmc::event::Location const& event,
             Microstate const& state) const
         {
-            if (process.category == process::Category::co_adsorption)
-                return {process.category, 0};
+            if (reaction.category == process::Category::co_adsorption)
+                return {reaction.category, 0};
             std::uint8_t neighbors{};
             for (auto site : state.neighbors(event.source()))
                 if (site.species() == co) ++neighbors;
-            return {process.category, neighbors};
+            return {reaction.category, neighbors};
         }
 
         kmc::RateClassKey key(Descriptor descriptor) const
@@ -64,7 +64,7 @@ namespace studies::catalysis
             return adsorption_rate() * physics::exp(energy / (physics::constant::k_B * temperature()));
         }
 
-        void refresh_rates() { refresh_classes([this](auto key) { return rate(descriptor(key)); }); }
+        void refresh_rates() {} // The KMC engine refreshes registered classes.
 
         std::string settings() const
         {
