@@ -9,7 +9,7 @@
 
 namespace viewer::rendering
 {
-    enum class OrientationColor { projection, azimuth, cartesian };
+    enum class OrientationColor { projection, azimuth, cartesian, axes };
 
     struct ArrowStyle
     {

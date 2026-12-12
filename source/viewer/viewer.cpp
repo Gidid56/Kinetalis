@@ -68,7 +68,6 @@ Viewer::Viewer(const Arguments& arguments)
         windowSize(),
         framebufferSize());
 
-    axes_ = std::make_unique<scene::Axes>();
     gui_ = std::make_unique<GUI>(*this, ImGui::GetCurrentContext());
 }
 
@@ -92,6 +91,7 @@ void Viewer::reset_scene()
 {
     controller_.bind(nullptr);
     // The worker is joined before any observer, scene or state is destroyed.
+    axes_.reset();
     frame_.reset();
     physical_.reset();
     session_.reset();
@@ -146,8 +146,11 @@ void Viewer::drawEvent()
         physical_->draw(camera_->camera());
     if (gui_->show_frame() and frame_)
         frame_->draw(camera_->camera());
-    if (gui_->show_axes() and axes_)
+    if (gui_->show_axes() and physical_)
+    {
+        if (not axes_) axes_ = std::make_unique<scene::Axes>(physical_->geometry().shape());
         axes_->draw(camera_->camera());
+    }
 
     Renderer::disable(Renderer::Feature::DepthTest);
     Renderer::enable(Renderer::Feature::ScissorTest);

@@ -90,6 +90,7 @@ vec3 direction()
 #ifndef PICKING
 vec3 spinColor(vec3 s)
 {
+    if (colorMode == 3) return abs(s);
     if (colorMode == 2) return 0.5 + 0.5*s;
     if (colorMode == 1) {
         if (dot(s.xy,s.xy) < 1e-8) return vec3(0.75);
