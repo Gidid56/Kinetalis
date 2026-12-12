@@ -10,6 +10,7 @@
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
 #include "catalysis/viewer.h"
+#include "catalysis/schematics/schematics.h"
 
 using namespace physics::unit::literals;
 
@@ -39,8 +40,10 @@ int run_molecules()
 {
     using namespace studies::catalysis;
 
-    Viewer viewer{ setups::demonstration(), analysis::plans::demonstration };
-    return viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized()).exec();
+    auto state = schematics::species();
+    viewer::Viewer window;
+    window.load(state).align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
+    return window.exec();
 }
 
 int run_catalysis()
