@@ -3,6 +3,7 @@
 #include "catalysis/schematics/schematics.h"
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
+#include <cmath>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -13,6 +14,48 @@ namespace
     using namespace studies::catalysis;
 
     ut::suite<"catalysis.model"> tests = [] {
+        "tutorial rate laws and independent-site equilibrium"_test = [] {
+            const AdsorptionKinetics kinetics;
+            const double expected_ads{1.e5 * 3.5e-10 * 3.5e-10 /
+                std::sqrt(2. * 3.141592653589793 * 28.0101 * 1.66053906892e-27 * 1.380649e-23 * 600.)};
+            const double ratio{std::exp(-0.5 * 1.602176634e-19 / (1.380649e-23 * 600.))};
+            ut::expect(std::abs(kinetics.adsorption_rate().value() / expected_ads - 1.) < 1e-12);
+            ut::expect(std::abs(kinetics.desorption_rate().value() / (expected_ads * ratio) - 1.) < 1e-12);
+            ut::expect(std::abs(kinetics.equilibrium_coverage().value() - 1. / (1. + ratio)) < 1e-12);
+            const AdsorptionKinetics symmetric{600_K, 1_bar, 0_eV};
+            ut::expect(symmetric.adsorption_rate() == symmetric.desorption_rate());
+            ut::expect(symmetric.equilibrium_coverage() == 0.5);
+            const AdsorptionKinetics zero_pressure{600_K, 0_bar, -0.5_eV};
+            ut::expect(zero_pressure.adsorption_rate() == 0_Hz);
+            ut::expect(zero_pressure.desorption_rate() == 0_Hz);
+        };
+
+        "reversible CO occupation and event-count coverage"_test = [] {
+            auto setup{setups::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}, 8)};
+            setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+            AdsorptionSimulation sim{setup};
+            auto const& state{sim.microstate()};
+            ut::expect(state.size() == std::size_t{64});
+            ut::expect(state.count(vacant) == state.size());
+            ut::expect(state.species_table().size() == std::size_t{1});
+            for (auto site : state.sites())
+                ut::expect(site.max_neighbors() == std::size_t{4});
+            const auto expected{state.size() * sim.kinetics().adsorption_rate()};
+            ut::expect(std::abs(sim.rate_tree().rate_sum().value() / expected.value() - 1.) < 1e-12);
+            AdsorptionPlan plan;
+            auto& coverage{plan.add<analysis::Coverage>()};
+            plan.add<simulation::limit::Steps>().set_limit(1000);
+            sim.run(plan);
+            ut::expect(sim.step() == 1000u);
+            ut::expect(sim.rejections() == 0u);
+            ut::expect(coverage.adsorbed() + coverage.desorbed() == sim.step());
+            ut::expect(coverage.adsorbed() - coverage.desorbed() == state.count(co));
+            ut::expect(std::abs(coverage.co_fraction() - state.fraction(co).value()) < 1e-12);
+            ut::expect(std::abs(coverage.vacancy_fraction() - state.fraction(vacant).value()) < 1e-12);
+            ut::expect(std::abs(sim.rate_tree().rate_sum().value() / expected.value() - 1.) < 1e-12);
+            ut::expect(sim.time().value() > 0.);
+        };
+
         "square surface and vacant pair rates"_test = [] {
             auto setup{setups::oxidation(Kinetics{2_Hz, 3_Hz, 10_Hz}, setups::square(2400_pm, 400_pm))};
             Simulation simulation{setup};
