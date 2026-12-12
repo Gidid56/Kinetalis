@@ -3,14 +3,14 @@
 #include "microstate/concepts.h"
 #include "utility/file.h"
 
-namespace microstate::atomic::observers
+namespace microstate::atomic
 {
     template <class Simulation_>
     requires microstate::IsAtomicMicrostate<typename Simulation_::Microstate>
-    class Configuration : public simulation::Observer<Simulation_>
+    class SnapshotWriter : public simulation::Observer<Simulation_>
     {
     public:
-        explicit Configuration(std::filesystem::path const& root = {}) : root_{ root } {}
+        explicit SnapshotWriter(std::filesystem::path const& root = {}) : root_{ root } {}
 
         auto& set_save_bulk(bool enabled)
         {

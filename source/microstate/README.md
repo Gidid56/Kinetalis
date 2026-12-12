@@ -60,4 +60,4 @@ the geometry specification and seeded initializer. Standalone microstates use th
 
 ## Atomic observations
 
-Atomic microstates expose direct structural and compositional queries. The [configuration observer](atomic/observers/configuration.h) writes XYZ snapshots using `utility::file`. Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.
+Atomic microstates expose direct structural and compositional queries. The [snapshot writer](atomic/snapshot_writer.h) writes XYZ snapshots using `utility::file`. Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.

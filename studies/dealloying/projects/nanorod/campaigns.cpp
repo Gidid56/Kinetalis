@@ -3,7 +3,7 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "simulation/limit.h"
-#include "microstate/atomic/observers/configuration.h"
+#include "microstate/atomic/snapshot_writer.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
 #include <array>
@@ -25,7 +25,7 @@ namespace studies::dealloying::projects::nanorod
                     auto plan{ analysis::plans::basic(path) };
                     plan.add<kmc::observers::Time>(path);
                     plan.add<kmc::observers::Surface>(path);
-                    plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({1000,2.0});
+                    plan.add<microstate::atomic::SnapshotWriter>(path).set_resolution({1000,2.0});
                     plan.add<simulation::limit::Runtime>().set_limit(1_min);
                     return plan;
                 },

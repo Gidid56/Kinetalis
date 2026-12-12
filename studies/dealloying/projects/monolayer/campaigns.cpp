@@ -6,7 +6,7 @@
 #include "simulation/limit.h"
 #include "kmc/observers/settings.h"
 #include "simulation/performance.h"
-#include "microstate/atomic/observers/configuration.h"
+#include "microstate/atomic/snapshot_writer.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>
@@ -57,7 +57,7 @@ namespace studies::dealloying::projects::monolayer
                     plan.add<simulation::Performance>(path);
                     plan.add<simulation::limit::Steps>().set_limit(1'000'000);
                     plan.set_resolution({1000,1.5});
-                    plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({10000,2.0});
+                    plan.add<microstate::atomic::SnapshotWriter>(path).set_resolution({10000,2.0});
                     return plan;
                 },
             };
