@@ -6,12 +6,14 @@
 #include "simulation/limit.h"
 #include "kmc/observers/settings.h"
 #include "simulation/performance.h"
-#include "microstate/atomic/recorder.h"
+#include "microstate/recorder.h"
+#include "microstate/format/xyz.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>
 
 using namespace physics::unit::literals;
+using microstate::format::XYZ;
 
 namespace studies::dealloying::projects::monolayer
 {
@@ -57,7 +59,7 @@ namespace studies::dealloying::projects::monolayer
                 plan.add<simulation::Performance>(path);
                 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
                 plan.set_resolution({1000,1.5});
-                plan.add<microstate::atomic::Recorder>(path).set_resolution({10000,2.0});
+                plan.add<microstate::Recorder<XYZ>>(path).set_resolution({10000,2.0});
                 return plan;
             };
 

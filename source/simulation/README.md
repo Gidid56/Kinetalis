@@ -113,7 +113,7 @@ auto& limit = plan.add<simulation::limit::Steps>().set_limit(1000);
 auto& same_limit = plan.get<simulation::limit::Steps>();
 ~~~
 
-Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<simulation::limit::Steps<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
+Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<simulation::limit::Steps<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. Configured observer types may expose a nested `ObserverFor<Simulation_>` template; the plan resolves it for `add`, `find` and `get`. For example, `plan.add<microstate::Recorder<XYZ>>(path)` selects the file format without repeating the simulation type. An observer instantiated for a different simulation type is rejected at compile time.
 
 The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and per-step performance.
 

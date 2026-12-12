@@ -19,6 +19,23 @@ namespace simulation
     concept IsObserverFor = std::derived_from<Observer_, Observer<Simulation_>> and
         (not requires { typename Observer_::RequiredEventObserver; } or
             std::same_as<typename Simulation_::EventObserver, typename Observer_::RequiredEventObserver>);
+
+    namespace detail
+    {
+        // A configured observer type can defer only its simulation parameter.
+        template <class Observer_, class Simulation_>
+        struct BoundObserver { using Type = Observer_; };
+
+        template <class Observer_, class Simulation_>
+        requires requires { typename Observer_::template ObserverFor<Simulation_>; }
+        struct BoundObserver<Observer_, Simulation_>
+        {
+            using Type = typename Observer_::template ObserverFor<Simulation_>;
+        };
+
+        template <class Observer_, class Simulation_>
+        using BoundObserverType = typename BoundObserver<Observer_, Simulation_>::Type;
+    }
 }
 
 template <class Simulation_>
@@ -93,11 +110,11 @@ public:
     Observer const& back() const { return *observers_.back(); }
 
     template <class Observer_, typename... Arguments_>
-    requires IsObserverFor<Observer_, Simulation>
-    Observer_& add(Arguments_&&... arguments)
+    requires IsObserverFor<detail::BoundObserverType<Observer_, Simulation>, Simulation>
+    auto& add(Arguments_&&... arguments)
     {
         require_created();
-        auto observer = std::make_unique<Observer_>(std::forward<Arguments_>(arguments)...);
+        auto observer = std::make_unique<detail::BoundObserverType<Observer_, Simulation>>(std::forward<Arguments_>(arguments)...);
 
         auto& result = *observer;
         observers_.push_back(std::move(observer));
@@ -105,25 +122,26 @@ public:
     }
 
     template <class Observer_>
-    requires IsObserverFor<Observer_, Simulation>
-    Observer_* find()
+    requires IsObserverFor<detail::BoundObserverType<Observer_, Simulation>, Simulation>
+    auto find()
     {
+        using Bound = detail::BoundObserverType<Observer_, Simulation>;
         for (auto& observer : observers_)
-            if (auto* result{ dynamic_cast<Observer_*>(observer.get()) })
+            if (auto* result{ dynamic_cast<Bound*>(observer.get()) })
                 return result;
 
-        return nullptr;
+        return static_cast<Bound*>(nullptr);
     }
 
     template <class Observer_>
-    requires IsObserverFor<Observer_, Simulation>
-    Observer_& get()
+    requires IsObserverFor<detail::BoundObserverType<Observer_, Simulation>, Simulation>
+    auto& get()
     {
         if (auto* observer{ find<Observer_>() })
             return *observer;
 
         throw std::logic_error{
-            std::format("Analysis plan does not contain {}", typeid(Observer_).name())
+            std::format("Analysis plan does not contain {}", typeid(detail::BoundObserverType<Observer_, Simulation>).name())
         };
     }
 

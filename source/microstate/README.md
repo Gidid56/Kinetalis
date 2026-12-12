@@ -60,4 +60,17 @@ the geometry specification and seeded initializer. Standalone microstates use th
 
 ## Atomic observations
 
-Atomic microstates expose direct structural and compositional queries. The [atomic recorder](atomic/recorder.h) writes XYZ snapshots using `utility::file`. Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.
+Atomic microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The [XYZ format](format/xyz.h) supports atomic microstates, configurable precision and optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
+
+~~~cpp
+#include "microstate/recorder.h"
+#include "microstate/format/xyz.h"
+
+using microstate::format::XYZ;
+plan.add<microstate::Recorder<XYZ>>(path, XYZ{ .save_bulk = true })
+    .set_resolution({1000, 1.5});
+~~~
+
+The analysis plan binds the simulation type. A format provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.
+
+ Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.

@@ -1,6 +1,8 @@
 #include "simulation/analysis_plan.h"
 #include "simulation/limit.h"
 #include "kmc/simulation.h"
+#include "microstate/recorder.h"
+#include "microstate/format/xyz.h"
 
 #include <boost/ut.hpp>
 #include <concepts>
@@ -24,6 +26,23 @@ namespace
     using First = TestSimulation<FirstModel>;
     using Second = TestSimulation<SecondModel>;
     struct GenericSimulation : simulation::Base {};
+
+    struct ScalarState { int value{42}; };
+    struct ScalarSimulation
+    {
+        using Microstate = ScalarState;
+        ScalarState const& microstate() const { return state; }
+        simulation::Step step() const { return 0; }
+        simulation::Step attempts() const { return 0; }
+        ScalarState state;
+    };
+    struct TextFormat
+    {
+        static constexpr auto file_type{utility::file::Type::txt};
+        std::string serialize(ScalarState const& state) const { return std::to_string(state.value); }
+    };
+    using TextRecorder = microstate::Recorder<TextFormat>;
+    using ScalarPlan = simulation::AnalysisPlan<ScalarSimulation>;
     using FirstPlan = simulation::AnalysisPlan<First>;
     using SecondPlan = simulation::AnalysisPlan<Second>;
 
@@ -51,6 +70,9 @@ namespace
     template <class Plan_, template <class> class Observer_>
     concept IsObserverTemplateAddable = requires(Plan_& plan) { plan.template add<Observer_>(); };
 
+    static_assert(IsAddable<ScalarPlan, TextRecorder>);
+    static_assert(not IsAddable<ScalarPlan, microstate::Recorder<microstate::format::XYZ>>);
+    static_assert(not IsAddable<FirstPlan, TextRecorder>);
     static_assert(IsObserverTemplateAddable<FirstPlan, GenericObserver>);
     static_assert(IsObserverTemplateAddable<SecondPlan, GenericObserver>);
     static_assert(IsAddable<FirstPlan, GenericObserver<First>>);
@@ -63,6 +85,31 @@ namespace
     static_assert(std::same_as<FirstPlan::Observer, simulation::Observer<First>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
+        "configured observers bind the simulation and record a non-atomic state"_test = [] {
+            ScalarPlan plan;
+            auto const root{utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_recorder_test")};
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
+            } cleanup{root};
+
+            auto& recorder{plan.add<TextRecorder>(root)};
+            static_assert(std::same_as<decltype(recorder), TextRecorder::ObserverFor<ScalarSimulation>&>);
+            ut::expect(plan.find<TextRecorder>() == &recorder);
+            ut::expect(&plan.get<TextRecorder>() == &recorder);
+            ScalarSimulation sim;
+            plan.refresh_subscriptions();
+            plan.observe_started(sim);
+            plan.observe_completed(sim);
+            auto input{utility::file::wait_for_read(root / "microstate" / "000000 step_0.txt")};
+            int value{};
+            input >> value;
+            ut::expect(value == 42);
+            ut::expect(not std::filesystem::exists(root / "microstate" / "final.txt"));
+        };
+
         "observer templates and concrete observers share typed storage"_test = [] {
             FirstPlan plan;
             auto& generic{ plan.add<GenericObserver>() };

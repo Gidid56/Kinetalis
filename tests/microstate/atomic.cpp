@@ -1,4 +1,5 @@
 #include "microstate/atomic/atomic.h"
+#include "microstate/format/xyz.h"
 
 #include <algorithm>
 #include <array>
@@ -65,6 +66,18 @@ namespace
     static_assert(std::same_as<decltype(std::declval<Atomic<> const&>().geometry()), Geometry const&>);
 
     ut::suite<"microstate.atomic"> atomic_tests = [] {
+        "XYZ format preserves bulk and terminal snapshot options"_test = [] {
+            auto crystal{make_fcc()};
+            microstate::format::XYZ surface{ .precision = 8 };
+            microstate::format::XYZ full{ .save_bulk = true, .precision = 8 };
+            ut::expect(surface.serialize(crystal) == crystal.to_xyz_file(false, 8));
+            auto const terminal{surface.serialize_final(crystal)};
+            ut::expect(terminal.has_value());
+            if (terminal) ut::expect(*terminal == crystal.to_xyz_file(true, 8));
+            ut::expect(full.serialize(crystal) == crystal.to_xyz_file(true, 8));
+            ut::expect(not full.serialize_final(crystal).has_value());
+        };
+
         "atomic fractions retain occupancy semantics"_test = [] {
             auto crystal{ make_fcc() };
             static_assert(std::same_as<decltype(crystal.solid_fraction()), physics::Fraction>);
