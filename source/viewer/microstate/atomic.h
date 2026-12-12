@@ -1,6 +1,7 @@
 #pragma once
 #include "viewer/physical.h"
 #include "site_controls.h"
+#include "element_colors.h"
 #include "viewer/rendering/spheres.h"
 #include "viewer/rendering/lines.h"
 #include "viewer/synchronization/state_buffer.h"
@@ -70,6 +71,7 @@ namespace viewer::atomic
         ui::SiteControls controls_;
         float diameter_{};
         std::unique_ptr<Replay> replay_;
+        ui::ElementColors elements_{};
         ViewMode mode_{ViewMode::coordination};
         Task task_{Task::pause};
         bool show_bulk_{}, overlays_dirty_{true};
