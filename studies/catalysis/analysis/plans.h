@@ -18,8 +18,4 @@ namespace studies::catalysis::analysis::plans
         return plan;
     }
 
-    inline AnalysisPlan demonstration(std::filesystem::path const&)
-    {
-        return AnalysisPlan{};
-    }
 }
