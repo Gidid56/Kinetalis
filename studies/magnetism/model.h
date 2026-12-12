@@ -40,7 +40,7 @@ namespace studies::magnetism
             Value value;
         };
 
-        explicit Model(Hamiltonian hamiltonian = Hamiltonian{}, Temperature temperature = 300_K)
+        explicit Model(Temperature temperature = 300_K, Hamiltonian hamiltonian = Hamiltonian{})
             : hamiltonian_{std::move(hamiltonian)}, temperature_{temperature}
         {
             if (not std::isfinite(temperature_.value()) or temperature_.value() < 0.)

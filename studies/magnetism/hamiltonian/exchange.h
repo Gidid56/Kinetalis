@@ -20,6 +20,8 @@ namespace studies::magnetism::hamiltonian
         {
             if (not std::isfinite(parameters_.exchange.value()))
                 throw std::invalid_argument{"Exchange coupling must be finite."};
+            if (parameters_.anisotropy != Energy{} or not parameters_.zeeman.is_zero())
+                throw std::invalid_argument{"Exchange-only Hamiltonian does not support anisotropy or Zeeman energy."};
         }
 
         EnergyParameter const& parameters() const noexcept { return parameters_; }

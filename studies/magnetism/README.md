@@ -21,9 +21,37 @@ plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
 sim.run(plan);
 ~~~
 
-The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature defaults to 300 K. The default exchange Hamiltonian uses `EnergyParameter{}` with an exchange coupling of 10 meV per bond. For other couplings and temperatures, construct e.g. `model::Heisenberg{hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}, 100_K}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
+The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature is the first constructor parameter and defaults to 300 K. The default exchange Hamiltonian uses `EnergyParameter{}` with an exchange coupling of 10 meV per bond. For other couplings and temperatures, construct e.g. `model::Heisenberg{100_K, hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
+
+## Anisotropic exchange and external field
+
+The [extended Hamiltonian](hamiltonian/anisotropic_exchange.h) adds single-site uniaxial anisotropy and a uniform Zeeman energy vector to nearest-neighbor exchange:
+
+H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - Σ_i h·s_i.
+
+Here n is the anisotropy axis (normalized on construction), K is an energy per site, and h = μB is the Zeeman energy vector. Positive K favors the axis, negative K favors the perpendicular plane. The field favors alignment with h. Ising spins are embedded along z, XY in the xy plane. Anisotropy is constant for Ising spins, and out-of-plane field components have no effect on XY spins. The additional energies default to zero; the exchange-only Hamiltonian rejects nonzero additional terms to avoid silently ignoring parameters.
+
+~~~cpp
+#include "magnetism/hamiltonian/anisotropic_exchange.h"
+#include "magnetism/model.h"
+
+using namespace studies::magnetism;
+using namespace physics::unit::literals;
+using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::AnisotropicExchange>;
+
+SpinModel model{300_K, hamiltonian::AnisotropicExchange{
+    EnergyParameter{
+        .exchange = 10_meV,
+        .anisotropy = 1_meV,
+        .zeeman = {0_meV, 0_meV, 0.1_meV}
+    },
+    {0., 0., 1.}
+}};
+~~~
+
+The axis defaults to +z; the displayed parameters are illustrative, not material-specific. The field is specified in energy units, not tesla. Local energy differences require only the exchange neighbor sum and the changed spin's onsite contribution. The total energy observer works without modification.
 
 ## Setups and analysis plans
 

@@ -1,4 +1,5 @@
 #include "magnetism/model.h"
+#include "magnetism/hamiltonian/anisotropic_exchange.h"
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "metropolis/simulation.h"
@@ -19,6 +20,7 @@ namespace
     using Energy = physics::quantity::Energy;
     using Index = lattice::Index;
     using Exchange = magnetic::hamiltonian::Exchange;
+    using Anisotropic = magnetic::hamiltonian::AnisotropicExchange;
 
     lattice::Specification specification(bool periodic = true)
     {
@@ -40,7 +42,7 @@ namespace
         state.fill(rng);
         for (auto exchange : {Energy{10_meV}, Energy{-10_meV}})
         {
-            Model model{Exchange{magnetic::EnergyParameter{.exchange = exchange}}, 300_K};
+            Model model{300_K, Exchange{magnetic::EnergyParameter{.exchange = exchange}}};
             for (unsigned i{}; i < 50; ++i)
             {
                 auto const before{model.energy(state)};
@@ -64,7 +66,7 @@ namespace
         for (bool periodic : {false, true})
         {
             typename Model::Microstate state{specification(periodic)};
-            const Model model{Exchange{}, 300_K};
+            const Model model{300_K, Exchange{}};
             double bonds{};
             for (auto site : state.geometry().sites())
                 bonds += static_cast<double>(state.geometry().neighbor_count(site.index())) / 2.;
@@ -80,7 +82,7 @@ namespace
         typename Simulation::Setup setup;
         setup.geometry.emplace(specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-        setup.model = Model{Exchange{}, 300_K};
+        setup.model = Model{300_K, Exchange{}};
         setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
             typename Model::Microstate state{std::move(geometry)};
             state.fill(rng);
@@ -130,7 +132,7 @@ namespace
     {
         using Sim = magnetic::Simulation<Model_>;
         using Value = typename Model_::Value;
-        const Model_ model{Exchange{}, 300_K};
+        const Model_ model{300_K, Exchange{}};
         auto aligned = magnetic::setups::aligned(model, magnetic::setups::fcc(1200_pm));
         auto random = magnetic::setups::random(model, magnetic::setups::fcc(1200_pm));
         random.seed = simulation::Seed{1,2,3,4,5,6,7,8};
@@ -161,7 +163,92 @@ namespace
         ut::expect(disordered.attempts() == simulation::Step{10});
     }
 
+    template <spin::IsValue Value_>
+    void check_anisotropic()
+    {
+        using Model = magnetic::Model<Value_, Anisotropic>;
+        static_assert(metropolis::IsModel<Model>);
+        typename Model::Microstate state{specification()};
+        simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
+        state.fill(rng);
+        const Anisotropic pure{};
+        const Exchange exchange{};
+        ut::expect(pure.energy(state) == exchange.energy(state));
+        for (auto coupling : {Energy{10_meV}, Energy{-10_meV}})
+        {
+            const Model model{300_K, Anisotropic{magnetic::EnergyParameter{
+                .exchange = coupling, .anisotropy = 2_meV,
+                .zeeman = {1_meV, -2_meV, 3_meV}}, {1., 2., 3.}}};
+            ut::expect(std::abs(model.hamiltonian().axis().norm().value() - 1.) < 1.e-12);
+            for (unsigned i{}; i < 100; ++i)
+            {
+                const auto before{model.energy(state)};
+                const auto proposal{model.propose(state, rng)};
+                const auto delta{model.energy_change(state, proposal)};
+                model.execute(state, proposal);
+                const auto after{model.energy(state)};
+                ut::expect(std::abs(((after - before - delta) / Energy{1_meV}).value()) < 1.e-8);
+            }
+        }
+
+        auto setup = magnetic::setups::random(Model{300_K, Anisotropic{
+            magnetic::EnergyParameter{.anisotropy = 2_meV, .zeeman = {1_meV, 2_meV, 3_meV}}}}, specification());
+        setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+        magnetic::Simulation<Model> sim{setup};
+        auto plan = magnetic::analysis::plans::statistics<Model>({});
+        plan.template add<simulation::limit::Attempts>().set_limit(100);
+        ut::expect(sim.run(plan) == simulation::Status::analysed);
+        auto const* observer = plan.template find<metropolis::Energy>();
+        ut::expect(observer != nullptr);
+        if (observer)
+            ut::expect(std::abs(((observer->total() - sim.model().energy(sim.microstate())) / Energy{1_meV}).value()) < 1.e-8);
+    }
+
     ut::suite<"magnetism.model"> tests = [] {
+        "anisotropic exchange local differences agree with full energy"_test = [] {
+            check_anisotropic<spin::Ising>();
+            check_anisotropic<spin::XY>();
+            check_anisotropic<spin::Heisenberg>();
+        };
+
+        "anisotropy and Zeeman energies reproduce analytical single-spin differences"_test = [] {
+            const Anisotropic h{magnetic::EnergyParameter{
+                .exchange = Energy{}, .anisotropy = 2_meV, .zeeman = {1_meV, Energy{}, 3_meV}}};
+            microstate::Spins<spin::Heisenberg> state{specification()};
+            const auto before{h.energy(state)};
+            const auto expected{-Energy{5_meV} * static_cast<double>(state.size())};
+            ut::expect(std::abs(((before - expected) / Energy{1_meV}).value()) < 1.e-9);
+            // +z to +x loses the anisotropy and z field, gains x field.
+            ut::expect(std::abs(((h.energy_change(state, 0, spin::Heisenberg::unit_x()) - 4_meV)
+                / Energy{1_meV}).value()) < 1.e-12);
+            // +z to -z changes the field but not the quadratic anisotropy.
+            microstate::Spins<spin::Ising> ising{specification()};
+            ut::expect(std::abs(((h.energy_change(ising, 0, -1) - 6_meV)
+                / Energy{1_meV}).value()) < 1.e-12);
+            microstate::Spins<spin::XY> xy{specification()};
+            ut::expect(std::abs(((h.energy_change(xy, 0, spin::XY::unit_y()) - 1_meV)
+                / Energy{1_meV}).value()) < 1.e-12);
+            const Anisotropic easy_plane{magnetic::EnergyParameter{
+                .exchange = Energy{}, .anisotropy = -2_meV}};
+            ut::expect(easy_plane.energy_change(state, 0, spin::Heisenberg::unit_x()) == -2_meV);
+        };
+
+        "extended Hamiltonian rejects invalid parameters and axes"_test = [] {
+            const auto infinity = std::numeric_limits<double>::infinity();
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                Anisotropic h{magnetic::EnergyParameter{.anisotropy = Energy{infinity}}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                Anisotropic h{magnetic::EnergyParameter{.zeeman = {Energy{infinity}, Energy{}, Energy{}}}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Anisotropic h{magnetic::EnergyParameter{}, Anisotropic::Direction{}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Exchange h{magnetic::EnergyParameter{.anisotropy = 1_meV}};
+            }));
+        };
+
         "magnetic defaults are physical and energy parameters are configurable"_test = [] {
             const magnetic::model::Ising ising{};
             const magnetic::model::XY xy{};
@@ -173,10 +260,10 @@ namespace
             ut::expect(xy.hamiltonian().coupling() == 10_meV);
             ut::expect(heisenberg.hamiltonian().parameters().exchange == 10_meV);
             const magnetic::model::Heisenberg custom{
-                Exchange{magnetic::EnergyParameter{.exchange = -20_meV}}, 100_K};
+                100_K, Exchange{magnetic::EnergyParameter{.exchange = -20_meV}}};
             ut::expect(custom.temperature() == 100_K);
             ut::expect(custom.hamiltonian().coupling() == -20_meV);
-            const magnetic::model::Ising zero{Exchange{magnetic::EnergyParameter{.exchange = Energy{}}}, 0_K};
+            const magnetic::model::Ising zero{0_K, Exchange{magnetic::EnergyParameter{.exchange = Energy{}}}};
             ut::expect(zero.hamiltonian().coupling() == Energy{});
             ut::expect(zero.temperature() == 0_K);
         };
@@ -191,7 +278,7 @@ namespace
             using Model = magnetic::Model<spin::Ising, LocalField>;
             using Simulation = metropolis::Simulation<Model>;
             static_assert(metropolis::IsModel<Model>);
-            Model model{LocalField{-10_meV}, 0_K};
+            Model model{0_K, LocalField{-10_meV}};
             Model::Microstate state{specification()};
             const auto before{model.energy(state)};
             const Model::Proposal flip{0, -1};
@@ -223,7 +310,7 @@ namespace
                 Exchange exchange{magnetic::EnergyParameter{.exchange = Energy{std::numeric_limits<double>::infinity()}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                magnetic::Model<spin::Ising> model{Exchange{}, physics::quantity::AbsoluteTemperature{-1.}};
+                magnetic::Model<spin::Ising> model{physics::quantity::AbsoluteTemperature{-1.}, Exchange{}};
             }));
         };
         "aligned exchange energy counts each graph bond once"_test = [] {
@@ -233,7 +320,7 @@ namespace
         };
 
         "Ising spin flip has the analytical energy cost"_test = [] {
-            magnetic::Model<spin::Ising> model{Exchange{}, 300_K};
+            magnetic::Model<spin::Ising> model{300_K, Exchange{}};
             microstate::Spins<spin::Ising> state{specification()};
             const auto neighbors{state.geometry().neighbor_count(0)};
             const auto delta{model.energy_change(state, {0, -1})};
