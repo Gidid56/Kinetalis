@@ -101,7 +101,10 @@ void GUI::draw()
 
 void GUI::show_simulation()
 {
-    if (not CollapsingHeader("Simulation", opened)) return;
+    const auto algorithm = viewer_.session()->algorithm_name();
+    const auto title = algorithm.empty() ? std::string{"Simulation###Simulation"}
+        : std::format("{} simulation###Simulation", algorithm);
+    if (not CollapsingHeader(title.c_str(), opened)) return;
     auto& controller = viewer_.controller();
     auto selected = static_cast<int>(controller.task());
     constexpr std::pair<char const*, Task> tasks[]{
@@ -178,14 +181,15 @@ void GUI::show_view()
         property_row("Framerate", std::format("{:.0f} fps", GetIO().Framerate));
         EndTable();
     }
-    viewer_.physical()->show_export_controls(viewer_.controller().task());
 }
 
 void GUI::show_geometry(Geometry const& lattice)
 {
-    if (CollapsingHeader("Geometry", opened) and begin_properties("Geometry properties"))
+    if (not CollapsingHeader("Geometry", opened)) return;
+    if (begin_properties("Geometry properties"))
     {
-        property_row("Bravais lattice", magic_enum::enum_name(lattice.unit_cell().bravais()));
+        const auto bravais = lattice.unit_cell().bravais();
+        property_row("Bravais lattice", std::format("{} ({})", lattice::name(bravais), magic_enum::enum_name(bravais)));
         auto const& dimensions = lattice.shape().parameters();
         property_row("Dimensions", std::format("x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
             dimensions.x(), dimensions.y(), dimensions.z()));
@@ -194,6 +198,7 @@ void GUI::show_geometry(Geometry const& lattice)
         property_row("Periodic axes", axes.empty() ? "None" : axes.c_str());
         EndTable();
     }
+    viewer_.physical()->show_export_controls(viewer_.controller().task());
 }
 
 void GUI::show_observables()
