@@ -57,17 +57,11 @@ The shared application `kinetalis_viewer` selects a study in `apps/viewer/main.c
 
 ## Molecular visualization
 
-Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The view expands each occupation into its species' constituent atoms at the lattice anchor, using the existing chemical element colors and atomic radii. The default application entry point `run_molecules()` uses the [catalysis study](../../studies/catalysis/README.md)'s demonstration setup and plan. Select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` to open a different study; no application command-line options are required.
+Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The view represents each occupied adsorption site schematically by a single sphere colored by species, independent of its constituent atom count. The default application entry point `run_molecules()` uses the [catalysis study](../../studies/catalysis/README.md)'s demonstration setup and plan. Select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` to open a different study; no application command-line options are required.
 
-Three display modes are available:
+As in the elemental view, sphere diameter defaults to the nearest-neighbor spacing, with debug-only size adjustment and shader-based slab slicing. The species legend identifies the colors; vacancies are hidden by default and can be shown as smaller pickable markers. Double-click inspects the adsorption site, including its current species, formula, atom count, bond count and charge. Selection remains at the same lattice site as reactions change its occupation. Right-click clears selection. XYZ export is available while paused and still expands molecules into their physical constituent atoms.
 
-- **Ball and stick:** reduced atomic spheres and straight line bonds from the species definition.
-- **Space filling:** full atomic display radii, without bonds.
-- **Species:** one colored sphere per occupied site, with a species legend.
-
-Vacancy markers are optional and pickable. All constituent atoms of a molecule share the same picking ID; double-click inspects the adsorption site, including its current species, formula, atom count, bond count and charge. Selection remains at the same lattice site as reactions change its occupation. Right-click clears selection. The existing debug-only size and slice controls are reused; slicing selects whole molecules by their lattice anchors. XYZ export is available while paused.
-
-The initial implementation uses a fixed number of sphere slots per site, equal to the maximum atom count in the species table (at least one). Unused slots have zero radius. Only changed sites need their sphere slots refreshed, except when display settings change. In ball-and-stick mode the line buffer is rebuilt after occupation or relevant display changes; bonds are wire primitives, not solid cylinders. The sphere renderer's draw-count and memory limits apply to the expanded slot count. Species colors repeat for large tables.
+One sphere slot is allocated per lattice site, regardless of molecular complexity. Accepted occupation changes update only the affected slots. Size and slicing changes use shader uniforms rather than rebuilding the sphere buffer. Species colors repeat for large tables.
 
 Include `viewer/kmc/molecular.h` for live KMC with `microstate::Molecules`. Its event observer publishes only the new species IDs at accepted event locations through the existing lock-free state buffer. The render thread owns the displayed occupations and never reads the mutable live state during execution. Two-site reactions are not treated as particle transport. Molecular replay and reaction-specific overlays are not implemented.
 
