@@ -1,0 +1,36 @@
+name: Kinetalis Viewer
+
+on:
+  push:
+    branches: [main, refactor/0.8.0]
+    paths:
+      - 'source/**'
+      - 'studies/**'
+      - 'apps/viewer/**'
+      - 'resources/shaders/**'
+      - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'external/**'
+      - '.gitmodules'
+      - '.github/workflows/viewer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  viewer:
+    name: Windows | Viewer | Release
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout and initialize graphics dependencies
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - name: Initialize MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Configure
+        run: cmake --preset windows-viewer-release
+      - name: Compile viewer
+        run: cmake --build --preset build-windows-viewer-release --parallel 2
