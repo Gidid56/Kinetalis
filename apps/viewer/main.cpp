@@ -66,11 +66,29 @@ int run_catalysis()
     return viewer.run().exec();
 }
 
+int run_lateral()
+{
+    using namespace studies::catalysis;
+
+    LateralViewer viewer{ setups::lateral(), analysis::plans::lateral };
+    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
+    return viewer.run().exec();
+}
+
+int run_reactive()
+{
+    using namespace studies::catalysis;
+
+    ReactiveViewer viewer{ setups::reactive(), analysis::plans::reactive };
+    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
+    return viewer.run().exec();
+}
+
 int main()
 {
     try
     {
-        return run_adsorption();
+        return run_reactive();
     }
     catch (std::exception const& exception)
     {
