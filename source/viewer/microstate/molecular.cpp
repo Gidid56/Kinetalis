@@ -27,8 +27,6 @@ namespace
             utility::color::gold, utility::color::mediumOrchid, utility::color::turquoise,
             utility::color::orange, utility::color::lightPink, utility::color::slateBlue,
             utility::color::yellowGreen, utility::color::lightSalmon, utility::color::lightBlue};
-        if (id == microstate::molecule::vacant)
-            return Color4{to_magnum(utility::color::gray), 1.f};
         return Color4{to_magnum(palette[(id - 1) % palette.size()]), 1.f};
     }
 
@@ -69,15 +67,9 @@ void View::update(std::size_t index)
 
     const auto first{index * slots_per_site_};
     std::size_t used{};
-    if (visible(anchor))
+    if (id != microstate::molecule::vacant and visible(anchor))
     {
-        if (id == microstate::molecule::vacant)
-        {
-            if (show_vacant_)
-                spheres_.set(first + used++, {anchor, .10f * controls_.spacing(),
-                    highlight(species_color(id)), object});
-        }
-        else if (mode_ == ViewMode::species)
+        if (mode_ == ViewMode::species)
         {
             spheres_.set(first + used++, {anchor, .5f * species_size_,
                 highlight(species_color(id)), object});
@@ -171,7 +163,6 @@ void View::clear_selection() { set_selection(0); }
 void View::show_controls()
 {
     const auto old_mode{mode_};
-    const auto old_vacant{show_vacant_};
     const auto old_atom_size{atom_size_};
     const auto old_species_size{species_size_};
     constexpr char const* modes[]{"Ball and stick", "Space filling", "Species"};
@@ -180,14 +171,13 @@ void View::show_controls()
     if (ImGui::Combo("##molecular_mode", &mode, modes, 3))
         mode_ = static_cast<ViewMode>(mode);
 
-    ImGui::Checkbox("Vacant sites", &show_vacant_);
     if (mode_ == ViewMode::species)
         controls_.show(species_size_, controls_.spacing());
     else
         controls_.show(atom_size_, controls_.spacing());
 
     const auto slice{controls_.slice()};
-    if (mode_ != old_mode or show_vacant_ != old_vacant or
+    if (mode_ != old_mode or
         atom_size_ != old_atom_size or species_size_ != old_species_size or
         not same_slice(slice_, slice))
     {
@@ -238,7 +228,7 @@ void View::show_inspection()
             ui::property_row("Formula", species.formula());
             ui::property_row("Atoms", std::format("{}", species.sites().size()));
             ui::property_row("Bonds", std::format("{}", species.bonds().size()));
-            ui::property_row("Charge / e", std::format("{}", species.charge()));
+            ui::property_row("Charge", std::format("{}", species.charge()));
 #ifndef NDEBUG
             ui::property_row("Species ID", std::format("{}", id));
 #endif
