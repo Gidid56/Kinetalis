@@ -26,9 +26,9 @@ The model owns its Hamiltonian and temperature and generates symmetric single-si
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
 
-## Anisotropic exchange, DMI and external field
+## Classical exchange, DMI and external field
 
-The [extended Hamiltonian](hamiltonian/anisotropic_exchange.h) adds uniaxial anisotropy, bulk Dzyaloshinskii–Moriya interaction (DMI) and the Zeeman interaction:
+The [extended Hamiltonian](hamiltonian/classical.h) adds uniaxial anisotropy, bulk Dzyaloshinskii–Moriya interaction (DMI) and the Zeeman interaction:
 
 H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - D Σ⟨i,j⟩ r̂_ij·(s_i × s_j) - μB Σ_i s_i·b.
 
@@ -37,14 +37,14 @@ Here n is the anisotropy axis, r̂_ij is the oriented minimum-image bond directi
 `MagneticField` specifies magnetic flux density B in tesla (signed), the moment magnitude μ (one Bohr magneton by default), and a direction (+z by default). The physics library converts their product into energy, explicitly accounting for its angle dimension. Both axes are normalized during construction or setter calls. Setters configure the Hamiltonian before constructing the simulation; changing the Hamiltonian during a run is not supported. Anisotropy, DMI and external field default to zero. The exchange-only Hamiltonian rejects nonzero anisotropy or DMI rather than ignoring them.
 
 ~~~cpp
-#include "magnetism/hamiltonian/anisotropic_exchange.h"
+#include "magnetism/hamiltonian/classical.h"
 #include "magnetism/model.h"
 
 using namespace studies::magnetism;
 using namespace physics::unit::literals;
-using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::AnisotropicExchange>;
+using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
-hamiltonian::AnisotropicExchange hamiltonian;
+hamiltonian::Classical hamiltonian;
 hamiltonian.set_energy_parameters(energy_parameter::chiral)
     .set_magnetic_field(1_T);
 SpinModel model{300_K, hamiltonian};

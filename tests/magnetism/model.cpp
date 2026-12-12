@@ -1,5 +1,5 @@
 #include "magnetism/model.h"
-#include "magnetism/hamiltonian/anisotropic_exchange.h"
+#include "magnetism/hamiltonian/classical.h"
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "metropolis/simulation.h"
@@ -20,7 +20,7 @@ namespace
     using Energy = physics::quantity::Energy;
     using Index = lattice::Index;
     using Exchange = magnetic::hamiltonian::Exchange;
-    using Anisotropic = magnetic::hamiltonian::AnisotropicExchange;
+    using Classical = magnetic::hamiltonian::Classical;
 
     lattice::Specification specification(bool periodic = true)
     {
@@ -166,17 +166,17 @@ namespace
     template <spin::IsValue Value_>
     void check_anisotropic()
     {
-        using Model = magnetic::Model<Value_, Anisotropic>;
+        using Model = magnetic::Model<Value_, Classical>;
         static_assert(metropolis::IsModel<Model>);
         typename Model::Microstate state{specification()};
         simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
         state.fill(rng);
-        const Anisotropic pure{magnetic::energy_parameter::ferromagnetic};
+        const Classical pure{magnetic::energy_parameter::ferromagnetic};
         const Exchange exchange{magnetic::energy_parameter::ferromagnetic};
         ut::expect(pure.energy(state) == exchange.energy(state));
         for (auto coupling : {Energy{10_meV}, Energy{-10_meV}})
         {
-            const Model model{300_K, Anisotropic{magnetic::EnergyParameter{
+            const Model model{300_K, Classical{magnetic::EnergyParameter{
                 .exchange = coupling, .anisotropy = 2_meV,
                 .dmi = 1_meV}, {1., 2., 3.}, magnetic::MagneticField{.strength = 2_T, .direction = {1., -2., 3.}}}};
             ut::expect(std::abs(model.hamiltonian().axis().norm().value() - 1.) < 1.e-12);
@@ -191,8 +191,8 @@ namespace
             }
         }
 
-        auto setup = magnetic::setups::random(Model{300_K, Anisotropic{
-            magnetic::EnergyParameter{.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV}, Anisotropic::Direction::unit_z(),
+        auto setup = magnetic::setups::random(Model{300_K, Classical{
+            magnetic::EnergyParameter{.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV}, Classical::Direction::unit_z(),
             magnetic::MagneticField{.strength = 1_T}}}, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
@@ -213,9 +213,9 @@ namespace
         };
 
         "anisotropy and Zeeman energies reproduce analytical single-spin differences"_test = [] {
-            const Anisotropic h{magnetic::EnergyParameter{
+            const Classical h{magnetic::EnergyParameter{
                 .exchange = Energy{}, .anisotropy = 2_meV},
-                Anisotropic::Direction::unit_z(), magnetic::MagneticField{.strength = 2_T}};
+                Classical::Direction::unit_z(), magnetic::MagneticField{.strength = 2_T}};
             const auto field{physics::equations::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T)};
             microstate::Spins<spin::Heisenberg> state{specification()};
@@ -229,7 +229,7 @@ namespace
                 / Energy{1_meV}).value()) < 1.e-12);
             microstate::Spins<spin::XY> xy{specification()};
             ut::expect(h.energy_change(xy, 0, spin::XY::unit_y()) == Energy{});
-            const Anisotropic easy_plane{magnetic::EnergyParameter{
+            const Classical easy_plane{magnetic::EnergyParameter{
                 .exchange = Energy{}, .anisotropy = -2_meV}};
             ut::expect(easy_plane.energy_change(state, 0, spin::Heisenberg::unit_x()) == -2_meV);
         };
@@ -240,7 +240,7 @@ namespace
                 .scale = lattice::Parameters{400_pm, 400_pm, 800_pm}
             };
             microstate::Spins<spin::XY> state{chain};
-            const Anisotropic h{magnetic::EnergyParameter{.exchange = Energy{}, .dmi = 2_meV}};
+            const Classical h{magnetic::EnergyParameter{.exchange = Energy{}, .dmi = 2_meV}};
             ut::expect(state.size() == std::size_t{2});
             if (state.size() != 2) return;
             ut::expect(state.geometry().neighbor_count(0) == 1u);
@@ -261,17 +261,17 @@ namespace
         "extended Hamiltonian rejects invalid parameters and axes"_test = [] {
             const auto infinity = std::numeric_limits<double>::infinity();
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                Anisotropic h{magnetic::EnergyParameter{.anisotropy = Energy{infinity}}};
+                Classical h{magnetic::EnergyParameter{.anisotropy = Energy{infinity}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                Anisotropic h{magnetic::EnergyParameter{.dmi = Energy{infinity}}};
+                Classical h{magnetic::EnergyParameter{.dmi = Energy{infinity}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                Anisotropic h{magnetic::EnergyParameter{}, Anisotropic::Direction::unit_z(),
+                Classical h{magnetic::EnergyParameter{}, Classical::Direction::unit_z(),
                     magnetic::MagneticField{.strength = physics::quantity::MagneticFluxDensity{infinity}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                Anisotropic h{magnetic::EnergyParameter{}, Anisotropic::Direction{}};
+                Classical h{magnetic::EnergyParameter{}, Classical::Direction{}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 Exchange h{magnetic::EnergyParameter{.dmi = 1_meV}};
@@ -300,8 +300,8 @@ namespace
         "named parameter sets and setters configure the same Hamiltonian as construction"_test = [] {
             const auto parameters = magnetic::energy_parameter::chiral;
             const magnetic::MagneticField field{.strength = 1_T, .direction = {1., 0., 0.}};
-            const Anisotropic expected{parameters, {0., 1., 0.}, field};
-            Anisotropic actual{};
+            const Classical expected{parameters, {0., 1., 0.}, field};
+            Classical actual{};
             microstate::Spins<spin::Heisenberg> state{specification()};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             state.fill(rng);

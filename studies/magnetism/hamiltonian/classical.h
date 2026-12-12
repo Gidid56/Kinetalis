@@ -12,13 +12,13 @@ namespace studies::magnetism::hamiltonian
     //     - D sum_<ij> r_hat_ij.(s_i x s_j) - mu B sum_i s_i.b.
     // DMI uses the bulk bond-direction convention; r_hat_ji = -r_hat_ij.
     // Ising spins lie on z, XY spins in the xy plane.
-    class AnisotropicExchange
+    class Classical
     {
     public:
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 
-        explicit AnisotropicExchange(EnergyParameter parameters = {},
+        explicit Classical(EnergyParameter parameters = {},
             Direction axis = Direction::unit_z(), MagneticField field = {})
         {
             set_energy_parameters(parameters);
@@ -26,7 +26,7 @@ namespace studies::magnetism::hamiltonian
             set_magnetic_field(field);
         }
 
-        AnisotropicExchange& set_energy_parameters(EnergyParameter parameters)
+        Classical& set_energy_parameters(EnergyParameter parameters)
         {
             if (not std::isfinite(parameters.anisotropy.value()) or
                 not std::isfinite(parameters.dmi.value()))
@@ -36,13 +36,13 @@ namespace studies::magnetism::hamiltonian
             return *this;
         }
 
-        AnisotropicExchange& set_anisotropy_axis(Direction axis)
+        Classical& set_anisotropy_axis(Direction axis)
         {
             axis_ = normalized(axis);
             return *this;
         }
 
-        AnisotropicExchange& set_magnetic_field(MagneticField field)
+        Classical& set_magnetic_field(MagneticField field)
         {
             if (not std::isfinite(field.strength.value()) or
                 not std::isfinite(field.moment.value()) or field.moment.value() < 0.)
@@ -56,7 +56,7 @@ namespace studies::magnetism::hamiltonian
             return *this;
         }
 
-        AnisotropicExchange& set_magnetic_field(physics::quantity::MagneticFluxDensity strength)
+        Classical& set_magnetic_field(physics::quantity::MagneticFluxDensity strength)
         {
             auto field = field_;
             field.strength = strength;
