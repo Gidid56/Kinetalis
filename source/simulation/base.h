@@ -27,6 +27,7 @@ public:
 
     // A step is an accepted transition; attempts include rejected transitions.
     Step step() const noexcept { return step_; }
+    Step sampling_step() const noexcept { return step(); }
     Step attempts() const noexcept { return step_ + rejections_; }
     Step rejections() const noexcept { return rejections_; }
     Step consecutive_rejections() const noexcept { return consecutive_rejections_; }
@@ -68,7 +69,7 @@ public:
                 return Status::exhausted;
             }
 
-            plan.observe_step(self, self.step());
+            plan.observe_step(self, self.sampling_step());
         }
 
         self.timer_.stop();

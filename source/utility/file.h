@@ -25,9 +25,9 @@ namespace utility::file
         xyz, // XYZ coordinate format
     };
 
-    inline std::string snapshot_name(std::size_t index, std::uint64_t step)
+    inline std::string snapshot_name(std::size_t index, std::uint64_t step, std::string_view coordinate = "step")
     {
-        return std::format("{:06} step_{}", index, step);
+        return std::format("{:06} {}_{}", index, coordinate, step);
     }
 
     template <typename Stream_>

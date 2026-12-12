@@ -101,7 +101,8 @@ namespace microstate
         void snapshot(Simulation_ const& simulation) override
         {
             if (root_.empty()) return;
-            write_((root_ / name()) / utility::file::snapshot_name(this->snapshot_index(), simulation.step()),
+            write_((root_ / name()) / utility::file::snapshot_name(this->snapshot_index(), ::simulation::sampling_step(simulation),
+                ::simulation::sampling_step_name<Simulation_>()),
                 simulation.microstate(), false);
         }
 

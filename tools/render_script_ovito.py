@@ -23,14 +23,14 @@ def parse_arguments() -> argparse.Namespace:
 
 
 def snapshot_index(path: Path) -> tuple[int, int, str]:
-    indexed_name = re.match(r"^(\d+)(?:-step_(\d+))?$", path.stem)
+    indexed_name = re.match(r"^(\d+)(?:[ -](?:step|attempt)_(\d+))?$", path.stem)
 
     if indexed_name:
         snapshot = int(indexed_name.group(1))
         step = int(indexed_name.group(2) or snapshot)
         return snapshot, step, path.name
 
-    step_name = re.search(r"(?:^|[-_])step[-_](\d+)(?:$|[-_])", path.stem)
+    step_name = re.search(r"(?:^|[ _-])(?:step|attempt)[-_](\d+)(?:$|[-_])", path.stem)
 
     if step_name:
         step = int(step_name.group(1))

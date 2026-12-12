@@ -7,6 +7,7 @@
 #include <vector>
 #include <filesystem>
 #include <functional>
+#include <string_view>
 
 namespace simulation
 {
@@ -14,6 +15,22 @@ namespace simulation
 
     using Step = std::uint64_t;
     using Steps = std::vector<Step>;
+
+    // Non-Base simulation types may continue to expose only step().
+    template <class Simulation_>
+    Step sampling_step(Simulation_ const& sim)
+    {
+        if constexpr (requires { sim.sampling_step(); }) return sim.sampling_step();
+        else return sim.step();
+    }
+
+    template <class Simulation_>
+    constexpr std::string_view sampling_step_name()
+    {
+        if constexpr (requires { Simulation_::sampling_coordinate_name; })
+            return Simulation_::sampling_coordinate_name;
+        else return "step";
+    }
 
     enum class Status
     {

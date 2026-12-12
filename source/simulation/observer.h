@@ -99,7 +99,7 @@ private:
 
     void start_session(Simulation const& simulation)
     {
-        session_start_step_ = simulation.step();
+        session_start_step_ = ::simulation::sampling_step(simulation);
         next_snapshot_step_ = session_start_step_;
         last_snapshot_step_.reset();
         snapshot_index_ = 0;

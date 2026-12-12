@@ -1,0 +1,35 @@
+# Classical magnetism
+
+The nearest-neighbor exchange model uses Ising, XY or Heisenberg spins on shared lattice geometry. The Hamiltonian is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly, and all interactions are calculated in double precision. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
+
+~~~cpp
+#include "magnetism/model.h"
+#include "metropolis/simulation.h"
+#include "simulation/limit.h"
+#include "microstate/recorder.h"
+
+using namespace physics::unit::literals;
+using Model = studies::magnetism::Model<microstate::spin::Ising>;
+using Simulation = metropolis::Simulation<Model>;
+
+Simulation::Setup setup;
+setup.model = Model{0.01_eV, 300_K};
+setup.geometry.emplace(lattice::Specification{
+    .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
+    .scale = lattice::Parameters::all(1600_pm)
+});
+setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
+    Model::Microstate state{std::move(geometry)};
+    state.fill(rng);
+    return state;
+};
+
+Simulation sim{setup};
+Simulation::AnalysisPlan plan;
+plan.add<simulation::limit::Attempts>().set_limit(100000);
+plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
+    .set_resolution({1000, 1.0});
+sim.run(plan);
+~~~
+
+The model exposes `energy(state)` for reference measurements and `energy_change(state, proposal)` for local evaluation. Magnetic analysis observers, equilibrium validation, parameter campaigns and spin visualization are separate development steps.

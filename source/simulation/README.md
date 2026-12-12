@@ -99,11 +99,11 @@ Physical time describes stochastic evolution under the KMC scheduler; computatio
 
 The common `Base::run()` function manages the analysis session, pause/resume, stopping criteria and computational timing. It uses C++23 explicit-object static dispatch to call the concrete algorithm's `iterate(plan)` function. An optional `prepare_iteration(plan)` hook binds algorithm-specific run-local state and returns the callable used for each iteration. Algorithms that need no run-local state implement `iterate(plan)` directly.
 
-`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan alone owns the optional snapshot consumer. Snapshot observation defaults to enabled; stopping checks are opt-in. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal accepted states once each. Finalization always sees the terminal simulation state, including a rejection-only tail. Algorithm-specific event subscriptions are prepared by the concrete algorithm before execution. KMC retains selected and processed observer lists only for the duration of a run; the generic analysis plan owns no algorithm-specific dispatch state. Generic stopping criteria ([limit.h](limit.h)) include `simulation::limit::Steps`, `simulation::limit::Attempts`, `simulation::limit::Rejections` and `simulation::limit::Runtime`.
+`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses the algorithm's `sampling_step()`: accepted steps for KMC, attempted moves for Metropolis. The resolution fields refer to this sampling coordinate. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan alone owns the optional snapshot consumer. Snapshot observation defaults to enabled; stopping checks are opt-in. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal sampling coordinates once each. Finalization always sees the terminal simulation state, including a rejection-only tail. Algorithm-specific event subscriptions are prepared by the concrete algorithm before execution. KMC retains selected and processed observer lists only for the duration of a run; the generic analysis plan owns no algorithm-specific dispatch state. Generic stopping criteria ([limit.h](limit.h)) include `simulation::limit::Steps`, `simulation::limit::Attempts`, `simulation::limit::Rejections` and `simulation::limit::Runtime`.
 
 The simulation tracks consecutive rejections in addition to accepted steps and total attempts. `simulation::limit::Rejections` stops after a session-relative consecutive rejection streak: a new plan excludes earlier attempts, while pausing and resuming preserves the streak.
 
-Physical time and event-specific measurements remain algorithm-specific. Rejection-sensitive equilibrium averages must account for all attempted moves, even when snapshots are published at accepted-step intervals.
+Physical time and event-specific measurements remain algorithm-specific. Rejection-sensitive equilibrium averages must account for all attempted moves. Metropolis observers use attempted moves, including repeated configurations after rejection. For statistical averages, use regularly spaced samples after equilibration; the initial and forced terminal snapshots need not lie on that production sampling grid.
 
 Register a reusable observer template without repeating the simulation type:
 
@@ -115,7 +115,7 @@ auto& same_limit = plan.get<simulation::limit::Steps>();
 
 Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<simulation::limit::Steps<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
 
-The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and per-step performance.
+The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and performance per sampling step (accepted event for KMC, attempt for Metropolis).
 
 ## Scientific observables
 
@@ -145,3 +145,4 @@ For bitwise reproduction, retain the seed, source revision, model, geometry, ini
 - [RNG tests](../../tests/simulation/rng.cpp).
 - [Batch](../batch/README.md) — reproducible ensembles and seed hierarchies.
 - [KMC](../kmc/README.md) — event selection and physical time.
+- [Metropolis](../metropolis/README.md) — equilibrium sampling.

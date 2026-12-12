@@ -1,1 +1,2 @@
 add_subdirectory(dealloying)
+add_subdirectory(magnetism)

@@ -229,7 +229,7 @@ void simulation::AnalysisPlan<Simulation_>::observe_started(Simulation const& si
             observer->start_session(simulation);
 
         // All observers are initialized before any initial snapshot is taken.
-        observe_step(simulation, simulation.step());
+        observe_step(simulation, ::simulation::sampling_step(simulation));
     }
     catch (...)
     {
@@ -256,10 +256,10 @@ void simulation::AnalysisPlan<Simulation_>::observe_completed(Simulation const& 
 
     // Even if a final callback throws, do not allow a second finalization.
     status_ = Status::completed;
-    // Publish the terminal accepted state once, then finalize even if a
-    // rejection-only tail advanced the physical clock without a new step.
+    // Publish the terminal sampling coordinate once, then finalize even if
+    // a KMC rejection-only tail advanced time without a new accepted step.
     for (auto* observer : snapshots_)
-        if (observer->capture_snapshot(simulation, simulation.step()) and snapshot_consumer_)
+        if (observer->capture_snapshot(simulation, ::simulation::sampling_step(simulation)) and snapshot_consumer_)
             snapshot_consumer_(*observer, simulation);
 
     for (auto const& observer : observers_)

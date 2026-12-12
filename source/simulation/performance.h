@@ -16,14 +16,15 @@ namespace simulation
         void initialize(Simulation_ const&) override
         {
             if (root_.empty()) return;
-            utility::file::write<utility::file::Type::csv>((root_ / name()), "key:step,runtime/s,per_step/ns\n");
+            utility::file::write<utility::file::Type::csv>((root_ / name()), std::format("key:{},runtime/s,per_{}/ns\n", sampling_step_name<Simulation_>(), sampling_step_name<Simulation_>()));
         }
         void snapshot(Simulation_ const& sim) override
         {
             if (root_.empty()) return;
-            if (not sim.step()) return;
+            const auto step{sampling_step(sim)};
+            if (not step) return;
             utility::file::append<utility::file::Type::csv>((root_ / name()),
-                std::format("{},{:v:},{:v:ns}\n", sim.step(), sim.run_duration(), sim.run_duration() / sim.step()));
+                std::format("{},{:v:},{:v:ns}\n", step, sim.run_duration(), sim.run_duration() / step));
         }
         std::filesystem::path root_;
     };
