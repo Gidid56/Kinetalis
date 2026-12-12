@@ -1,4 +1,5 @@
 #include "molecular.h"
+#include "molecular_slots.h"
 #include "viewer/property_table.h"
 #include "utility/file.h"
 
@@ -19,22 +20,6 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    std::size_t slots_per_site(Microstate::SpeciesTable const& table)
-    {
-        std::size_t result{1};
-        for (auto const& species : table.definitions())
-            result = std::max(result, species.sites().size());
-        return result;
-    }
-
-    std::size_t sphere_count(std::size_t sites, std::size_t slots)
-    {
-        const auto limit{static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max())};
-        if (sites > limit / slots)
-            throw std::length_error{"Too many molecular atom slots for one GPU mesh."};
-        return sites * slots;
-    }
-
     Color4 species_color(SpeciesId id)
     {
         constexpr std::array palette{
@@ -55,8 +40,9 @@ namespace
 
 View::View(Microstate const& state)
     : live_{state}, definitions_{state.shared_species()}, states_{state.size()},
-      displayed_(state.size()), slots_per_site_{slots_per_site(*definitions_)},
-      spheres_{sphere_count(state.size(), slots_per_site_)},
+      displayed_(state.size()), slots_per_site_{atom_slots(*definitions_)},
+      spheres_{sphere_count(state.size(), slots_per_site_,
+          static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max()))},
       controls_{state.geometry()}, atom_size_{controls_.spacing()}, species_size_{controls_.spacing()}
 {
     for (auto site : state.sites()) publish(site.index(), site.species());
