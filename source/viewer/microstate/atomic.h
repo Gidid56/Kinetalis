@@ -38,7 +38,7 @@ namespace viewer::atomic
         void draw(Camera3D&, bool picking) override;
         void select(ObjectId) override;
         void clear_selection() override;
-        void show_properties(Task) override;
+        void show_export_controls(Task) override;
         void show_controls() override;
         std::vector<VisibilityControl> visibility_controls() override;
         void show_inspection() override;
