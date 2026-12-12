@@ -285,7 +285,7 @@ Approximate comparison requires compatible dimensions and references, with a dim
 
 Logarithms return reference-independent dimensionless values. Trigonometric functions accept angles, and inverse trigonometric functions return angles. `log1p` and `expm1` support stable transformations between small ratio increments and logarithmic values.
 
-Mathematical constants such as `constant::pi` are typed ratios. Physical constants are represented by their nominal values.
+Mathematical constants such as `constant::pi` are typed ratios. `constant::full_turn` is a typed angle magnitude equal to one revolution. `SignedFraction` represents a signed ratio in [-1, 1], for example a component of a normalized direction. Physical constants are represented by their nominal values.
 
 Equation functions assume physically admissible arguments.
 

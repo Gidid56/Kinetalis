@@ -15,12 +15,14 @@ The simulation module provides the foundations needed by stochastic atomistic mo
 
 simulation::RNG rng;
 
-auto probability = rng.probability(); // uniform on [0, 1)
+auto fraction = rng.fraction();       // uniform on [0, 1)
+auto probability = rng.probability(); // same distribution, probabilistic semantics
+auto signed_fraction = rng.signed_fraction(); // uniform signed magnitude in (-1, 1)
 auto index = rng.integer(99u);         // uniform integer on [0, 99]
 auto coin = rng.coin_flip();
 ~~~
 
-Probabilities are dimensionless, physically typed values. The generator constructs exactly representable binary64 fractions from its high 53 bits. Bounded integers use rejection sampling for unbiased uniform draws.
+Fractions and probabilities are dimensionless, physically typed values with identical sampling behavior. The generator constructs exactly representable binary64 fractions from its high 53 bits. Signed fractions use the next bit for the sign, without advancing the engine a second time. The sign-magnitude grid includes both signed zeros (the same numerical value) and excludes both endpoints. Bounded integers use rejection sampling for unbiased uniform draws.
 
 **Explore:** [RNG](rng.h) · [reference sequences and numerical tests](../../tests/simulation/rng.cpp).
 
@@ -71,7 +73,7 @@ auto planar = rng.direction<2>(); // typed unit vector on the circle
 auto position = rng.position(lattice::shape::sphere(5_nm));
 ~~~
 
-Directions use double-precision `physics::DirectionCosine` components (signed ratios in [-1, 1]) and typed angles. Use `.values()` to extract raw components or `.to<float>()` to retain quantity semantics at single precision. The 2D sampler consumes one probability draw; 3D consumes two.
+Directions use double-precision `physics::SignedFraction` components (signed ratios in [-1, 1]) and angles sampled as `physics::constant::full_turn * rng.fraction()`. Use `.values()` to extract raw components or `.to<float>()` to retain quantity semantics at single precision. The 2D sampler consumes one fraction draw; 3D consumes one fraction and one signed fraction.
 
 Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape.
 

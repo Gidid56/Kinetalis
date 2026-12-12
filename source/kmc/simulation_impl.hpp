@@ -73,7 +73,7 @@ namespace kmc
     typename Simulation<Model_>::Selection
     Simulation<Model_>::select_event_slot(Rate total_rate)
     {
-        Rate selected_rate{ total_rate * rng_.probability() };
+        Rate selected_rate{ total_rate * rng_.fraction() };
         const auto block{ rate_tree_->index(selected_rate) };
         constexpr auto block_size{ std::size_t{1} << rate_tree::base_level };
         if (block >= source_eligible_.size())

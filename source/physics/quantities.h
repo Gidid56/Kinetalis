@@ -18,8 +18,8 @@ namespace physics
     using Fraction = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
 
     using Probability = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
-    // Cartesian component of a unit direction (signed ratio in [-1, 1]).
-    using DirectionCosine = Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval>;
+    // Signed dimensionless fraction in [-1, 1].
+    using SignedFraction = Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval>;
 }
 
 namespace physics::quantity

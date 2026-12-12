@@ -40,14 +40,20 @@ public:
 
     [[nodiscard]] Seed generate_seed() noexcept;
 
-    // Generates a random floating-point number in the range [0, 1).
-    physics::Probability probability() noexcept
-    {
-        static_assert(
-            std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
+    // Uniform binary64 fraction in [0, 1).
+    physics::Fraction fraction() noexcept { return fraction_from_word(next()); }
 
-        // Use the upper 53 bits to construct an exactly representable binary64 fraction.
-        return physics::Probability{ static_cast<double>(next() >> 11) * 0x1.0p-53 };
+    // Same distribution, named for probabilistic decisions.
+    physics::Probability probability() noexcept { return fraction(); }
+
+    // Uniform magnitude in [0, 1), with an independent sign bit.
+    // Both signed zeros are possible; neither endpoint +/-1 is sampled.
+    physics::SignedFraction signed_fraction() noexcept
+    {
+        const auto word{ next() };
+        const auto magnitude{ fraction_from_word(word) };
+        if (word & (State::value_type{1} << 10)) return -magnitude;
+        return magnitude;
     }
 
     // Generates a random Boolean value from the most significant output bit.
@@ -71,7 +77,7 @@ public:
     // Uniform direction on the unit circle or sphere; default is 3D.
     template <std::size_t N = 3>
     requires (N == 2 or N == 3)
-    math::Vector<N, physics::DirectionCosine> direction();
+    math::Vector<N, physics::SignedFraction> direction();
 
     // Samples site occupation fractions; unassigned probability selects Element::none.
     chemistry::Element element(chemistry::Composition const&);
@@ -106,6 +112,15 @@ public:
     }
 
 private:
+    static constexpr physics::Fraction fraction_from_word(State::value_type word) noexcept
+    {
+        static_assert(
+            std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
+
+        // Use the upper 53 bits for magnitude; bit 10 is available for the sign.
+        return physics::Fraction{ static_cast<double>(word >> 11) * 0x1.0p-53 };
+    }
+
     State::value_type next() noexcept
     {
         const State::value_type result{ state_[0] + state_[3] };

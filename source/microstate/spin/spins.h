@@ -19,7 +19,7 @@
 namespace microstate::spin
 {
     using Ising = std::int8_t;
-    using Component = decltype(physics::DirectionCosine{}.as<float>());
+    using Component = decltype(physics::SignedFraction{}.as<float>());
     using XY = math::Vector<2, Component>;
     using Heisenberg = math::Vector<3, Component>;
 

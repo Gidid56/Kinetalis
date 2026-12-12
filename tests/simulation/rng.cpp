@@ -1,4 +1,5 @@
 #include "simulation/rng.h"
+#include "physics/constants.h"
 #include "chemistry/composition.h"
 #include "lattice/shape.h"
 
@@ -7,7 +8,6 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <concepts>
-#include <numbers>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -73,6 +73,40 @@ namespace
                 ut::expect(ut::eq(std::bit_cast<std::uint64_t>(rng.probability().value()), bits));
         };
 
+        "fraction and probability are interchangeable without changing the stream"_test = [] {
+            static_assert(std::same_as<decltype(std::declval<RNG&>().fraction()), physics::Fraction>);
+            RNG fractions{seed_text}, probabilities{seed_text};
+            for (std::size_t i{}; i < 1000; ++i)
+            {
+                ut::expect(fractions.fraction() == probabilities.probability());
+                ut::expect(fractions.state() == probabilities.state());
+            }
+        };
+
+        "signed fractions use 53 magnitude bits and one sign bit from the same word"_test = [] {
+            static_assert(std::same_as<decltype(std::declval<RNG&>().signed_fraction()), physics::SignedFraction>);
+            RNG rng{seed_text}, reference{seed_text};
+            double sum{}, squares{};
+            std::size_t negative{};
+            constexpr std::size_t count{20'000};
+            for (std::size_t i{}; i < count; ++i)
+            {
+                const auto word{reference.integer(std::numeric_limits<std::uint64_t>::max())};
+                const double magnitude{static_cast<double>(word >> 11) * 0x1.0p-53};
+                const double expected{word & (UINT64_C(1) << 10) ? -magnitude : magnitude};
+                const double value{rng.signed_fraction().value()};
+                ut::expect(std::bit_cast<std::uint64_t>(value) == std::bit_cast<std::uint64_t>(expected));
+                ut::expect(value > -1. and value < 1.);
+                sum += value;
+                squares += value * value;
+                negative += std::signbit(value);
+            }
+            ut::expect(rng.state() == reference.state());
+            ut::expect(std::abs(sum / count) < 0.02);
+            ut::expect(std::abs(squares / count - 1. / 3.) < 0.02);
+            ut::expect(std::abs(static_cast<double>(negative) / count - 0.5) < 0.02);
+        };
+
         "identical seeds generate reproducible independent streams"_test = [] {
             RNG first{ seed_text }, second{ seed_text };
             for (std::size_t i{}; i < 10'000; ++i)
@@ -135,29 +169,29 @@ namespace
 
         "direction sampling consumes one draw in 2D and two in 3D"_test = [] {
             static_assert(std::same_as<decltype(std::declval<RNG&>().direction<2>()),
-                math::Vector<2, physics::DirectionCosine>>);
+                math::Vector<2, physics::SignedFraction>>);
             static_assert(std::same_as<decltype(std::declval<RNG&>().direction()),
-                math::Vector<3, physics::DirectionCosine>>);
+                math::Vector<3, physics::SignedFraction>>);
             RNG two{seed_text}, three{seed_text}, reference{seed_text};
             for (std::size_t i{}; i < 100; ++i)
             {
-                const double angle{2 * std::numbers::pi * reference.probability().value()};
+                const double angle{physics::constant::full_turn.value() * reference.fraction().value()};
                 const auto planar{two.direction<2>()};
                 ut::expect(planar.x().value() == std::cos(angle));
                 ut::expect(planar.y().value() == std::sin(angle));
                 ut::expect(std::abs(planar.norm().value() - 1.) < 1.e-12);
                 ut::expect(two.state() == reference.state());
             }
-            RNG old{seed_text}, explicit_three{seed_text};
+            RNG sphere_reference{seed_text}, explicit_three{seed_text};
             for (std::size_t i{}; i < 100; ++i)
             {
-                const double angle{2 * std::numbers::pi * old.probability().value()};
-                const double z{2 * old.probability().value() - 1};
+                const double angle{physics::constant::full_turn.value() * sphere_reference.fraction().value()};
+                const double z{sphere_reference.signed_fraction().value()};
                 const double r{std::sqrt(std::max(0., 1 - math::square(z)))};
                 const auto direction{three.direction()};
                 ut::expect(direction.values() == math::Vector<3>{std::cos(angle) * r, std::sin(angle) * r, z});
                 ut::expect(direction == explicit_three.direction<3>());
-                ut::expect(three.state() == old.state());
+                ut::expect(three.state() == sphere_reference.state());
             }
         };
 
