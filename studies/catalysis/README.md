@@ -11,7 +11,7 @@ plan.add<simulation::limit::Steps>().set_limit(100'000);
 sim.run(plan);
 ~~~
 
-The coverage observer updates counts after accepted events and reports site fractions and cumulative mean activity per site as functions of physical time. The stationary CO coverage for positive pressure is $1/(1+\\exp(\\Delta G/k_BT))$. The viewer starts the adsorption example with zero effective free energy for readily visible reversible occupation; the setup defaults retain the tutorial parameters. Select other study entry points in `apps/viewer/main.cpp`.
+The coverage observer updates counts after accepted events and reports site fractions and cumulative mean molar activity of the simulated surface (reaction count divided by Avogadro's constant and elapsed physical time). Activity is stored in kat (mol/s) in CSV output; the viewer selects a fixed SI prefix from the initial total event intensity. The adsorption and oxidation plans use a minimum interval of 100 accepted steps and a geometric snapshot factor of 1.05. The stationary CO coverage for positive pressure is $1/(1+\\exp(\\Delta G/k_BT))$. The viewer starts the adsorption example with zero effective free energy for readily visible reversible occupation; the setup defaults retain the tutorial parameters. Select other study entry points in `apps/viewer/main.cpp`.
 
 ## Finite-rate CO oxidation
 
