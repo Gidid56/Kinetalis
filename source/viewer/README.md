@@ -65,7 +65,7 @@ Three display modes are available:
 - **Space filling:** full atomic display radii, without bonds.
 - **Species:** one colored sphere per occupied site, with a species legend.
 
-Vacancy markers are optional. All constituent atoms and bonds of a molecule share the same picking ID. Double-click inspects the adsorption site, including species, formula, atom count, bond count and charge. Selection remains at the same site as reactions change its occupation. Right-click clears selection. Debug-only size and shared slab controls select complete molecules by their lattice anchors. XYZ export is available while paused.
+Vacant adsorption sites are not rendered. All constituent atoms and bonds of a molecule share the same picking ID. Double-click inspects the adsorption site, including species, formula, atom count, bond count and charge. Selection remains at the same site as reactions change its occupation. Right-click clears selection. Debug-only size and shared slab controls select complete molecules by their lattice anchors. XYZ export is available while paused.
 
 The initial implementation allocates fixed sphere slots per site, equal to the maximum species atom count (at least one). Unused slots have zero radius. The generic cylinder renderer instances a capped twelve-sided mesh between bond endpoints, with fixed bond-radius proportions and lighting. Its instance buffer is rebuilt after occupation or display changes in ball-and-stick mode; sphere updates remain local to changed sites. Both rendering and picking use the same cylinder geometry.
 
