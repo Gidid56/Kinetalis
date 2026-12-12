@@ -1,6 +1,7 @@
 #pragma once
 #include "viewer/physical.h"
 #include "site_controls.h"
+#include "element_colors.h"
 #include "viewer/rendering/spheres.h"
 #include "viewer/rendering/cylinders.h"
 #include "viewer/synchronization/state_buffer.h"
@@ -55,7 +56,8 @@ namespace viewer::molecular
         ui::SiteControls controls_;
         rendering::Slice slice_{};
         float atom_size_{}, species_size_{};
-        ViewMode mode_{ViewMode::ball_and_stick};
+        ui::ElementColors elements_{};
+        ViewMode mode_{ViewMode::space_filling};
         ObjectId selected_{};
         bool bonds_dirty_{true};
         std::string export_error_;
