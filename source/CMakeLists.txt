@@ -106,6 +106,7 @@ if(KINETALIS_BUILD_VIEWER)
             viewer/gui.cpp
             viewer/viewer.cpp
             viewer/microstate/atomic.cpp
+            viewer/microstate/molecular.cpp
             viewer/microstate/spin.cpp
             viewer/scientific/plots.cpp
             viewer/rendering/spheres.cpp
