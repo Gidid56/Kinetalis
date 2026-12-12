@@ -1,113 +1,138 @@
 # Catalysis
 
-## CO adsorption on Pd(100)
+Three molecular lattice KMC examples correspond to the systems benchmarked in
+[Hoffmann, Matera and Reuter, CPC 185 (2014), 2138–2150](https://arxiv.org/abs/1401.5278),
+Sec. 4. All use the same molecular occupations (vacant, CO, O) and the generic
+KMC engine. They differ in their geometry, elementary processes and kinetic
+descriptors. The published runtime figures are historical references, not
+measured Kinetalis performance.
 
-The [first kmos tutorial](https://kmos.readthedocs.io/en/latest/tutorials/first_model_api.html) defines independent adsorption sites with reversible CO occupation. The model uses a 3.5 angstrom square lattice spacing, a 10 angstrom cell height, and initially vacant sites. The default temperature is 600 K, pressure 1 bar, and effective adsorption free energy -0.5 eV. The rates are $k_a=pA/\\sqrt{2\\pi m k_B T}$ and $k_d=k_a\\exp(\\Delta G/k_BT)$. CO mass is 28.0101 atomic mass units. The default site area is the square of the spacing. These are the tutorial rate laws, not a pressure-independent desorption model; at zero pressure both rates vanish. No lateral interaction is included.
+| Example | Geometry | Kinetics | kmos time per million steps |
+|---|---|---|---|
+| ZGB | Square, one site/cell | Five finite-rate processes | 0.47 s |
+| RuO2(110) | Rectangular, bridge/cus | Two site types, no lateral interactions | ~0.5 s |
+| PdO(101) | Staggered, bridge/hollow | Two site types, pair interactions | ~12–14 s |
+
+## ZGB
+
+The default setup is a 200 × 200 periodic square lattice with CO fraction
+0.45 and an initially empty surface. The benchmark paper replaces
+instantaneous oxidation with rate 10^15 and irreversible adsorption with
+small reverse rates 10^-13, in arbitrary units. The implementation applies
+these rates to explicit eligible events; one CO impingement per site occurs
+with probability y, and oxygen impingement is distributed over the two
+undirected nearest-neighbor pairs per site, giving an individual O2 pair
+rate (1-y)/2. This normalization follows the original ZGB trial convention;
+the paper writes the O2 adsorption constant as 1-y without specifying
+the orientation multiplicity. Confirm the exact original benchmark
+convention before making timing comparisons. No diffusion is present.
+
+The simulation clock uses seconds as an arbitrary time-unit convention,
+not a calibrated physical clock. Activity is therefore reported as
+events per expected reactant impingement, including CO2 production,
+rather than physical katal. An arbitrary 400 pm lattice spacing is used
+for display. Neither the source benchmark input nor its specific y value
+was recovered.
 
 ~~~cpp
-AdsorptionSimulation sim{setups::adsorption()};
-auto plan = analysis::plans::adsorption("results");
-plan.add<simulation::limit::Steps>().set_limit(100'000);
+ZGBSimulation sim{setups::zgb(.45, 200)};
+auto plan = analysis::plans::zgb({});
+plan.add<simulation::limit::Steps>().set_limit(1'000'000);
 sim.run(plan);
 ~~~
 
-The coverage observer updates counts after accepted events and reports site fractions and cumulative mean molar activity of the simulated surface (reaction count divided by Avogadro's constant and elapsed physical time). Activity is stored in kat (mol/s) in CSV output; the viewer selects a fixed SI prefix from the initial total event intensity. The adsorption and oxidation plans use a minimum interval of 100 accepted steps and a geometric snapshot factor of 1.05. The stationary CO coverage for positive pressure is $1/(1+\\exp(\\Delta G/k_BT))$. The viewer starts the adsorption example with zero effective free energy for readily visible reversible occupation; the setup defaults retain the tutorial parameters. Select other study entry points in `apps/viewer/main.cpp`.
+## RuO2(110)
 
-## CO adsorption with lateral interactions
+The rectangular cell has dimensions 6.43 × 3.12 angstrom in the surface
+plane, with bridge and coordinatively unsaturated (cus) sites, two neighbors
+of each type relative to each site (four total). The site-dependent
+binding energies and diffusion/reaction barriers are from Table III of
+[Reuter and Scheffler, PRB 73, 045433 (2006)](https://arxiv.org/abs/cond-mat/0510234).
+CO and oxygen impingement areas follow the public
+[kmos RuO2 example](https://github.com/mhoffman/kmos/blob/master/examples/render_co_oxidation_ruo2.py);
+activated events use a unit TST prefactor ratio. The surface is represented
+by the adsorption lattice, not the underlying oxide atoms.
 
-The [kmos lateral-interaction example](https://kmos.readthedocs.io/en/latest/topic_guides/otf_backend.html)
-motivates a nearest-neighbor pair energy J between adsorbed CO molecules.
-The desorption free energy is deltaG + n_CO J, where n_CO is the number
-of occupied nearest neighbors. Adsorption retains the independent-site
-rate. Positive J is repulsive, negative J attractive, and J = 0 recovers
-the independent-site rate laws. Defaults are deltaG = -0.5 eV, J = 0.15 eV,
-600 K and 1 bar; the interaction energy is illustrative, not fitted.
-
-The six possible active kinetic classes comprise adsorption and desorption
-with zero through four occupied neighbors. A change invalidates the site
-and its nearest neighbors. The equilibrium distribution for positive
-pressure is the lattice gas with energy deltaG N_CO + J N_CO-CO, where
-each undirected pair is counted once.
-
-~~~cpp
-LateralSimulation sim{setups::lateral(
-    LateralKinetics{AdsorptionKinetics{600_K, 1_bar, -0.3_eV}, 0.1_eV})};
-auto plan = analysis::plans::lateral("results");
-// Add a stopping condition before running.
-~~~
-
-## Finite-rate CO oxidation
-
-A minimal continuous-time KMC example using the molecular microstate. The study
-models CO adsorption, dissociative oxygen adsorption and CO oxidation on a
-periodic square adsorption lattice. Each species occupies one lattice site;
-CO2 leaves the surface immediately after the reaction.
-
-Rates are constant, configurable frequencies per vacant site, undirected
-vacant pair and CO-O pair, respectively. The model is inspired by the ZGB
-reaction scheme but uses finite reaction rates and is not a reproduction of
-the original instantaneous-reaction algorithm or a calibrated catalyst model.
-The inherited temperature is informational for these constant rates.
-
-## CO oxidation with desorption and diffusion
-
-The extended single-site Langmuir-Hinshelwood model retains the three
-finite-rate oxidation reactions and adds four processes:
-
-| Process | Rate per eligible event (illustrative default) |
-|---|---:|
-| CO adsorption | 1 Hz |
-| O2 dissociative adsorption | 1 Hz |
-| CO + O reaction to gaseous CO2 | 10 Hz |
-| CO desorption | 0.1 Hz |
-| O2 associative desorption | 0.1 Hz |
-| CO diffusion into a vacant neighbor | 5 Hz |
-| O diffusion into a vacant neighbor | 2 Hz |
-
-Pair adsorption and desorption count each undirected pair once. Reaction
-and diffusion are directed by the identities of the source and target.
-CO2 leaves the surface; reverse CO2 dissociation is omitted in this
-open-system example. Desorption allows recovery from fully CO- or
-O-covered surfaces, and diffusion redistributes adsorbates without
-changing their populations. Rates are adjustable via ReactionRates.
-This is not a calibrated first-principles model of Pd or RuO2.
+The setup defaults to 450 K and 1 bar of each reactant, matching the
+public example script, with an initially empty surface. The full process
+catalog includes CO2 dissociation into vacant pairs, with independently
+configurable reverse rates defaulting to zero (open product reservoir).
+This follows the source script's omission of CO2 readsorption, and is
+not a complete reproduction of the 2014 benchmark's input file.
 
 ~~~cpp
-ReactiveSimulation sim{setups::reactive()};
-auto plan = analysis::plans::reactive("results");
-// Add a stopping condition before running.
+RuO2Simulation sim{setups::ruo2(
+    OxideConditions{.temperature = 600_K, .co_pressure = 20_bar,
+        .oxygen_pressure = 1_bar}, 32)};
+auto plan = analysis::plans::ruo2({});
+plan.add<simulation::limit::Steps>().set_limit(1'000'000);
+sim.run(plan);
 ~~~
 
-All four simulations share the Coverage observer, which dispatches by
-process identity independently of the kinetic descriptor. It counts
-all seven event types, tracks species populations and reports chemical
-transformation activities in katal (diffusion counts are recorded but
-not treated as chemical activity). The activity curves represent gross
-reaction rates, not net rates. CO2 production measures catalytic turnover.
+## PdO(101)
 
-## Setup and analysis
+The two-site bridge/hollow lattice approximates the reduced oxide unit
+cell described by [Rogal, Reuter and Scheffler, PRB 77, 155410 (2008)](https://arxiv.org/abs/0802.0553).
+The staggered 6.24 × 3.12 angstrom cell reproduces the approximately
+19.47 square angstrom area and topology of their Figs. 1–2 (two like-site
+and four unlike-site neighbors). The exact relaxed coordinates are not
+used. The four on-site binding energies, ten pair interaction coefficients,
+diffusion barriers and oxidation barriers come from Tables I–III.
+The pair energies follow Eq. (12)'s factor of two in the single-site
+energy change; the shared bond in a two-site removal is counted only once.
+Diffusion uses the tabulated minimum barrier plus any uphill energy
+change. Bridge-bridge O2 adsorption includes the published 1.9 eV barrier.
+Forward CO oxidation barriers are constant as in the original 2008 model;
+the 2014 benchmark description refers more generally to interaction-dependent
+reaction rates. Reverse CO2 dissociation is present in the catalog but
+disabled by default, consistent with the negligible readsorption in the
+2008 study. No explicit reconstruction of the oxide substrate is simulated.
+
+Environment-dependent descriptors encode integer energy corrections in
+0.01 eV units. A local change invalidates sources within two neighbor hops
+because a two-site transition depends on both surrounding neighborhoods.
+The default conditions are 600 K and 1 bar of each reactant, with an empty
+initial surface. These conditions are a chosen reference case, not the
+unspecified operating point used for Fig. 8 of the kmos publication.
 
 ~~~cpp
-#include "catalysis/setups/setups.h"
-#include "catalysis/analysis/plans.h"
-
-using namespace studies::catalysis;
-using namespace physics::unit::literals;
-
-Simulation simulation{setups::oxidation(Kinetics{1_Hz, 1_Hz, 10_Hz})};
-auto plan = analysis::plans::basic("results");
-// Add an appropriate stopping condition before execution.
+PdOSimulation sim{setups::pdo({}, 32)};
+auto plan = analysis::plans::pdo({});
+plan.add<simulation::limit::Steps>().set_limit(1'000'000);
+sim.run(plan);
 ~~~
 
-The basic plan writes settings, physical time, performance and coverage.
+## Oxide gas thermochemistry
 
-## Viewer
+Both oxide models evaluate impingement from pressure, molecular mass and
+active area, with desorption related to adsorption by detailed balance.
+The default standard chemical potentials are calculated using an ideal-gas
+rigid-rotor harmonic-oscillator approximation (including vibrational
+zero-point energy relative to electronic molecular energies). The
+published kmos thermochemistry tables are not reproduced exactly;
+supply the corresponding 1 bar chemical potentials through
+`OxideConditions::reference` for quantitative comparison.
+The desorption rate is evaluated at standard pressure to cancel the ideal-gas
+pressure dependence. The user can also supply the four reverse CO2 rates
+for nonzero product pressure. These choices mean the oxide implementations
+are literature-based reconstructions, not yet validated identical benchmarks.
 
-~~~cpp
-#include "catalysis/viewer.h"
+## Analysis and viewer
 
-Viewer viewer{setups::oxidation(), analysis::plans::basic};
-return viewer.run().exec();
-~~~
+The shared coverage observer tracks accepted process counts and occupation
+fractions, with geometric sampling intervals. Physical oxide activities
+are reported as molar transformation rates (kat, automatic fixed prefix).
+For ZGB they are normalized per impingement as described above.
+Diffusion counts are recorded but not counted as chemical transformations.
 
-For static molecular illustrations, use the [schematics](schematics/README.md) factories and load the returned microstate directly into `viewer::Viewer`. No simulation setup or analysis plan is required. The executable selects its entry point in `apps/viewer/main.cpp`, without command-line switches. The default is `run_reactive()`; `run_lateral()`, `run_adsorption()` and `run_catalysis()` select the other live catalysis models.
+The viewer defaults to `run_zgb()`. Select `run_ruo2()` or `run_pdo()`
+in `apps/viewer/main.cpp` for the other benchmark systems. Static molecular
+illustrations are available through [schematics](schematics/README.md).
+
+For performance measurements, use the same lattice, operating conditions,
+event catalog, initialization and accepted-step limit on the same hardware,
+without viewer rendering or frequent file output. For engine-only timing,
+use a plan containing only the stopping condition and performance observer.
+The earlier independent adsorption, lateral adsorption and generic oxidation
+models remain as regression references in the study's internal code; they
+are no longer viewer examples.
