@@ -25,19 +25,15 @@ auto plan = analysis::plans::basic("results");
 // Add an appropriate stopping condition before execution.
 ~~~
 
-The basic plan writes settings, physical time and performance. The
-demonstration setup instead populates a lattice with all ten predefined
-species and disables every process rate; its plan is empty. The viewer displays schematic species-colored spheres at adsorption sites; physical molecular geometry remains available through XYZ export.
+The basic plan writes settings, physical time and performance.
 
 ## Viewer
 
 ~~~cpp
 #include "catalysis/viewer.h"
 
-Viewer viewer{setups::demonstration(), analysis::plans::demonstration};
-return viewer.exec();
+Viewer viewer{setups::oxidation(), analysis::plans::basic};
+return viewer.run().exec();
 ~~~
 
-Use `setups::oxidation()` and `analysis::plans::basic` with
-`viewer.run().exec()` for live reaction kinetics. The executable selects
-its study in `apps/viewer/main.cpp`, without command-line switches.
+For static molecular illustrations, use the [schematics](schematics/README.md) factories and load the returned microstate directly into `viewer::Viewer`. No simulation setup or analysis plan is required. The executable selects its entry point in `apps/viewer/main.cpp`, without command-line switches.
