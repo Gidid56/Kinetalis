@@ -32,8 +32,10 @@ View::View(Geometry const& geometry, Read read, Export save, bool planar)
     : geometry_{geometry}, read_{std::move(read)}, export_{std::move(save)},
       states_{geometry.size()}, glyphs_{positions(geometry)}
 {
-    style_.length = static_cast<float>((geometry.unit_cell().nearest_neighbor_distance() / 1_nm).value()) * .85f;
-    if (not std::isfinite(style_.length) or style_.length <= 0.f) style_.length = .3f;
+    spacing_ = static_cast<float>((geometry.unit_cell().nearest_neighbor_distance() / 1_nm).value());
+    if (not std::isfinite(spacing_) or spacing_ <= 0.f) spacing_ = .3f / .85f;
+    default_length_ = .85f * spacing_;
+    style_.length = default_length_;
     style_.color = planar ? rendering::OrientationColor::azimuth : rendering::OrientationColor::projection;
 
     if (geometry.size()) minimum_ = maximum_ = to_magnum(geometry.position(0));
@@ -87,8 +89,8 @@ void View::show_controls()
     style_.spheres = mode == 1;
 
     const auto label_width = std::max({ImGui::CalcTextSize("Color").x,
-        ImGui::CalcTextSize("Size / nm").x, ImGui::CalcTextSize("Slice axis").x,
-        ImGui::CalcTextSize("Slice center").x, ImGui::CalcTextSize("Slice width").x});
+        ImGui::CalcTextSize("Size / nm").x, ImGui::CalcTextSize("Center").x,
+        ImGui::CalcTextSize("Width").x});
     constexpr char const* colors[]{"Projection", "Azimuth", "Cartesian"};
     constexpr char const* axes[]{"X", "Y", "Z"};
     int color = static_cast<int>(style_.color);
@@ -117,20 +119,24 @@ void View::show_controls()
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Projection axis");
     }
 
-    const auto spacing_nm = static_cast<float>((geometry().unit_cell().nearest_neighbor_distance() / 1_nm).value());
-    const auto scale = spacing_nm > 0.f and std::isfinite(spacing_nm) ? spacing_nm : .3f;
     ui::labeled_input("Size / nm", label_width);
-    ImGui::SliderFloat("##size", &style_.length, .05f*scale, 2.f*scale, "%.3f");
+    ui::snap_slider_float("##size", style_.length, .05f * spacing_, 2.f * spacing_, default_length_);
 
+    const auto slice_start = ImGui::GetCursorPosX();
+    const auto slice_available = ImGui::GetContentRegionAvail().x;
     ImGui::Checkbox("Slice", &style_.slice);
+    if (slice_available >= ui::control_width("Slice") + spacing + axis_width)
+        ImGui::SameLine(slice_start + slice_available - axis_width);
+    ImGui::SetNextItemWidth(axis_width);
+    ImGui::Combo("##slice_axis", &style_.slice_axis, axes, 3);
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Slice axis");
+
     if (style_.slice)
     {
-        ui::labeled_input("Slice axis", label_width);
-        ImGui::Combo("##slice_axis", &style_.slice_axis, axes, 3);
-        ui::labeled_input("Slice center", label_width);
-        ImGui::SliderFloat("##slice_center", &slice_center_, 0.f, 1.f, "%.2f");
-        ui::labeled_input("Slice width", label_width);
-        ImGui::SliderFloat("##slice_width", &slice_width_, .001f, 1.f, "%.3f");
+        ui::labeled_input("Center", label_width);
+        ui::snap_slider_float("##slice_center", slice_center_, 0.f, 1.f, default_center, "%.2f");
+        ui::labeled_input("Width", label_width);
+        ui::snap_slider_float("##slice_width", slice_width_, .001f, 1.f, default_width);
     }
 }
 

@@ -2,6 +2,7 @@
 #include "viewer/core.h"
 #include <algorithm>
 #include <cstddef>
+#include <cmath>
 
 namespace viewer::ui
 {
@@ -46,10 +47,33 @@ namespace viewer::ui
     {
         const auto available = GetContentRegionAvail().x;
         const auto start = GetCursorPosX();
+        AlignTextToFramePadding();
         TextUnformatted(label);
         if (available >= label_width + GetStyle().ItemSpacing.x + 4 * GetFontSize())
             SameLine(start + label_width + GetStyle().ItemSpacing.x);
         SetNextItemWidth(std::max(1.f, GetContentRegionAvail().x));
+    }
+
+    // Snap ordinary mouse movement near a preferred value. Ctrl-click and
+    // keyboard input retain normal ImGui precision and bypass snapping.
+    inline bool snap_slider_float(char const* id, float& value, float minimum,
+        float maximum, float preferred, char const* format = "%.3f")
+    {
+        const auto old = value;
+        const bool changed = SliderFloat(id, &value, minimum, maximum, format,
+            ImGuiSliderFlags_NoRoundToFormat);
+        if (changed and IsItemActive() and IsMouseDown(ImGuiMouseButton_Left) and
+            not GetIO().KeyCtrl and std::abs(value - preferred) <= .01f * (maximum - minimum))
+            value = preferred;
+
+        if (IsItemHovered())
+            SetTooltip("Default: %.4g\nRight-click to reset. Ctrl-click to enter a value.", preferred);
+        if (BeginPopupContextItem())
+        {
+            if (MenuItem("Reset to default")) value = preferred;
+            EndPopup();
+        }
+        return value != old;
     }
 
     // Keep neighboring controls on one row only when the next item fits.

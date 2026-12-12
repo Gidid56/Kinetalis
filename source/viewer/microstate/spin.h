@@ -47,7 +47,9 @@ namespace viewer::spin
         rendering::Arrows glyphs_;
         rendering::ArrowStyle style_;
         Vector3 minimum_{}, maximum_{};
-        float slice_center_{.5f}, slice_width_{.1f};
+        static constexpr float default_center{.5f}, default_width{.1f};
+        float spacing_{}, default_length_{};
+        float slice_center_{default_center}, slice_width_{default_width};
         Task task_{Task::pause};
         std::string export_error_;
     };
