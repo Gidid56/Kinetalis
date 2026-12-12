@@ -1,5 +1,6 @@
 #include "atomic.h"
 #include "atomic_replay.h"
+#include "viewer/property_table.h"
 #include "utility/file.h"
 #include "chemistry/atom.h"
 #include "utility/enums.h"
@@ -215,12 +216,6 @@ namespace
         return Color4{color_neighbors(state.coordination, state.max_neighbors), 1.f};
     }
 
-    void text_row(std::string_view name, std::string const& value)
-    {
-        ImGui::TextUnformatted(name.data(), name.data() + name.size());
-        ImGui::SameLine();
-        ImGui::TextWrapped("%s", value.c_str());
-    }
 }
 
 View::View(Microstate const& live, Overlay overlay)
@@ -355,7 +350,11 @@ void View::clear_selection()
 void View::show_properties(Task task)
 {
     if (not ImGui::CollapsingHeader("Microstate", ImGuiTreeNodeFlags_DefaultOpen)) return;
-    text_row("Representation", "Atomic");
+    if (ui::begin_properties("Microstate properties"))
+    {
+        ui::property_row("Representation", "Atomic");
+        ImGui::EndTable();
+    }
     ImGui::BeginDisabled(task != Task::pause);
 #ifdef _WIN32
     if (ImGui::Button("Export XYZ"))
@@ -402,8 +401,13 @@ void View::show_inspection()
     const auto index = id - 1;
     const auto state = unpack(states_.state(index));
     const auto position = geometry().position(index);
-    text_row("Site index", std::format("{}", index));
-    text_row("Element", std::format("{} ({})", chemistry::element::name(state.element), chemistry::element::symbol(state.element)));
-    text_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
-    text_row("Position", std::format("{:nm;.5g}, {:nm;.5g}, {:nm;.5g}", position.x(), position.y(), position.z()));
+    if (ui::begin_properties("Site properties"))
+    {
+        ui::property_row("Site index", std::format("{}", index));
+        ui::property_row("Element", std::format("{} ({})", chemistry::element::name(state.element), chemistry::element::symbol(state.element)));
+        ui::property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+        ui::property_row("Position", std::format("x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
+            position.x(), position.y(), position.z()));
+        ImGui::EndTable();
+    }
 }
