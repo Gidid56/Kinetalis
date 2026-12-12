@@ -7,6 +7,7 @@
 #include "lattice/geometry.h"
 #include "viewer/viewer.h"
 #include "scientific/plots.h"
+#include "property_table.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -19,30 +20,12 @@ using namespace lattice;
 using namespace Magnum::GL;
 
 using namespace ImGui;
+using namespace viewer::ui;
 
 namespace
 {
     constexpr auto opened{ ImGuiTreeNodeFlags_DefaultOpen };
-    constexpr auto table{ ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp };
     constexpr auto logarithmic{ ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat };
-
-    float property_label_width()
-    {
-        return std::max({ CalcTextSize("Rejection fraction").x,
-                          CalcTextSize("Representation").x,
-                          CalcTextSize("Bravais lattice").x,
-                          CalcTextSize("Accepted steps").x });
-    }
-
-    float property_value_width()
-    {
-        // Reserve room for typical single-line values rather than matching label width.
-        return std::max({ CalcTextSize("1.2345e+08 s").x,
-                          CalcTextSize("4,294,967,294").x,
-                          CalcTextSize("x: -123.456 nm").x,
-                          CalcTextSize("9999 ns/step").x,
-                          CalcTextSize("Representation").x });
-    }
 
     void set_next_panel(bool right, bool two_panels)
     {
@@ -52,42 +35,20 @@ namespace
         const auto available_height{ std::max(1.0f, viewport->WorkSize.y - 2 * margin) };
 
         // Keep the two side panels independent of their contents and leave the scene visible.
-        const auto width_limit{ two_panels ? 0.46f * available_width : available_width };
+        const auto width_limit{ two_panels ? (right ? 0.60f : 0.40f) * available_width : available_width };
         const auto& style{ GetStyle() };
         const auto preferred_width{ right
-            ? 24.0f * GetFontSize()
-            : property_label_width() + 0.875f * property_value_width()
+            ? 36.0f * GetFontSize()
+            : property_label_width() + 1.2f * property_value_width()
                 + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
                 + style.ScrollbarSize };
         const auto width{ std::min(preferred_width, width_limit) };
         SetNextWindowSize({ width, 0.0f }, ImGuiCond_FirstUseEver);
-        SetNextWindowSizeConstraints({ 0.0f, 0.0f }, { available_width, available_height });
+        SetNextWindowSizeConstraints({ width, 0.0f }, { width_limit, available_height });
         SetNextWindowPos(
             { viewport->WorkPos.x + (right ? viewport->WorkSize.x - margin : margin),
               viewport->WorkPos.y + margin },
-            ImGuiCond_FirstUseEver, { right ? 1.0f : 0.0f, 0.0f });
-    }
-
-    bool begin_properties(char const* id, bool observable = false)
-    {
-        const auto available{ GetContentRegionAvail().x };
-        if (not BeginTable(id, 2, table))
-            return false;
-
-        if (observable)
-        {
-            const auto label_width{ std::min(CalcTextSize("Observable").x + GetStyle().CellPadding.x,
-                0.48f * available) };
-            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-        }
-        else
-        {
-            const auto label_width{ std::min(property_label_width(), 0.60f * available) };
-            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-        }
-        return true;
+            ImGuiCond_Always, { right ? 1.0f : 0.0f, 0.0f });
     }
 
     // Keep neighboring controls on one row only when the next item fits.
@@ -101,21 +62,7 @@ namespace
             SameLine();
     }
 
-    void cell_text(std::string_view value)
-    {
-        PushTextWrapPos(GetCursorPosX() + std::max(1.0f, GetContentRegionAvail().x));
-        TextUnformatted(value.data(), value.data() + value.size());
-        PopTextWrapPos();
-    }
 
-    void property_row(std::string_view label, std::string_view value)
-    {
-        TableNextRow();
-        TableSetColumnIndex(0);
-        cell_text(label);
-        TableSetColumnIndex(1);
-        cell_text(value);
-    }
 }
 
 
