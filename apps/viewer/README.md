@@ -1,6 +1,6 @@
 # Viewer application
 
-The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It demonstrates Ag–Au dealloying and classical magnetism; observer data are presented without study-specific plotting code.
+The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It defaults to classical Heisenberg magnetism and also supports Ag–Au dealloying; observer data are presented without study-specific plotting code.
 
 ## Build and run
 
@@ -15,13 +15,7 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
-The default launch runs dealloying. Select a magnetic model with an argument:
-
-~~~powershell
-.\kinetalis_viewer.exe ising
-.\kinetalis_viewer.exe xy
-.\kinetalis_viewer.exe heisenberg
-~~~
+The default scene is a Heisenberg spin simulation, viewed along the z axis. Select a different model or study by editing `main.cpp`.
 
 ## Configure the scene
 

@@ -33,6 +33,6 @@ The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance
 
 ## Interactive visualization
 
-Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory with the argument `ising`, `xy` or `heisenberg`. The example uses an 8 nm periodic FCC system with randomized spins, 0.01 eV exchange and 300 K.
+Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins. The example uses an 8 nm periodic FCC system with randomized spins, 0.01 eV exchange and 300 K.
 
 For a custom study, include `magnetism/viewer.h` and construct `studies::magnetism::Viewer<Model>`. Its `create(setup, plan_factory, options)` interface is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.

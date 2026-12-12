@@ -59,9 +59,9 @@ Viewer::Viewer(const Arguments& arguments)
     setMinimalLoopPeriod(16.67_msec);
 
     camera_ = std::make_unique<camera::ArcBall>(
-        Vector3::xAxis(),
-        Vector3{},
         Vector3::zAxis(),
+        Vector3{},
+        Vector3::yAxis(),
         30.0_degf,
         1.E-1f,
         1.E+3f,
@@ -109,7 +109,7 @@ void Viewer::install(std::unique_ptr<SessionInterface> session,
     if (physical_)
     {
         frame_ = std::make_unique<scene::Frame>(physical_->geometry().shape());
-        align_camera_to(math::Vector<3>::unit_x());
+        align_camera_to(math::Vector<3>::unit_z());
     }
     gui_->reset();
 }

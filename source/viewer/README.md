@@ -38,7 +38,7 @@ window.create<Simulation>(setup, analysis::plans::statistics,
 
 The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application exposes `create(setup, factory, options = {})` without repeating the simulation type; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
 
-For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining.
+For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining. New physical scenes are initially viewed along the z axis.
 
 ## Physical visualization
 
@@ -54,7 +54,7 @@ Include `viewer/microstate/spin.h` for static spin states and use `window.load(s
 
 The view supports solid arrows, orientation-colored spheres, adjustable glyph size and arrow width, projection (X/Y/Z), azimuth and Cartesian RGB coloring, and axis-aligned slab slicing. These controls are shader uniforms; changing them does not upload site data. Slicing clips glyphs outside the slab on the GPU, reducing rasterization but not the number of submitted instances. Double-click a glyph to inspect it; right-click clears selection. Running inspection uses the quantized display state, paused inspection uses the original spin. XYZ export is available while paused.
 
-Use the shared application `kinetalis_viewer ising`, `kinetalis_viewer xy` or `kinetalis_viewer heisenberg` to explore the magnetic models. It uses the standard scientific plots for magnetization, energy and acceptance. The physical scene can be disabled with `.physical = false`. Spin replay is not implemented.
+The shared application `kinetalis_viewer` defaults to the Heisenberg model; select another model in `apps/viewer/main.cpp`. It uses the standard scientific plots for magnetization, energy and acceptance. The physical scene can be disabled with `.physical = false`. Spin replay is not implemented.
 
 ## Scientific visualization
 
