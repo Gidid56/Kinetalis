@@ -1,4 +1,5 @@
 #include "atomic.h"
+#include "microstate/xyz.h"
 
 #include <concepts>
 #include <iterator>
@@ -187,64 +188,21 @@ namespace microstate
     template <class Environment_>
     std::string Atomic<Environment_>::to_xyz_file(bool const bulk, std::size_t const precision) const
     {
-        if (precision < 1 or precision > std::numeric_limits<double>::max_digits10)
-            throw std::invalid_argument{ "Invalid XYZ precision." };
-
         using namespace physics::unit::literals;
-        constexpr auto unit{ 0.1_nm };
-
-        auto const& vectors{ geometry().shape().vectors() };
-        auto const origin{ geometry().shape().center() - vectors.sum_columns() / 2 };
-
+        constexpr auto unit{0.1_nm};
         auto const include = [bulk](Site const& site) {
             return site.is_occupied() and (bulk or site.is_surface());
         };
-        auto const periodic = [this](math::Axis const axis) {
-            return magic_enum::enum_flags_test(geometry().periodic_boundaries(), axis) ? 'T' : 'F';
-        };
-
-        auto const site_count{ std::ranges::count_if(sites(), include) };
-
+        auto const site_count{std::ranges::count_if(sites(), include)};
         std::string text;
         text.reserve(256 + 80 * site_count);
+        xyz::append_header(text, geometry(), site_count,
+            "species:S:1:pos:R:3:id:I:1:n_neighb:I:1", label_, precision);
 
-        auto output{ std::back_inserter(text) };
-        auto append_number = [&](std::floating_point auto const value) {
+        auto output{std::back_inserter(text)};
+        auto append_number = [&](double value) {
             std::format_to(output, "{:.{}g} ", value, precision);
         };
-
-        std::format_to(output, "{}\nLattice=\"", site_count);
-
-        for (auto const& vector : (vectors / unit).values())
-            for (const double coordinate : vector)
-                append_number(coordinate);
-
-        std::format_to(output, "\" Origin=\"");
-
-        for (const double coordinate : (origin / unit).values())
-            append_number(coordinate);
-
-        std::format_to(
-            output,
-            "\" Properties=species:S:1:pos:R:3:id:I:1:n_neighb:I:1 pbc=\"{} {} {}\"",
-            periodic(math::Axis::x),
-            periodic(math::Axis::y),
-            periodic(math::Axis::z));
-
-        if (not label_.empty())
-        {
-            text += " Label=\"";
-            for (char character : label_)
-            {
-                if (character == '\\' or character == '"') text += '\\';
-                if (character == '\n') text += "\\n";
-                else if (character == '\r') text += "\\r";
-                else text += character;
-            }
-            text += '"';
-        }
-
-        text += '\n';
 
         for (auto site : sites())
         {

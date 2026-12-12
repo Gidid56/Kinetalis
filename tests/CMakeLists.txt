@@ -36,6 +36,7 @@ kinetalis_add_test_suite(lattice Kinetalis::core
 )
 kinetalis_add_test_suite(microstate Kinetalis::core
     microstate/atomic.cpp
+    microstate/spin.cpp
 )
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp

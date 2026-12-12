@@ -8,6 +8,8 @@ target_sources(
     PRIVATE
         lattice/geometry.cpp
         microstate/atomic/atomic.cpp
+        microstate/spin/spin.cpp
+        microstate/xyz.cpp
 
 
         utility/csv.cpp

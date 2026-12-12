@@ -17,4 +17,11 @@ namespace microstate
         microstate.site(index).coordination();
         microstate.site(index).is_occupied();
     };
+
+    template <class Microstate_>
+    concept IsSpinMicrostate = IsMicrostate<Microstate_> && requires(Microstate_ const& microstate, lattice::Index index)
+    {
+        microstate.spin(index);
+        microstate.spins();
+    };
 }

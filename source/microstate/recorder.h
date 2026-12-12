@@ -32,6 +32,11 @@ namespace microstate::format
             return state.to_xyz_file(save_bulk, precision);
         }
 
+        std::string serialize(IsSpinMicrostate auto const& state) const
+        {
+            return state.to_xyz_file(precision);
+        }
+
         // Always retain a full terminal state if regular snapshots omit bulk.
         std::optional<std::string> serialize_final(IsAtomicMicrostate auto const& state) const
         {

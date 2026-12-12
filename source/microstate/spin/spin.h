@@ -1,0 +1,106 @@
+#pragma once
+#include "lattice/geometry.h"
+#include "microstate/concepts.h"
+#include "simulation/rng.h"
+#include <algorithm>
+#include <cmath>
+#include <concepts>
+#include <cstdint>
+#include <format>
+#include <limits>
+#include <span>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace microstate::spin
+{
+    using Ising = std::int8_t;
+    using XY = math::Vector<2, float>;
+    using Heisenberg = math::Vector<3, float>;
+
+    template <class Value_>
+    concept IsValue = std::same_as<Value_, Ising> or
+        std::same_as<Value_, XY> or std::same_as<Value_, Heisenberg>;
+}
+
+namespace microstate
+{
+    template <spin::IsValue Spin_>
+    class Spin
+    {
+    public:
+        using Value = Spin_;
+        using Index = lattice::Index;
+        using Magnetization = std::conditional_t<std::same_as<Value, microstate::spin::Ising>, double,
+            std::conditional_t<std::same_as<Value, microstate::spin::XY>, math::Vector<2>, math::Vector<3>>>;
+
+        explicit Spin(lattice::SharedGeometry);
+        explicit Spin(lattice::Specification);
+
+        lattice::Geometry const& geometry() const noexcept { return *geometry_; }
+        lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
+        std::size_t size() const noexcept { return spins_.size(); }
+
+        Value const& spin(Index index) const { return spins_.at(index); }
+        std::span<Value const> spins() const noexcept { return spins_; }
+
+        void set_spin(Index index, Value value) { spins_.at(index) = validated(value); }
+        void fill(Value value);
+        void fill(simulation::RNG& rng);
+
+        // Mean spin per site, accumulated in double precision.
+        Magnetization magnetization() const;
+        std::string to_xyz_file(std::size_t precision = 6) const;
+
+        auto const& label() const noexcept { return label_; }
+        void set_label(std::string label) { label_ = std::move(label); }
+
+    private:
+        static constexpr Value default_spin()
+        {
+            if constexpr (std::same_as<Value, microstate::spin::Ising>) return 1;
+            else if constexpr (std::same_as<Value, microstate::spin::XY>) return Value::unit_x();
+            else return Value::unit_z();
+        }
+
+        static Value validated(Value value)
+        {
+            if constexpr (std::same_as<Value, microstate::spin::Ising>)
+            {
+                if (value != -1 and value != 1)
+                    throw std::invalid_argument{"Ising spin must be -1 or +1."};
+            }
+            else
+            {
+                const Magnetization precise{value};
+                const double norm_squared{precise.norm_squared()};
+                constexpr double tolerance{8.0 * std::numeric_limits<float>::epsilon()};
+                if (not std::isfinite(norm_squared) or std::abs(norm_squared - 1.0) > tolerance)
+                    throw std::invalid_argument{"Spin must be finite and of unit length."};
+            }
+            return value;
+        }
+
+        lattice::SharedGeometry geometry_;
+        std::vector<Value> spins_;
+        std::string label_;
+    };
+}
+
+extern template class microstate::Spin<microstate::spin::Ising>;
+extern template class microstate::Spin<microstate::spin::XY>;
+extern template class microstate::Spin<microstate::spin::Heisenberg>;
+
+template <microstate::spin::IsValue Value_>
+struct std::formatter<microstate::Spin<Value_>> : std::formatter<std::string_view>
+{
+    std::format_context::iterator format(microstate::Spin<Value_> const&, std::format_context&) const;
+};
+
+extern template struct std::formatter<microstate::Spin<microstate::spin::Ising>>;
+extern template struct std::formatter<microstate::Spin<microstate::spin::XY>>;
+extern template struct std::formatter<microstate::Spin<microstate::spin::Heisenberg>>;
