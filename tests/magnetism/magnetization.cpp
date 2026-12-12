@@ -91,7 +91,7 @@ namespace
     {
         using Sim = Simulation<Value_>;
         using Observer = magnetic::Magnetization<Sim>;
-        Sim sim{setup<Value_>(true, 0.01_eV, 300_K)};
+        Sim sim{setup<Value_>(true, 10_meV, 300_K)};
         typename Sim::AnalysisPlan plan;
         auto& observer = plan.template add<magnetic::Magnetization>().set_resolution({1, 1.0});
         auto& energy = plan.template add<metropolis::Energy>().set_resolution({1, 1.0});
@@ -141,7 +141,7 @@ namespace
 
         "rejected moves leave magnetization and energy unchanged but publish snapshots"_test = [] {
             using Sim = Simulation<spin::Ising>;
-            Sim sim{setup<spin::Ising>(false, 0.01_eV, 0_K)};
+            Sim sim{setup<spin::Ising>(false, 10_meV, 0_K)};
             Sim::AnalysisPlan plan;
             auto& observer = plan.add<magnetic::Magnetization>().set_resolution({2, 1.0});
             auto& energy = plan.add<metropolis::Energy>().set_resolution({2, 1.0});
@@ -170,7 +170,7 @@ namespace
             } cleanup{root};
 
             using Sim = Simulation<spin::XY>;
-            Sim sim{setup<spin::XY>(false, 0.01_eV, 0_K)};
+            Sim sim{setup<spin::XY>(false, 10_meV, 0_K)};
             Sim::AnalysisPlan plan;
             auto& observer = plan.add<magnetic::Magnetization>(root).set_resolution({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(0);

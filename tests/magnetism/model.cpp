@@ -38,7 +38,7 @@ namespace
         typename Model::Microstate state{specification()};
         simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
         state.fill(rng);
-        for (auto exchange : {Energy{0.01_eV}, Energy{-0.01_eV}})
+        for (auto exchange : {Energy{10_meV}, Energy{-10_meV}})
         {
             Model model{Exchange{magnetic::EnergyParameter{.exchange = exchange}}, 300_K};
             for (unsigned i{}; i < 50; ++i)
@@ -163,41 +163,41 @@ namespace
 
     ut::suite<"magnetism.model"> tests = [] {
         "magnetic defaults are physical and energy parameters are configurable"_test = [] {
-            const magnetic::mode::Ising ising{};
-            const magnetic::mode::XY xy{};
-            const magnetic::mode::Heisenberg heisenberg{};
+            const magnetic::model::Ising ising{};
+            const magnetic::model::XY xy{};
+            const magnetic::model::Heisenberg heisenberg{};
             ut::expect(ising.temperature() == 300_K);
             ut::expect(xy.temperature() == 300_K);
             ut::expect(heisenberg.temperature() == 300_K);
-            ut::expect(ising.hamiltonian().coupling() == 0.01_eV);
-            ut::expect(xy.hamiltonian().coupling() == 0.01_eV);
-            ut::expect(heisenberg.hamiltonian().parameters().exchange == 0.01_eV);
-            const magnetic::mode::Heisenberg custom{
-                Exchange{magnetic::EnergyParameter{.exchange = -0.02_eV}}, 100_K};
+            ut::expect(ising.hamiltonian().coupling() == 10_meV);
+            ut::expect(xy.hamiltonian().coupling() == 10_meV);
+            ut::expect(heisenberg.hamiltonian().parameters().exchange == 10_meV);
+            const magnetic::model::Heisenberg custom{
+                Exchange{magnetic::EnergyParameter{.exchange = -20_meV}}, 100_K};
             ut::expect(custom.temperature() == 100_K);
-            ut::expect(custom.hamiltonian().coupling() == -0.02_eV);
-            const magnetic::mode::Ising zero{Exchange{magnetic::EnergyParameter{.exchange = Energy{}}}, 0_K};
+            ut::expect(custom.hamiltonian().coupling() == -20_meV);
+            const magnetic::model::Ising zero{Exchange{magnetic::EnergyParameter{.exchange = Energy{}}}, 0_K};
             ut::expect(zero.hamiltonian().coupling() == Energy{});
             ut::expect(zero.temperature() == 0_K);
         };
 
         "study setup and plan factories support all spin representations"_test = [] {
-            check_study_factories<magnetic::mode::Ising>();
-            check_study_factories<magnetic::mode::XY>();
-            check_study_factories<magnetic::mode::Heisenberg>();
+            check_study_factories<magnetic::model::Ising>();
+            check_study_factories<magnetic::model::XY>();
+            check_study_factories<magnetic::model::Heisenberg>();
         };
 
         "Hamiltonians can be substituted independently of the spin proposal mechanism"_test = [] {
             using Model = magnetic::Model<spin::Ising, LocalField>;
             using Simulation = metropolis::Simulation<Model>;
             static_assert(metropolis::IsModel<Model>);
-            Model model{LocalField{-0.01_eV}, 0_K};
+            Model model{LocalField{-10_meV}, 0_K};
             Model::Microstate state{specification()};
             const auto before{model.energy(state)};
             const Model::Proposal flip{0, -1};
             const auto delta{model.energy_change(state, flip)};
-            ut::expect(delta == -0.02_eV);
-            ut::expect(model.hamiltonian().field == -0.01_eV);
+            ut::expect(delta == -20_meV);
+            ut::expect(model.hamiltonian().field == -10_meV);
             model.execute(state, flip);
             ut::expect(std::abs((model.energy(state) - before - delta).value() / delta.value()) < 1.e-9);
 

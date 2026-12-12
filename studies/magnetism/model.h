@@ -80,7 +80,7 @@ namespace studies::magnetism
         Temperature temperature_;
     };
 
-    namespace mode
+    namespace model
     {
         using Ising = Model<microstate::spin::Ising>;
         using XY = Model<microstate::spin::XY>;

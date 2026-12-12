@@ -38,7 +38,7 @@ For magnetic simulations, use the same entry point with study-provided setup and
 
 using namespace physics::unit::literals;
 using namespace studies::magnetism;
-using SpinModel = mode::Heisenberg;
+using SpinModel = model::Heisenberg;
 Viewer<SpinModel> window;
 auto setup = setups::random(SpinModel{});
 window.create(setup, analysis::plans::statistics<SpinModel>);

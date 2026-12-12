@@ -21,7 +21,7 @@ int run_dealloying()
 int run_magnetism()
 {
     using namespace studies::magnetism;
-    using SpinModel = mode::Heisenberg;
+    using SpinModel = model::Heisenberg;
 
     Viewer<SpinModel> viewer;
     auto setup = setups::random(SpinModel{});

@@ -7,6 +7,6 @@ namespace studies::magnetism
 
     struct EnergyParameter
     {
-        physics::quantity::Energy exchange{0.01_eV};
+        physics::quantity::Energy exchange{10_meV};
     };
 }

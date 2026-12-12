@@ -10,7 +10,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 
 using namespace physics::unit::literals;
 using namespace studies::magnetism;
-using SpinModel = mode::Ising;
+using SpinModel = model::Ising;
 
 auto setup = setups::random(SpinModel{});
 Simulation<SpinModel> sim{setup};
@@ -21,18 +21,18 @@ plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
 sim.run(plan);
 ~~~
 
-The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature defaults to 300 K. The default exchange Hamiltonian uses `EnergyParameter{}` with an exchange coupling of 0.01 eV per bond. For other couplings and temperatures, construct e.g. `mode::Heisenberg{hamiltonian::Exchange{EnergyParameter{.exchange = -0.02_eV}}, 100_K}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
+The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature defaults to 300 K. The default exchange Hamiltonian uses `EnergyParameter{}` with an exchange coupling of 10 meV per bond. For other couplings and temperatures, construct e.g. `model::Heisenberg{hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}, 100_K}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
 
 ## Setups and analysis plans
 
-The study exposes `mode::Ising`, `mode::XY` and `mode::Heisenberg` aliases for the default exchange Hamiltonian, along with model-typed `Setup`, `Simulation`, `AnalysisPlan` and `Campaign` aliases. The [setup factories](setups/setups.h) provide random and aligned initial states for arbitrary lattice specifications; `setups::fcc()` supplies a periodic cubic FCC default. Aligned states may specify a spin direction or use the microstate's default orientation.
+The study exposes `model::Ising`, `model::XY` and `model::Heisenberg` aliases for the default exchange Hamiltonian, along with model-typed `Setup`, `Simulation`, `AnalysisPlan` and `Campaign` aliases. The [setup factories](setups/setups.h) provide random and aligned initial states for arbitrary lattice specifications; `setups::fcc()` supplies a periodic cubic FCC default. Aligned states may specify a spin direction or use the microstate's default orientation.
 
 The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance, energy, acceptance) and `statistics<Model>(path)` (also magnetization). They do not impose a stopping criterion or record full configurations unless the caller adds those observers.
 
 ## Interactive visualization
 
-Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses an 8 nm periodic FCC system with randomized spins, 0.01 eV exchange and 300 K.
+Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses an 8 nm periodic FCC system with randomized spins, 10 meV exchange and 300 K.
 
 For a custom study, include `magnetism/viewer.h` and construct `studies::magnetism::Viewer<Model>`. Its `create(setup, plan_factory, options)` interface is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.
