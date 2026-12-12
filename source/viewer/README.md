@@ -45,7 +45,7 @@ See [the viewer application](../../apps/viewer/main.cpp) for atom-tracking and t
 
 ## Physical visualization
 
-The atomic view supplies species and coordination color modes, bulk visibility, site inspection, selection/highlighting, XYZ export and optional study-specific overlays. Selection and export are performed while paused. Selected atoms can be tracked during moves when the adapter declares the moving process. Geometry and the camera remain independent of chemical state.
+The atomic view supplies species and coordination color modes, bulk visibility, site inspection, selection/highlighting, XYZ export and optional study-specific overlays. Read-only site inspection is available during execution. While paused, selection also toggles atom tracking and XYZ export is available. Tracked atoms follow moves when the adapter declares the moving process. Geometry and the camera remain independent of chemical state.
 
 The sphere renderer accepts only graphical position, radius, color and object ID. Local updates are uploaded as a dirty range rather than unconditionally replacing the entire GPU buffer. Picking uses a separate unsigned 32-bit integer framebuffer and shader; zero denotes no selectable object. Mesh draw-count and hardware memory limits still apply. Generic line and wire-arrow rendering is available for overlays and future spin visualization. Solid selectable spin arrows and the spin microstate adapter will be implemented with the spin model.
 
