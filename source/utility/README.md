@@ -6,6 +6,7 @@ Shared, nonphysical implementation helpers used throughout Kinetalis. Include th
 | --- | --- |
 | [CSV](csv.h) | Table parsing, serialization, numeric field conversion and streaming tables with append-only column growth and configurable final padding. |
 | [Files](file.h) | Directory creation, file operations, bounded open retries and write/close-error handling. |
+| [Process memory](process.h) | OS-reported resident memory and lifetime peak for the current process (Windows and Linux). |
 | [Timers](timer.h) | Steady-clock timing and scoped `TimerGuard` objects that stop only the timing interval they own. |
 | [Shared cache](shared_cache.h) | Thread-safe sharing of immutable objects by construction key, with lifetime governed by shared ownership. |
 | [Sequences](sequence.h) | Checked linear parameter sequences with an inclusive final endpoint, including physical quantities. |

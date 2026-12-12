@@ -116,16 +116,6 @@ namespace kmc
                 site_rates_.resize(site_count);
         }
 
-        std::size_t dynamic_memory_bytes() const noexcept
-        {
-            return site_rates_.capacity() * sizeof(Rate) +
-                std::apply([](auto const&... storage) {
-                    return ((storage.sites.capacity() *
-                        sizeof(typename std::remove_cvref_t<decltype(storage.sites)>::value_type)) +
-                        ... + std::size_t{});
-                }, processes_);
-        }
-
         template <class Process_>
         auto& get(this auto& self, lattice::Index index) noexcept
         {

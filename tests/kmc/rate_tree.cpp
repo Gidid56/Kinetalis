@@ -77,17 +77,6 @@ namespace
     }
 
     ut::suite<"kmc.rate_tree"> rate_tree_tests = [] {
-        "memory accounting includes allocated branches only"_test = [] {
-            using namespace kmc::rate_tree;
-            auto small{ make_entry(block_size) };
-            ut::expect(small->memory_bytes() == sizeof(Entry<base_level>));
-
-            constexpr auto pointer_level{ base_level + allocation_block_levels };
-            auto large{ make_entry(std::size_t{1} << pointer_level) };
-            ut::expect(large->memory_bytes() ==
-                sizeof(Entry<pointer_level>) + 2 * sizeof(Branch<pointer_level - 1>));
-        };
-
         "constructs empty and partially filled trees at boundary sizes"_test = [] {
             constexpr std::array site_counts{
                 0u, 1u, 15u, 16u, 17u, 31u, 32u, 33u, 63u, 64u, 65u,

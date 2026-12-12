@@ -14,6 +14,14 @@ cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ~~~
 
+To measure one box size in a fresh process (recommended for memory comparisons), pass its nominal side length in nm:
+
+~~~powershell
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe 20
+~~~
+
+The supported arguments are `5`, `10` and `20`. Without an argument, all three sizes run in ascending order in the same process.
+
 The target is independently enabled by `KINETALIS_BUILD_BENCHMARK`. See the [root README](../../README.md) for custom CMake configurations. A Release build is essential for meaningful performance comparisons.
 
 ## Benchmark workload
@@ -49,11 +57,11 @@ Both retention switches default to true. The initializer selects the center site
 | Reported metric | What it measures |
 | --- | --- |
 | Lattice construction | Geometry, sites and neighbor lists. |
-| Shared geometry memory | Retained geometry object, site positions, topology and unit-cell basis. |
-| Simulation memory | Retained independent simulation storage, including microstate, event slots, optional site-rate cache, allocated rate tree, class catalogue and update buffers. |
+| Process resident memory | Maximum OS-reported resident memory sampled after execution while each simulation is still alive, in MiB and B/site. |
+| Process peak resident / peak so far | OS-reported lifetime peak resident memory, including temporary construction allocations. |
 | KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
 
-Timed runs follow the warm-up and use a preconstructed analysis plan. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is the largest retained footprint measured after execution across those runs, reported in MiB and bytes per lattice site. The estimate sums object sizes and allocated container capacities, including allocated rate-tree branches. Geometry and independent simulation allocations are reported separately. The measurement scope covers retained storage; process RSS, construction peaks, allocator metadata, shared-pointer control blocks, strings, observers and model-specific auxiliary allocations require additional accounting.
+Timed runs follow the warm-up and use a preconstructed analysis plan. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is measured by [utility::process::memory()](../../source/utility/process.h) using Windows working-set counters or Linux `/proc/self/status` (VmRSS and VmHWM). These are OS-reported resident-page estimates, not allocation totals. They include geometry, simulation state, executable and library pages, allocator overhead and any retained allocations. Bytes per site is total process memory divided by the site count, not incremental storage per site. Peak memory includes warm-up and all preceding runs in the process; when running all box sizes, the cumulative peak is reported only in MiB. Run one size per process for independent peak comparisons. OS residency and allocator behavior can affect measurements; compare on the same platform.
 
 Execution time includes all event selections; the per-step metric uses accepted events as its denominator.
 

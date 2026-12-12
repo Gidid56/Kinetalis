@@ -11,6 +11,7 @@ target_sources(
 
 
         utility/csv.cpp
+        utility/process.cpp
 
         "simulation/rng.cpp"
 )
@@ -27,6 +28,10 @@ target_link_libraries(
         Kinetalis::magic_enum
         Threads::Threads
 )
+
+if(WIN32)
+    target_link_libraries(kinetalis_core PRIVATE Psapi)
+endif()
 
 kinetalis_target_defaults(kinetalis_core)
 include(KinetalisBuildInfo)

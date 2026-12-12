@@ -1,6 +1,5 @@
 #pragma once
 #include <cstddef>
-#include <climits>
 #include <concepts>
 #include <limits>
 #include <type_traits>
@@ -64,22 +63,6 @@ public:
     {
         return slot_storage_.key(index, slot);
     }
-    // Retained core storage, excluding the shared geometry, observers and
-    // allocator overhead. Model-specific auxiliary allocations are not counted.
-    std::size_t memory_bytes() const noexcept
-    {
-        return sizeof(*this) + microstate_.dynamic_memory_bytes() +
-            slot_storage_.dynamic_memory_bytes() + rate_tree_->memory_bytes() +
-            model_.kinetics().kinetic_classes().capacity() * sizeof(KineticClass) +
-            class_counts_.capacity() * sizeof(std::size_t) +
-            changed_class_keys_.capacity() * sizeof(RateClassKey) +
-            block_updates_.capacity() * sizeof(rate_tree::BlockUpdate) +
-            affected_sites_.capacity() * sizeof(lattice::Index) +
-            (source_eligible_.capacity() + CHAR_BIT - 1) / CHAR_BIT +
-            (site_update_queued_.capacity() + CHAR_BIT - 1) / CHAR_BIT +
-            (block_update_queued_.capacity() + CHAR_BIT - 1) / CHAR_BIT;
-    }
-
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.
     bool source_eligible(lattice::Index index) const { return source_eligible_.at(index); }

@@ -3,9 +3,11 @@
 #include "simulation/analysis_plan.h"
 #include "kmc/simulation.h"
 #include "simulation/limit.h"
+#include "utility/process.h"
 
 #include <algorithm>
 #include <cmath>
+#include <charconv>
 #include <array>
 #include <chrono>
 #include <cstddef>
@@ -33,8 +35,7 @@ namespace
         double lattice_seconds{};
         double execution_seconds{};
         std::size_t lattice_sites{};
-        std::size_t geometry_bytes{};
-        std::size_t simulation_bytes{};
+        std::size_t resident_bytes{};
         double rejection_fraction{};
     };
 
@@ -54,7 +55,7 @@ namespace
         auto const geometry{ cache.get(*setup.geometry) };
         lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
         kmc::Simulation<studies::dealloying::Model> simulation{ setup, &cache };
-        auto const lattice_sites{ simulation.microstate().sites().size() };
+        auto const lattice_sites{ geometry->size() };
 
         studies::dealloying::AnalysisPlan plan;
         plan.add<simulation::limit::Steps>().set_limit(steps);
@@ -72,8 +73,7 @@ namespace
             .lattice_seconds = lattice_seconds,
             .execution_seconds = execution_seconds,
             .lattice_sites = lattice_sites,
-            .geometry_bytes = geometry->memory_bytes(),
-            .simulation_bytes = simulation.memory_bytes(),
+            .resident_bytes = utility::process::memory().resident_bytes,
             .rejection_fraction = simulation.rejection_fraction().value(),
         };
     }
@@ -124,10 +124,27 @@ namespace
     }
 }
 
-int main()
+int main(int argc, char* argv[])
 {
     try
     {
+        std::size_t first_box{}, end_box{ box_sides.size() };
+        if (argc == 2)
+        {
+            const std::string_view argument{ argv[1] };
+            double side{};
+            auto const [end, error]{ std::from_chars(argument.data(), argument.data() + argument.size(), side) };
+            auto const match{ std::ranges::find_if(box_sides, [side](auto box_side) {
+                return static_cast<double>(box_side / 1_nm) == side;
+            }) };
+            if (error != std::errc{} or end != argument.data() + argument.size() or match == box_sides.end())
+                throw std::invalid_argument{ "Usage: kinetalis_benchmark [configured box side in nm]" };
+            first_box = static_cast<std::size_t>(match - box_sides.begin());
+            end_box = first_box + 1;
+        }
+        else if (argc != 1)
+            throw std::invalid_argument{ "Usage: kinetalis_benchmark [configured box side in nm]" };
+
         std::println("KMC | Dealloying | Minimal observers");
         std::println("  Accepted steps/run: {}", target_steps);
         std::println("  Warm-up: {} accepted steps in a {:.0f} nm box",
@@ -139,8 +156,9 @@ int main()
             studies::dealloying::Model::cache_site_rates ? "enabled" : "disabled");
         (void)run_simulation(box_sides.front(), warmup_steps);
 
-        for (auto const box_side : box_sides)
+        for (std::size_t box_index{ first_box }; box_index < end_box; ++box_index)
         {
+            auto const box_side{ box_sides[box_index] };
             std::println("\nBox side: {:.0f} nm", static_cast<double>(box_side / 1_nm));
 
             std::vector<Measurement> samples;
@@ -150,10 +168,14 @@ int main()
 
             std::println("  Lattice sites: {}", samples.front().lattice_sites);
             print_timing("Lattice construction", samples, &Measurement::lattice_seconds);
-            const auto geometry_bytes{ std::ranges::max(samples, {}, &Measurement::geometry_bytes).geometry_bytes };
-            const auto simulation_bytes{ std::ranges::max(samples, {}, &Measurement::simulation_bytes).simulation_bytes };
-            print_memory("Shared geometry memory", geometry_bytes, samples.front().lattice_sites);
-            print_memory("Simulation memory", simulation_bytes, samples.front().lattice_sites);
+            const auto resident_bytes{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
+            print_memory("Process resident memory", resident_bytes, samples.front().lattice_sites);
+            const auto peak{ utility::process::memory().peak_resident_bytes };
+            if (end_box - first_box == 1)
+                print_memory("Process peak resident", peak, samples.front().lattice_sites);
+            else
+                std::println("  {:<25} {:.3f} MiB", "Process peak so far",
+                    static_cast<double>(peak) / (1024.0 * 1024.0));
 
             std::vector<double> nanoseconds_per_step, rejection_fractions;
             for (auto const& sample : samples)

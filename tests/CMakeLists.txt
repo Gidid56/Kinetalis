@@ -46,6 +46,7 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/enums.cpp
     utility/sequence.cpp
     utility/shared_cache.cpp
+    utility/process.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp

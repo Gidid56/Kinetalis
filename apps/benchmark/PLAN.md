@@ -55,8 +55,8 @@ and parallel tests rather than running the entire Cartesian product.
 
 Record geometry construction, microstate and scheduler initialization separately;
 then record steady-state KMC execution time per accepted step and per attempted
-selection (including rejection fraction), retained geometry and per-simulation
-bytes/site, and peak process/job memory. Where a difference needs explanation,
+selection (including rejection fraction), process resident bytes/site and peak
+process/job memory. Run independent workloads in fresh processes for peak comparisons. Where a difference needs explanation,
 measure selection and rate-update costs separately outside the primary
 throughput runs. Measure observer-free execution first and confirm selected
 configurations with representative production analysis enabled.
