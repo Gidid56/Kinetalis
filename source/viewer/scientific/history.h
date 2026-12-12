@@ -40,8 +40,7 @@ namespace viewer
             simulation::ObservablePlot descriptor;
             std::map<std::string, Curve> curves;
             Coordinate axis{Coordinate::attempts};
-            bool visible{true}, log_x{}, log_y{};
-            int x_unit{}, y_unit{};
+            bool log_x{}, log_y{};
             std::size_t decimated{};
         };
 
