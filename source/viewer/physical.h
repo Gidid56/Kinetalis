@@ -18,7 +18,7 @@ namespace viewer
         virtual void draw(Camera3D&, bool picking = false) = 0;
         virtual void select(ObjectId) {}
         virtual void clear_selection() {}
-        virtual void show_properties(Task) {}
+        virtual void show_export_controls(Task) {}
         virtual void show_controls() {}
         struct VisibilityControl
         {
