@@ -3,7 +3,8 @@ add_library(Kinetalis::catalysis ALIAS kinetalis_catalysis)
 
 target_include_directories(kinetalis_catalysis PUBLIC
     "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/studies>")
-target_link_libraries(kinetalis_catalysis INTERFACE Kinetalis::core)
+target_link_libraries(kinetalis_catalysis PUBLIC Kinetalis::core)
+kinetalis_target_defaults(kinetalis_catalysis)
 
 if(KINETALIS_BUILD_VIEWER)
     add_library(kinetalis_catalysis_viewer INTERFACE)
