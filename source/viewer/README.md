@@ -58,7 +58,7 @@ Observers implement the graphics-independent [observable contract](../simulation
 - Named status values and scalar history curves.
 - Multi-series history plots with accepted steps, attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis.
 - Profiles and distributions with independent coordinates.
-- Per-panel visibility, ordering, log/linear axes and unit conversion for supported units.
+- Individually collapsible plots, initially closed, with log/linear axes and observer-defined units. Time coordinates are shown in seconds.
 
 Scientific samples are copied through a synchronized queue. The render thread owns all plot histories. The default pending queue retains 8,192 samples, and each history curve retains up to 20,000 display samples using decimation. The interface reports discarded queue samples and decimated display points; this does not change measurement algorithms or any configured file output. For complete research data, use a batch run with persistent output rather than display history.
 
@@ -66,7 +66,7 @@ Scientific samples are copied through a synchronized queue. The render thread ow
 
 The controller owns the worker and stops/joins it before a scene is replaced. It handles run, pause, resume and replay, and reports worker exceptions in the GUI. A completed session cannot restart. The replay controller restores the latest recorded configuration before resuming an unfinished live run.
 
-[Trajectory storage](trajectory/history.h) is independent of the record representation. The atomic adapter preserves the compact 12-byte reversible occupation record and stores the latest one million accepted events by default. Set a different limit or zero to disable recording. Old blocks are released as their records leave the retained window. Replay uses an independent physical microstate sharing immutable geometry and does not restore or change the live simulation clock, RNG, rate caches or scientific accumulators.
+[Trajectory storage](trajectory/history.h) is independent of the record representation. The atomic adapter preserves the compact 12-byte reversible occupation record and stores the latest one billion accepted events by default. Records are allocated on demand; the full window requires 12 GB (about 11.2 GiB) of record storage. Set a different limit or zero to disable recording. Old blocks are released as their records leave the retained window. Replay uses an independent physical microstate sharing immutable geometry and does not restore or change the live simulation clock, RNG, rate caches or scientific accumulators.
 
 ## Verification
 
