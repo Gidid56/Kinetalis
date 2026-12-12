@@ -28,7 +28,7 @@ namespace simulation::observable
         std::string name;
         Kind kind{};
         std::string x_label, x_unit, y_label, y_unit;
-        bool log_x{}, log_y{};
+        bool log_x{true}, log_y{};
         std::vector<Curve> curves;
         Coordinate default_coordinate{Coordinate::steps};
     };
@@ -71,7 +71,7 @@ namespace simulation
         {
             return plots.emplace_back(observable::Plot{
                 std::string{name}, kind, std::string{x_label}, std::string{x_unit},
-                std::string{y_label}, std::string{y_unit}, false, false, {}, observable::Coordinate::steps });
+                std::string{y_label}, std::string{y_unit}, true, false, {}, observable::Coordinate::steps });
         }
 
     public:
