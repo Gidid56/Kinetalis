@@ -4,6 +4,8 @@
 
 #include "chemistry/composition.h"
 #include "lattice/shape.h"
+#include "physics/functions.h"
+#include <numbers>
 
 using namespace simulation;
 
@@ -56,18 +58,26 @@ Seed RNG::generate_seed() noexcept
     return seed;
 }
 
-math::Vector<3> RNG::direction()
+template <std::size_t N>
+requires (N == 2 or N == 3)
+math::Vector<N, physics::DirectionCosine> RNG::direction()
 {
-    const double polar_angle{ 2 * std::numbers::pi * probability().value() };
-    const double z_projection{ 2 * probability().value() - 1 };
-    const double r2d_projection{ std::sqrt(std::max(0.0, 1 - math::square(z_projection))) };
+    using physics::DirectionCosine;
+    using physics::quantity::PlaneAngle;
+    const auto angle{PlaneAngle{2 * std::numbers::pi} * probability()};
 
-    return {
-        std::cos(polar_angle) * r2d_projection,
-        std::sin(polar_angle) * r2d_projection,
-        z_projection,
-    };
+    if constexpr (N == 2)
+        return {physics::cos(angle), physics::sin(angle)};
+    else
+    {
+        const DirectionCosine z{2 * probability().value() - 1};
+        const auto radius{physics::sqrt(physics::complement(z.square()))};
+        return {physics::cos(angle) * radius, physics::sin(angle) * radius, z};
+    }
 }
+
+template math::Vector<2, physics::DirectionCosine> RNG::direction<2>();
+template math::Vector<3, physics::DirectionCosine> RNG::direction<3>();
 
 chemistry::Element RNG::element(chemistry::Composition const& composition)
 {

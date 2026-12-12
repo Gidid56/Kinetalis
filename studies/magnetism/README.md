@@ -1,6 +1,6 @@
 # Classical magnetism
 
-The nearest-neighbor exchange model uses Ising, XY or Heisenberg spins on shared lattice geometry. The Hamiltonian is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly, and all interactions are calculated in double precision. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
+The nearest-neighbor exchange model uses Ising, XY or Heisenberg spins on shared lattice geometry. The Hamiltonian is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed direction cosines), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
 
 ~~~cpp
 #include "magnetism/model.h"

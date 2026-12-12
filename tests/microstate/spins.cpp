@@ -31,9 +31,9 @@ namespace
 
     static_assert(IsSpinMicrostate<Ising> and IsSpinMicrostate<XY> and IsSpinMicrostate<Heisenberg>);
     static_assert(not IsElementMicrostate<Ising>);
-    static_assert(std::same_as<decltype(std::declval<Ising const&>().magnetization()), double>);
-    static_assert(std::same_as<decltype(std::declval<XY const&>().magnetization()), math::Vector<2>>);
-    static_assert(std::same_as<decltype(std::declval<Heisenberg const&>().magnetization()), math::Vector<3>>);
+    static_assert(std::same_as<decltype(std::declval<Ising const&>().magnetization()), physics::Factor>);
+    static_assert(std::same_as<decltype(std::declval<XY const&>().magnetization()), math::Vector<2, physics::Factor>>);
+    static_assert(std::same_as<decltype(std::declval<Heisenberg const&>().magnetization()), math::Vector<3, physics::Factor>>);
     static_assert(sizeof(spin::Ising) == 1);
     static_assert(sizeof(spin::XY) == 2 * sizeof(float));
     static_assert(sizeof(spin::Heisenberg) == 3 * sizeof(float));
@@ -57,7 +57,7 @@ namespace
             else
             {
                 typename State_::Magnetization precise{value};
-                ut::expect(std::abs(precise.norm_squared() - 1.) < 1.e-6);
+                ut::expect(std::abs(precise.norm_squared().value() - 1.) < 1.e-6);
             }
         }
     }
@@ -101,12 +101,12 @@ namespace
             first.fill(-1);
             ut::expect(first.magnetization() == -1.);
             first.set_spin(0, 1);
-            ut::expect(std::abs(first.magnetization() - (-1. + 2. / first.size())) < 1.e-12);
+            ut::expect(std::abs(first.magnetization().value() - (-1. + 2. / first.size())) < 1.e-12);
             ut::expect(second.magnetization() == 1.);
             XY xy{first.shared_geometry()};
             Heisenberg heisenberg{first.shared_geometry()};
-            ut::expect(xy.magnetization() == math::Vector<2>::unit_x());
-            ut::expect(heisenberg.magnetization() == math::Vector<3>::unit_z());
+            ut::expect(xy.magnetization().values() == math::Vector<2>::unit_x());
+            ut::expect(heisenberg.magnetization().values() == math::Vector<3>::unit_z());
         };
 
         "invalid spin values and geometry are rejected"_test = [] {

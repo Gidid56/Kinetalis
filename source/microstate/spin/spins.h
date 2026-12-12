@@ -19,8 +19,9 @@
 namespace microstate::spin
 {
     using Ising = std::int8_t;
-    using XY = math::Vector<2, float>;
-    using Heisenberg = math::Vector<3, float>;
+    using Component = decltype(physics::DirectionCosine{}.as<float>());
+    using XY = math::Vector<2, Component>;
+    using Heisenberg = math::Vector<3, Component>;
 
     template <class Value_>
     concept IsValue = std::same_as<Value_, Ising> or
@@ -35,8 +36,9 @@ namespace microstate
     public:
         using Value = Spin_;
         using Index = lattice::Index;
-        using Magnetization = std::conditional_t<std::same_as<Value, microstate::spin::Ising>, double,
-            std::conditional_t<std::same_as<Value, microstate::spin::XY>, math::Vector<2>, math::Vector<3>>>;
+        using Magnetization = std::conditional_t<std::same_as<Value, microstate::spin::Ising>, physics::Factor,
+            std::conditional_t<std::same_as<Value, microstate::spin::XY>,
+                math::Vector<2, physics::Factor>, math::Vector<3, physics::Factor>>>;
 
         explicit Spins(lattice::SharedGeometry);
         explicit Spins(lattice::Specification);
@@ -77,7 +79,7 @@ namespace microstate
             else
             {
                 const Magnetization precise{value};
-                const double norm_squared{precise.norm_squared()};
+                const double norm_squared{precise.norm_squared().value()};
                 constexpr double tolerance{8.0 * std::numeric_limits<float>::epsilon()};
                 if (not std::isfinite(norm_squared) or std::abs(norm_squared - 1.0) > tolerance)
                     throw std::invalid_argument{"Spin must be finite and of unit length."};

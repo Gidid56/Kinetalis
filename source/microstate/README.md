@@ -54,7 +54,7 @@ The [microstate concepts](concepts.h) define a common geometry interface for mod
 
 ## Spin microstates
 
-`Spins<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two floats) and `spin::Heisenberg` (three floats). Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
+`Spins<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two float-backed direction cosines) and `spin::Heisenberg` (three float-backed direction cosines). Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
 
 ~~~cpp
 #include "microstate/spin/spins.h"
@@ -64,11 +64,11 @@ Spins<spin::Heisenberg> state{specification};
 state.fill(rng); // uniform random orientation, computed in double
 state.set_spin(0, {1.f, 0.f, 0.f});
 
-math::Vector<3> first{state.spin(0)};
+math::Vector<3, physics::Factor> first{state.spin(0)};
 auto magnetization = state.magnetization(); // double-precision mean spin
 ~~~
 
-Promote stored float components to double before calculating interactions. Spins use the geometry's neighbor indices directly; no local environment cache or magnetic Hamiltonian belongs to the microstate. The core library explicitly instantiates all three supported representations.
+Stored direction cosines carry a signed unit-interval domain. Promote to double-precision `physics::Factor` components before sums and differences, which need not remain in [-1, 1]. Ising spins retain signed-byte storage; magnetization uses double-precision factors. Spins use the geometry's neighbor indices directly; no local environment cache or magnetic Hamiltonian belongs to the microstate. The core library explicitly instantiates all three supported representations.
 
 Extended XYZ export and `Recorder::set_format(XYZ{})` work for all spin microstates. Every site is included, with a generic species label `X`, the lattice site ID and the three-component `spin:R:3` property. Ising spins are embedded along z, XY spins in the xy plane. The atomic `save_bulk` option has no effect on spins, and no separate full terminal file is needed.
 

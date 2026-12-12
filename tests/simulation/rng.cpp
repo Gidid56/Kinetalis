@@ -6,6 +6,8 @@
 #include <bit>
 #include <boost/ut.hpp>
 #include <cmath>
+#include <concepts>
+#include <numbers>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -131,13 +133,67 @@ namespace
             ut::expect(alloy_vacancies > 2200u and alloy_vacancies < 2800u);
         };
 
+        "direction sampling consumes one draw in 2D and two in 3D"_test = [] {
+            static_assert(std::same_as<decltype(std::declval<RNG&>().direction<2>()),
+                math::Vector<2, physics::DirectionCosine>>);
+            static_assert(std::same_as<decltype(std::declval<RNG&>().direction()),
+                math::Vector<3, physics::DirectionCosine>>);
+            RNG two{seed_text}, three{seed_text}, reference{seed_text};
+            for (std::size_t i{}; i < 100; ++i)
+            {
+                const double angle{2 * std::numbers::pi * reference.probability().value()};
+                const auto planar{two.direction<2>()};
+                ut::expect(planar.x().value() == std::cos(angle));
+                ut::expect(planar.y().value() == std::sin(angle));
+                ut::expect(std::abs(planar.norm().value() - 1.) < 1.e-12);
+                ut::expect(two.state() == reference.state());
+            }
+            RNG old{seed_text}, explicit_three{seed_text};
+            for (std::size_t i{}; i < 100; ++i)
+            {
+                const double angle{2 * std::numbers::pi * old.probability().value()};
+                const double z{2 * old.probability().value() - 1};
+                const double r{std::sqrt(std::max(0., 1 - math::square(z)))};
+                const auto direction{three.direction()};
+                ut::expect(direction.values() == math::Vector<3>{std::cos(angle) * r, std::sin(angle) * r, z});
+                ut::expect(direction == explicit_three.direction<3>());
+                ut::expect(three.state() == old.state());
+            }
+        };
+
+        "random directions have isotropic component moments"_test = [] {
+            auto check = []<std::size_t N>() {
+                RNG rng{seed_text};
+                constexpr std::size_t count{20'000};
+                math::Vector<N> sum{};
+                std::array<std::array<double, N>, N> products{};
+                for (std::size_t k{}; k < count; ++k)
+                {
+                    const auto direction{rng.direction<N>().values()};
+                    sum += direction;
+                    for (std::size_t i{}; i < N; ++i)
+                        for (std::size_t j{}; j < N; ++j)
+                            products[i][j] += direction[i] * direction[j];
+                }
+                for (std::size_t i{}; i < N; ++i)
+                {
+                    ut::expect(std::abs(sum[i] / count) < 0.02);
+                    for (std::size_t j{}; j < N; ++j)
+                        ut::expect(std::abs(products[i][j] / count -
+                            (i == j ? 1. / N : 0.)) < 0.02);
+                }
+            };
+            check.template operator()<2>();
+            check.template operator()<3>();
+        };
+
         "random directions are normalized and positions stay inside the shape"_test = [] {
             RNG rng{ seed_text };
             auto const cube{ lattice::shape::cube(1_nm) };
             for (std::size_t i{}; i < 100; ++i)
             {
                 auto const direction{ rng.direction() };
-                ut::expect(ut::that % std::abs(direction.norm() - 1.0) < 1E-12);
+                ut::expect(ut::that % std::abs(direction.norm().value() - 1.0) < 1E-12);
                 ut::expect(cube.contains(rng.position(cube)));
             }
         };

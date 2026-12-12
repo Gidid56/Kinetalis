@@ -66,9 +66,12 @@ using namespace physics::unit::literals;
 chemistry::Composition alloy{{ Ag, 0.75 }, { Au, 0.25 }};
 
 auto element = rng.element(alloy);
-auto direction = rng.direction(); // unit vector on the sphere
+auto direction = rng.direction(); // typed unit vector on the sphere
+auto planar = rng.direction<2>(); // typed unit vector on the circle
 auto position = rng.position(lattice::shape::sphere(5_nm));
 ~~~
+
+Directions use double-precision `physics::DirectionCosine` components (signed ratios in [-1, 1]) and typed angles. Use `.values()` to extract raw components or `.to<float>()` to retain quantity semantics at single precision. The 2D sampler consumes one probability draw; 3D consumes two.
 
 Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape.
 

@@ -4,7 +4,6 @@
 #include "physics/quantities.h"
 #include <cmath>
 #include <concepts>
-#include <numbers>
 #include <stdexcept>
 
 namespace studies::magnetism
@@ -44,13 +43,8 @@ namespace studies::magnetism
             const auto index{rng.integer(static_cast<Index>(state.size() - 1))};
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 return {index, static_cast<Value>(-state.spin(index))};
-            else if constexpr (std::same_as<Value, microstate::spin::XY>)
-            {
-                const double angle{2. * std::numbers::pi * rng.probability().value()};
-                return {index, Value{std::cos(angle), std::sin(angle)}};
-            }
             else
-                return {index, Value{rng.direction()}};
+                return {index, rng.direction<Value::size()>().template to<float>()};
         }
 
         Energy energy_change(Microstate const& state, Proposal const& proposal) const
@@ -61,7 +55,7 @@ namespace studies::magnetism
             Precise neighbors{};
             for (auto index : state.geometry().neighbors(proposal.index))
                 neighbors += precise(state.spin(index));
-            return Energy{-exchange_.value() * dot(difference, neighbors)};
+            return -exchange_ * dot(difference, neighbors);
         }
 
         void execute(Microstate& state, Proposal const& proposal) const
@@ -71,7 +65,7 @@ namespace studies::magnetism
 
         Energy energy(Microstate const& state) const
         {
-            double sum{};
+            physics::Factor sum{};
             for (std::size_t i{}; i < state.size(); ++i)
             {
                 const auto index{static_cast<Index>(i)};
@@ -80,16 +74,21 @@ namespace studies::magnetism
                     if (neighbor > index)
                         sum += dot(spin, precise(state.spin(neighbor)));
             }
-            return Energy{-exchange_.value() * sum};
+            return -exchange_ * sum;
         }
 
     private:
         using Precise = typename Microstate::Magnetization;
 
-        static Precise precise(Value const& value) { return static_cast<Precise>(value); }
-        static double dot(Precise const& a, Precise const& b)
+        static Precise precise(Value const& value)
         {
-            if constexpr (std::same_as<Precise, double>) return a * b;
+            if constexpr (std::same_as<Value, microstate::spin::Ising>)
+                return physics::Factor{static_cast<double>(value)};
+            else return Precise{value};
+        }
+        static physics::Factor dot(Precise const& a, Precise const& b)
+        {
+            if constexpr (std::same_as<Precise, physics::Factor>) return a * b;
             else return a.dot(b);
         }
 

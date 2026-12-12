@@ -68,8 +68,10 @@ public:
         return static_cast<UInt_>(bounded(range));
     }
 
-    // Generates a normalized 3D vector pointing into a random direction.
-    math::Vector<3> direction();
+    // Uniform direction on the unit circle or sphere; default is 3D.
+    template <std::size_t N = 3>
+    requires (N == 2 or N == 3)
+    math::Vector<N, physics::DirectionCosine> direction();
 
     // Samples site occupation fractions; unassigned probability selects Element::none.
     chemistry::Element element(chemistry::Composition const&);

@@ -2,7 +2,6 @@
 #include "microstate/xyz.h"
 #include <iterator>
 #include <memory>
-#include <numbers>
 
 namespace microstate
 {
@@ -31,13 +30,8 @@ namespace microstate
         {
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 value = rng.coin_flip() ? Value{1} : Value{-1};
-            else if constexpr (std::same_as<Value, microstate::spin::XY>)
-            {
-                const double angle{2 * std::numbers::pi * rng.probability().value()};
-                value = Value{std::cos(angle), std::sin(angle)};
-            }
             else
-                value = Value{rng.direction()};
+                value = rng.direction<Value::size()>().template to<float>();
         }
     }
 
@@ -46,7 +40,10 @@ namespace microstate
     {
         Magnetization sum{};
         for (auto const& value : spins_)
-            sum += static_cast<Magnetization>(value);
+            if constexpr (std::same_as<Value, microstate::spin::Ising>)
+                sum += physics::Factor{static_cast<double>(value)};
+            else
+                sum += Magnetization{value};
         if (spins_.empty()) return sum;
         return sum / static_cast<double>(spins_.size());
     }
@@ -73,9 +70,9 @@ namespace microstate
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 vector = math::Vector<3>{0., 0., static_cast<double>(value)};
             else if constexpr (std::same_as<Value, microstate::spin::XY>)
-                vector = math::Vector<3>{value.x(), value.y(), 0.};
+                vector = math::Vector<3>{value.x().value(), value.y().value(), 0.};
             else
-                vector = math::Vector<3>{value};
+                vector = math::Vector<3>{value.values()};
 
             std::format_to(output, "{} {:.{}g} {:.{}g} {:.{}g}\n", i,
                 vector.x(), precision, vector.y(), precision, vector.z(), precision);
