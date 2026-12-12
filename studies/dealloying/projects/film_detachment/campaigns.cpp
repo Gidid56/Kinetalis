@@ -23,7 +23,7 @@ namespace studies::dealloying::projects::film_detachment
         {
             // Bounds use the rounded cell dimensions, not nominal dimensions.
             auto setup{ setups::thin_film(0.25, side, height, base, {1,1,1},
-                [=](setups::Atomic& lattice, simulation::RNG& rng) {
+                [=](setups::Elements& lattice, simulation::RNG& rng) {
                     const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                     const auto substrate{ base };
                     const auto bottom{ substrate - half_height };

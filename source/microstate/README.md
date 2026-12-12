@@ -1,6 +1,6 @@
 # Microstate
 
-Physical microstates associate independently mutable state with shared immutable lattice geometry. The library supports standalone construction, analysis and export as well as KMC integration.
+Physical microstates associate independently mutable state with shared immutable lattice geometry. Collection classes use plural names (`Elements`, `Spins`); their supporting namespaces use singular names (`element`, `spin`). The library supports standalone construction, analysis and export as well as KMC integration.
 
 ~~~cpp
 #include "microstate/element/elements.h"
@@ -39,7 +39,7 @@ using Microstate = microstate::Elements<
     microstate::element::ElementCoordination<Ag, Au>>;
 ~~~
 
-The core library explicitly instantiates `Elements` for `element::Coordination` and `element::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [elements.cpp](element/elements.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
+The core library explicitly instantiates `Elements` for `element::Coordination` and `element::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [elements.cpp](element/elements.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Element microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
 
 For example, initialize an ordered FCC alloy:
 
@@ -80,7 +80,7 @@ the geometry specification and seeded initializer. Standalone microstates use th
 
 ## Recording and observations
 
-Atomic microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports atomic microstates, configurable precision and optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
+Element microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports element and spin microstates, configurable precision and, for elements, optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
 
 Atomic XYZ export uses Extended XYZ with the simulation cell, origin, periodic boundary flags and `Properties=species:S:1:pos:R:3:id:I:1:n_neighb:I:1`. Positions and cell vectors are in angstroms. OVITO imports `n_neighb` as its `Coordination` property: these counts come from the complete microstate, even when only surface atoms are exported. The `id` column is the zero-based lattice site index, not a persistent moving-atom identifier; do not use it to infer atomic displacements across frames. Existing import scripts or saved OVITO sessions with manual four-column mappings may need to be updated.
 

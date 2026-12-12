@@ -89,24 +89,24 @@ Write-Host "Using OVITO interpreter: $Ovitos"
 Write-Host "Using session state:      $State"
 Write-Host "Overwrite existing:       $Overwrite"
 
-$latticeDirectories = @(
+$microstateDirectories = @(
     Get-ChildItem -LiteralPath $resultsPath -Recurse -Directory |
         Where-Object {
-            $_.Name -ieq 'lattice' -and
+            ($_.Name -ieq 'microstate' -or $_.Name -ieq 'lattice') -and
             @(Get-ChildItem -LiteralPath $_.FullName -File -Filter '*.xyz').Count -gt 0
         } |
         Sort-Object -Property FullName
 )
 
-if ($latticeDirectories.Count -eq 0) {
-    Write-Host "No lattice XYZ sequences were found below '$resultsPath'."
+if ($microstateDirectories.Count -eq 0) {
+    Write-Host "No microstate XYZ sequences were found below '$resultsPath'."
     exit 0
 }
 
 $processedCount = 0
 
-foreach ($latticeDirectory in $latticeDirectories) {
-    $sampleDirectory = $latticeDirectory.Parent
+foreach ($microstateDirectory in $microstateDirectories) {
+    $sampleDirectory = $microstateDirectory.Parent
     $renderDirectory = Join-Path $sampleDirectory.FullName 'rendered'
 
     New-Item -ItemType Directory -Path $renderDirectory -Force | Out-Null
@@ -117,7 +117,7 @@ foreach ($latticeDirectory in $latticeDirectories) {
         '--nthreads', $Threads.ToString([System.Globalization.CultureInfo]::InvariantCulture)
         $renderScript
         '--state', $State
-        '--input-directory', $latticeDirectory.FullName
+        '--input-directory', $microstateDirectory.FullName
         '--output-directory', $renderDirectory
         '--prefix', 'surface'
         '--width', $Width.ToString([System.Globalization.CultureInfo]::InvariantCulture)
@@ -130,7 +130,7 @@ foreach ($latticeDirectory in $latticeDirectories) {
 
     Write-Host
     Write-Host "Rendering: $($sampleDirectory.Name)"
-    Write-Host "Input:     $($latticeDirectory.FullName)"
+    Write-Host "Input:     $($microstateDirectory.FullName)"
     Write-Host "Output:    $renderDirectory\surface0000.png ..."
     Write-Host "Log:       $logPath"
 

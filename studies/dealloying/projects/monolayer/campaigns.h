@@ -32,7 +32,7 @@ namespace studies::dealloying::projects::monolayer
                 process::Diffusion::is_candidate(site);
         }
 
-        bool is_candidate(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto const& crystal) const
+        bool is_candidate(kmc::event::Location const& location, microstate::IsElementMicrostate auto const& crystal) const
         {
             return setups::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
                 process::Diffusion::is_candidate(location, crystal);
