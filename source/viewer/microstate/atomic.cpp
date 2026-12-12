@@ -324,7 +324,7 @@ void View::synchronize(Task task)
         task_ = task;
         overlays_dirty_ = true;
     }
-    if (states_.consume([this](std::size_t index, std::uint64_t) { update(static_cast<lattice::Index>(index)); })
+    if (states_.consume([this](std::size_t index, std::uint64_t) { update(static_cast<lattice::Index>(index)); }))
         if (task_ == Task::pause) overlays_dirty_ = true;
     if (overlays_dirty_) update_overlays();
 }
@@ -403,7 +403,7 @@ void View::show_inspection()
     const auto state = unpack(states_.state(index));
     const auto position = geometry().position(index);
     text_row("Site index", std::format("{}", index));
-    text_row("Element", std::format("{} ({})", chemistry::name(state.element), chemistry::symbol(state.element)));
+    text_row("Element", std::format("{} ({})", chemistry::element::name(state.element), chemistry::element::symbol(state.element)));
     text_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
     text_row("Position", std::format("{:nm;.5g}, {:nm;.5g}, {:nm;.5g}", position.x(), position.y(), position.z()));
 }
