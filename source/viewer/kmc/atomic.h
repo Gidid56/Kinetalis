@@ -14,7 +14,7 @@ namespace viewer::adapters
     {
         atomic::Overlay overlay;
         std::function<bool(std::string_view)> moves_atom;
-        std::size_t trajectory_limit{1'000'000}; // zero disables replay
+        std::size_t trajectory_limit{1'000'000'000}; // zero disables replay
     };
 
     // The only algorithm-specific connection: feed accepted KMC changes into
