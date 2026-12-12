@@ -7,6 +7,7 @@
 #include <format>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 
 namespace viewer
 {
@@ -16,6 +17,7 @@ namespace viewer
         virtual ~SessionInterface() = default;
         virtual void run(std::stop_token) = 0;
         virtual bool completed() const noexcept = 0;
+        virtual std::string_view algorithm_name() const noexcept { return {}; }
         SampleBuffer& samples() noexcept { return samples_; }
 
     protected:
@@ -33,6 +35,13 @@ namespace viewer
         Session(typename SimulationT::SetupType const& setup,
             simulation::PlanFactory<SimulationT> const& factory)
             : simulation_{setup}, plan_{factory({})} {}
+
+        std::string_view algorithm_name() const noexcept override
+        {
+            if constexpr (requires { std::string_view{SimulationT::algorithm_name}; })
+                return SimulationT::algorithm_name;
+            else return {};
+        }
 
         SimulationT const& simulation() const noexcept { return simulation_; }
         Plan& plan() noexcept { return plan_; }
@@ -86,8 +95,6 @@ namespace viewer
         void publish_progress(SimulationT const& sim)
         {
             Progress result{simulation::SampleCoordinates::capture(sim), sim.rejection_fraction().value(), {}};
-            if constexpr (requires { SimulationT::algorithm_name; })
-                result.properties.emplace_back("Algorithm", SimulationT::algorithm_name);
             if constexpr (requires { sim.temperature(); })
                 result.properties.emplace_back("Temperature", std::format("{}", sim.temperature()));
             samples_.publish(std::move(result));
