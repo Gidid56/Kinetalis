@@ -48,6 +48,7 @@ kinetalis_add_test_suite(microstate Kinetalis::core
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp
     viewer/session.cpp
+    viewer/spins.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp

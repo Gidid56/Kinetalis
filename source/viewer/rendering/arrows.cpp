@@ -285,6 +285,7 @@ void Arrows::upload()
 
 void Arrows::draw(Camera3D& camera, ArrowStyle const& style, bool picking)
 {
+    if (orientations_.empty()) return;
     upload();
     if (style.spheres)
         (picking ? *sphere_picking_ : *sphere_shader_).render(spheres_, camera, style);

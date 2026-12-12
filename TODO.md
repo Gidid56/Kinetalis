@@ -36,7 +36,8 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [x] Implement spin microstates and the classical nearest-neighbor exchange model (Ising, XY and Heisenberg).
 - [x] Implement the generic Metropolis engine using shared simulation, analysis, output and batch interfaces.
 - [ ] Verify builds, sampling behavior and batch execution of the new algorithm.
-- [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
+- [x] Extend the viewer to render and inspect spin configurations and display magnetic observables.
+- [ ] Validate spin rendering, picking, slicing and live synchronization on OpenGL hardware; measure rendering throughput and simulation overhead.
 - [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
 - [ ] Extend equilibrium analysis with reusable statistics (moments, distributions, autocorrelation and uncertainty) and derived heat capacity and susceptibility, after defining production sampling.
 - [ ] Document the new models and their use of the common framework.
