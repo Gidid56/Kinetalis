@@ -52,7 +52,7 @@ namespace kmc::observers
                         curve.x.push_back(static_cast<double>(n));
                         auto it = last_data_.sites.find({element, static_cast<microstate::atomic::Count>(n)});
                         curve.y.push_back(it == last_data_.sites.end() ? 0.0 :
-                            it->second.population_time / last_data_.residence_time);
+                            (it->second.population_time / last_data_.residence_time).value());
                     }
                     weighted.curves.push_back(std::move(curve));
                 }

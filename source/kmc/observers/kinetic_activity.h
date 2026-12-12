@@ -56,7 +56,7 @@ namespace kmc::observers
                     selected.x.push_back(static_cast<double>(i));
                     weighted.x.push_back(static_cast<double>(i));
                     selected.y.push_back(last_data_.classes[i].activity_fraction / last_data_.samples);
-                    weighted.y.push_back(last_data_.classes[i].activity_time / last_data_.residence_time);
+                    weighted.y.push_back((last_data_.classes[i].activity_time / last_data_.residence_time).value());
                 }
             plot.curves.push_back(std::move(selected));
             plot.curves.push_back(std::move(weighted));
