@@ -3,4 +3,5 @@ kinetalis_add_test_suite(chemistry Kinetalis::core
     composition.cpp
     element.cpp
     format.cpp
+    species.cpp
 )
