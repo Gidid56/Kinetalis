@@ -1,5 +1,6 @@
 #include "catalysis/setups/setups.h"
 #include "catalysis/analysis/plans.h"
+#include "catalysis/schematics/schematics.h"
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
 
@@ -54,15 +55,12 @@ namespace
             ut::expect(state.species(target) == vacant);
         };
 
-        "gallery uses all predefined species with no active rates"_test = [] {
-            Simulation simulation{setups::demonstration()};
-            auto const& state{simulation.microstate()};
+        "schematic contains all predefined species without a simulation"_test = [] {
+            auto const state{schematics::species()};
             ut::expect(state.species_table().size() == std::size_t{10});
             for (SpeciesId id{1}; id <= state.species_table().size(); ++id)
                 ut::expect(state.count(id) > std::size_t{0});
-            ut::expect(simulation.rate_tree().rate_sum() == 0_Hz);
-            auto plan{analysis::plans::demonstration({})};
-            ut::expect(simulation.run(plan) == simulation::Status::exhausted);
+            ut::expect(state.count(vacant) > std::size_t{0});
         };
     };
 }
