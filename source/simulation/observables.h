@@ -15,6 +15,7 @@ namespace simulation
     // A history sample contains one value per curve; profiles and distributions
     // carry explicit coordinates and replace the previous curve.
     enum class ObservableKind { history, profile, distribution };
+    enum class SampleCoordinate { steps, attempts, physical_time, sweeps, runtime };
 
     struct ObservableCurve
     {
@@ -29,6 +30,7 @@ namespace simulation
         std::string x_label, x_unit, y_label, y_unit;
         bool log_x{}, log_y{};
         std::vector<ObservableCurve> curves;
+        SampleCoordinate default_coordinate{SampleCoordinate::steps};
     };
 
     struct Observables
@@ -44,16 +46,19 @@ namespace simulation
         ObservablePlot& plot(std::string_view name, ObservableKind kind,
             std::string_view y_label, std::string_view y_unit = {},
             std::string_view x_label = {}, std::string_view x_unit = {},
-            bool log_x = false, bool log_y = false)
+            bool log_x = false, bool log_y = false,
+            SampleCoordinate default_coordinate = SampleCoordinate::steps)
         {
             return plots.emplace_back(ObservablePlot{
                 std::string{name}, kind, std::string{x_label}, std::string{x_unit},
-                std::string{y_label}, std::string{y_unit}, log_x, log_y, {} });
+                std::string{y_label}, std::string{y_unit}, log_x, log_y, {}, default_coordinate });
         }
 
-        void series(std::string_view name, std::string_view unit, double value)
+        void series(std::string_view name, std::string_view unit, double value,
+            SampleCoordinate default_coordinate = SampleCoordinate::steps)
         {
             auto& p = plot(name, ObservableKind::history, name, unit);
+            p.default_coordinate = default_coordinate;
             p.curves.push_back({std::string{name}, {}, {value}});
         }
 
