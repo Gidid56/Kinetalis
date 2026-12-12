@@ -65,6 +65,97 @@ namespace
             ut::expect(std::abs(observations.plots[1].curves[0].y[0] * 1e-15 / expected_activity - 1.) < 1e-12);
         };
 
+        "lateral interaction classes and local rate updates"_test = [] {
+            using enum process::Category;
+            auto setup{setups::lateral(LateralKinetics{AdsorptionKinetics{600_K, 1_bar, -0.3_eV}, 0.1_eV}, 8)};
+            setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+            LateralSimulation sim{setup};
+            auto const& kinetics{sim.kinetics()};
+            for (std::uint8_t n{}; n <= 4; ++n)
+            {
+                const LateralKinetics::Descriptor descriptor{co_desorption, n};
+                const auto decoded{kinetics.descriptor(kinetics.key(descriptor))};
+                ut::expect(decoded.category == co_desorption);
+                ut::expect(decoded.neighbors == n);
+                const double expected{kinetics.adsorption_rate().value() *
+                    std::exp((-0.3 + 0.1 * n) * 1.602176634e-19 / (1.380649e-23 * 600.))};
+                ut::expect(std::abs(kinetics.rate(descriptor).value() / expected - 1.) < 1e-12);
+            }
+            LateralPlan plan;
+            auto& coverage{plan.add<analysis::Coverage>()};
+            plan.add<simulation::limit::Steps>().set_limit(2000);
+            sim.run(plan);
+            auto const& state{sim.microstate()};
+            double total{};
+            for (auto site : state.sites())
+            {
+                std::uint8_t neighbors{};
+                for (auto neighbor : state.neighbors(site.index()))
+                    if (neighbor.species() == co) ++neighbors;
+                const auto descriptor{site.is_vacant() ?
+                    LateralKinetics::Descriptor{co_adsorption, 0} :
+                    LateralKinetics::Descriptor{co_desorption, neighbors}};
+                const auto slot{site.is_vacant() ? kmc::SlotId{0} : kmc::SlotId{1}};
+                ut::expect(sim.slot_class_key(site.index(), slot) == kinetics.key(descriptor));
+                total += kinetics.rate(descriptor).value();
+            }
+            ut::expect(sim.step() == 2000u);
+            ut::expect(sim.rejections() == 0u);
+            ut::expect(std::abs(sim.rate_tree().rate_sum().value() / total - 1.) < 1e-12);
+            ut::expect(coverage.adsorbed() - coverage.desorbed() == state.count(co));
+        };
+
+        "reversible oxidation and diffusion conserve species balance"_test = [] {
+            using enum process::Category;
+            auto setup{setups::reactive(Kinetics{ReactionRates{
+                .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
+                .co_desorption = 1_Hz, .oxygen_desorption = 1_Hz,
+                .co_diffusion = 5_Hz, .oxygen_diffusion = 5_Hz}},
+                setups::square(2400_pm, 400_pm))};
+            setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+            ReactiveSimulation sim{setup};
+            ReactivePlan plan;
+            auto& coverage{plan.add<analysis::Coverage>()};
+            plan.add<simulation::limit::Steps>().set_limit(5000);
+            sim.run(plan);
+            auto const& state{sim.microstate()};
+            ut::expect(sim.step() == 5000u);
+            ut::expect(sim.rejections() == 0u);
+            ut::expect(coverage.produced() > 0u);
+            ut::expect(coverage.count(co_diffusion) > 0u);
+            ut::expect(coverage.count(oxygen_diffusion) > 0u);
+            ut::expect(coverage.desorbed() > 0u);
+            ut::expect(coverage.count(oxygen_desorption) > 0u);
+            ut::expect(coverage.adsorbed() - coverage.desorbed() - coverage.produced() == state.count(co));
+            ut::expect(2 * (coverage.count(oxygen_adsorption) - coverage.count(oxygen_desorption))
+                - coverage.produced() == state.count(oxygen));
+            simulation::Step events{};
+            for (auto category : ReactiveProcesses::categories()) events += coverage.count(category);
+            ut::expect(events == sim.step());
+
+            // Independently enumerate eligible physical events, including periodic pairs.
+            double total{};
+            for (auto site : state.sites())
+            {
+                if (site.is_vacant()) total += sim.kinetics().rate(co_adsorption).value();
+                if (site.species() == co) total += sim.kinetics().rate(co_desorption).value();
+                for (auto neighbor : state.neighbors(site.index()))
+                {
+                    if (site.is_vacant() and neighbor.is_vacant() and site.index() < neighbor.index())
+                        total += sim.kinetics().rate(oxygen_adsorption).value();
+                    if (site.species() == oxygen and neighbor.species() == oxygen and site.index() < neighbor.index())
+                        total += sim.kinetics().rate(oxygen_desorption).value();
+                    if (site.species() == co and neighbor.species() == oxygen)
+                        total += sim.kinetics().rate(oxidation).value();
+                    if (site.species() == co and neighbor.is_vacant())
+                        total += sim.kinetics().rate(co_diffusion).value();
+                    if (site.species() == oxygen and neighbor.is_vacant())
+                        total += sim.kinetics().rate(oxygen_diffusion).value();
+                }
+            }
+            ut::expect(std::abs(sim.rate_tree().rate_sum().value() / total - 1.) < 1e-12);
+        };
+
         "square surface and vacant pair rates"_test = [] {
             auto setup{setups::oxidation(Kinetics{2_Hz, 3_Hz, 10_Hz}, setups::square(2400_pm, 400_pm))};
             Simulation simulation{setup};
