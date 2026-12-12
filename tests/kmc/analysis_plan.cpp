@@ -41,7 +41,7 @@ namespace
         static constexpr auto file_type{utility::file::Type::txt};
         std::string serialize(ScalarState const& state) const { return std::to_string(state.value); }
     };
-    using TextRecorder = microstate::Recorder<TextFormat>;
+    using TextRecorder = microstate::Recorder<ScalarSimulation>;
     using ScalarPlan = simulation::AnalysisPlan<ScalarSimulation>;
     using FirstPlan = simulation::AnalysisPlan<First>;
     using SecondPlan = simulation::AnalysisPlan<Second>;
@@ -70,9 +70,15 @@ namespace
     template <class Plan_, template <class> class Observer_>
     concept IsObserverTemplateAddable = requires(Plan_& plan) { plan.template add<Observer_>(); };
 
-    static_assert(IsAddable<ScalarPlan, TextRecorder>);
-    static_assert(not IsAddable<ScalarPlan, microstate::Recorder<microstate::format::XYZ>>);
-    static_assert(not IsAddable<FirstPlan, TextRecorder>);
+    template <class Recorder_, class Format_>
+    concept IsFormatSettable = requires(Recorder_& recorder, Format_ format) {
+        recorder.set_format(format);
+    };
+
+    static_assert(IsObserverTemplateAddable<ScalarPlan, microstate::Recorder>);
+    static_assert(not IsObserverTemplateAddable<FirstPlan, microstate::Recorder>);
+    static_assert(IsFormatSettable<TextRecorder, TextFormat>);
+    static_assert(not IsFormatSettable<TextRecorder, microstate::format::XYZ>);
     static_assert(IsObserverTemplateAddable<FirstPlan, GenericObserver>);
     static_assert(IsObserverTemplateAddable<SecondPlan, GenericObserver>);
     static_assert(IsAddable<FirstPlan, GenericObserver<First>>);
@@ -85,7 +91,7 @@ namespace
     static_assert(std::same_as<FirstPlan::Observer, simulation::Observer<First>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
-        "configured observers bind the simulation and record a non-atomic state"_test = [] {
+        "generic recorder accepts a non-atomic format"_test = [] {
             ScalarPlan plan;
             auto const root{utility::file::create_unique_directory(
                 std::filesystem::temp_directory_path(), "kinetalis_recorder_test")};
@@ -95,10 +101,11 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{root};
 
-            auto& recorder{plan.add<TextRecorder>(root)};
-            static_assert(std::same_as<decltype(recorder), TextRecorder::ObserverFor<ScalarSimulation>&>);
-            ut::expect(plan.find<TextRecorder>() == &recorder);
-            ut::expect(&plan.get<TextRecorder>() == &recorder);
+            auto& recorder{plan.add<microstate::Recorder>(root).set_format(TextFormat{})};
+            static_assert(std::same_as<decltype(recorder), TextRecorder&>);
+            ut::expect(plan.find<microstate::Recorder>() == &recorder);
+            ut::expect(&plan.get<microstate::Recorder>() == &recorder);
+            ut::expect(plan.settings().find("format = txt") != std::string::npos);
             ScalarSimulation sim;
             plan.refresh_subscriptions();
             plan.observe_started(sim);
@@ -108,6 +115,14 @@ namespace
             input >> value;
             ut::expect(value == 42);
             ut::expect(not std::filesystem::exists(root / "microstate" / "final.txt"));
+        };
+
+        "recorder rejects missing format configuration"_test = [] {
+            ScalarPlan plan;
+            plan.add<microstate::Recorder>();
+            ScalarSimulation sim;
+            plan.refresh_subscriptions();
+            ut::expect(ut::throws<std::logic_error>([&] { plan.observe_started(sim); }));
         };
 
         "observer templates and concrete observers share typed storage"_test = [] {

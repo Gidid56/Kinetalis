@@ -27,7 +27,7 @@ namespace studies::dealloying::projects::nanorod
                 auto plan{ analysis::plans::basic(path) };
                 plan.add<kmc::observers::Time>(path);
                 plan.add<kmc::observers::Surface>(path);
-                plan.add<microstate::Recorder<XYZ>>(path).set_resolution({1000,2.0});
+                plan.add<microstate::Recorder>(path).set_format(XYZ{}).set_resolution({1000,2.0});
                 plan.add<simulation::limit::Runtime>().set_limit(1_min);
                 return plan;
             };

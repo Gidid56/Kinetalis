@@ -70,7 +70,7 @@ namespace studies::dealloying::projects::film_detachment
                 plan.add<simulation::limit::Steps>().set_limit(steps);
                 plan.set_resolution({1000,1.5});
                 if (snapshots)
-                    plan.add<microstate::Recorder<XYZ>>(path, XYZ{ .save_bulk = true }).set_resolution({1000,1.5});
+                    plan.add<microstate::Recorder>(path).set_format(XYZ{ .save_bulk = true }).set_resolution({1000,1.5});
                 return plan;
             };
 

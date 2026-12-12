@@ -59,7 +59,7 @@ namespace studies::dealloying::projects::monolayer
                 plan.add<simulation::Performance>(path);
                 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
                 plan.set_resolution({1000,1.5});
-                plan.add<microstate::Recorder<XYZ>>(path).set_resolution({10000,2.0});
+                plan.add<microstate::Recorder>(path).set_format(XYZ{}).set_resolution({10000,2.0});
                 return plan;
             };
 

@@ -67,10 +67,11 @@ Atomic microstates expose direct structural and compositional queries. The gener
 #include "microstate/format/xyz.h"
 
 using microstate::format::XYZ;
-plan.add<microstate::Recorder<XYZ>>(path, XYZ{ .save_bulk = true })
+plan.add<microstate::Recorder>(path)
+    .set_format(XYZ{ .save_bulk = true })
     .set_resolution({1000, 1.5});
 ~~~
 
-The analysis plan binds the simulation type. A format provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.
+The analysis plan supplies the simulation type as for any other observer. Configure the recorder with `set_format()` before execution (use `XYZ{}` for default XYZ settings). A copyable format object provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.
 
- Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.
+Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.
