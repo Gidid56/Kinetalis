@@ -19,6 +19,15 @@ namespace microstate
     };
 
     template <class Microstate_>
+    concept IsMoleculeMicrostate = IsMicrostate<Microstate_> && requires(Microstate_ const& microstate, lattice::Index index)
+    {
+        microstate.site(index).species();
+        microstate.site(index).is_occupied();
+        microstate.occupations();
+        microstate.species_table();
+    };
+
+    template <class Microstate_>
     concept IsSpinMicrostate = IsMicrostate<Microstate_> && requires(Microstate_ const& microstate, lattice::Index index)
     {
         microstate.spin(index);
