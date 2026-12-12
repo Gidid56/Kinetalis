@@ -31,6 +31,9 @@ kinetalis_add_test_suite(kmc Kinetalis::core
 kinetalis_add_test_suite(metropolis Kinetalis::core
     metropolis/simulation.cpp
 )
+kinetalis_add_test_suite(catalysis Kinetalis::catalysis
+    catalysis/model.cpp
+)
 kinetalis_add_test_suite(magnetism Kinetalis::magnetism
     magnetism/model.cpp
     magnetism/magnetization.cpp
@@ -108,7 +111,7 @@ add_library(kinetalis_header_checks OBJECT EXCLUDE_FROM_ALL
     namespace_hygiene.cpp
 )
 target_include_directories(kinetalis_header_checks PRIVATE "${PROJECT_SOURCE_DIR}")
-target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::core Kinetalis::batch Kinetalis::dealloying Kinetalis::magnetism)
+target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::core Kinetalis::batch Kinetalis::dealloying Kinetalis::magnetism Kinetalis::catalysis)
 if(KINETALIS_BUILD_VIEWER)
     target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::viewer)
 endif()
