@@ -8,6 +8,7 @@
 #include "viewer/viewer.h"
 #include "scientific/plots.h"
 #include "property_table.h"
+#include "control_layout.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -38,28 +39,17 @@ namespace
         const auto width_limit{ two_panels ? (right ? 0.60f : 0.40f) * available_width : available_width };
         const auto& style{ GetStyle() };
         const auto preferred_width{ right
-            ? 36.0f * GetFontSize()
-            : property_label_width() + 1.2f * property_value_width()
+            ? 27.0f * GetFontSize()
+            : property_label_width() + 1.03f * property_value_width()
                 + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
                 + style.ScrollbarSize };
         const auto width{ std::min(preferred_width, width_limit) };
-        SetNextWindowSize({ width, 0.0f }, ImGuiCond_FirstUseEver);
-        SetNextWindowSizeConstraints({ width, 0.0f }, { width_limit, available_height });
+        SetNextWindowSize({ width, 0.0f }, ImGuiCond_Always);
+        SetNextWindowSizeConstraints({ width, 0.0f }, { width, available_height });
         SetNextWindowPos(
             { viewport->WorkPos.x + (right ? viewport->WorkSize.x - margin : margin),
               viewport->WorkPos.y + margin },
             ImGuiCond_Always, { right ? 1.0f : 0.0f, 0.0f });
-    }
-
-    // Keep neighboring controls on one row only when the next item fits.
-    void same_line_if_fits(char const* label, bool framed = true)
-    {
-        const auto item_width{ CalcTextSize(label).x + (framed
-            ? GetFrameHeight() + GetStyle().ItemInnerSpacing.x
-            : 2 * GetStyle().FramePadding.x) };
-        if (GetContentRegionAvail().x - (GetItemRectMax().x - GetCursorScreenPos().x)
-            >= GetStyle().ItemSpacing.x + item_width)
-            SameLine();
     }
 
 
@@ -158,22 +148,26 @@ void GUI::show_simulation()
 void GUI::show_view()
 {
     if (not CollapsingHeader("View", opened)) return;
+    viewer_.physical()->show_controls();
     Checkbox("Scene", &show_scene_);
     same_line_if_fits("Axes");
     Checkbox("Axes", &show_axes_);
     same_line_if_fits("Boundary");
     Checkbox("Boundary", &show_frame_);
+    viewer_.physical()->show_visibility_controls();
     Separator();
-    viewer_.physical()->show_controls();
-    Separator();
-    TextUnformatted("Camera");
+    TextUnformatted("Align camera");
     if (Button("-X")) viewer_.align_camera_to(-math::Vector<3>::unit_x());
     SameLine(); if (Button("+X")) viewer_.align_camera_to(math::Vector<3>::unit_x());
     SameLine(); if (Button("-Y")) viewer_.align_camera_to(-math::Vector<3>::unit_y());
     SameLine(); if (Button("+Y")) viewer_.align_camera_to(math::Vector<3>::unit_y());
     SameLine(); if (Button("-Z")) viewer_.align_camera_to(-math::Vector<3>::unit_z());
     SameLine(); if (Button("+Z")) viewer_.align_camera_to(math::Vector<3>::unit_z());
-    Text("%.0f fps", GetIO().Framerate);
+    if (begin_properties("View status"))
+    {
+        property_row("Framerate", std::format("{:.0f} fps", GetIO().Framerate));
+        EndTable();
+    }
 }
 
 void GUI::show_geometry(Geometry const& lattice)
@@ -197,7 +191,7 @@ void GUI::show_observables()
     {
         if (data.second.empty()) continue;
         PushID(static_cast<int>(source));
-        if (begin_properties("Scalars", true))
+        if (begin_properties("Scalars"))
         {
             for (auto const& [name, value] : data.second) property_row(name, value);
             EndTable();
