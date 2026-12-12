@@ -178,7 +178,7 @@ namespace
         {
             const Model model{300_K, Anisotropic{magnetic::EnergyParameter{
                 .exchange = coupling, .anisotropy = 2_meV,
-                .zeeman = {1_meV, -2_meV, 3_meV}}, {1., 2., 3.}}};
+                .dmi = 1_meV}, {1., 2., 3.}, magnetic::MagneticField{.strength = 2_T, .direction = {1., -2., 3.}}}};
             ut::expect(std::abs(model.hamiltonian().axis().norm().value() - 1.) < 1.e-12);
             for (unsigned i{}; i < 100; ++i)
             {
@@ -192,7 +192,8 @@ namespace
         }
 
         auto setup = magnetic::setups::random(Model{300_K, Anisotropic{
-            magnetic::EnergyParameter{.anisotropy = 2_meV, .zeeman = {1_meV, 2_meV, 3_meV}}}}, specification());
+            magnetic::EnergyParameter{.anisotropy = 2_meV, .dmi = 1_meV}, Anisotropic::Direction::unit_z(),
+            magnetic::MagneticField{.strength = 1_T}}}, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
         auto plan = magnetic::analysis::plans::statistics<Model>({});
@@ -213,24 +214,48 @@ namespace
 
         "anisotropy and Zeeman energies reproduce analytical single-spin differences"_test = [] {
             const Anisotropic h{magnetic::EnergyParameter{
-                .exchange = Energy{}, .anisotropy = 2_meV, .zeeman = {1_meV, Energy{}, 3_meV}}};
+                .exchange = Energy{}, .anisotropy = 2_meV},
+                Anisotropic::Direction::unit_z(), magnetic::MagneticField{.strength = 2_T}};
+            const auto field{physics::equations::magnetism::zeeman_energy(
+                physics::constant::bohr_magneton, 2_T)};
             microstate::Spins<spin::Heisenberg> state{specification()};
             const auto before{h.energy(state)};
-            const auto expected{-Energy{5_meV} * static_cast<double>(state.size())};
+            const auto expected{-(Energy{2_meV} + field) * static_cast<double>(state.size())};
             ut::expect(std::abs(((before - expected) / Energy{1_meV}).value()) < 1.e-9);
-            // +z to +x loses the anisotropy and z field, gains x field.
-            ut::expect(std::abs(((h.energy_change(state, 0, spin::Heisenberg::unit_x()) - 4_meV)
+            ut::expect(std::abs(((h.energy_change(state, 0, spin::Heisenberg::unit_x()) - 2_meV - field)
                 / Energy{1_meV}).value()) < 1.e-12);
-            // +z to -z changes the field but not the quadratic anisotropy.
             microstate::Spins<spin::Ising> ising{specification()};
-            ut::expect(std::abs(((h.energy_change(ising, 0, -1) - 6_meV)
+            ut::expect(std::abs(((h.energy_change(ising, 0, -1) - 2.*field)
                 / Energy{1_meV}).value()) < 1.e-12);
             microstate::Spins<spin::XY> xy{specification()};
-            ut::expect(std::abs(((h.energy_change(xy, 0, spin::XY::unit_y()) - 1_meV)
-                / Energy{1_meV}).value()) < 1.e-12);
+            ut::expect(h.energy_change(xy, 0, spin::XY::unit_y()) == Energy{});
             const Anisotropic easy_plane{magnetic::EnergyParameter{
                 .exchange = Energy{}, .anisotropy = -2_meV}};
             ut::expect(easy_plane.energy_change(state, 0, spin::Heisenberg::unit_x()) == -2_meV);
+        };
+
+        "bulk DMI favors a definite chirality and vanishes for collinear spins"_test = [] {
+            const lattice::Specification chain{
+                .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cP>(400_pm),
+                .scale = lattice::Parameters{400_pm, 400_pm, 800_pm}
+            };
+            microstate::Spins<spin::XY> state{chain};
+            const Anisotropic h{magnetic::EnergyParameter{.exchange = Energy{}, .dmi = 2_meV}};
+            ut::expect(state.size() == std::size_t{2});
+            if (state.size() != 2) return;
+            ut::expect(state.geometry().neighbor_count(0) == 1u);
+            const auto lower = state.geometry().position(0).z() < state.geometry().position(1).z() ? Index{0} : Index{1};
+            const auto upper = Index{1} - lower;
+            ut::expect(h.energy(state) == Energy{});
+            const auto delta{h.energy_change(state, upper, spin::XY::unit_y())};
+            ut::expect(std::abs(((delta + 2_meV) / Energy{1_meV}).value()) < 1.e-12);
+            state.set_spin(upper, spin::XY::unit_y());
+            ut::expect(std::abs(((h.energy(state) + 2_meV) / Energy{1_meV}).value()) < 1.e-12);
+            ut::expect(std::abs(((h.energy_change(state, lower, spin::XY{-1., 0.}) - 4_meV)
+                / Energy{1_meV}).value()) < 1.e-12);
+            microstate::Spins<spin::Ising> ising{chain};
+            ut::expect(h.energy(ising) == Energy{});
+            ut::expect(h.energy_change(ising, 0, -1) == Energy{});
         };
 
         "extended Hamiltonian rejects invalid parameters and axes"_test = [] {
@@ -239,13 +264,17 @@ namespace
                 Anisotropic h{magnetic::EnergyParameter{.anisotropy = Energy{infinity}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                Anisotropic h{magnetic::EnergyParameter{.zeeman = {Energy{infinity}, Energy{}, Energy{}}}};
+                Anisotropic h{magnetic::EnergyParameter{.dmi = Energy{infinity}}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                Anisotropic h{magnetic::EnergyParameter{}, Anisotropic::Direction::unit_z(),
+                    magnetic::MagneticField{.strength = physics::quantity::MagneticFluxDensity{infinity}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 Anisotropic h{magnetic::EnergyParameter{}, Anisotropic::Direction{}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                Exchange h{magnetic::EnergyParameter{.anisotropy = 1_meV}};
+                Exchange h{magnetic::EnergyParameter{.dmi = 1_meV}};
             }));
         };
 

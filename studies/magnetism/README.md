@@ -25,13 +25,15 @@ The model owns its Hamiltonian and temperature and generates symmetric single-si
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
 
-## Anisotropic exchange and external field
+## Anisotropic exchange, DMI and external field
 
-The [extended Hamiltonian](hamiltonian/anisotropic_exchange.h) adds single-site uniaxial anisotropy and a uniform Zeeman energy vector to nearest-neighbor exchange:
+The [extended Hamiltonian](hamiltonian/anisotropic_exchange.h) adds uniaxial anisotropy, bulk Dzyaloshinskii–Moriya interaction (DMI) and the Zeeman interaction:
 
-H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - Σ_i h·s_i.
+H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - D Σ⟨i,j⟩ r̂_ij·(s_i × s_j) - μB Σ_i s_i·b.
 
-Here n is the anisotropy axis (normalized on construction), K is an energy per site, and h = μB is the Zeeman energy vector. Positive K favors the axis, negative K favors the perpendicular plane. The field favors alignment with h. Ising spins are embedded along z, XY in the xy plane. Anisotropy is constant for Ising spins, and out-of-plane field components have no effect on XY spins. The additional energies default to zero; the exchange-only Hamiltonian rejects nonzero additional terms to avoid silently ignoring parameters.
+Here n is the anisotropy axis, r̂_ij is the oriented minimum-image bond direction, and b is the field direction. Positive K favors the axis, negative K the perpendicular plane. DMI favors a chirality; reversing D reverses that preference. Both orientations of a bond give the same energy because the bond direction and cross product both reverse. The bulk bond-direction convention describes chiral exchange; an interfacial DMI would require a different D-vector law.
+
+`MagneticField` specifies magnetic flux density B in tesla (signed), the moment magnitude μ (one Bohr magneton by default), and a direction (+z by default). The physics library converts their product into energy, explicitly accounting for its angle dimension. Both axes are normalized during construction. Anisotropy, DMI and external field default to zero. The exchange-only Hamiltonian rejects nonzero anisotropy or DMI rather than ignoring them.
 
 ~~~cpp
 #include "magnetism/hamiltonian/anisotropic_exchange.h"
@@ -42,16 +44,13 @@ using namespace physics::unit::literals;
 using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::AnisotropicExchange>;
 
 SpinModel model{300_K, hamiltonian::AnisotropicExchange{
-    EnergyParameter{
-        .exchange = 10_meV,
-        .anisotropy = 1_meV,
-        .zeeman = {0_meV, 0_meV, 0.1_meV}
-    },
-    {0., 0., 1.}
+    EnergyParameter{.exchange = 10_meV, .anisotropy = 1_meV, .dmi = 2_meV},
+    {0., 0., 1.},
+    MagneticField{.strength = 1_T}
 }};
 ~~~
 
-The axis defaults to +z; the displayed parameters are illustrative, not material-specific. The field is specified in energy units, not tesla. Local energy differences require only the exchange neighbor sum and the changed spin's onsite contribution. The total energy observer works without modification.
+Ising spins are embedded along z (DMI vanishes); XY spins are embedded in the xy plane. DMI requires retained positions for non-Ising spins and uses the same nearest-neighbor graph as exchange, without storing per-bond vectors. The local energy difference scales with coordination number; the field and anisotropy are single-site terms. These parameters are illustrative rather than material-specific.
 
 ## Setups and analysis plans
 

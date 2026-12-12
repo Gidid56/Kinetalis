@@ -1,6 +1,5 @@
 #pragma once
 #include "physics/literals.h"
-#include "math/vector.h"
 
 namespace studies::magnetism
 {
@@ -10,6 +9,6 @@ namespace studies::magnetism
     {
         physics::quantity::Energy exchange{10_meV};
         physics::quantity::Energy anisotropy{}; // positive favors the easy axis
-        math::Vector<3, physics::quantity::Energy> zeeman{}; // magnetic moment times field
+        physics::quantity::Energy dmi{}; // bulk Dzyaloshinskii–Moriya coupling
     };
 }

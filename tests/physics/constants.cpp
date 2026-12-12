@@ -1,7 +1,9 @@
 #include "physics/physics.h"
+#include "physics/equations/magnetism.h"
 
 #include <boost/ut.hpp>
 
+#include <cmath>
 #include <format>
 #include <string>
 #include <type_traits>
@@ -92,6 +94,15 @@ namespace
                 << "Faraday constant identity";
             ut::expect(ut::eq(R.value(), (N_A * k_B).value()))
                 << "molar gas constant identity";
+        };
+
+        "Zeeman energy converts magnetic moment and tesla to energy"_test = [] {
+            constexpr auto energy = equations::magnetism::zeeman_energy(mu_B, 1_T);
+            static_assert(std::same_as<std::remove_cvref_t<decltype(energy)>, Energy>);
+            const auto in_meV = (energy / Energy{1_meV}).value();
+            ut::expect(std::abs(in_meV - 0.057883818) < 1.e-9);
+            ut::expect(equations::magnetism::zeeman_energy(mu_B, -1_T) == -energy);
+            ut::expect(equations::magnetism::zeeman_energy(mu_B, 0_T) == Energy{});
         };
 
         "constants work directly in calculations"_test = [] {

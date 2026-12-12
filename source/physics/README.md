@@ -169,6 +169,7 @@ The equation catalogue includes:
 | --- | --- |
 | [Geometry](equations/geometry.h) | Sphere, circle and cylinder measures |
 | [Mechanics](equations/mechanics.h) | Momentum, force, work, power and kinetic energy |
+| [Magnetism](equations/magnetism.h) | Zeeman energy from magnetic moment and flux density |
 | [Kinetics](equations/kinetics.h) | Thermal energy and voltage, Boltzmann factors, transition-state-theory rates |
 
 Evaluate physical equations using their domain assumptions and model applicability. Reference solutions and physical validation complement dimensional consistency.
