@@ -43,6 +43,7 @@ kinetalis_add_test_suite(lattice Kinetalis::core
 )
 kinetalis_add_test_suite(microstate Kinetalis::core
     microstate/elements.cpp
+    microstate/molecules.cpp
     microstate/spins.cpp
 )
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
