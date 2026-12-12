@@ -15,7 +15,7 @@ namespace studies::catalysis
     namespace process
     {
         enum class Category { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption,
-            oxygen_desorption, co_diffusion, oxygen_diffusion };
+            oxygen_desorption, co_diffusion, oxygen_diffusion, co2_adsorption };
 
         struct COAdsorption
         {
