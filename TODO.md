@@ -10,7 +10,7 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [x] Adapt setup, analysis, output and viewer interfaces to the separated architecture.
 - [x] Reduce retained memory through compact topology and site storage, compact event slots, optional site-rate caching and optional geometry data.
 - [ ] Complete production validation and regression testing; resolve remaining correctness, numerical and build issues.
-- [ ] Verify memory accounting and sharing on parallel production workloads, including the current critical-potential validation.
+- [ ] Verify process memory use and geometry sharing on parallel production workloads, including the current critical-potential validation.
 - [ ] Audit index and offset limits and construction peaks; demonstrate construction, initialization and KMC execution close to the 32-bit site-index limit (target: four billion sites, four independent replicates).
 - [ ] Document the current implementation and tag v0.7.1 as a reproducible reference revision.
 
@@ -61,6 +61,8 @@ reproducibility, performance, portability, usability, documentation and API stab
 Address remaining deficiencies as needed rather than planning additional versions in advance.
 
 ## Ongoing and deferred development
+
+- Refactor the internal KMC scheduler (`simulation.h`, `simulation_impl.hpp`) for clarity and separation of responsibilities. Review event selection, kinetic classification, local rate updates and scheduler state; move model-independent implementation into compiled source files where practical. Preserve the public simulation and study APIs, numerical behavior and measured performance.
 
 - Maintain and extend mathematics, physics and chemistry libraries as scientific needs arise.
 - Improve lattice geometry, state storage and execution efficiency based on measured workloads.
