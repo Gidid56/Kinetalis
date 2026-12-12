@@ -1,5 +1,5 @@
 #pragma once
-#include "physics/quantities.h"
+#include "physics/functions.h"
 #include "math/vector.h"
 #include <cmath>
 #include <stdexcept>
