@@ -26,15 +26,27 @@ namespace viewer::ui
                           CalcTextSize("Representation").x });
     }
 
-    inline bool begin_properties(char const* id)
+    inline constexpr float property_value_scale{1.03f};
+
+    inline bool begin_properties(char const* id, bool proportional = false)
     {
         const auto available{ GetContentRegionAvail().x };
         if (not BeginTable(id, 2, table))
             return false;
 
-        const auto label_width{ std::min(property_label_width(), 0.60f * available) };
-        TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-        TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        if (proportional)
+        {
+            // Keep the main table's nominal proportions, scaling both columns.
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthStretch, property_label_width());
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch,
+                property_value_scale * property_value_width());
+        }
+        else
+        {
+            const auto label_width{ std::min(property_label_width(), 0.60f * available) };
+            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
+        }
         return true;
     }
 
