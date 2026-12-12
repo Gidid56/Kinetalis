@@ -2,6 +2,8 @@
 #include "catalysis/process.h"
 #include "kmc/observer.h"
 #include "physics/functions.h"
+#include "physics/constants.h"
+#include <array>
 #include "utility/file.h"
 
 #include <cstddef>
@@ -32,9 +34,10 @@ namespace studies::catalysis::analysis
             adsorbed_ = desorbed_ = produced_ = 0;
             start_ = sim.time();
             elapsed_ = {};
+            select_activity_unit(sim.rate_tree().rate_sum() / physics::constant::N_A);
             if (not root_.empty())
                 utility::file::write<utility::file::Type::csv>(root_ / name(),
-                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production\n");
+                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat\n");
         }
 
         void observe_processed(kmc::event::Record const& event) override
@@ -61,8 +64,9 @@ namespace studies::catalysis::analysis
             elapsed_ = physics::ensure<physics::Domain::non_negative>(sim.time() - start_);
             if (not root_.empty())
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
-                    std::format("{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
-                        co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed_, desorbed_, produced_));
+                    std::format("{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
+                        co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed_, desorbed_, produced_,
+                        activity_rate(adsorbed_).value(), activity_rate(desorbed_).value(), activity_rate(produced_).value()));
         }
 
         void describe(simulation::Observables& out) const override
@@ -73,13 +77,13 @@ namespace studies::catalysis::analysis
             coverage.curves.push_back({"CO", {}, {co_fraction()}});
             if (has_oxygen_) coverage.curves.push_back({"O", {}, {oxygen_fraction()}});
             coverage.curves.push_back({"Vacant", {}, {vacancy_fraction()}});
-            auto& activity{out.history("Mean activity", "Events per site per second", "Hz")};
+            auto& activity{out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
-            activity.curves.push_back({"CO adsorption", {}, {activity_rate(adsorbed_)}});
+            activity.curves.push_back({"CO adsorption", {}, {display_activity(adsorbed_)}});
             if (has_oxygen_)
-                activity.curves.push_back({"CO2 production", {}, {activity_rate(produced_)}});
+                activity.curves.push_back({"CO2 production", {}, {display_activity(produced_)}});
             else
-                activity.curves.push_back({"CO desorption", {}, {activity_rate(desorbed_)}});
+                activity.curves.push_back({"CO desorption", {}, {display_activity(desorbed_)}});
         }
 
     private:
@@ -87,10 +91,41 @@ namespace studies::catalysis::analysis
         {
             return sites_ ? static_cast<double>(count) / sites_ : 0.;
         }
-        double activity_rate(simulation::Step count) const noexcept
+    public:
+        // Total molar transformation rate for the simulated surface.
+        physics::quantity::CatalyticActivity activity_rate(simulation::Step count) const noexcept
         {
-            return sites_ and elapsed_.value() > 0. ? static_cast<double>(count) / sites_ / elapsed_.value()
-                : std::numeric_limits<double>::quiet_NaN();
+            if (elapsed_.value() <= 0.)
+                return physics::quantity::CatalyticActivity{std::numeric_limits<double>::quiet_NaN()};
+            return physics::Number{static_cast<double>(count)} / physics::constant::N_A / elapsed_;
+        }
+
+    private:
+        double display_activity(simulation::Step count) const noexcept
+        {
+            return (activity_rate(count) / activity_scale_).value();
+        }
+
+        void select_activity_unit(physics::quantity::CatalyticActivity reference)
+        {
+            using namespace physics::unit::literals;
+            using Activity = physics::quantity::CatalyticActivity;
+            struct Unit { Activity scale; std::string_view label; };
+            constexpr std::array units{
+                Unit{1_kat, "kat"}, Unit{1_mkat, "mkat"}, Unit{1_ukat, "µkat"},
+                Unit{1_nkat, "nkat"}, Unit{1_pkat, "pkat"}, Unit{1_fkat, "fkat"},
+                Unit{1_akat, "akat"}, Unit{1_zkat, "zkat"}, Unit{1_ykat, "ykat"},
+                Unit{1_rkat, "rkat"}, Unit{1_qkat, "qkat"}};
+            // Select once: changing a history's scale mid-session would mix units.
+            activity_scale_ = units.back().scale;
+            activity_unit_ = units.back().label;
+            for (auto const& unit : units)
+                if (reference >= unit.scale)
+                {
+                    activity_scale_ = unit.scale;
+                    activity_unit_ = unit.label;
+                    break;
+                }
         }
 
         typename Simulation_::Model::Kinetics const* kinetics_{};
@@ -99,6 +134,8 @@ namespace studies::catalysis::analysis
         simulation::Step adsorbed_{}, desorbed_{}, produced_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
+        physics::quantity::CatalyticActivity activity_scale_{1.};
+        std::string_view activity_unit_{"kat"};
         std::filesystem::path root_;
     };
 }
