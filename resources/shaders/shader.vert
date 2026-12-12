@@ -6,6 +6,9 @@ layout(location = 3) in uint index_;
 uniform highp mat4 transformationMatrix_;
 uniform highp mat4 projectionMatrix_;
 uniform highp float scale_;
+uniform highp float radiusScale_;
+uniform int sliceAxis_;
+uniform vec2 sliceRange_;
 
 flat out highp vec4 viewPosition;
 flat out highp float sphereRadius;
@@ -18,9 +21,12 @@ flat out highp vec4 diffuseColor;
 void main()
 {
     viewPosition = transformationMatrix_ * vec4(position_, 1);
-    sphereRadius = radius_;
+    // Non-pickable annotation spheres retain their own radii.
+    sphereRadius = radius_ * (index_ == 0u ? 1.0 : radiusScale_);
+    if (sliceAxis_ >= 0 && (position_[sliceAxis_] < sliceRange_.x || position_[sliceAxis_] > sliceRange_.y))
+        sphereRadius = 0.0;
     gl_Position = projectionMatrix_ * viewPosition;
-    gl_PointSize = scale_ * radius_ / gl_Position.w;
+    gl_PointSize = max(1.0, scale_ * sphereRadius / gl_Position.w);
 #ifdef PICKING
     objectId = index_;
 #else

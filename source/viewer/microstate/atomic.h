@@ -1,5 +1,6 @@
 #pragma once
 #include "viewer/physical.h"
+#include "site_controls.h"
 #include "viewer/rendering/spheres.h"
 #include "viewer/rendering/lines.h"
 #include "viewer/synchronization/state_buffer.h"
@@ -66,6 +67,8 @@ namespace viewer::atomic
         std::optional<ObjectId> inspected_site_; // Render-thread override: inspect a fixed site (0 clears inspection).
         rendering::Spheres spheres_;
         rendering::Lines paths_;
+        ui::SiteControls controls_;
+        float diameter_{};
         std::unique_ptr<Replay> replay_;
         ViewMode mode_{ViewMode::coordination};
         Task task_{Task::pause};

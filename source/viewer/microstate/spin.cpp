@@ -30,26 +30,12 @@ namespace
 
 View::View(Geometry const& geometry, Read read, Export save, bool planar)
     : geometry_{geometry}, read_{std::move(read)}, export_{std::move(save)},
-      states_{geometry.size()}, glyphs_{positions(geometry)}
+      states_{geometry.size()}, glyphs_{positions(geometry)}, controls_{geometry},
+      arrow_length_{.85f * controls_.spacing()}, sphere_diameter_{controls_.spacing()}
 {
-    spacing_ = static_cast<float>((geometry.unit_cell().nearest_neighbor_distance() / 1_nm).value());
-    if (not std::isfinite(spacing_) or spacing_ <= 0.f) spacing_ = .3f / .85f;
-    default_length_ = .85f * spacing_;
-    style_.length = default_length_;
     style_.color = planar ? rendering::OrientationColor::azimuth : rendering::OrientationColor::projection;
-
-    if (geometry.size()) minimum_ = maximum_ = to_magnum(geometry.position(0));
     for (std::size_t i{}; i < geometry.size(); ++i)
-    {
-        const auto index{static_cast<lattice::Index>(i)};
-        const auto position = to_magnum(geometry.position(index));
-        for (std::size_t axis{}; axis < 3; ++axis)
-        {
-            minimum_[axis] = std::min(minimum_[axis], position[axis]);
-            maximum_[axis] = std::max(maximum_[axis], position[axis]);
-        }
-        states_.publish(i, rendering::pack_orientation(read_(index)));
-    }
+        states_.publish(i, rendering::pack_orientation(read_(static_cast<lattice::Index>(i))));
     synchronize(Task::pause);
 }
 
@@ -63,12 +49,8 @@ void View::synchronize(Task task)
 
 void View::draw(Camera3D& camera, bool picking)
 {
-    const auto axis = static_cast<std::size_t>(style_.slice_axis);
-    const auto extent = maximum_[axis] - minimum_[axis];
-    const auto center = minimum_[axis] + slice_center_ * extent;
-    const auto half_width = .5f * slice_width_ * extent;
-    style_.slice_min = center - half_width;
-    style_.slice_max = center + half_width;
+    style_.length = style_.spheres ? sphere_diameter_ : arrow_length_;
+    style_.slice = controls_.slice();
     glyphs_.draw(camera, style_, picking);
 }
 
@@ -88,16 +70,13 @@ void View::show_controls()
         [&](auto i) { ImGui::RadioButton(modes[i], &mode, static_cast<int>(i)); });
     style_.spheres = mode == 1;
 
-    const auto label_width = std::max({ImGui::CalcTextSize("Color").x,
-        ImGui::CalcTextSize("Size / nm").x, ImGui::CalcTextSize("Center").x,
-        ImGui::CalcTextSize("Width").x});
+    const auto label_width = ui::SiteControls::label_width();
     constexpr char const* colors[]{"Projection", "Azimuth", "Cartesian"};
     constexpr char const* axes[]{"X", "Y", "Z"};
     int color = static_cast<int>(style_.color);
     ui::labeled_input("Color", label_width);
     const auto available = ImGui::GetContentRegionAvail().x;
-    const auto axis_width = ImGui::CalcTextSize("Z").x + ImGui::GetFrameHeight()
-        + 2 * ImGui::GetStyle().FramePadding.x;
+    const auto axis_width = ui::SiteControls::axis_width();
     const auto spacing = ImGui::GetStyle().ItemSpacing.x;
     // Keep room for the axis whenever projection is selected. If the panel
     // becomes too narrow for both dropdowns, place the axis on its own row.
@@ -119,25 +98,10 @@ void View::show_controls()
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Projection axis");
     }
 
-    ui::labeled_input("Size / nm", label_width);
-    ui::snap_slider_float("##size", style_.length, .05f * spacing_, 2.f * spacing_, default_length_);
-
-    const auto slice_start = ImGui::GetCursorPosX();
-    const auto slice_available = ImGui::GetContentRegionAvail().x;
-    ImGui::Checkbox("Slice", &style_.slice);
-    if (slice_available >= ui::control_width("Slice") + spacing + axis_width)
-        ImGui::SameLine(slice_start + slice_available - axis_width);
-    ImGui::SetNextItemWidth(axis_width);
-    ImGui::Combo("##slice_axis", &style_.slice_axis, axes, 3);
-    if (ImGui::IsItemHovered()) ImGui::SetTooltip("Slice axis");
-
-    if (style_.slice)
-    {
-        ui::labeled_input("Center", label_width);
-        ui::snap_slider_float("##slice_center", slice_center_, 0.f, 1.f, default_center, "%.2f");
-        ui::labeled_input("Width", label_width);
-        ui::snap_slider_float("##slice_width", slice_width_, .001f, 1.f, default_width);
-    }
+    if (style_.spheres)
+        controls_.show(sphere_diameter_, controls_.spacing());
+    else
+        controls_.show(arrow_length_, .85f * controls_.spacing());
 }
 
 void View::show_inspection()

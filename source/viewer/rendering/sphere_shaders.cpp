@@ -42,6 +42,9 @@ SphereShaders::SphereShaders(bool picking)
         shininess_ = uniformLocation("shininess_");
     }
     scale_ = uniformLocation("scale_");
+    radius_scale_ = uniformLocation("radiusScale_");
+    slice_axis_ = uniformLocation("sliceAxis_");
+    slice_range_ = uniformLocation("sliceRange_");
 
 }
 
@@ -84,5 +87,18 @@ SphereShaders& SphereShaders::set_shininess(Magnum::Float shininess)
 SphereShaders& SphereShaders::set_scale(Magnum::Float scale)
 {
     setUniform(scale_, scale);
+    return *this;
+}
+
+SphereShaders& SphereShaders::set_radius_scale(float scale)
+{
+    setUniform(radius_scale_, scale);
+    return *this;
+}
+
+SphereShaders& SphereShaders::set_slice(viewer::rendering::Slice const& slice)
+{
+    setUniform(slice_axis_, slice.axis);
+    setUniform(slice_range_, Vector2{slice.minimum, slice.maximum});
     return *this;
 }

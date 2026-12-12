@@ -65,12 +65,14 @@ void Spheres::upload()
     end_dirty_ = 0;
 }
 
-void Spheres::draw(Camera3D& camera, bool picking)
+void Spheres::draw(Camera3D& camera, bool picking, float radius_scale, Slice const& slice)
 {
     upload();
     auto& shader = picking ? picking_shader_ : shader_;
     shader.set_transformation_matrix(camera.cameraMatrix())
         .set_projection_matrix(camera.projectionMatrix())
         .set_scale(camera.viewport().y() * camera.projectionMatrix()[1][1])
+        .set_radius_scale(radius_scale)
+        .set_slice(slice)
         .draw(mesh_);
 }

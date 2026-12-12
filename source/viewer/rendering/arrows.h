@@ -1,6 +1,7 @@
 #pragma once
 #include "viewer/core.h"
 #include "orientation.h"
+#include "slice.h"
 #include <cstddef>
 #include <limits>
 #include <memory>
@@ -18,9 +19,7 @@ namespace viewer::rendering
         static constexpr float width{.18f}; // head radius relative to length
         OrientationColor color{OrientationColor::projection};
         int projection_axis{2};
-        bool slice{};
-        int slice_axis{2};
-        float slice_min{}, slice_max{};
+        Slice slice{};
         ObjectId selected{};
     };
 

@@ -1,5 +1,6 @@
 #pragma once
 #include "viewer/physical.h"
+#include "site_controls.h"
 #include "viewer/rendering/arrows.h"
 #include "viewer/synchronization/state_buffer.h"
 #include "spin_state.h"
@@ -46,10 +47,8 @@ namespace viewer::spin
         StateBuffer<rendering::Orientation> states_;
         rendering::Arrows glyphs_;
         rendering::ArrowStyle style_;
-        Vector3 minimum_{}, maximum_{};
-        static constexpr float default_center{.5f}, default_width{.1f};
-        float spacing_{}, default_length_{};
-        float slice_center_{default_center}, slice_width_{default_width};
+        ui::SiteControls controls_;
+        float arrow_length_{}, sphere_diameter_{};
         Task task_{Task::pause};
         std::string export_error_;
     };

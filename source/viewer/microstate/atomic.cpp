@@ -3,7 +3,6 @@
 #include "viewer/property_table.h"
 #include "viewer/control_layout.h"
 #include "utility/file.h"
-#include "chemistry/atom.h"
 #include "utility/enums.h"
 #include <algorithm>
 #include <format>
@@ -221,7 +220,8 @@ namespace
 
 View::View(Microstate const& live, Overlay overlay)
     : live_{live}, displayed_{&live}, overlay_{std::move(overlay)}, states_{live.size()},
-      highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()}
+      highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()},
+      controls_{live.geometry()}, diameter_{controls_.spacing()}
 {
     for (auto site : live.sites()) publish(site);
     states_.consume([this](std::size_t index, std::uint32_t value) {
@@ -288,7 +288,7 @@ void View::update(lattice::Index index, State state)
     if (highlighted) color *= 1.5f;
     const auto radius = (state.element == chemistry::Element::none or
         (not show_bulk_ and state.is_bulk())) ? 0.f :
-        static_cast<float>((chemistry::Atom{state.element}.display_radius() / 1_nm).value());
+        controls_.spacing() * .5f;
     spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, index + 1});
 }
 
@@ -332,8 +332,10 @@ void View::synchronize(Task task)
 
 void View::draw(Camera3D& camera, bool picking)
 {
-    spheres_.draw(camera, picking);
-    if (not picking and task_ == Task::pause) paths_.draw(camera);
+    const auto slice = controls_.slice();
+    spheres_.draw(camera, picking, diameter_ / controls_.spacing(), slice);
+    // Process paths are annotations, not sites; hide them in slab mode.
+    if (not picking and task_ == Task::pause and not slice.enabled()) paths_.draw(camera);
 }
 
 void View::select(ObjectId id)
@@ -435,6 +437,7 @@ void View::show_controls()
         mode_ = static_cast<ViewMode>(mode);
         update_all();
     }
+    controls_.show(diameter_, controls_.spacing());
 }
 
 std::vector<PhysicalView::VisibilityControl> View::visibility_controls()

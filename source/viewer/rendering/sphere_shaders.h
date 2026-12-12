@@ -1,5 +1,6 @@
 #pragma once
 #include "viewer/core.h"
+#include "slice.h"
 
 class viewer::rendering::SphereShaders : public Magnum::GL::AbstractShaderProgram
 {
@@ -13,10 +14,12 @@ public:
     SphereShaders& set_light_intensity(Magnum::Float);
     SphereShaders& set_shininess(Magnum::Float);
     SphereShaders& set_scale(Magnum::Float);
+    SphereShaders& set_radius_scale(float);
+    SphereShaders& set_slice(viewer::rendering::Slice const&);
 
 
 private:
     Magnum::Int transformation_matrix_, projection_matrix_, ambient_color_, specular_color_,
-        light_intensity_{-1}, shininess_{-1}, scale_;
+        light_intensity_{-1}, shininess_{-1}, scale_, radius_scale_, slice_axis_, slice_range_;
 
 };

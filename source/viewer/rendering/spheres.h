@@ -23,7 +23,7 @@ namespace viewer::rendering
         explicit Spheres(std::size_t count);
         void set(std::size_t index, Sphere const& sphere);
         void set_overlays(std::span<Sphere const> spheres);
-        void draw(Camera3D&, bool picking = false);
+        void draw(Camera3D&, bool picking = false, float radius_scale = 1.f, Slice const& = {});
 
     private:
         void upload();
