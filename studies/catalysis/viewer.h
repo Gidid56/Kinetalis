@@ -8,10 +8,6 @@
 
 namespace studies::catalysis
 {
-    using Viewer = ::viewer::Application<Simulation>;
-    using AdsorptionViewer = ::viewer::Application<AdsorptionSimulation>;
-    using LateralViewer = ::viewer::Application<LateralSimulation>;
-    using ReactiveViewer = ::viewer::Application<ReactiveSimulation>;
     using ZGBViewer = ::viewer::Application<ZGBSimulation>;
     using RuO2Viewer = ::viewer::Application<RuO2Simulation>;
     using PdOViewer = ::viewer::Application<PdOSimulation>;
