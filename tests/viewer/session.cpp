@@ -1,6 +1,7 @@
 #include "viewer/session.h"
 #include "viewer/controller.h"
 #include "viewer/scientific/history.h"
+#include "viewer/number_format.h"
 #include "viewer/synchronization/state_buffer.h"
 #include "simulation/control.h"
 #include <boost/ut.hpp>
@@ -82,6 +83,37 @@ namespace
             ut::expect(slow.y == std::vector<double>{0, 6, 10});
             ut::expect(fast.coordinates.back().attempts == simulation::Step{10});
             ut::expect(slow.coordinates[1].step == simulation::Step{3});
+        };
+
+        "history defaults to accepted steps and honors available observer coordinates"_test = [] {
+            using C = simulation::SampleCoordinate;
+            viewer::SampleBuffer buffer{4};
+            simulation::Observables data;
+            data.series("Default", "", 1.0);
+            data.series("Time", "", 2.0, C::physical_time);
+            data.series("Sweeps", "", 3.0, C::sweeps);
+            buffer.publish(viewer::ScientificSample{0, "observer", {2, 4, 1.0, 3.0, {}}, std::move(data)});
+            viewer::ScientificHistory history;
+            history.consume(buffer.consume());
+            ut::expect(history.panels.at({0, "Default"}).axis == C::steps);
+            ut::expect(history.panels.at({0, "Time"}).axis == C::physical_time);
+            ut::expect(history.panels.at({0, "Sweeps"}).axis == C::steps);
+            history.panels.at({0, "Default"}).axis = C::attempts;
+            simulation::Observables next;
+            next.series("Default", "", 2.0);
+            buffer.publish(viewer::ScientificSample{0, "observer", {3, 6, 2.0, 4.0, {}}, std::move(next)});
+            history.consume(buffer.consume());
+            ut::expect(history.panels.at({0, "Default"}).axis == C::attempts);
+        };
+
+        "numeric property formatting groups integer digits without changing precision"_test = [] {
+            using viewer::ui::group_number;
+            ut::expect(group_number("22371448") == "22,371,448");
+            ut::expect(group_number("3695 ns/step") == "3,695 ns/step");
+            ut::expect(group_number("-12345.67 nm") == "-12,345.67 nm");
+            ut::expect(group_number("7.6078e+07 s") == "7.6078e+07 s");
+            ut::expect(group_number("2026-12-12") == "2026-12-12");
+            ut::expect(group_number("Ag") == "Ag");
         };
 
         "bounded scientific channel and display history report discarded data"_test = [] {
