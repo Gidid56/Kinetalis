@@ -13,7 +13,53 @@ namespace
 {
     using namespace studies::catalysis;
 
+    template <class Simulation_>
+    void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree, std::size_t sites)
+    {
+        using enum process::Category;
+        setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+        Simulation_ sim{setup};
+        auto const& state{sim.microstate()};
+        ut::expect(state.size() == sites);
+        for (auto site : state.sites()) ut::expect(site.max_neighbors() == degree);
+        simulation::AnalysisPlan<Simulation_> plan;
+        auto& coverage{plan.template add<analysis::Coverage>()};
+        plan.template add<simulation::limit::Steps>().set_limit(1000);
+        sim.run(plan);
+        ut::expect(sim.step() == 1000u);
+        ut::expect(sim.rejections() == 0u);
+        ut::expect(coverage.adsorbed() + coverage.count(co2_adsorption) - coverage.desorbed() - coverage.produced() == state.count(co));
+        ut::expect(2 * (coverage.count(oxygen_adsorption) - coverage.count(oxygen_desorption))
+            + coverage.count(co2_adsorption) - coverage.produced() == state.count(oxygen));
+        ut::expect(sim.time().value() > 0.);
+    }
+
     ut::suite<"catalysis.model"> tests = [] {
+        "ZGB normalized impingement and finite-rate benchmark"_test = [] {
+            using enum process::Category;
+            const auto kinetics{zgb_kinetics(.45)};
+            ut::expect(kinetics.rate(co_adsorption) == .45_Hz);
+            ut::expect(std::abs(kinetics.rate(oxygen_adsorption).value() - .275) < 1e-14);
+            ut::expect(kinetics.rate(oxidation) == 1.e15_Hz);
+            ut::expect(kinetics.rate(co_desorption) == 1.e-13_Hz);
+            check_benchmark<ZGBSimulation>(setups::zgb(.45, 12), 4, 144);
+        };
+
+        "RuO2 and PdO basis-dependent rates and topology"_test = [] {
+            using enum process::Category;
+            const RuO2Kinetics ru;
+            const PdOKinetics pd;
+            ut::expect(ru.rate({co_desorption, 0, 0, 0}) < ru.rate({co_desorption, 1, 1, 0}));
+            ut::expect(ru.rate({oxidation, 0, 1, 0}) > ru.rate({oxidation, 0, 0, 0}));
+            ut::expect(pd.rate({oxygen_adsorption, 0, 0, 0}) < pd.rate({oxygen_adsorption, 0, 1, 0}));
+            ut::expect(pd.rate({co_desorption, 0, 0, 28}) > pd.rate({co_desorption, 0, 0, 0}));
+            const auto d{pd.descriptor(pd.key({oxygen_diffusion, 1, 0, -28}))};
+            ut::expect(d.category == oxygen_diffusion);
+            ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
+            check_benchmark<RuO2Simulation>(setups::ruo2({}, 8), 4, 128);
+            check_benchmark<PdOSimulation>(setups::pdo({}, 8), 6, 128);
+        };
+
         "tutorial rate laws and independent-site equilibrium"_test = [] {
             const AdsorptionKinetics kinetics;
             const double expected_ads{1.e5 * 3.5e-10 * 3.5e-10 /
