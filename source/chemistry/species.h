@@ -1,5 +1,7 @@
 #pragma once
 #include "atom.h"
+#include "math/vector.h"
+#include "physics/quantities.h"
 #include <cstddef>
 #include <cstdint>
 #include <format>
