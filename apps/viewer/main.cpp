@@ -46,6 +46,17 @@ int run_molecules()
     return window.exec();
 }
 
+int run_adsorption()
+{
+    using namespace studies::catalysis;
+
+    // Equal adsorption/desorption rates make both states visible during inspection.
+    AdsorptionViewer viewer{ setups::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}),
+        analysis::plans::adsorption };
+    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
+    return viewer.run().exec();
+}
+
 int run_catalysis()
 {
     using namespace studies::catalysis;
@@ -59,7 +70,7 @@ int main()
 {
     try
     {
-        return run_molecules();
+        return run_adsorption();
     }
     catch (std::exception const& exception)
     {
