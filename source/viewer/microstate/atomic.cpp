@@ -364,10 +364,25 @@ void View::clear_selection()
 void View::show_export_controls(Task task)
 {
     ImGui::Separator();
-    ImGui::TextUnformatted(show_bulk_ ? "Export all atoms" : "Export surface atoms");
+    constexpr char const* button_label = "Export XYZ";
+    const auto* label = show_bulk_ ? "All atoms" : "Surface atoms";
+    const auto available = ImGui::GetContentRegionAvail().x;
+    const auto label_width = ImGui::CalcTextSize(label).x;
+    const auto spacing = ImGui::GetStyle().ItemSpacing.x;
+    const auto button_width = ui::control_width(button_label, false);
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(label);
+    if (available >= label_width + spacing + button_width)
+    {
+        ImGui::SameLine();
+        const auto remaining = ImGui::GetContentRegionAvail().x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (remaining - button_width) / 2));
+    }
+    else
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (available - button_width) / 2));
     ImGui::BeginDisabled(task != Task::pause);
 #ifdef _WIN32
-    if (ImGui::Button("Export XYZ"))
+    if (ImGui::Button(button_label))
     {
         const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
         if (auto path = dialog::show_save_file_dialog_windows(L"Export microstate", L"microstate", L"xyz", filters, 1))
@@ -377,13 +392,17 @@ void View::show_export_controls(Task task)
         }
     }
 #else
-    if (ImGui::Button("Export XYZ to microstate.xyz"))
+    if (ImGui::Button(button_label))
     {
         try { utility::file::write<utility::file::Type::xyz>("microstate", displayed_->to_xyz_file(show_bulk_)); export_error_.clear(); }
         catch (std::exception const& e) { export_error_ = e.what(); }
     }
 #endif
     ImGui::EndDisabled();
+#ifndef _WIN32
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("Export to microstate.xyz");
+#endif
     if (not export_error_.empty()) ImGui::TextWrapped("%s", export_error_.c_str());
 }
 
