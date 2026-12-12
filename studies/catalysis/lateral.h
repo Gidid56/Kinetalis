@@ -1,0 +1,82 @@
+#pragma once
+#include "adsorption.h"
+
+namespace studies::catalysis
+{
+    // Nearest-neighbor pair energy changes CO desorption, as in the kmos
+    // lateral-interaction example. Positive interaction energy is repulsive.
+    class LateralKinetics : public AdsorptionKinetics
+    {
+    public:
+        struct Descriptor
+        {
+            process::Category category;
+            std::uint8_t neighbors{};
+        };
+        static constexpr auto classification{kmc::Classification::location};
+        static constexpr std::size_t invalidation_hops{1};
+
+        explicit LateralKinetics(AdsorptionKinetics kinetics = AdsorptionKinetics{},
+            physics::quantity::Energy interaction = 0.15_eV)
+            : AdsorptionKinetics{std::move(kinetics)}, interaction_{interaction}
+        {
+            interaction_.validate();
+        }
+
+        auto interaction() const noexcept { return interaction_; }
+
+        Descriptor classify(auto const& process, kmc::event::Location const& event,
+            Microstate const& state) const
+        {
+            if (process.category == process::Category::co_adsorption)
+                return {process.category, 0};
+            std::uint8_t neighbors{};
+            for (auto site : state.neighbors(event.source()))
+                if (site.species() == co) ++neighbors;
+            return {process.category, neighbors};
+        }
+
+        kmc::RateClassKey key(Descriptor descriptor) const
+        {
+            if (descriptor.category == process::Category::co_adsorption) return 1;
+            if (descriptor.category == process::Category::co_desorption and descriptor.neighbors <= 4)
+                return 2 + descriptor.neighbors;
+            throw std::invalid_argument{"Invalid lateral adsorption descriptor."};
+        }
+
+        Descriptor descriptor(kmc::RateClassKey key) const
+        {
+            if (key == 1) return {process::Category::co_adsorption, 0};
+            if (key >= 2 and key <= 6)
+                return {process::Category::co_desorption, static_cast<std::uint8_t>(key - 2)};
+            throw std::invalid_argument{"Invalid lateral adsorption class."};
+        }
+
+        std::size_t number_keys() const noexcept { return 7; }
+
+        kmc::Rate rate(Descriptor descriptor) const
+        {
+            if (descriptor.category == process::Category::co_adsorption) return adsorption_rate();
+            if (descriptor.category != process::Category::co_desorption or descriptor.neighbors > 4)
+                throw std::invalid_argument{"Invalid lateral adsorption rate descriptor."};
+            if (pressure() == 0_Pa) return {};
+            const auto energy{delta_g() + interaction_ * descriptor.neighbors};
+            return adsorption_rate() * physics::exp(energy / (physics::constant::k_B * temperature()));
+        }
+
+        void refresh_rates() { refresh_classes([this](auto key) { return rate(descriptor(key)); }); }
+
+        std::string settings() const
+        {
+            return AdsorptionKinetics::settings() + std::format("CO-CO nearest-neighbor interaction = {}\n", interaction_);
+        }
+
+    private:
+        physics::quantity::Energy interaction_;
+    };
+
+    using LateralModel = kmc::Model<Microstate, LateralKinetics, AdsorptionProcesses>;
+    using LateralSimulation = kmc::Simulation<LateralModel>;
+    using LateralSetup = simulation::Setup<LateralModel>;
+    using LateralPlan = simulation::AnalysisPlan<LateralSimulation>;
+}
