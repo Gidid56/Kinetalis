@@ -266,7 +266,7 @@ namespace
                 // the general integration fixture's initial occupation pattern.
                 if (not diffusion)
                     setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                        Atomic crystal{ std::move(geometry) };
+                        Elements crystal{ std::move(geometry) };
                         crystal.fill(chemistry::Element::none);
                         const auto center{ crystal.center_site().index() };
                         crystal.set_element(center, chemistry::Element::Au);

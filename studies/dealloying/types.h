@@ -1,6 +1,6 @@
 #pragma once
 #include "lattice/types.h"
-#include "microstate/atomic/environment.h"
+#include "microstate/element/environment.h"
 #include "physics/quantities.h"
 #include "physics/literals.h"
 
@@ -15,7 +15,7 @@ namespace studies::dealloying
         class Regime;
     }
 
-    using Coordination = microstate::atomic::Count;
+    using Coordination = microstate::element::Count;
     using physics::quantity::ElectricPotential;
     using physics::quantity::Energy;
     using physics::quantity::Length;

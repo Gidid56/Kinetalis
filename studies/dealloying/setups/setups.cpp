@@ -38,7 +38,7 @@ namespace studies::dealloying::setups
         side.validate<physics::Domain::positive>();
 
         return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RNG& rng) {
-            Atomic crystal{ std::move(geometry) };
+            Elements crystal{ std::move(geometry) };
             using enum chemistry::Element;
             chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("bulk with vacancy");
@@ -80,7 +80,7 @@ namespace studies::dealloying::setups
         };
         return { .geometry = std::move(specification), .initialize = [x0, substrate_thickness, composition_profile](
             SharedGeometry geometry, simulation::RNG& rng) {
-            Atomic crystal{ std::move(geometry) };
+            Elements crystal{ std::move(geometry) };
             chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("Ag-Au thin film on Au substrate");
             crystal.fill(rng, alloy);
@@ -109,7 +109,7 @@ namespace studies::dealloying::setups
         padding.validate<physics::Domain::positive>();
 
         return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
-            Atomic crystal{ std::move(geometry) };
+            Elements crystal{ std::move(geometry) };
             crystal.set_label(inverted ? "nanopore" : "nanoparticle");
 
             // Pure phases need no random alloy sampling. In particular, the
@@ -139,7 +139,7 @@ namespace studies::dealloying::setups
             padding.validate<physics::Domain::positive>();
 
             return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
                     crystal.fill(composition.begin()->first);
@@ -242,7 +242,7 @@ namespace studies::dealloying::setups
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
         return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RNG& rng) {
-            Atomic crystal{ std::move(geometry) };
+            Elements crystal{ std::move(geometry) };
             crystal.set_label("monolayer on Au substrate");
             crystal.fill(Au);
             for (auto site : crystal.sites())

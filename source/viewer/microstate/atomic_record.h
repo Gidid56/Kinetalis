@@ -7,12 +7,12 @@
 #include <span>
 #include <utility>
 #include <vector>
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "viewer/trajectory/history.h"
 
 namespace viewer::atomic
 {
-    using Microstate = microstate::Atomic<>;
+    using Microstate = microstate::Elements<>;
 
     // A reversible change to the physical state of at most two atomic sites.
     // Element (0 = vacancy, 1..118 = species) fits in one byte.

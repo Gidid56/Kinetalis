@@ -2,7 +2,7 @@
 #include <string>
 #include "dealloying/types.h"
 #include "dealloying/event.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "kmc/kinetics.h"
 #include "kmc/event.h"
 

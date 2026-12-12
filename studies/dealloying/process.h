@@ -4,7 +4,7 @@
 #include <string_view>
 #include "types.h"
 #include "kmc/event.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "event.h"
 
 #include <format>
@@ -30,7 +30,7 @@ namespace studies::dealloying::process
             return source.element() == element and source.coordination() <= max_coordination;
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
+        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal) const
         {
             crystal.set_element(location.source(), chemistry::Element::none);
         }
@@ -60,7 +60,7 @@ namespace studies::dealloying::process
         }
 
         auto location(auto const& source, std::size_t slot,
-            microstate::IsAtomicMicrostate auto const& crystal) const
+            microstate::IsElementMicrostate auto const& crystal) const
         {
             return kmc::event::Location{ source.index(), crystal.geometry().neighbors(source.index())[slot] };
         }
@@ -71,14 +71,14 @@ namespace studies::dealloying::process
         }
 
         bool is_candidate(kmc::event::Location const& location,
-            microstate::IsAtomicMicrostate auto const& crystal) const
+            microstate::IsElementMicrostate auto const& crystal) const
         {
             return crystal.site(location.sites()[1]).is_vacant();
         }
 
         // A selected candidate can still be rejected by additional constraints.
         bool is_rejected(kmc::event::Location const& location,
-            microstate::IsAtomicMicrostate auto const& crystal) const
+            microstate::IsElementMicrostate auto const& crystal) const
         {
             if constexpr (allow_isolated_atom_diffusion)
                 if (crystal.coordination(location.source()) == 0)
@@ -88,13 +88,13 @@ namespace studies::dealloying::process
 
         // Optional physical paths are supplied by the configured kinetics, if available.
         auto transition_paths(kmc::event::Location const& location,
-            microstate::IsAtomicMicrostate auto const& crystal, auto const& kinetics) const
+            microstate::IsElementMicrostate auto const& crystal, auto const& kinetics) const
             requires requires { kinetics.transition_paths(location, crystal); }
         {
             return kinetics.transition_paths(location, crystal);
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto& crystal) const
+        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal) const
         {
             crystal.exchange(location.source(), location.sites()[1]);
         }

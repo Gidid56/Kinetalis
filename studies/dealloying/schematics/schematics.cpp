@@ -8,7 +8,7 @@ using namespace physics::unit::literals;
 
 namespace studies::dealloying::schematics
 {
-    microstate::Atomic<> passivation(int dissolved_layers, int total_layers, int noble_factor)
+    microstate::Elements<> passivation(int dissolved_layers, int total_layers, int noble_factor)
     {
         using namespace lattice;
         using enum chemistry::Element;
@@ -17,7 +17,7 @@ namespace studies::dealloying::schematics
             dissolved_layers > total_layers or dissolved_layers > noble_factor)
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
-        microstate::Atomic<> crystal{ lattice::Specification{
+        microstate::Elements<> crystal{ lattice::Specification{
             .unit_cell = setups::fcc_unit_cell(),
             .scale = Parameters::all(1.5_nm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z

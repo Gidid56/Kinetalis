@@ -1,11 +1,11 @@
 #pragma once
 #include "dealloying/types.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 namespace studies::dealloying::schematics
 {
     // Returns an already populated illustration, not a simulation initial condition.
-    microstate::Atomic<> passivation(
+    microstate::Elements<> passivation(
         int dissolved_layers,
         int total_layers = 8,
         int noble_factor = 4);

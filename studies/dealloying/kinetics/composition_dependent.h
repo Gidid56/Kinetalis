@@ -15,8 +15,8 @@ namespace studies::dealloying::kinetics
     class CompositionDependent : public ElectrochemicalInterface
     {
     public:
-        using Environment = microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
-        using Microstate = microstate::Atomic<Environment>;
+        using Environment = microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
+        using Microstate = microstate::Elements<Environment>;
         static constexpr auto elements{ Environment::species };
 
         struct Descriptor

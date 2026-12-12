@@ -2,7 +2,7 @@
 #include "kmc/simulation.h"
 #include "kmc/process.h"
 #include "simulation/analysis_plan.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "simulation/rng.h"
 #include "physics/equations/kinetics.h"
 
@@ -24,9 +24,9 @@ namespace test::simulation_fixture
     using namespace kmc;
     using namespace physics::unit::literals;
     using chemistry::Element;
-    using Atomic = microstate::Atomic<>;
-    using Site = Atomic::Site;
-    using Coordination = microstate::atomic::Count;
+    using Elements = microstate::Elements<>;
+    using Site = Elements::Site;
+    using Coordination = microstate::element::Count;
     inline constexpr std::array elements{ Element::Ag, Element::Au };
     inline constexpr std::size_t max_coordination{ 12 };
     enum class Category { none, diffusion, dissolution, deposition };
@@ -44,7 +44,7 @@ namespace test::simulation_fixture
         bool allow_gold{ false };
         std::vector<std::size_t>* source_checks{};
 
-        event::Location location(Site const& source, SlotId, Atomic const&) const
+        event::Location location(Site const& source, SlotId, Elements const&) const
         {
             return event::Location{ source.index() };
         }
@@ -59,12 +59,12 @@ namespace test::simulation_fixture
                    site.coordination() < max_coordination;
         }
 
-        bool is_rejected(event::Location const& location, Atomic const& crystal) const
+        bool is_rejected(event::Location const& location, Elements const& crystal) const
         {
             return crystal.coordination(location.source()) > 8;
         }
 
-        void execute(event::Location const& location, Atomic& lattice) const
+        void execute(event::Location const& location, Elements& lattice) const
         {
             lattice.set_element(location.source(), Element::none);
         }
@@ -87,7 +87,7 @@ namespace test::simulation_fixture
         }
 
         event::Location location(
-            Site const& source, SlotId slot, Atomic const& lattice) const
+            Site const& source, SlotId slot, Elements const& lattice) const
         {
             return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
         }
@@ -98,17 +98,17 @@ namespace test::simulation_fixture
                    site.coordination() < max_coordination;
         }
 
-        bool is_candidate(event::Location const& location, Atomic const& crystal) const
+        bool is_candidate(event::Location const& location, Elements const& crystal) const
         {
             return crystal.site(location.sites()[1]).is_vacant();
         }
 
-        bool is_rejected(event::Location const& location, Atomic const& crystal) const
+        bool is_rejected(event::Location const& location, Elements const& crystal) const
         {
             return crystal.coordination(location.sites()[1]) < min_target_coordination;
         }
 
-        void execute(event::Location const& location, Atomic& lattice) const
+        void execute(event::Location const& location, Elements& lattice) const
         {
             lattice.exchange(location.source(), location.sites()[1]);
         }
@@ -117,8 +117,8 @@ namespace test::simulation_fixture
         std::string settings() const { return "test cluster rule"; }
     };
 
-    static_assert(kmc::IsProcess<SiteRule, Atomic>);
-    static_assert(kmc::IsProcess<ClusterRule, Atomic>);
+    static_assert(kmc::IsProcess<SiteRule, Elements>);
+    static_assert(kmc::IsProcess<ClusterRule, Elements>);
 
     using TestProcesses = kmc::Processes<SiteRule, ClusterRule>;
 
@@ -169,7 +169,7 @@ namespace test::simulation_fixture
             return { events[index / elements.size()], element, coordination };
         }
 
-        Descriptor classify(auto const& process, Atomic::Site const& source) const
+        Descriptor classify(auto const& process, Elements::Site const& source) const
         {
             return { process.category, source.element(), source.coordination() };
         }
@@ -197,21 +197,21 @@ namespace test::simulation_fixture
         static constexpr std::size_t invalidation_hops{ 2 };
     };
 
-    using TestModel = kmc::Model<Atomic, TestKinetics, TestProcesses>;
+    using TestModel = kmc::Model<Elements, TestKinetics, TestProcesses>;
     using TestSimulation = kmc::Simulation<TestModel>;
-    using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
+    using TwoHopModel = kmc::Model<Elements, TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = kmc::Simulation<TwoHopModel>;
 
     template <class Kinetics_>
-    struct UncachedModel : kmc::Model<Atomic, Kinetics_, TestProcesses>
+    struct UncachedModel : kmc::Model<Elements, Kinetics_, TestProcesses>
     {
-        using Base = kmc::Model<Atomic, Kinetics_, TestProcesses>;
+        using Base = kmc::Model<Elements, Kinetics_, TestProcesses>;
         using Base::Base;
         static constexpr bool cache_site_rates{ false };
     };
 
     template <class Kinetics_ = TestKinetics,
-        class Model_ = kmc::Model<Atomic, Kinetics_, TestProcesses>>
+        class Model_ = kmc::Model<Elements, Kinetics_, TestProcesses>>
     simulation::Setup<Model_> make_setup()
     {
         simulation::Setup<Model_> setup;
@@ -222,7 +222,7 @@ namespace test::simulation_fixture
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
         setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-            Atomic crystal{ std::move(geometry) };
+            Elements crystal{ std::move(geometry) };
             crystal.fill(Element::Au);
             for (auto site : crystal.sites())
             {
@@ -427,7 +427,7 @@ namespace test::simulation_fixture
         std::size_t cluster_selections() const { return cluster_selections_; }
 
     private:
-        Atomic const* crystal_{};
+        Elements const* crystal_{};
         simulation::Step target_{};
         simulation::Step last_step_{};
         TestProcesses processes_;

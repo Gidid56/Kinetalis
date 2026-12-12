@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "setups.h"
 #include "dealloying/setups/setups.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -37,7 +37,7 @@ namespace studies::dealloying::projects::film_detachment
             .periodic_boundaries = math::Axis::x | math::Axis::y
         });
         setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RNG&) {
-            microstate::Atomic<> crystal{ std::move(geometry) };
+            microstate::Elements<> crystal{ std::move(geometry) };
             crystal.set_label("substrate-supported Au pillar");
             crystal.fill(Au);
 

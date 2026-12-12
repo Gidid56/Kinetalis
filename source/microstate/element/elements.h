@@ -22,19 +22,19 @@
 namespace microstate
 {
     // Physical occupation and local environments, independent of KMC.
-    template <class Environment_ = atomic::Coordination>
-    class Atomic
+    template <class Environment_ = microstate::element::Coordination>
+    class Elements
     {
     public:
         using Environment = Environment_;
-        using Site = atomic::SiteView<Atomic>;
+        using Site = microstate::element::SiteView<Elements>;
         using Element = chemistry::Element;
         using Composition = chemistry::Composition;
         using Index = lattice::Index;
-        using Count = atomic::Count;
+        using Count = microstate::element::Count;
 
-        explicit Atomic(lattice::SharedGeometry);
-        explicit Atomic(lattice::Specification);
+        explicit Elements(lattice::SharedGeometry);
+        explicit Elements(lattice::Specification);
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
@@ -127,7 +127,7 @@ namespace microstate
         void set_label(std::string label) { label_ = std::move(label); }
 
     private:
-        friend class atomic::SiteView<Atomic>;
+        friend class microstate::element::SiteView<Elements>;
 
         struct State
         {
@@ -142,15 +142,15 @@ namespace microstate
 }
 
 // The core library provides these two concrete atomic microstates.
-extern template class microstate::Atomic<>;
-extern template class microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
+extern template class microstate::Elements<>;
+extern template class microstate::Elements<microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
 
 template <class Environment_>
-struct std::formatter<microstate::Atomic<Environment_>> : std::formatter<std::string_view>
+struct std::formatter<microstate::Elements<Environment_>> : std::formatter<std::string_view>
 {
     std::format_context::iterator format(
-        microstate::Atomic<Environment_> const&, std::format_context&) const;
+        microstate::Elements<Environment_> const&, std::format_context&) const;
 };
 
-extern template struct std::formatter<microstate::Atomic<>>;
-extern template struct std::formatter<microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;
+extern template struct std::formatter<microstate::Elements<>>;
+extern template struct std::formatter<microstate::Elements<microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;

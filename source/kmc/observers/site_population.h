@@ -9,7 +9,7 @@
 #include <utility>
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "utility/file.h"
 
 #include <algorithm>
@@ -34,7 +34,7 @@ namespace kmc::observers
                 for (std::size_t n{}; n < max_coordination_; ++n)
                 {
                     curve.x.push_back(static_cast<double>(n));
-                    auto it = counts_.find({element, static_cast<microstate::atomic::Count>(n)});
+                    auto it = counts_.find({element, static_cast<microstate::element::Count>(n)});
                     curve.y.push_back(it == counts_.end() ? 0.0 : static_cast<double>(it->second));
                 }
                 plot.curves.push_back(std::move(curve));
@@ -48,7 +48,7 @@ namespace kmc::observers
                     for (std::size_t n{}; n < max_coordination_; ++n)
                     {
                         curve.x.push_back(static_cast<double>(n));
-                        auto it = last_data_.sites.find({element, static_cast<microstate::atomic::Count>(n)});
+                        auto it = last_data_.sites.find({element, static_cast<microstate::element::Count>(n)});
                         curve.y.push_back(it == last_data_.sites.end() ? 0.0 :
                             (it->second.population_time / last_data_.residence_time).value());
                     }
@@ -58,7 +58,7 @@ namespace kmc::observers
         }
         explicit SitePopulation(std::filesystem::path const& root = {}) : root_{ root } {}
         using Microstate = typename Simulation_::Microstate;
-        static_assert(microstate::IsAtomicMicrostate<Microstate>);
+        static_assert(microstate::IsElementMicrostate<Microstate>);
 
         auto& set_elements(std::vector<chemistry::Element> selected_elements)
         {
@@ -66,7 +66,7 @@ namespace kmc::observers
             return *this;
         }
 
-        using SiteKey = std::pair<chemistry::Element, microstate::atomic::Count>;
+        using SiteKey = std::pair<chemistry::Element, microstate::element::Count>;
         using Counts = std::map<SiteKey, std::size_t>;
 
         struct Accumulation
@@ -184,7 +184,7 @@ namespace kmc::observers
                      ++coordination)
                 {
                     Accumulation value{};
-                    if (auto it{ last_data_.sites.find(SiteKey{ element, static_cast<microstate::atomic::Count>(coordination) }) };
+                    if (auto it{ last_data_.sites.find(SiteKey{ element, static_cast<microstate::element::Count>(coordination) }) };
                         it != last_data_.sites.end())
                         value = it->second;
 
@@ -215,7 +215,7 @@ namespace kmc::observers
             return SiteKey{ site.element(), site.coordination() };
         }
 
-        void adjust(auto const& site, microstate::atomic::Count coordination, bool add)
+        void adjust(auto const& site, microstate::element::Count coordination, bool add)
         {
             if (coordination == site.max_neighbors())
                 return;
@@ -251,7 +251,7 @@ namespace kmc::observers
                     if (neighbor.is_occupied())
                     {
                         adjust(neighbor, neighbor.coordination(), add);
-                        adjust(neighbor, static_cast<microstate::atomic::Count>(
+                        adjust(neighbor, static_cast<microstate::element::Count>(
                             neighbor.coordination() - 1), not add);
                     }
             }

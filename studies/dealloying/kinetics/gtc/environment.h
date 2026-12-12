@@ -1,5 +1,5 @@
 #pragma once
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 #include <array>
 #include <cstddef>
@@ -19,7 +19,7 @@ namespace studies::dealloying::kinetics::gtc
         explicit FccEnvironment(lattice::SharedGeometry geometry);
 
         Mask classify(lattice::Index source, lattice::Index target,
-            microstate::Atomic<> const& crystal) const;
+            microstate::Elements<> const& crystal) const;
         // Convert canonical half-cell coordinates to the actual hop's world frame.
         lattice::Position world_position(lattice::Index source, lattice::Index target,
             std::array<double, 3> const& point) const;

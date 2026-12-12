@@ -1,4 +1,4 @@
-#include "spin.h"
+#include "spins.h"
 #include "microstate/xyz.h"
 #include <iterator>
 #include <memory>
@@ -7,7 +7,7 @@
 namespace microstate
 {
     template <spin::IsValue Spin_>
-    Spin<Spin_>::Spin(lattice::SharedGeometry geometry) : geometry_{std::move(geometry)}
+    Spins<Spin_>::Spins(lattice::SharedGeometry geometry) : geometry_{std::move(geometry)}
     {
         if (not geometry_)
             throw std::invalid_argument{"Spin microstate requires a geometry."};
@@ -15,17 +15,17 @@ namespace microstate
     }
 
     template <spin::IsValue Spin_>
-    Spin<Spin_>::Spin(lattice::Specification specification)
-        : Spin{std::make_shared<lattice::Geometry const>(std::move(specification))} {}
+    Spins<Spin_>::Spins(lattice::Specification specification)
+        : Spins{std::make_shared<lattice::Geometry const>(std::move(specification))} {}
 
     template <spin::IsValue Spin_>
-    void Spin<Spin_>::fill(Value value)
+    void Spins<Spin_>::fill(Value value)
     {
         std::ranges::fill(spins_, validated(value));
     }
 
     template <spin::IsValue Spin_>
-    void Spin<Spin_>::fill(simulation::RNG& rng)
+    void Spins<Spin_>::fill(simulation::RNG& rng)
     {
         for (auto& value : spins_)
         {
@@ -42,7 +42,7 @@ namespace microstate
     }
 
     template <spin::IsValue Spin_>
-    auto Spin<Spin_>::magnetization() const -> Magnetization
+    auto Spins<Spin_>::magnetization() const -> Magnetization
     {
         Magnetization sum{};
         for (auto const& value : spins_)
@@ -52,7 +52,7 @@ namespace microstate
     }
 
     template <spin::IsValue Spin_>
-    std::string Spin<Spin_>::to_xyz_file(std::size_t precision) const
+    std::string Spins<Spin_>::to_xyz_file(std::size_t precision) const
     {
         using namespace physics::unit::literals;
         constexpr auto unit{0.1_nm};
@@ -85,8 +85,8 @@ namespace microstate
 }
 
 template <microstate::spin::IsValue Value_>
-std::format_context::iterator std::formatter<microstate::Spin<Value_>>::format(
-    microstate::Spin<Value_> const& state, std::format_context& context) const
+std::format_context::iterator std::formatter<microstate::Spins<Value_>>::format(
+    microstate::Spins<Value_> const& state, std::format_context& context) const
 {
     constexpr std::string_view representation{
         std::same_as<Value_, microstate::spin::Ising> ? "Ising" :
@@ -95,10 +95,10 @@ std::format_context::iterator std::formatter<microstate::Spin<Value_>>::format(
         state.label(), representation, state.size());
 }
 
-template class microstate::Spin<microstate::spin::Ising>;
-template class microstate::Spin<microstate::spin::XY>;
-template class microstate::Spin<microstate::spin::Heisenberg>;
+template class microstate::Spins<microstate::spin::Ising>;
+template class microstate::Spins<microstate::spin::XY>;
+template class microstate::Spins<microstate::spin::Heisenberg>;
 
-template struct std::formatter<microstate::Spin<microstate::spin::Ising>>;
-template struct std::formatter<microstate::Spin<microstate::spin::XY>>;
-template struct std::formatter<microstate::Spin<microstate::spin::Heisenberg>>;
+template struct std::formatter<microstate::Spins<microstate::spin::Ising>>;
+template struct std::formatter<microstate::Spins<microstate::spin::XY>>;
+template struct std::formatter<microstate::Spins<microstate::spin::Heisenberg>>;

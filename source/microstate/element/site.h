@@ -2,7 +2,7 @@
 #include "lattice/types.h"
 #include "environment.h"
 
-namespace microstate::atomic
+namespace microstate::element
 {
     // Non-owning, read-only access to a physical site and its geometry.
     template <class Microstate_>

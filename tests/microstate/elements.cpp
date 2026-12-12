@@ -1,4 +1,4 @@
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "microstate/recorder.h"
 
 #include <algorithm>
@@ -22,14 +22,14 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using microstate::Atomic;
+    using microstate::Elements;
     using enum chemistry::Element;
 
-    template <class Environment = microstate::atomic::Coordination>
-    Atomic<Environment> make_fcc()
+    template <class Environment = microstate::element::Coordination>
+    Elements<Environment> make_fcc()
     {
         using enum math::Axis;
-        Atomic<Environment> crystal{ Specification{
+        Elements<Environment> crystal{ Specification{
             .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
             .scale = Parameters::all(1600_pm),
             .periodic_boundaries = x | y | z
@@ -64,11 +64,11 @@ namespace
             std::ranges::count_if(crystal.sites(), [](auto site) { return site.is_occupied(); }))));
     }
 
-    static_assert(microstate::IsMicrostate<Atomic<>>);
-    static_assert(microstate::IsAtomicMicrostate<Atomic<>>);
-    static_assert(std::same_as<decltype(std::declval<Atomic<> const&>().geometry()), Geometry const&>);
+    static_assert(microstate::IsMicrostate<Elements<>>);
+    static_assert(microstate::IsElementMicrostate<Elements<>>);
+    static_assert(std::same_as<decltype(std::declval<Elements<> const&>().geometry()), Geometry const&>);
 
-    ut::suite<"microstate.atomic"> atomic_tests = [] {
+    ut::suite<"microstate.elements"> atomic_tests = [] {
         "extended XYZ retains full-state coordination and lattice site identifiers"_test = [] {
             auto crystal{make_fcc()};
             crystal.set_element(0, none);
@@ -160,9 +160,9 @@ namespace
         };
 
         "compiled atomic operations agree across environment types"_test = [] {
-            using Environment = microstate::atomic::ElementCoordination<Ag, Au>;
+            using Environment = microstate::element::ElementCoordination<Ag, Au>;
             auto plain{ make_fcc() };
-            Atomic<Environment> cached{ plain.shared_geometry() };
+            Elements<Environment> cached{ plain.shared_geometry() };
             constexpr std::array basis{ Ag, Au, Au, Cu };
             plain.fill_basis(basis);
             cached.fill_basis(basis);
@@ -180,7 +180,7 @@ namespace
 
         "atomic state requires a non-null geometry"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                Atomic<> crystal{ SharedGeometry{} };
+                Elements<> crystal{ SharedGeometry{} };
             }));
         };
 
@@ -216,7 +216,7 @@ namespace
         };
 
         "selected element caches handle uncached species and exchanges"_test = [] {
-            using Environment = microstate::atomic::ElementCoordination<Ag, Au>;
+            using Environment = microstate::element::ElementCoordination<Ag, Au>;
             auto crystal{ make_fcc<Environment>() };
             crystal.set_element(0, Cu);
             crystal.set_element(1, Ag);
@@ -235,7 +235,7 @@ namespace
 
         "microstates share geometry but not physical state"_test = [] {
             auto first{ make_fcc() };
-            Atomic<> second{ first.shared_geometry() };
+            Elements<> second{ first.shared_geometry() };
             ut::expect(&first.geometry() == &second.geometry());
             ut::expect(second.number_atoms() == 0u);
 
@@ -250,7 +250,7 @@ namespace
 
         "populated unit cell initializes basis occupations"_test = [] {
             constexpr std::array basis{ Ag, Au, Au, Au };
-            Atomic<> crystal{ Specification{
+            Elements<> crystal{ Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm)
             } };
@@ -262,7 +262,7 @@ namespace
                 ut::expect(site.element() == basis[site.basis_index()]);
             expect_coordination_consistent(crystal);
 
-            Atomic<> other{ crystal.shared_geometry() };
+            Elements<> other{ crystal.shared_geometry() };
             constexpr std::array other_basis{ Au, Ag, Ag, Au };
             other.fill_basis(other_basis);
             for (auto site : other.sites())

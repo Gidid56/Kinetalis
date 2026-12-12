@@ -1,6 +1,6 @@
 #pragma once
 #include "dealloying/types.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "chemistry/atom.h"
 #include "dealloying/model.h"
 #include <functional>
@@ -9,8 +9,8 @@
 
 namespace studies::dealloying::setups
 {
-    using Atomic = microstate::Atomic<>;
-    using FillFunction = std::function<void(Atomic&, simulation::RNG&)>;
+    using Elements = microstate::Elements<>;
+    using FillFunction = std::function<void(Elements&, simulation::RNG&)>;
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
     {

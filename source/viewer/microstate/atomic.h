@@ -3,7 +3,7 @@
 #include "viewer/rendering/spheres.h"
 #include "viewer/rendering/lines.h"
 #include "viewer/synchronization/state_buffer.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include <functional>
 #include <memory>
 #include <atomic>
@@ -13,8 +13,8 @@
 
 namespace viewer::atomic
 {
-    using Microstate = microstate::Atomic<>;
-    using Coordination = microstate::atomic::Count;
+    using Microstate = microstate::Elements<>;
+    using Coordination = microstate::element::Count;
     struct State
     {
         chemistry::Element element{};

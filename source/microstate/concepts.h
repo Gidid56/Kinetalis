@@ -11,7 +11,7 @@ namespace microstate
     };
 
     template <class Microstate_>
-    concept IsAtomicMicrostate = IsMicrostate<Microstate_> && requires(Microstate_ const& microstate, lattice::Index index)
+    concept IsElementMicrostate = IsMicrostate<Microstate_> && requires(Microstate_ const& microstate, lattice::Index index)
     {
         microstate.site(index).element();
         microstate.site(index).coordination();

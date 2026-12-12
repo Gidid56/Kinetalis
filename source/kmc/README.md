@@ -47,7 +47,7 @@ For example, a simplified single-site removal process:
 
 ~~~cpp
 #include "kmc/process.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 struct Removal
 {
@@ -65,7 +65,7 @@ struct Removal
     }
 
     void execute(kmc::event::Location const& location,
-                 microstate::Atomic<>& crystal) const
+                 microstate::Elements<>& crystal) const
     {
         crystal.set_element(location.source(), chemistry::Element::none);
     }
@@ -73,7 +73,7 @@ struct Removal
     std::string settings() const { return "surface removal"; }
 };
 
-static_assert(kmc::IsProcess<Removal, microstate::Atomic<>>);
+static_assert(kmc::IsProcess<Removal, microstate::Elements<>>);
 ~~~
 
 The process specifies a possible physical change; kinetics assign its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
@@ -110,14 +110,14 @@ A concrete model combines a physical microstate type, a kinetic law and a compil
 using namespace studies::dealloying;
 
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 using Setup = simulation::Setup<Model>;
 ~~~
 
 Site-rate caching is a compile-time memory/performance choice, independent of kinetic classification:
 
 ~~~cpp
-using BaseModel = kmc::Model<microstate::Atomic<>,
+using BaseModel = kmc::Model<microstate::Elements<>,
     kinetics::LinearBondBreaking, Processes>;
 
 struct MemoryEfficientModel : BaseModel

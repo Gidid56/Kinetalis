@@ -15,7 +15,7 @@
 #include <vector>
 #include "lattice/types.h"
 
-using Atomic = microstate::Atomic<>;
+using Elements = microstate::Elements<>;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -26,7 +26,7 @@ namespace
     using namespace studies::dealloying::projects;
     using enum chemistry::Element;
 
-    std::size_t count(Atomic const& lattice, chemistry::Element element)
+    std::size_t count(Elements const& lattice, chemistry::Element element)
     {
         return std::ranges::count_if(lattice.sites(),
             [element](auto const& site) { return site.element() == element; });

@@ -27,7 +27,7 @@ namespace microstate::format
             return std::format("save_bulk = {}\nprecision = {}", save_bulk, precision);
         }
 
-        std::string serialize(IsAtomicMicrostate auto const& state) const
+        std::string serialize(IsElementMicrostate auto const& state) const
         {
             return state.to_xyz_file(save_bulk, precision);
         }
@@ -38,7 +38,7 @@ namespace microstate::format
         }
 
         // Always retain a full terminal state if regular snapshots omit bulk.
-        std::optional<std::string> serialize_final(IsAtomicMicrostate auto const& state) const
+        std::optional<std::string> serialize_final(IsElementMicrostate auto const& state) const
         {
             if (save_bulk) return std::nullopt;
             return state.to_xyz_file(true, precision);

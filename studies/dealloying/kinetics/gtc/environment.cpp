@@ -287,7 +287,7 @@ std::uint8_t FccEnvironment::direction_of(lattice::DisplacementVector const& dis
 }
 
 FccEnvironment::Mask FccEnvironment::classify(
-    lattice::Index source, lattice::Index target, microstate::Atomic<> const& crystal) const
+    lattice::Index source, lattice::Index target, microstate::Elements<> const& crystal) const
 {
     if (not belongs_to(crystal.geometry()))
         throw std::invalid_argument{"GTC environment belongs to another geometry."};

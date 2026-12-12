@@ -1,4 +1,4 @@
-#include "microstate/spin/spin.h"
+#include "microstate/spin/spins.h"
 #include "microstate/recorder.h"
 #include "simulation/setup.h"
 #include <boost/ut.hpp>
@@ -15,9 +15,9 @@ namespace
 {
     using namespace microstate;
     using namespace lattice;
-    using Ising = Spin<spin::Ising>;
-    using XY = Spin<spin::XY>;
-    using Heisenberg = Spin<spin::Heisenberg>;
+    using Ising = Spins<spin::Ising>;
+    using XY = Spins<spin::XY>;
+    using Heisenberg = Spins<spin::Heisenberg>;
 
     Specification specification()
     {
@@ -30,7 +30,7 @@ namespace
     }
 
     static_assert(IsSpinMicrostate<Ising> and IsSpinMicrostate<XY> and IsSpinMicrostate<Heisenberg>);
-    static_assert(not IsAtomicMicrostate<Ising>);
+    static_assert(not IsElementMicrostate<Ising>);
     static_assert(std::same_as<decltype(std::declval<Ising const&>().magnetization()), double>);
     static_assert(std::same_as<decltype(std::declval<XY const&>().magnetization()), math::Vector<2>>);
     static_assert(std::same_as<decltype(std::declval<Heisenberg const&>().magnetization()), math::Vector<3>>);
@@ -91,7 +91,7 @@ namespace
         ut::expect(not static_cast<bool>(input >> extra));
     }
 
-    ut::suite<"microstate.spin"> tests = [] {
+    ut::suite<"microstate.spins"> tests = [] {
         "aligned spins share geometry and independent states"_test = [] {
             Ising first{specification()};
             Ising second{first.shared_geometry()};

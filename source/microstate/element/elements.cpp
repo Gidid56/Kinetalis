@@ -1,4 +1,4 @@
-#include "atomic.h"
+#include "elements.h"
 #include "microstate/xyz.h"
 
 #include <concepts>
@@ -9,39 +9,39 @@
 namespace microstate
 {
     template <class Environment_>
-    Atomic<Environment_>::Atomic(lattice::SharedGeometry geometry)
+    Elements<Environment_>::Elements(lattice::SharedGeometry geometry)
         : geometry_{ std::move(geometry) }
     {
         if (not geometry_)
-            throw std::invalid_argument{ "Atomic microstate requires a geometry." };
+            throw std::invalid_argument{ "Element microstate requires a geometry." };
 
         for (auto const& site : geometry_->sites())
             if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
-                throw std::overflow_error{ "Increase atomic::Count size." };
+                throw std::overflow_error{ "Increase element::Count size." };
 
         states_.resize(geometry_->size());
     }
 
     template <class Environment_>
-    Atomic<Environment_>::Atomic(lattice::Specification specification)
-        : Atomic{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
+    Elements<Environment_>::Elements(lattice::Specification specification)
+        : Elements{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
 
     template <class Environment_>
-    void Atomic<Environment_>::fill(Element element)
+    void Elements<Environment_>::fill(Element element)
     {
         for (auto site : sites())
             set_element(site.index(), element);
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::fill(simulation::RNG& rng, Composition const& composition)
+    void Elements<Environment_>::fill(simulation::RNG& rng, Composition const& composition)
     {
         for (auto site : sites())
             set_element(site.index(), rng.element(composition));
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::fill(Element element, lattice::Shape const& shape, bool place_inside)
+    void Elements<Environment_>::fill(Element element, lattice::Shape const& shape, bool place_inside)
     {
         for (auto site : sites())
         {
@@ -53,7 +53,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::fill(
+    void Elements<Environment_>::fill(
         simulation::RNG& rng,
         Composition const& composition,
         lattice::Shape const& shape,
@@ -69,7 +69,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::fill_exact(
+    void Elements<Environment_>::fill_exact(
         simulation::RNG& rng,
         std::map<Element, std::size_t> const& counts,
         lattice::Shape const& shape,
@@ -109,7 +109,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::gradient_fill(
+    void Elements<Environment_>::gradient_fill(
         simulation::RNG& rng,
         Composition const& bottom,
         lattice::Displacement bottom_pos,
@@ -136,23 +136,23 @@ namespace microstate
     }
 
     template <class Environment_>
-    void Atomic<Environment_>::fill_basis(std::span<Element const> basis)
+    void Elements<Environment_>::fill_basis(std::span<Element const> basis)
     {
         if (basis.size() != geometry().unit_cell().size())
-            throw std::invalid_argument{ "Atomic basis size does not match geometry." };
+            throw std::invalid_argument{ "Element basis size does not match geometry." };
 
         for (auto site : sites())
             set_element(site.index(), basis[site.basis_index()]);
     }
 
     template <class Environment_>
-    std::size_t Atomic<Environment_>::number_atoms() const
+    std::size_t Elements<Environment_>::number_atoms() const
     {
         return std::ranges::count_if(sites(), &Site::is_occupied);
     }
 
     template <class Environment_>
-    physics::Fraction Atomic<Environment_>::solid_fraction() const
+    physics::Fraction Elements<Environment_>::solid_fraction() const
     {
         if (size() == 0)
             return 0.;
@@ -160,7 +160,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    physics::Fraction Atomic<Environment_>::fraction(Element element) const
+    physics::Fraction Elements<Environment_>::fraction(Element element) const
     {
         if (size() == 0)
             return 0.;
@@ -168,7 +168,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    std::size_t Atomic<Environment_>::broken_bonds() const
+    std::size_t Elements<Environment_>::broken_bonds() const
     {
         return std::ranges::fold_left(
             sites() | std::views::filter(&Site::is_occupied) |
@@ -177,7 +177,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    std::size_t Atomic<Environment_>::surface_atoms(std::size_t vacancies) const
+    std::size_t Elements<Environment_>::surface_atoms(std::size_t vacancies) const
     {
         auto is_surface{ [vacancies](
                              Site const& site) { return site.vacant_neighbors() >= vacancies; } };
@@ -186,7 +186,7 @@ namespace microstate
     }
 
     template <class Environment_>
-    std::string Atomic<Environment_>::to_xyz_file(bool const bulk, std::size_t const precision) const
+    std::string Elements<Environment_>::to_xyz_file(bool const bulk, std::size_t const precision) const
     {
         using namespace physics::unit::literals;
         constexpr auto unit{0.1_nm};
@@ -222,8 +222,8 @@ namespace microstate
 }
 
 template <class Environment_>
-std::format_context::iterator std::formatter<microstate::Atomic<Environment_>>::format(
-    microstate::Atomic<Environment_> const& crystal, std::format_context& context) const
+std::format_context::iterator std::formatter<microstate::Elements<Environment_>>::format(
+    microstate::Elements<Environment_> const& crystal, std::format_context& context) const
 {
     std::map<chemistry::Element, std::size_t> populations;
     for (auto site : crystal.sites())
@@ -235,7 +235,7 @@ std::format_context::iterator std::formatter<microstate::Atomic<Environment_>>::
         ? 0. : atoms / static_cast<double>(crystal.size()) };
 
     auto out{ std::format_to(context.out(),
-        "[Atomic microstate]\n"
+        "[Element microstate]\n"
         "Label = {}\n"
         "Atom count = {}\n"
         "Vacancy count = {}\n"
@@ -252,8 +252,8 @@ std::format_context::iterator std::formatter<microstate::Atomic<Environment_>>::
 
 }
 
-template class microstate::Atomic<>;
-template class microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
+template class microstate::Elements<>;
+template class microstate::Elements<microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
 
-template struct std::formatter<microstate::Atomic<>>;
-template struct std::formatter<microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;
+template struct std::formatter<microstate::Elements<>>;
+template struct std::formatter<microstate::Elements<microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;

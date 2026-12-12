@@ -7,8 +7,8 @@ target_sources(
     kinetalis_core
     PRIVATE
         lattice/geometry.cpp
-        microstate/atomic/atomic.cpp
-        microstate/spin/spin.cpp
+        microstate/element/elements.cpp
+        microstate/spin/spins.cpp
         microstate/xyz.cpp
 
 

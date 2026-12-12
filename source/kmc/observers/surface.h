@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "utility/file.h"
 
 namespace kmc::observers
@@ -20,7 +20,7 @@ namespace kmc::observers
         }
         explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
         using Microstate = typename Simulation_::Microstate;
-        static_assert(microstate::IsAtomicMicrostate<Microstate>);
+        static_assert(microstate::IsElementMicrostate<Microstate>);
 
         void initialize(Simulation_ const& simulation) override
         {

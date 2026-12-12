@@ -22,13 +22,13 @@ namespace
     template <class T_>
     concept IsLatticeMutable = requires(T_& simulation) { simulation.mutable_lattice(); };
 
-    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Atomic const&>().sites())>;
+    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Elements const&>().sites())>;
     static_assert(std::signed_integral<SiteRangeDifference>);
     static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<lattice::Index>::max());
     static_assert(not IsLatticeMutable<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
-    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
+    static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Elements const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rng()), simulation::RNG const&>);
 
     // Exact binary rates isolate classification/storage equivalence from the
@@ -45,7 +45,7 @@ namespace
     {
         static constexpr auto classification{ Classification::location };
 
-        Descriptor classify(auto const& process, event::Location const& location, Atomic const& crystal) const
+        Descriptor classify(auto const& process, event::Location const& location, Elements const& crystal) const
         {
             return TestKinetics::classify(process, crystal.site(location.source()));
         }
@@ -55,7 +55,7 @@ namespace
         "setup realizes independent microstates with shared geometry"_test = [] {
             auto setup{ make_setup() };
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(rng, chemistry::Composition{{Element::Ag, physics::Fraction{0.5}},
                     {Element::Au, physics::Fraction{0.5}}});
                 return crystal;
@@ -87,7 +87,7 @@ namespace
                 (void)incomplete.create_microstate(rng);
             }));
             setup.initialize = [specification = *setup.geometry](lattice::SharedGeometry, simulation::RNG&) {
-                return Atomic{ specification };
+                return Elements{ specification };
             };
             ut::expect(ut::throws<std::logic_error>([&] {
                 (void)setup.create_microstate(rng);
@@ -316,7 +316,7 @@ namespace
             // Give Au and Ag source sites the same coordination and ensure
             // their dissolution classes retain distinct keys.
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 auto vacancy{ crystal.site(0) };
                 auto silver{ *crystal.neighbors(vacancy).begin() };
@@ -427,7 +427,7 @@ namespace
         };
 
         "source and location classification preserve the trajectory for exact rates"_test = [] {
-            using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
+            using LocationModel = Model<Elements, LocationKinetics, TestProcesses>;
             kmc::Simulation<LocationModel> reference{ make_setup<LocationKinetics>() };
             using ExactModel = UncachedModel<ExactKinetics>;
             using ExactSimulation = kmc::Simulation<ExactModel>;
@@ -456,7 +456,7 @@ namespace
 
         "site rate caching is optional and preserves seeded trajectories"_test = [] {
             auto compare = []<class Kinetics_>() {
-                using CachedModel = Model<Atomic, Kinetics_, TestProcesses>;
+                using CachedModel = Model<Elements, Kinetics_, TestProcesses>;
                 using NoCacheModel = UncachedModel<Kinetics_>;
                 using CachedSimulation = kmc::Simulation<CachedModel>;
                 using UncachedSimulation = kmc::Simulation<NoCacheModel>;
@@ -501,7 +501,7 @@ namespace
             {
                 using SlotKey = std::uint8_t;
             };
-            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            using CompactModel = Model<Elements, CompactKinetics, TestProcesses>;
             using CompactSimulation = kmc::Simulation<CompactModel>;
             static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
             static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
@@ -533,7 +533,7 @@ namespace
             {
                 using SlotKey = std::uint8_t;
             };
-            using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
+            using CompactModel = Model<Elements, CompactKinetics, TestProcesses>;
             SlotStorage<CompactModel> storage;
             storage.resize(2);
             static_assert(decltype(storage)::bytes_per_site == 4);
@@ -587,7 +587,7 @@ namespace
                     return TestKinetics::key(desc) + 256;
                 }
             };
-            using OverflowModel = Model<Atomic, OverflowKinetics, TestProcesses>;
+            using OverflowModel = Model<Elements, OverflowKinetics, TestProcesses>;
             ut::expect(ut::throws<std::overflow_error>([] {
                 kmc::Simulation<OverflowModel> simulation{ make_setup<OverflowKinetics>() };
             }));

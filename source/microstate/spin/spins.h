@@ -30,7 +30,7 @@ namespace microstate::spin
 namespace microstate
 {
     template <spin::IsValue Spin_>
-    class Spin
+    class Spins
     {
     public:
         using Value = Spin_;
@@ -38,8 +38,8 @@ namespace microstate
         using Magnetization = std::conditional_t<std::same_as<Value, microstate::spin::Ising>, double,
             std::conditional_t<std::same_as<Value, microstate::spin::XY>, math::Vector<2>, math::Vector<3>>>;
 
-        explicit Spin(lattice::SharedGeometry);
-        explicit Spin(lattice::Specification);
+        explicit Spins(lattice::SharedGeometry);
+        explicit Spins(lattice::Specification);
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
@@ -91,16 +91,16 @@ namespace microstate
     };
 }
 
-extern template class microstate::Spin<microstate::spin::Ising>;
-extern template class microstate::Spin<microstate::spin::XY>;
-extern template class microstate::Spin<microstate::spin::Heisenberg>;
+extern template class microstate::Spins<microstate::spin::Ising>;
+extern template class microstate::Spins<microstate::spin::XY>;
+extern template class microstate::Spins<microstate::spin::Heisenberg>;
 
 template <microstate::spin::IsValue Value_>
-struct std::formatter<microstate::Spin<Value_>> : std::formatter<std::string_view>
+struct std::formatter<microstate::Spins<Value_>> : std::formatter<std::string_view>
 {
-    std::format_context::iterator format(microstate::Spin<Value_> const&, std::format_context&) const;
+    std::format_context::iterator format(microstate::Spins<Value_> const&, std::format_context&) const;
 };
 
-extern template struct std::formatter<microstate::Spin<microstate::spin::Ising>>;
-extern template struct std::formatter<microstate::Spin<microstate::spin::XY>>;
-extern template struct std::formatter<microstate::Spin<microstate::spin::Heisenberg>>;
+extern template struct std::formatter<microstate::Spins<microstate::spin::Ising>>;
+extern template struct std::formatter<microstate::Spins<microstate::spin::XY>>;
+extern template struct std::formatter<microstate::Spins<microstate::spin::Heisenberg>>;

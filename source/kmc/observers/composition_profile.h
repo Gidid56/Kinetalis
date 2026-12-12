@@ -1,7 +1,7 @@
 #pragma once
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "utility/file.h"
 #include <format>
 #include <algorithm>

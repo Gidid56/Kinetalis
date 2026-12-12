@@ -4,7 +4,7 @@
 #include "dealloying/kinetics/gtc/geometry.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "dealloying/model.h"
 #include "dealloying/process.h"
 #include "kmc/simulation.h"
@@ -44,8 +44,8 @@ namespace
     }
 
 
-    using Atomic = microstate::Atomic<>;
-    using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
+    using Elements = microstate::Elements<>;
+    using GtcModel = kmc::Model<Elements, kinetics::gtc::GTC, studies::dealloying::Processes>;
     using GtcSimulation = kmc::Simulation<GtcModel>;
     static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
     static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
@@ -63,7 +63,7 @@ namespace
             .scale = lattice::Parameters::all(1200_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Au);
                 for (auto site : crystal.sites())
                 if (site.index()%7==0)
@@ -260,7 +260,7 @@ namespace
         };
 
         "classify does not yet invent a path-specific saddle"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
@@ -281,7 +281,7 @@ namespace
         };
 
         "canonical eighteen-site mask is invariant across FCC hop directions"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
@@ -411,7 +411,7 @@ namespace
             using kinetics::gtc::FccEnvironment;
             for (auto indices : {lattice::Indices{0,0,1}, lattice::Indices{1,1,1}})
             {
-                Atomic lattice{ lattice::Specification{
+                Elements lattice{ lattice::Specification{
                     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                     .orientation = indices,
                     .scale = lattice::Parameters::all(2400_pm),
@@ -461,7 +461,7 @@ namespace
         };
 
         "reverse FCC diffusion satisfies detailed balance for asymmetric environments"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),

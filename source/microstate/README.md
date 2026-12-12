@@ -3,19 +3,19 @@
 Physical microstates associate independently mutable state with shared immutable lattice geometry. The library supports standalone construction, analysis and export as well as KMC integration.
 
 ~~~cpp
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 using namespace lattice;
 using enum chemistry::Element;
 
-microstate::Atomic<> crystal{ Specification{
+microstate::Elements<> crystal{ Specification{
     .unit_cell = UnitCell::conventional<Bravais::cF>(408_pm),
     .scale = Parameters::all(10_nm)
 } };
 crystal.fill(Au);
 crystal.fill(none, shape::sphere(2_nm));
 
-microstate::Atomic<> another{ crystal.shared_geometry() };
+microstate::Elements<> another{ crystal.shared_geometry() };
 another.fill(Ag);
 ~~~
 
@@ -35,11 +35,11 @@ for (auto neighbor : crystal.neighbors(site))
 The default environment stores occupied-neighbor counts. Models requiring frequent element-specific queries can select a cache for frequently queried species:
 
 ~~~cpp
-using Microstate = microstate::Atomic<
-    microstate::atomic::ElementCoordination<Ag, Au>>;
+using Microstate = microstate::Elements<
+    microstate::element::ElementCoordination<Ag, Au>>;
 ~~~
 
-The core library explicitly instantiates `Atomic` for `atomic::Coordination` and `atomic::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [atomic.cpp](atomic/atomic.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
+The core library explicitly instantiates `Elements` for `element::Coordination` and `element::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [elements.cpp](element/elements.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
 
 For example, initialize an ordered FCC alloy:
 
@@ -54,13 +54,13 @@ The [microstate concepts](concepts.h) define a common geometry interface for mod
 
 ## Spin microstates
 
-`Spin<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two floats) and `spin::Heisenberg` (three floats). Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
+`Spins<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two floats) and `spin::Heisenberg` (three floats). Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
 
 ~~~cpp
-#include "microstate/spin/spin.h"
+#include "microstate/spin/spins.h"
 
 using namespace microstate;
-Spin<spin::Heisenberg> state{specification};
+Spins<spin::Heisenberg> state{specification};
 state.fill(rng); // uniform random orientation, computed in double
 state.set_spin(0, {1.f, 0.f, 0.f});
 
@@ -78,7 +78,7 @@ Construct a microstate directly from its geometry and populate its physical stat
 the filling interface. For simulation construction, [simulation::Setup](../simulation/setup.h) stores
 the geometry specification and seeded initializer. Standalone microstates use the same filling interface directly.
 
-## Atomic observations
+## Recording and observations
 
 Atomic microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports atomic microstates, configurable precision and optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
 

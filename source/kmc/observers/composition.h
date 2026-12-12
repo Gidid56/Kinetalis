@@ -1,7 +1,7 @@
 #pragma once
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "utility/enums.h"
 #include "utility/file.h"
 #include <limits>
@@ -22,7 +22,7 @@ namespace kmc::observers
         }
         explicit Composition(std::filesystem::path const& root = {}) : root_{ root } {}
         using Microstate = typename Simulation_::Microstate;
-        static_assert(microstate::IsAtomicMicrostate<Microstate>);
+        static_assert(microstate::IsElementMicrostate<Microstate>);
 
         using Element = chemistry::Element;
 

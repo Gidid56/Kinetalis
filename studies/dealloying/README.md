@@ -45,7 +45,7 @@ The model is defined by combining the physical microstate, process collection an
 
 ~~~cpp
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-using Model = kmc::Model<microstate::Atomic<>, kinetics::LinearBondBreaking, Processes>;
+using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 
 The default linear bond-breaking model can be complemented by composition-dependent binding, nonlinear coordination energies or geometry-dependent transition-state coordination. These alternatives share the KMC scheduler. Select setup parameters, class mappings and analysis protocols appropriate to each kinetic law.

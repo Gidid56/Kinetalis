@@ -69,7 +69,7 @@ namespace
             auto setup{ make_setup() };
             setup.model.processes().get<ClusterRule>().enabled = false;
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 const auto neighbor{ crystal.geometry().neighbors(0).front() };
                 crystal.set_element(0, Element::none);

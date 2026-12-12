@@ -2,7 +2,7 @@
 #include "kmc/process.h"
 #include "simulation/analysis_plan.h"
 #include "simulation/limit.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 #include <boost/ut.hpp>
 #include <array>
@@ -21,8 +21,8 @@ namespace
 {
     using namespace kmc;
     using chemistry::Element;
-    using Atomic = microstate::Atomic<>;
-    using Site = Atomic::Site;
+    using Elements = microstate::Elements<>;
+    using Site = Elements::Site;
     enum class Category { none, diffusion, dissolution, deposition };
 
     // Test-only processes: execution leaves the lattice unchanged so that
@@ -39,7 +39,7 @@ namespace
 
         bool has_slot(Site const&, SlotId slot) const { return slot_enabled and slot == 0; }
 
-        event::Location location(Site const& source, SlotId, Atomic const&) const
+        event::Location location(Site const& source, SlotId, Elements const&) const
         {
             return event::Location{ source.index() };
         }
@@ -49,7 +49,7 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Atomic&) const {}
+        void execute(event::Location const&, Elements&) const {}
         std::string settings() const { return "site probe"; }
     };
 
@@ -68,7 +68,7 @@ namespace
         }
 
         event::Location location(
-            Site const& source, SlotId slot, Atomic const& lattice) const
+            Site const& source, SlotId slot, Elements const& lattice) const
         {
             return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
         }
@@ -78,7 +78,7 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Atomic&) const {}
+        void execute(event::Location const&, Elements&) const {}
         std::string settings() const { return "neighbor probe"; }
     };
 
@@ -98,7 +98,7 @@ namespace
             return slot == (source.index() % 2 == 0 ? 3u : 4u);
         }
 
-        event::Location location(Site const& source, SlotId, Atomic const&) const
+        event::Location location(Site const& source, SlotId, Elements const&) const
         {
             return event::Location{ source.index() };
         }
@@ -108,13 +108,13 @@ namespace
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Atomic&) const {}
+        void execute(event::Location const&, Elements&) const {}
         std::string settings() const { return "sparse probe"; }
     };
 
-    static_assert(kmc::IsProcess<SiteProbe, Atomic>);
-    static_assert(kmc::IsProcess<NeighborProbe, Atomic>);
-    static_assert(kmc::IsProcess<SparseProbe, Atomic>);
+    static_assert(kmc::IsProcess<SiteProbe, Elements>);
+    static_assert(kmc::IsProcess<NeighborProbe, Elements>);
+    static_assert(kmc::IsProcess<SparseProbe, Elements>);
 
     using Probes = kmc::Processes<SiteProbe, NeighborProbe, SparseProbe>;
     static_assert(Probes::slot_count == 10);
@@ -125,7 +125,7 @@ namespace
 
         struct Descriptor { Category event; };
 
-        Descriptor classify(auto const& process, event::Location const&, Atomic const&) const
+        Descriptor classify(auto const& process, event::Location const&, Elements const&) const
         {
             return { process.category };
         }
@@ -150,7 +150,7 @@ namespace
         std::string settings() const { return "slot-layout probe"; }
     };
 
-    using ProbeModel = Model<Atomic, ProbeKinetics, Probes>;
+    using ProbeModel = Model<Elements, ProbeKinetics, Probes>;
     using ProbeSimulation = kmc::Simulation<ProbeModel>;
     static_assert(ProbeSimulation::slot_storage_bytes_per_site == Probes::slot_count * sizeof(RateClassKey));
     static_assert(ProbeSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
@@ -173,7 +173,7 @@ namespace
             .scale = lattice::Parameters::all(1600_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 return crystal;
             };
@@ -223,7 +223,7 @@ namespace
             }
             }
             private:
-            Atomic const* lattice_{};
+            Elements const* lattice_{};
             };
             struct StopAndCount final : kmc::Observer<ProbeSimulation>
             {

@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace microstate::atomic
+namespace microstate::element
 {
     using Count = std::uint8_t;
     using chemistry::Element;

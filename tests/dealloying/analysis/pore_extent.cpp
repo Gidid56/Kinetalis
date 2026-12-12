@@ -26,14 +26,14 @@ namespace
             simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Atomic crystal{ std::move(geometry) };
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 crystal.set_element(crystal.center_site().index(), Element::none);
                 return crystal;
             };
             kmc::Simulation<Model> simulation{ setup };
             // Test-only mutation; the modified state is never stepped.
-            auto& lattice{ const_cast<Atomic&>(simulation.microstate()) };
+            auto& lattice{ const_cast<Elements&>(simulation.microstate()) };
             auto seed{ lattice.center_site() };
             auto const origin{ seed.position() };
             PoreExtent extent;

@@ -1,7 +1,7 @@
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "lattice/specification.h"
 #include "physics/equations/kinetics.h"
 

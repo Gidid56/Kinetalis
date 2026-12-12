@@ -15,7 +15,7 @@ namespace studies::dealloying::kinetics
     class LinearBondBreaking : public ElectrochemicalInterface
     {
     public:
-        using Microstate = microstate::Atomic<>;
+        using Microstate = microstate::Elements<>;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
