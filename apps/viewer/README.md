@@ -24,8 +24,7 @@ Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying vi
 ~~~cpp
 #include "dealloying/viewer.h"
 // Given a configured dealloying setup and analysis-plan factory:
-studies::dealloying::Viewer window;
-window.create(setup, factory);
+studies::dealloying::Viewer window{setup, factory};
 return window.run().exec();
 ~~~
 
@@ -39,16 +38,16 @@ For magnetic simulations, use the same entry point with study-provided setup and
 using namespace physics::unit::literals;
 using namespace studies::magnetism;
 using SpinModel = model::Heisenberg;
-Viewer<SpinModel> window;
-auto setup = setups::random(SpinModel{300_K,
-    hamiltonian::Exchange{energy_parameter::ferromagnetic}});
-window.create(setup, analysis::plans::statistics<SpinModel>);
+SpinModel model{300_K};
+model.set_energy_parameters(energy_parameter::ferromagnetic);
+auto setup = setups::random(model);
+Viewer<SpinModel> window{setup, analysis::plans::statistics<SpinModel>};
 return window.run().exec();
 ~~~
 
 Live atomic visualization, tracking and eligible process overlays are automatic. Set `.physical = false` for scientific observables only, or `.trajectory_limit = 0` to disable replay.
 
-A standalone atomic configuration can be shown with `window.load(crystal)`. Keep the configuration alive for the lifetime of the scene. The generic core can also display scientific observables without a physical visualization.
+A standalone atomic configuration can be shown with a generic `viewer::Viewer window;` followed by `window.load(crystal)`. Keep the configuration alive for the lifetime of the scene. The generic core can also display scientific observables without a physical visualization.
 
 ## Interaction
 

@@ -13,9 +13,8 @@ int run_dealloying()
 {
     using namespace studies::dealloying;
 
-    Viewer viewer;
     auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-    viewer.create(setup, projects::mechanism::plans::regime_outcome);
+    Viewer viewer{setup, projects::mechanism::plans::regime_outcome};
     return viewer.run().exec();
 }
 
@@ -28,9 +27,8 @@ int run_magnetism()
     model.set_energy_parameters(energy_parameter::chiral)
         .set_magnetic_field(1_T);
 
-    Viewer<SpinModel> viewer;
     auto setup = setups::random(model, setups::fcc(20_nm));
-    viewer.create(setup, analysis::plans::statistics<SpinModel>);
+    Viewer<SpinModel> viewer{setup, analysis::plans::statistics<SpinModel>};
     return viewer.run().exec();
 }
 

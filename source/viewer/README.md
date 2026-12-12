@@ -23,22 +23,21 @@ A typed [session](session.h) owns the simulation and its analysis plan. The view
 using namespace physics::unit::literals;
 using namespace studies::dealloying;
 
-viewer::Viewer window;
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-window.create<Simulation>(setup, analysis::plans::statistics, {});
+viewer::Application<Simulation> window{setup, analysis::plans::statistics};
 return window.run().exec();
 ~~~
 
-The generic window's two-argument `create<Simulation>()` runs the simulation without a physical scene. Supply visualization options as the third argument to enable the atomic KMC adapter:
+The typed application constructs its simulation and analysis plan at initialization, using the default visualization adapter. Supply adapter options as the third constructor argument to customize visualization:
 
 ~~~cpp
-window.create<Simulation>(setup, analysis::plans::statistics,
-    { .trajectory_limit = 500'000 });
+viewer::Application<Simulation> window{setup, analysis::plans::statistics,
+    { .trajectory_limit = 500'000 }};
 ~~~
 
-The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application exposes `create(setup, factory, options = {})` without repeating the simulation type; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
+The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application takes `(setup, factory, options = {})` in its constructor; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
 
-For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining. New physical scenes are initially viewed along the z axis.
+For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. New physical scenes are initially viewed along the z axis.
 
 ## Physical visualization
 

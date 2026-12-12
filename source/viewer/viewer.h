@@ -18,32 +18,6 @@ public:
     explicit Viewer(const Arguments& = {argc, argv});
     ~Viewer();
 
-    // A session without physical visualization still publishes scientific observations.
-    template <class Simulation_>
-    Viewer& create(typename Simulation_::Setup const& setup,
-        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory)
-    {
-        reset_scene();
-        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
-        session->prepare();
-        install(std::move(session), {});
-        return *this;
-    }
-
-    template <class Simulation_, class Visualization_ = SimulationVisualization<Simulation_>>
-    Viewer& create(typename Simulation_::Setup const& setup,
-        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory,
-        typename Visualization_::Options options)
-    {
-        reset_scene();
-        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
-        auto physical = session->prepare([&](auto const& simulation, auto& plan) {
-            return Visualization_::connect(simulation, plan, std::move(options));
-        });
-        install(std::move(session), std::move(physical));
-        return *this;
-    }
-
     Viewer& load(std::unique_ptr<PhysicalView>);
     template <class Microstate_>
     requires requires(Microstate_ const& state) { MicrostateVisualization<std::remove_cv_t<Microstate_>>::create(state); }
@@ -61,9 +35,11 @@ public:
     Controller& controller() noexcept { return controller_; }
     Geometry const* geometry() const noexcept { return physical_ ? &physical_->geometry() : nullptr; }
 
+protected:
+    void install(std::unique_ptr<SessionInterface>, std::unique_ptr<PhysicalView>);
+
 private:
     void reset_scene();
-    void install(std::unique_ptr<SessionInterface>, std::unique_ptr<PhysicalView>);
     void drawEvent() override;
     void viewportEvent(ViewportEvent&) override;
     void pointerPressEvent(PointerEvent&) override;
@@ -95,15 +71,18 @@ namespace viewer
     class Application final : public Viewer
     {
     public:
-        using Viewer::Viewer;
         using Setup = typename Simulation_::Setup;
         using Options = typename Visualization_::Options;
 
-        Application& create(Setup const& setup, simulation::PlanFactory<Simulation_> factory,
+        Application(Setup const& setup, simulation::PlanFactory<Simulation_> factory,
             Options options = {})
+            : Viewer{}
         {
-            Viewer::create<Simulation_, Visualization_>(setup, std::move(factory), std::move(options));
-            return *this;
+            auto session = std::make_unique<Session<Simulation_>>(setup, factory);
+            auto physical = session->prepare([&](auto const& simulation, auto& plan) {
+                return Visualization_::connect(simulation, plan, std::move(options));
+            });
+            install(std::move(session), std::move(physical));
         }
     };
 }

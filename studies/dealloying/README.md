@@ -91,4 +91,4 @@ For geometry and initialization details, see [setups](setups/README.md); for mod
 
 ## Interactive visualization
 
-Include `dealloying/viewer.h` to use the typed `studies::dealloying::Viewer` alias. The viewer uses the generic atomic KMC adapter. Highlight atoms while paused to inspect eligible process locations and transition paths; set `.physical = false` for scientific observables only or `.trajectory_limit = 0` to disable replay. See the [viewer guide](../../source/viewer/README.md).
+Include `dealloying/viewer.h` to use the typed `studies::dealloying::Viewer` alias. Construct it with the setup and analysis-plan factory, optionally supplying visualization options as a third argument. The viewer uses the generic atomic KMC adapter. Highlight atoms while paused to inspect eligible process locations and transition paths; set `.physical = false` for scientific observables only or `.trajectory_limit = 0` to disable replay. See the [viewer guide](../../source/viewer/README.md).
