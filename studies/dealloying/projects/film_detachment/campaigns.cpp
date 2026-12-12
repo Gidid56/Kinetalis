@@ -8,7 +8,6 @@
 #include "kmc/observers/composition_profile.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
-#include "microstate/format/xyz.h"
 #include <cmath>
 
 using namespace physics::unit::literals;

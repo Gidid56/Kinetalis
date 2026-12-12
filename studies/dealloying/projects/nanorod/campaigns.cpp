@@ -4,7 +4,6 @@
 #include "dealloying/analysis/plans.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
-#include "microstate/format/xyz.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
 #include <array>

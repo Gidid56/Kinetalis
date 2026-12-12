@@ -1,5 +1,5 @@
 #include "microstate/atomic/atomic.h"
-#include "microstate/format/xyz.h"
+#include "microstate/recorder.h"
 
 #include <algorithm>
 #include <array>

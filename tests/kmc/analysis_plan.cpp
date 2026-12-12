@@ -2,7 +2,6 @@
 #include "simulation/limit.h"
 #include "kmc/simulation.h"
 #include "microstate/recorder.h"
-#include "microstate/format/xyz.h"
 
 #include <boost/ut.hpp>
 #include <concepts>

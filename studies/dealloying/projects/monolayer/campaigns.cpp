@@ -7,7 +7,6 @@
 #include "kmc/observers/settings.h"
 #include "simulation/performance.h"
 #include "microstate/recorder.h"
-#include "microstate/format/xyz.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>

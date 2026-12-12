@@ -60,11 +60,10 @@ the geometry specification and seeded initializer. Standalone microstates use th
 
 ## Atomic observations
 
-Atomic microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The [XYZ format](format/xyz.h) supports atomic microstates, configurable precision and optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
+Atomic microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports atomic microstates, configurable precision and optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
 
 ~~~cpp
 #include "microstate/recorder.h"
-#include "microstate/format/xyz.h"
 
 using microstate::format::XYZ;
 plan.add<microstate::Recorder>(path)
