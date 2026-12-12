@@ -179,6 +179,46 @@ namespace
     };
 
     ut::suite<"kinetics.gtc"> gtc_tests = [] {
+        "GTC path inspection uses canonical endpoints and the direct fallback"_test = [] {
+            auto const paths{kinetics::gtc::candidate_paths(0)};
+            ut::expect(paths.size() == 1u);
+            if (paths.size() != 1) return;
+            auto const& path{paths.front()};
+            ut::expect(path.size() == 3u);
+            if (path.size() != 3) return;
+            ut::expect(bool(path[0] == std::array<double,3>{0.,0.,0.}));
+            ut::expect(bool(path[1] == std::array<double,3>{.5,.5,0.}));
+            ut::expect(bool(path[2] == std::array<double,3>{1.,1.,0.}));
+        };
+
+        "GTC process paths map to the actual periodic hop"_test = [] {
+            GtcSimulation sim{gtc_setup()};
+            auto const& crystal{sim.microstate()};
+            auto const& diffusion{sim.model().processes().get<studies::dealloying::process::Diffusion>()};
+            std::size_t checked{};
+            for (auto source : crystal.sites())
+            {
+                if (not source.is_occupied()) continue;
+                for (auto target : crystal.geometry().neighbors(source.index()))
+                {
+                    if (not crystal.site(target).is_vacant()) continue;
+                    auto const location{event::Location{source.index(), target}};
+                    auto const paths{diffusion.transition_paths(location, crystal, sim.kinetics())};
+                    ut::expect(not paths.empty());
+                    auto const expected{source.position() + crystal.geometry().displacement(source.index(), target)};
+                    for (auto const& path : paths)
+                    {
+                        ut::expect(path.size() >= 2u);
+                        if (path.size() < 2) continue;
+                        ut::expect((path.front() - source.position()).norm() < 0.001_pm);
+                        ut::expect((path.back() - expected).norm() < 0.001_pm);
+                    }
+                    ++checked;
+                }
+            }
+            ut::expect(checked > 0u);
+        };
+
         "dissolution retains power-law rates and an empty environment uses a direct midpoint"_test = [] {
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;

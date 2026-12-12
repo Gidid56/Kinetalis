@@ -5,6 +5,7 @@
 #include "kmc/simulation.h"
 #include "kmc/event.h"
 #include "chemistry/atom.h"
+#include <algorithm>
 #include <concepts>
 #include <string_view>
 #include <utility>
@@ -69,6 +70,7 @@ namespace viewer::adapters
             auto const& geometry{state.geometry()};
             for (auto index : highlighted)
             {
+                std::vector<lattice::Index> endpoints;
                 auto const source{state.site(index)};
                 const auto element{source.element()};
                 const float radius{element == chemistry::Element::none
@@ -85,6 +87,8 @@ namespace viewer::adapters
                         const Color4 endpoint_color{to_magnum(utility::color::lightSteelBlue), .75f};
                         for (auto target : location.sites())
                         {
+                            if (std::ranges::contains(endpoints, target)) continue;
+                            endpoints.push_back(target);
                             const auto position{source.position() + geometry.displacement(index, target)};
                             points.push_back({to_magnum(position), radius, endpoint_color, 0});
                         }

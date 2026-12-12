@@ -17,22 +17,22 @@ Run from the output directory so the shaders and font can be found.
 
 ## Configure the scene
 
-Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and study-specific physical adapter.
+Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
 
 ~~~cpp
 #include "dealloying/visualization/viewer.h"
 // Given a configured dealloying setup and analysis-plan factory:
 studies::dealloying::Viewer window;
-window.create(setup, factory, { .transition_paths = true });
+window.create(setup, factory);
 return window.run().exec();
 ~~~
 
-Omit the third argument for scientific observables only, or pass `{}` for live atomic visualization with diffusion tracking and no transition-path overlay.
+Live atomic visualization, tracking and eligible process overlays are automatic. Set `.physical = false` for scientific observables only, or `.trajectory_limit = 0` to disable replay.
 
 A standalone atomic configuration can be shown with `window.load(crystal)`. Keep the configuration alive for the lifetime of the scene. The generic core can also display scientific observables without a physical visualization.
 
 ## Interaction
 
-Use Run, Pause and Replay to control the session. Double-click a visible site to inspect it. While paused, this also toggles highlighting and atom tracking; right-click clears inspection and, when paused, highlights. Tracked atoms can follow declared diffusion processes. XYZ export is available while paused and respects the Bulk atoms option. Drag to rotate, Shift-drag to translate, scroll to zoom and use the camera buttons or X/Y/Z keys for axis alignment.
+Use Run, Pause and Replay to control the session. Double-click a visible site to inspect it. While paused, this also toggles highlighting and atom tracking; right-click clears inspection and, when paused, highlights. Tracked atoms follow distinct two-site events. XYZ export is available while paused and respects the Bulk atoms option. Drag to rotate, Shift-drag to translate, scroll to zoom and use the camera buttons or X/Y/Z keys for axis alignment.
 
 The Observables panel discovers data from the analysis plan. Expand individual plots as needed, switch horizontal coordinates and use log or linear axes. Plots use observer-defined units and time coordinates in seconds. Display history is bounded; use batch file output for complete scientific records. Replay retains a configurable window of recent accepted events (one billion by default, allocated on demand), not the complete history of an arbitrarily long simulation.

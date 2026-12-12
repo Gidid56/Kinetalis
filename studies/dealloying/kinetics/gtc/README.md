@@ -46,7 +46,7 @@ Supply a compatible FCC geometry specification and physical initializer and conf
 
 ## Scope
 
-The model approximates diffusion barriers on a fixed lattice using restricted spectator shells, sampled paths and occupancy-based weights. Thesis comparisons motivate the approximation; a quantitative error bound requires validation of this implementation. Viewer holograms depict geometric candidate path segments.
+The model approximates diffusion barriers on a fixed lattice using restricted spectator shells, sampled paths and occupancy-based weights. Thesis comparisons motivate the approximation; a quantitative error bound requires validation of this implementation. The viewer depicts the admissible sampled paths used by the kinetic model, not independently validated physical trajectories.
 
 ## Physical motivation
 
@@ -72,9 +72,9 @@ The 18 spectator positions comprise seven source-only, four common and seven tar
 
 The path cache precomputes one-segment arcs supported by two common neighbors and two-segment paths with a persistent common support and a three-sphere hollow junction. Required and blocking occupancy masks determine admissibility; sampled Gaussian weights determine the bottleneck (64 subdivisions per arc, including endpoints). The calculation considers only the 18 spectators and truncates their Gaussian contributions beyond $1.5d_{\rm nn}$, where the weight is $\exp(-9)$. These are separate approximations.
 
-The lazy cache is mutex-protected and stores at most $2^{18}$ saddle coordinations. The cache stores geometric saddle coordinations.
+The lazy cache is mutex-protected and stores at most $2^{18}$ geometric saddle coordinations. The immutable path templates also retain their sampled positions for inspection.
 
-[geometry.cpp](geometry.cpp) also exposes candidate segment midpoints for the viewer. These midpoints visualize geometric proposals for path segments.
+`candidate_paths(mask)` in [path_cache.cpp](path_cache.cpp) exposes the same admissible sampled paths as the rate calculation, including the straight-hop fallback when no arc is admissible. `GTC::transition_paths` maps them to the actual hop's world coordinate frame. All admissible candidates are returned, not only the path with the best bottleneck.
 
 ## Interpretation and validation scope
 

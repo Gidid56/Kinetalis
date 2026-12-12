@@ -10,7 +10,7 @@ An interactive scientific environment for physical microstates and simulation ob
 | [Physical visualization](physical.h) | Convert a microstate into graphical primitives, synchronize affected sites and supply inspection controls |
 | [Scientific visualization](scientific/) | Consume value-owned observer snapshots, retain display histories and render configurable plots |
 
-A typed [session](session.h) owns the simulation and its analysis plan. The viewer interacts with its narrow type-erased execution interface. Any compatible simulation can be run and plotted without a physical scene. Physical visualization is opt-in through adapter-specific options; the default simulation-visualization trait is empty. A physical adapter can be added without changing the viewer core.
+A typed [session](session.h) owns the simulation and its analysis plan. The viewer interacts with its narrow type-erased execution interface. Any compatible simulation can be run and plotted without a physical scene. Physical visualization can be disabled through adapter-specific options; the default simulation-visualization trait is empty. A physical adapter can be added without changing the viewer core.
 
 ## Usage
 
@@ -25,24 +25,24 @@ using namespace studies::dealloying;
 
 viewer::Viewer window;
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-window.create<Simulation>(setup, analysis::plans::statistics);
+window.create<Simulation>(setup, analysis::plans::statistics, {});
 return window.run().exec();
 ~~~
 
-The two-argument `create()` runs the simulation and displays scientific observables without a live physical scene. Supply visualization options as the third argument to enable the atomic KMC adapter:
+The generic window's two-argument `create<Simulation>()` runs the simulation without a physical scene. Supply visualization options as the third argument to enable the atomic KMC adapter:
 
 ~~~cpp
 window.create<Simulation>(setup, analysis::plans::statistics,
     { .trajectory_limit = 500'000 });
 ~~~
 
-The adapter options also accept an overlay and a list of moving process names. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application exposes `create(setup, factory)` and `create(setup, factory, options)` without repeating the simulation type. See [the dealloying viewer](../../studies/dealloying/visualization/README.md) for a study-specific alias.
+The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application exposes `create(setup, factory, options = {})` without repeating the simulation type; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/visualization/README.md) for a study-specific alias.
 
 For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining.
 
 ## Physical visualization
 
-The atomic view supplies species and coordination color modes, bulk visibility, site inspection, selection/highlighting, XYZ export and optional study-specific overlays. Read-only site inspection is available during execution. While paused, selection also toggles atom tracking and XYZ export is available. Tracked atoms follow moves when the adapter declares the moving process. Geometry and the camera remain independent of chemical state.
+The atomic view supplies species and coordination color modes, bulk visibility, site inspection, selection/highlighting, XYZ export and automatic process overlays. Read-only site inspection is available during execution. While paused, selection also toggles atom tracking and XYZ export is available. Distinct two-site events are interpreted as atomic moves for tracking and replay. This convention is appropriate for the current atomic models; multi-site reactions will require more specific transport semantics. Geometry and the camera remain independent of chemical state.
 
 The sphere renderer accepts only graphical position, radius, color and object ID. Local updates are uploaded as a dirty range rather than unconditionally replacing the entire GPU buffer. Picking uses a separate unsigned 32-bit integer framebuffer and shader; zero denotes no selectable object. Mesh draw-count and hardware memory limits still apply. Generic line and wire-arrow rendering is available for overlays and future spin visualization. Solid selectable spin arrows and the spin microstate adapter will be implemented with the spin model.
 

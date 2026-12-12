@@ -1,5 +1,5 @@
 #pragma once
-#include "microstate/atomic/atomic.h"
+#include "lattice/types.h"
 #include <span>
 
 namespace studies::dealloying::kinetics::gtc
@@ -14,4 +14,3 @@ namespace studies::dealloying::kinetics::gtc
                                   lattice::Distance nearest_neighbor_distance,
                                   double width = default_distance_width);
 
-}

@@ -20,4 +20,3 @@ double studies::dealloying::kinetics::gtc::effective_coordination(Position const
         result += distance_weight((position - support).norm(), d_nn, width);
     return result;
 }
-
