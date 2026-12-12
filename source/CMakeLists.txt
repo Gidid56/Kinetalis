@@ -6,6 +6,7 @@ add_library(Kinetalis::core ALIAS kinetalis_core)
 target_sources(
     kinetalis_core
     PRIVATE
+        chemistry/species.cpp
         lattice/geometry.cpp
         microstate/element/elements.cpp
         microstate/spin/spins.cpp
