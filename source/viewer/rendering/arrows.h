@@ -15,7 +15,7 @@ namespace viewer::rendering
     {
         bool spheres{};
         float length{.3f};
-        float width{.18f}; // head radius relative to length
+        static constexpr float width{.18f}; // head radius relative to length
         OrientationColor color{OrientationColor::projection};
         int projection_axis{2};
         bool slice{};

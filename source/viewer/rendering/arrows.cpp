@@ -220,7 +220,7 @@ public:
         setUniform(slice_axis_, style.slice ? style.slice_axis : -1);
         setUniform(slice_range_, Vector2{style.slice_min, style.slice_max});
         if (spheres_) setUniform(point_scale_, camera.viewport().y()*camera.projectionMatrix()[1][1]);
-        else setUniform(width_, std::max(style.width, 1.e-6f));
+        else setUniform(width_, ArrowStyle::width);
         if (not picking_)
         {
             setUniform(color_, static_cast<int>(style.color));

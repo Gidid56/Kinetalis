@@ -118,7 +118,7 @@ void GUI::show_simulation()
     if (controller.task() == Task::replay)
     {
         auto rate = controller.replay_rate();
-        SetNextItemWidth(-FLT_MIN);
+        labeled_input("Replay rate", CalcTextSize("Replay rate").x);
         if (SliderInt("##rate", &rate, -10'000'000, 10'000'000, "%i steps/s", logarithmic))
             controller.set_replay_rate(rate);
     }

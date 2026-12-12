@@ -1,5 +1,6 @@
 #include "spin.h"
 #include "viewer/property_table.h"
+#include "viewer/control_layout.h"
 #include "utility/file.h"
 #include <algorithm>
 #include <cmath>
@@ -79,31 +80,57 @@ void View::clear_selection() { style_.selected = 0; }
 void View::show_controls()
 {
     int mode = style_.spheres ? 1 : 0;
-    ImGui::RadioButton("Arrows", &mode, 0);
-    ImGui::SameLine();
-    ImGui::RadioButton("Spheres", &mode, 1);
+    constexpr char const* modes[]{"Arrows", "Spheres"};
+    ui::centered_controls(std::size(modes),
+        [&](auto i) { return ui::control_width(modes[i]); },
+        [&](auto i) { ImGui::RadioButton(modes[i], &mode, static_cast<int>(i)); });
     style_.spheres = mode == 1;
 
+    const auto label_width = std::max({ImGui::CalcTextSize("Color").x,
+        ImGui::CalcTextSize("Size / nm").x, ImGui::CalcTextSize("Slice axis").x,
+        ImGui::CalcTextSize("Slice center").x, ImGui::CalcTextSize("Slice width").x});
     constexpr char const* colors[]{"Projection", "Azimuth", "Cartesian"};
-    int color = static_cast<int>(style_.color);
-    if (ImGui::Combo("Color", &color, colors, 3))
-        style_.color = static_cast<rendering::OrientationColor>(color);
     constexpr char const* axes[]{"X", "Y", "Z"};
+    int color = static_cast<int>(style_.color);
+    ui::labeled_input("Color", label_width);
+    const auto available = ImGui::GetContentRegionAvail().x;
+    const auto axis_width = ImGui::CalcTextSize("Z").x + ImGui::GetFrameHeight()
+        + 2 * ImGui::GetStyle().FramePadding.x;
+    const auto spacing = ImGui::GetStyle().ItemSpacing.x;
+    // Keep room for the axis whenever projection is selected. If the panel
+    // becomes too narrow for both dropdowns, place the axis on its own row.
+    const bool projection = style_.color == rendering::OrientationColor::projection;
+    const bool inline_axis = available >= axis_width + spacing + 6 * ImGui::GetFontSize();
+    ImGui::SetNextItemWidth(projection and inline_axis ? available - axis_width - spacing : available);
+    if (ImGui::Combo("##color", &color, colors, 3))
+        style_.color = static_cast<rendering::OrientationColor>(color);
     if (style_.color == rendering::OrientationColor::projection)
-        ImGui::Combo("Projection axis", &style_.projection_axis, axes, 3);
+    {
+        if (projection and inline_axis)
+        {
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(axis_width);
+        }
+        else
+            ui::labeled_input("Axis", label_width);
+        ImGui::Combo("##projection_axis", &style_.projection_axis, axes, 3);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Projection axis");
+    }
 
-    const auto spacing = static_cast<float>((geometry().unit_cell().nearest_neighbor_distance() / 1_nm).value());
-    const auto scale = spacing > 0.f and std::isfinite(spacing) ? spacing : .3f;
-    ImGui::SliderFloat("Size / nm", &style_.length, .05f*scale, 2.f*scale, "%.3f");
-    if (not style_.spheres)
-        ImGui::SliderFloat("Head radius / length", &style_.width, .05f, .4f, "%.2f");
+    const auto spacing_nm = static_cast<float>((geometry().unit_cell().nearest_neighbor_distance() / 1_nm).value());
+    const auto scale = spacing_nm > 0.f and std::isfinite(spacing_nm) ? spacing_nm : .3f;
+    ui::labeled_input("Size / nm", label_width);
+    ImGui::SliderFloat("##size", &style_.length, .05f*scale, 2.f*scale, "%.3f");
 
     ImGui::Checkbox("Slice", &style_.slice);
     if (style_.slice)
     {
-        ImGui::Combo("Slice axis", &style_.slice_axis, axes, 3);
-        ImGui::SliderFloat("Slice center", &slice_center_, 0.f, 1.f);
-        ImGui::SliderFloat("Slice width", &slice_width_, .001f, 1.f);
+        ui::labeled_input("Slice axis", label_width);
+        ImGui::Combo("##slice_axis", &style_.slice_axis, axes, 3);
+        ui::labeled_input("Slice center", label_width);
+        ImGui::SliderFloat("##slice_center", &slice_center_, 0.f, 1.f, "%.2f");
+        ui::labeled_input("Slice width", label_width);
+        ImGui::SliderFloat("##slice_width", &slice_width_, .001f, 1.f, "%.3f");
     }
 }
 

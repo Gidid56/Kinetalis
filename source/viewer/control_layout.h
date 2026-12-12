@@ -40,6 +40,18 @@ namespace viewer::ui
         }
     }
 
+    // Reserve a common left label column and use the remaining width for inputs.
+    // At narrow widths the label moves above the input instead of clipping.
+    inline void labeled_input(char const* label, float label_width)
+    {
+        const auto available = GetContentRegionAvail().x;
+        const auto start = GetCursorPosX();
+        TextUnformatted(label);
+        if (available >= label_width + GetStyle().ItemSpacing.x + 4 * GetFontSize())
+            SameLine(start + label_width + GetStyle().ItemSpacing.x);
+        SetNextItemWidth(std::max(1.f, GetContentRegionAvail().x));
+    }
+
     // Keep neighboring controls on one row only when the next item fits.
     inline void same_line_if_fits(char const* label, bool framed = true)
     {
