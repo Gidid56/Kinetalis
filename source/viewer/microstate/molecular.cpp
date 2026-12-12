@@ -43,6 +43,9 @@ View::View(Microstate const& state)
           static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max()))},
       controls_{state.geometry()}, atom_size_{controls_.spacing()}, species_size_{controls_.spacing()}
 {
+    for (auto const& species : definitions_->definitions())
+        for (auto const& site : species.sites())
+            ui::add_element(elements_, site.atom.element);
     for (auto site : state.sites()) publish(site.index(), site.species());
     synchronize(Task::pause);
 }
@@ -185,7 +188,9 @@ void View::show_controls()
         update_all();
     }
 
-    if (mode_ == ViewMode::species and ImGui::TreeNode("Species colors"))
+    if (mode_ != ViewMode::species)
+        ui::show_element_colors(elements_);
+    else if (ImGui::TreeNode("Species colors"))
     {
         std::size_t id{};
         for (auto const& species : definitions_->definitions())
