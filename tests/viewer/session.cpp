@@ -67,6 +67,7 @@ namespace
                 plan.add<control::StepLimit>(5);
                 return plan;
             }};
+            ut::expect(session.algorithm_name().empty());
             session.prepare();
             session.run({});
             ut::expect(session.completed());
