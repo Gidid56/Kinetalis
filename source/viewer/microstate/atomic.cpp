@@ -1,6 +1,7 @@
 #include "atomic.h"
 #include "atomic_replay.h"
 #include "viewer/property_table.h"
+#include "viewer/control_layout.h"
 #include "utility/file.h"
 #include "chemistry/atom.h"
 #include "utility/enums.h"
@@ -381,17 +382,24 @@ void View::show_controls()
 {
     int mode = static_cast<int>(mode_);
     ImGui::RadioButton("Element", &mode, static_cast<int>(ViewMode::elements));
-    ImGui::SameLine();
+    ui::same_line_if_fits("Coordination");
     ImGui::RadioButton("Coordination", &mode, static_cast<int>(ViewMode::coordination));
 #ifndef NDEBUG
+    ui::same_line_if_fits("Site index");
     ImGui::RadioButton("Site index", &mode, static_cast<int>(ViewMode::id));
 #endif
-    const bool bulk_changed = ImGui::Checkbox("Bulk atoms", &show_bulk_);
-    if (mode != static_cast<int>(mode_) or bulk_changed)
+    if (mode != static_cast<int>(mode_))
     {
         mode_ = static_cast<ViewMode>(mode);
         update_all();
     }
+}
+
+void View::show_visibility_controls()
+{
+    ui::same_line_if_fits("Bulk atoms");
+    if (ImGui::Checkbox("Bulk atoms", &show_bulk_))
+        update_all();
 }
 
 void View::show_inspection()
