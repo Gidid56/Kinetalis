@@ -36,7 +36,7 @@ namespace studies::catalysis::analysis
             select_activity_unit(sim.rate_tree().rate_sum() / physics::constant::N_A);
             if (not root_.empty())
                 utility::file::write<utility::file::Type::csv>(root_ / name(),
-                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,O2_adsorption,O2_desorption,CO_diffusion,O_diffusion,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat,O2_adsorption/kat,O2_desorption/kat\n");
+                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,O2_adsorption,O2_desorption,CO_diffusion,O_diffusion,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat,O2_adsorption/kat,O2_desorption/kat,CO2_dissociation,CO2_dissociation/kat\n");
         }
 
         void observe_processed(kmc::event::Record const& event) override
@@ -51,6 +51,7 @@ namespace studies::catalysis::analysis
                 case process::Category::oxygen_adsorption: n_o_ += 2; break;
                 case process::Category::oxygen_desorption: n_o_ -= 2; break;
                 case process::Category::oxidation: --n_co_; --n_o_; break;
+                case process::Category::co2_adsorption: ++n_co_; ++n_o_; break;
                 default: break;
             }
         }
@@ -74,7 +75,8 @@ namespace studies::catalysis::analysis
                         count(process::Category::co_diffusion), count(process::Category::oxygen_diffusion),
                         activity_rate(adsorbed()).value(), activity_rate(desorbed()).value(), activity_rate(produced()).value(),
                         activity_rate(count(process::Category::oxygen_adsorption)).value(),
-                        activity_rate(count(process::Category::oxygen_desorption)).value()));
+                        activity_rate(count(process::Category::oxygen_desorption)).value(),
+                        count(process::Category::co2_adsorption), activity_rate(count(process::Category::co2_adsorption)).value()));
         }
 
         void describe(simulation::Observables& out) const override
@@ -98,6 +100,7 @@ namespace studies::catalysis::analysis
                     case process::Category::oxygen_adsorption: label = "O2 adsorption"; break;
                     case process::Category::oxygen_desorption: label = "O2 desorption"; break;
                     case process::Category::oxidation: label = "CO2 production"; break;
+                    case process::Category::co2_adsorption: label = "CO2 dissociation"; break;
                     default: continue; // Diffusion does not transform chemical species.
                 }
                 activity.curves.push_back({std::string{label}, {}, {display_activity(count(category))}});
@@ -148,7 +151,7 @@ namespace studies::catalysis::analysis
 
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        std::array<simulation::Step, 8> counts_{};
+        std::array<simulation::Step, 9> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{1.};
