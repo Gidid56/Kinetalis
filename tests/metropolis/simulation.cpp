@@ -228,7 +228,7 @@ namespace
             using Sim = metropolis::Simulation<EnergyModel>;
             auto base_setup{setup(Energy{}, 0_K)};
             Sim::Setup config;
-            config.geometry = base_setup.geometry;
+            config.geometry.emplace(*base_setup.geometry);
             config.initialize = base_setup.initialize;
             config.seed = base_setup.seed;
             config.model.t = 0_K;
