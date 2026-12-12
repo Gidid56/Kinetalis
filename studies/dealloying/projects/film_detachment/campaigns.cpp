@@ -56,24 +56,23 @@ namespace studies::dealloying::projects::film_detachment
 
         Campaign make_campaign(std::string name, std::size_t replicates, simulation::Step steps, bool snapshots)
         {
-            return Campaign{
-                .parameters = {
-                    .name = std::move(name),
-                    .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                    .replicate_count = replicates,
-                },
-                .analysis_plan = [=](std::filesystem::path const& path) {
-                    auto plan{ analysis::plans::basic(path) };
-                    plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)
-                         .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
-                    plan.add<analysis::Electrochemistry>(path);
-                    plan.add<simulation::limit::Steps>().set_limit(steps);
-                    plan.set_resolution({1000,1.5});
-                    if (snapshots)
-                        plan.add<microstate::atomic::Recorder>(path).set_save_bulk(true).set_resolution({1000,1.5});
-                    return plan;
-                },
+            Campaign campaign;
+            campaign.name = std::move(name);
+            campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+            campaign.replicate_count = replicates;
+            campaign.analysis_plan = [=](std::filesystem::path const& path) {
+                auto plan{ analysis::plans::basic(path) };
+                plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)
+                     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+                plan.add<analysis::Electrochemistry>(path);
+                plan.add<simulation::limit::Steps>().set_limit(steps);
+                plan.set_resolution({1000,1.5});
+                if (snapshots)
+                    plan.add<microstate::atomic::Recorder>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                return plan;
             };
+
+            return campaign;
         }
     }
 

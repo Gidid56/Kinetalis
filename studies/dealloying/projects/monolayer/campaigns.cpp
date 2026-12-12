@@ -45,24 +45,23 @@ namespace studies::dealloying::projects::monolayer
 
         Campaign make_campaign(std::string name)
         {
-            return Campaign{
-                .parameters = {
-                    .name = std::move(name),
-                    .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                    .replicate_count = 1,
-                },
-                .analysis_plan = [](std::filesystem::path const& path) {
-                    AnalysisPlan plan;
-                    plan.add<kmc::observers::Settings>(path);
-                    plan.add<kmc::observers::RateClasses>(path);
-                    plan.add<kmc::observers::Time>(path);
-                    plan.add<simulation::Performance>(path);
-                    plan.add<simulation::limit::Steps>().set_limit(1'000'000);
-                    plan.set_resolution({1000,1.5});
-                    plan.add<microstate::atomic::Recorder>(path).set_resolution({10000,2.0});
-                    return plan;
-                },
+            Campaign campaign;
+            campaign.name = std::move(name);
+            campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+            campaign.replicate_count = 1;
+            campaign.analysis_plan = [](std::filesystem::path const& path) {
+                AnalysisPlan plan;
+                plan.add<kmc::observers::Settings>(path);
+                plan.add<kmc::observers::RateClasses>(path);
+                plan.add<kmc::observers::Time>(path);
+                plan.add<simulation::Performance>(path);
+                plan.add<simulation::limit::Steps>().set_limit(1'000'000);
+                plan.set_resolution({1000,1.5});
+                plan.add<microstate::atomic::Recorder>(path).set_resolution({10000,2.0});
+                return plan;
             };
+
+            return campaign;
         }
     }
 

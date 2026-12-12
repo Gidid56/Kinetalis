@@ -53,12 +53,12 @@ namespace batch
         }
     }
 
-    bool Runner::execute(CampaignParameters const& parameters, Execution const& execution)
+    bool Runner::execute(campaign::Base const& campaign)
     {
-        initialize(parameters, execution.setup_count);
+        initialize(campaign);
 
-        write_init(execution);
-        run_samples(execution);
+        write_init(campaign);
+        run_samples(campaign);
         write_final();
 
         if (counts_[sample::State::failed] != 0)
@@ -68,19 +68,19 @@ namespace batch
             return false;
         }
 
-        postprocess(parameters.postprocessor);
+        postprocess(campaign.postprocessor);
 
         return true;
     }
 
-    void Runner::initialize(CampaignParameters const& parameters, std::size_t setup_count)
+    void Runner::initialize(campaign::Base const& campaign)
     {
-        setup_count_ = setup_count;
-        replicate_count_ = parameters.replicate_count;
+        setup_count_ = campaign.setup_count();
+        replicate_count_ = campaign.replicate_count;
         campaign_path_ = file::create_unique_directory(results_path_,
-            parameters.name.empty() ? "campaign" : parameters.name);
+            campaign.name.empty() ? "campaign" : campaign.name);
 
-        generate_seeds(parameters.seed);
+        generate_seeds(campaign.seed);
 
         if (verbose_)
             terminal_ = std::make_unique<Terminal>(sample_count(), worker_count());
@@ -120,7 +120,7 @@ namespace batch
             sample_count());
     }
 
-    void Runner::write_init(Execution const& execution) const
+    void Runner::write_init(campaign::Base const& campaign) const
     {
         if (verbose_)
             std::print(
@@ -129,30 +129,30 @@ namespace batch
                 campaign_path_.filename().string(),
                 campaign_info());
 
-        write_campaign(execution);
-        write_setups(execution);
+        write_campaign(campaign);
+        write_setups(campaign);
         write_samples();
     }
 
-    void Runner::write_campaign(Execution const& execution) const
+    void Runner::write_campaign(campaign::Base const& campaign) const
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
-        auto const [resolution, settings] = execution.observer_settings(campaign_path_);
+        auto const [resolution, settings] = campaign.observer_settings(campaign_path_);
         file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);
         file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
 
-    void Runner::write_setups(Execution const& execution) const
+    void Runner::write_setups(campaign::Base const& campaign) const
     {
         std::string text{ "setup,description\n" };
 
-        for (std::size_t index{}; index < execution.setup_count; ++index)
+        for (std::size_t index{}; index < campaign.setup_count(); ++index)
             std::format_to(
                 std::back_inserter(text),
                 "{},{}\n",
                 index,
-                csv::Table::encode_field(execution.setup_name(index)));
+                csv::Table::encode_field(campaign.setup_name(index)));
 
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }
@@ -198,16 +198,16 @@ namespace batch
         return std::min(concurrency_count_, sample_count());
     }
 
-    void Runner::run_samples(Execution const& execution)
+    void Runner::run_samples(campaign::Base const& campaign)
     {
         std::vector<std::jthread> workers;
         workers.reserve(worker_count());
 
         for (std::size_t worker{}; worker < worker_count(); ++worker)
-            workers.emplace_back([this, &execution] { run_worker(execution); });
+            workers.emplace_back([this, &campaign] { run_worker(campaign); });
     }
 
-    void Runner::run_worker(Execution const& execution)
+    void Runner::run_worker(campaign::Base const& campaign)
     {
         while (true)
         {
@@ -227,7 +227,7 @@ namespace batch
                     terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                 auto const path = sample_path(sample_index);
                 std::filesystem::create_directories(path);
-                execution.run_sample(setup_index, seeds_[sample_index], path);
+                campaign.run_sample(setup_index, seeds_[sample_index], path, geometry_cache_);
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::completed);
                 record(sample::State::completed);

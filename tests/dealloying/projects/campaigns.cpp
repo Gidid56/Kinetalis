@@ -53,7 +53,7 @@ namespace
         "critical potential validation configures a compact ordered scan"_test = [] {
             auto const campaign{ mechanism::critical_potential_validation() };
             // Scan bounds and replicate counts are research settings, not API contracts.
-            ut::expect(campaign.parameters.replicate_count > 0u);
+            ut::expect(campaign.replicate_count > 0u);
             ut::expect(campaign.setups.size() >= 2u);
             if (campaign.setups.size() < 2)
                 return;
@@ -79,7 +79,7 @@ namespace
         "publication and rod campaign matrices are defined"_test = [] {
             const auto uniform{film_detachment::uniform_film()};
             ut::expect(uniform.setups.size() == 1u);
-            ut::expect(uniform.parameters.replicate_count == 100u);
+            ut::expect(uniform.replicate_count == 100u);
             auto plan{uniform.analysis_plan({})};
             ut::expect(plan.find<kmc::observers::CompositionProfile>() != nullptr);
             ut::expect(film_detachment::pillar().setups.size() == 1u);

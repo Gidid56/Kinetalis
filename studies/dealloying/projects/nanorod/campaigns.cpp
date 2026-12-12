@@ -17,20 +17,17 @@ namespace studies::dealloying::projects::nanorod
         Campaign scan(bool junction)
         {
             const auto diameter{ 2u * chemistry::Atom{chemistry::Element::Au}.display_radius() };
-            Campaign campaign{
-                .parameters = {
-                    .name = junction ? "nanorod junction size scan" : "nanorod size scan",
-                    .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                    .replicate_count = 1,
-                },
-                .analysis_plan = [](std::filesystem::path const& path) {
-                    auto plan{ analysis::plans::basic(path) };
-                    plan.add<kmc::observers::Time>(path);
-                    plan.add<kmc::observers::Surface>(path);
-                    plan.add<microstate::atomic::Recorder>(path).set_resolution({1000,2.0});
-                    plan.add<simulation::limit::Runtime>().set_limit(1_min);
-                    return plan;
-                },
+            Campaign campaign;
+            campaign.name = junction ? "nanorod junction size scan" : "nanorod size scan";
+            campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+            campaign.replicate_count = 1;
+            campaign.analysis_plan = [](std::filesystem::path const& path) {
+                auto plan{ analysis::plans::basic(path) };
+                plan.add<kmc::observers::Time>(path);
+                plan.add<kmc::observers::Surface>(path);
+                plan.add<microstate::atomic::Recorder>(path).set_resolution({1000,2.0});
+                plan.add<simulation::limit::Runtime>().set_limit(1_min);
+                return plan;
             };
             for (physics::Fraction x0 : {0.15,0.25,0.35})
                 for (auto r : {8u,11u,18u,30u})

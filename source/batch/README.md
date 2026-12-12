@@ -37,21 +37,20 @@ A campaign combines physical setups with a common analysis-plan factory, replica
 using namespace physics::unit::literals;
 
 auto make_campaign = [] {
-    return dealloying::Campaign{
-        .parameters = {
-            .name = "composition-scan",
-            .replicate_count = 4,
-        },
-        .setups = {
-            dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm),
-            dealloying::setups::internal_cavity(0.20, 0.85_V, 300_K, 5_nm),
-        },
-        .analysis_plan = [](std::filesystem::path const& path) {
-            auto plan = dealloying::analysis::plans::basic(path);
-            plan.add<simulation::limit::Steps>().set_limit(1000);
-            return plan;
-        },
+    dealloying::Campaign campaign;
+    campaign.name = "composition-scan";
+    campaign.replicate_count = 4;
+    campaign.setups = {
+        dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm),
+        dealloying::setups::internal_cavity(0.20, 0.85_V, 300_K, 5_nm),
     };
+    campaign.analysis_plan = [](std::filesystem::path const& path) {
+        auto plan = dealloying::analysis::plans::basic(path);
+        plan.add<simulation::limit::Steps>().set_limit(1000);
+        return plan;
+    };
+
+    return campaign;
 };
 
 batch::Runner runner{ "results", 4 };
@@ -73,7 +72,7 @@ bool successful = runner.run<dealloying::Simulation>(make_campaign);
 
 Workers dispatch samples in setup order: all replicates of a setup are assigned before any replicate of the next setup. Workers can execute samples from successive setups concurrently. The number of workers is bounded by both the requested concurrency and the total sample count. Progress reporting tracks running, completed and failed samples. Pass `false` as the third constructor argument (`Runner{ path, concurrency, false }`) to disable the runner's terminal output, including progress and error messages; execution, return status and recorded results are independent of terminal reporting.
 
-`CampaignParameters` contains the algorithm-independent name, seed, replicate count and postprocessor. `Campaign<Simulation_>` combines these parameters with typed setups and an analysis-plan factory. The non-templated runner owns scheduling and output infrastructure. Only `run<Simulation>()` binds the typed campaign and constructs each simulation and its analysis plan; the rest is implemented in `runner.cpp`. The campaign stays local to the synchronous run, and the compiled executor borrows its parameters and typed operations until all workers have joined. The runner owns a geometry cache. Concurrent samples with exactly equal geometry specifications share one immutable geometry, even across setups, while physical state and rates remain independent. Geometry is released when its last owner is destroyed; later requests may reconstruct it. Arrange setups with similar geometries consecutively to reduce simultaneous geometry allocation. Choose concurrency according to available CPU cores and memory per simulation. The runner is single-use; create a new runner for each campaign. Failed samples are reported and prevent automatic postprocessing.
+`campaign::Base` defines the simulation-independent campaign data and execution interface. `Campaign<Simulation_>` implements that interface with typed setups and an analysis-plan factory, constructing each simulation and its analysis plan. The non-templated runner owns scheduling and output infrastructure; it borrows the campaign through its base interface until all workers have joined. The runner owns a geometry cache. Concurrent samples with exactly equal geometry specifications share one immutable geometry, even across setups, while physical state and rates remain independent. Geometry is released when its last owner is destroyed; later requests may reconstruct it. Arrange setups with similar geometries consecutively to reduce simultaneous geometry allocation. Choose concurrency according to available CPU cores and memory per simulation. The runner is single-use; create a new runner for each campaign. Failed samples are reported and prevent automatic postprocessing.
 
 **Explore:** [runner API](runner.h) · [worker implementation](runner.cpp) · [terminal reporting](terminal.h).
 
@@ -98,7 +97,7 @@ To fix a campaign's starting seed, set its serialized seed:
 ~~~cpp
 auto campaign = make_campaign();
 
-campaign.parameters.seed =
+campaign.seed =
     "00000001-00000002-00000003-00000004-"
     "00000005-00000006-00000007-00000008";
 ~~~
@@ -184,7 +183,7 @@ Campaigns can also define their own postprocessor:
 
 ~~~cpp
 auto campaign = make_campaign();
-campaign.parameters.postprocessor = [](std::filesystem::path const& path) {
+campaign.postprocessor = [](std::filesystem::path const& path) {
     batch::campaign::merge(path, "composition");
 };
 ~~~

@@ -47,16 +47,19 @@ namespace
             batch::Runner runner{ root, 1, false };
             const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
-                campaign.parameters.name = "seeds";
-                campaign.parameters.seed = std::string{seed};
-                campaign.parameters.replicate_count = 4;
+                campaign.name = "seeds";
+                campaign.seed = std::string{seed};
+                campaign.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
                 {
                     auto setup = make_batch_setup();
                     setup.name = "setup, " + std::to_string(i);
                     campaign.setups.push_back(std::move(setup));
                 }
-                ut::expect(campaign.sample_count() == 12u);
+                batch::campaign::Base const& base{ campaign };
+                ut::expect(base.setup_count() == 3u);
+                ut::expect(base.sample_count() == 12u);
+                ut::expect(base.setup_name(0) == "setup, 0");
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                     plan.add<kmc::observers::Settings>(path);
@@ -116,8 +119,8 @@ namespace
             batch::Runner runner{ root, 1, false };
             const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
-                campaign.parameters.name = "dispatch";
-                campaign.parameters.replicate_count = 3;
+                campaign.name = "dispatch";
+                campaign.replicate_count = 3;
                 for (int i{}; i < 2; ++i)
                 {
                     auto setup{ make_batch_setup() };
@@ -182,8 +185,8 @@ namespace
                 batch::Runner runner{ root, 1, false };
                 auto const success{ runner.run<TestSimulation>([&] {
                     batch::Campaign<TestSimulation> campaign;
-                    campaign.parameters.name = fail ? "failure" : "success";
-                    campaign.parameters.replicate_count = 1;
+                    campaign.name = fail ? "failure" : "success";
+                    campaign.replicate_count = 1;
                     campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
                         simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
@@ -196,7 +199,7 @@ namespace
                             plan.add<StopWithoutStepping>(false);
                         return plan;
                     };
-                    campaign.parameters.postprocessor = [&](std::filesystem::path const&) { postprocessed = true; };
+                    campaign.postprocessor = [&](std::filesystem::path const&) { postprocessed = true; };
                     return campaign;
                 }) };
                 ut::expect(success == not fail);
