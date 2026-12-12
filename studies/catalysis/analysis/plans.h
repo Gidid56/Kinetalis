@@ -17,7 +17,8 @@ namespace studies::catalysis::analysis::plans
         plan.add<kmc::observers::Settings>(path);
         plan.add<kmc::observers::Time>(path);
         plan.add<simulation::Performance>(path);
-        plan.add<Coverage>(path).set_resolution({100, 1.0});
+        plan.add<Coverage>(path);
+        plan.set_resolution({100, 1.05});
         return plan;
     }
 
@@ -27,7 +28,8 @@ namespace studies::catalysis::analysis::plans
         plan.add<kmc::observers::Settings>(path);
         plan.add<kmc::observers::Time>(path);
         plan.add<simulation::Performance>(path);
-        plan.add<Coverage>(path).set_resolution({100, 1.0});
+        plan.add<Coverage>(path);
+        plan.set_resolution({100, 1.05});
         return plan;
     }
 }
