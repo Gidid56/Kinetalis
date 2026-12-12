@@ -78,7 +78,7 @@ Observers implement the graphics-independent [observable contract](../simulation
 - Named status values and scalar history curves.
 - Multi-series history plots with accepted steps by default, or attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis. Observers may specify a different default using `observable::Plot::default_coordinate`. Explicit profile and distribution coordinates are unchanged.
 - Profiles and distributions with independent coordinates.
-- Individually collapsible plots, initially closed, with log/linear axes and observer-defined units. Time coordinates are shown in seconds.
+- Individually collapsible plots, initially closed, with logarithmic X and linear Y axes by default, configurable log/linear scales and observer-defined units. Nonpositive coordinates are omitted on logarithmic axes. Time coordinates are shown in seconds.
 
 Performance is reported per sampling step: ns/attempt for Metropolis and ns/step for KMC.
 
