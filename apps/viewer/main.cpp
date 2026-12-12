@@ -28,7 +28,7 @@ int run_magnetism()
         .set_magnetic_field(1_T);
 
     auto setup = setups::random(model, setups::fcc(20_nm));
-    Viewer<SpinModel> viewer{setup, analysis::plans::statistics<SpinModel>};
+    Viewer viewer{setup, analysis::plans::statistics<SpinModel>};
     return viewer.run().exec();
 }
 

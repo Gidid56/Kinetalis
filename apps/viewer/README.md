@@ -41,7 +41,7 @@ using SpinModel = model::Heisenberg;
 SpinModel model{300_K};
 model.set_energy_parameters(energy_parameter::ferromagnetic);
 auto setup = setups::random(model);
-Viewer<SpinModel> window{setup, analysis::plans::statistics<SpinModel>};
+Viewer window{setup, analysis::plans::statistics<SpinModel>};
 return window.run().exec();
 ~~~
 

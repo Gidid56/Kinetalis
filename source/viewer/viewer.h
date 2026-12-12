@@ -85,4 +85,13 @@ namespace viewer
             install(std::move(session), std::move(physical));
         }
     };
+
+    // A plan factory function identifies the simulation through its return type.
+    // The setup and visualization options are checked after deduction.
+    template <class Simulation_>
+    Application(typename Simulation_::Setup const&,
+        simulation::AnalysisPlan<Simulation_> (*)(std::filesystem::path const&),
+        typename SimulationVisualization<Simulation_>::Options = {})
+        -> Application<Simulation_>;
+
 }

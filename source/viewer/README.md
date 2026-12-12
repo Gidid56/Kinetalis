@@ -24,7 +24,7 @@ using namespace physics::unit::literals;
 using namespace studies::dealloying;
 
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-viewer::Application<Simulation> window{setup, analysis::plans::statistics};
+viewer::Application window{setup, analysis::plans::statistics};
 return window.run().exec();
 ~~~
 
@@ -35,7 +35,7 @@ viewer::Application<Simulation> window{setup, analysis::plans::statistics,
     { .trajectory_limit = 500'000 }};
 ~~~
 
-The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application takes `(setup, factory, options = {})` in its constructor; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
+The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application takes `(setup, factory, options = {})` in its constructor. For a plan factory function or a typed `simulation::PlanFactory`, the simulation type can be deduced from the returned analysis plan. Explicit template arguments remain available for custom adapters and other callables; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
 
 For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. New physical scenes are initially viewed along the z axis.
 
