@@ -1,6 +1,7 @@
 #pragma once
 #include "microstate/spin/spins.h"
 #include "physics/quantities.h"
+#include "magnetism/energy_parameter.h"
 #include <cmath>
 #include <concepts>
 #include <cstddef>
@@ -15,13 +16,14 @@ namespace studies::magnetism::hamiltonian
     public:
         using Energy = physics::quantity::Energy;
 
-        explicit Exchange(Energy coupling = {}) : coupling_{coupling}
+        explicit Exchange(EnergyParameter parameters = {}) : parameters_{parameters}
         {
-            if (not std::isfinite(coupling_.value()))
+            if (not std::isfinite(parameters_.exchange.value()))
                 throw std::invalid_argument{"Exchange coupling must be finite."};
         }
 
-        Energy coupling() const noexcept { return coupling_; }
+        EnergyParameter const& parameters() const noexcept { return parameters_; }
+        Energy coupling() const noexcept { return parameters_.exchange; }
 
         template <microstate::IsSpinMicrostate State_>
         Energy energy_change(State_ const& state, lattice::Index index,
@@ -32,7 +34,7 @@ namespace studies::magnetism::hamiltonian
             microstate::spin::Precise<typename State_::Value> neighbors{};
             for (auto neighbor : state.geometry().neighbors(index))
                 neighbors += microstate::spin::precise(state.spin(neighbor));
-            return -coupling_ * dot(difference, neighbors);
+            return -parameters_.exchange * dot(difference, neighbors);
         }
 
         Energy energy(microstate::IsSpinMicrostate auto const& state) const
@@ -46,7 +48,7 @@ namespace studies::magnetism::hamiltonian
                     if (neighbor > index)
                         sum += dot(spin, microstate::spin::precise(state.spin(neighbor)));
             }
-            return -coupling_ * sum;
+            return -parameters_.exchange * sum;
         }
 
     private:
@@ -57,6 +59,6 @@ namespace studies::magnetism::hamiltonian
             else return a.dot(b);
         }
 
-        Energy coupling_;
+        EnergyParameter parameters_;
     };
 }

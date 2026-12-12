@@ -30,7 +30,7 @@ namespace
     {
         using Sim = Simulation<Value_>;
         typename Sim::Setup result;
-        result.model = typename Sim::Model{magnetic::hamiltonian::Exchange{coupling}, temperature};
+        result.model = typename Sim::Model{magnetic::hamiltonian::Exchange{magnetic::EnergyParameter{.exchange = coupling}}, temperature};
         result.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         result.geometry.emplace(lattice::Specification{
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),

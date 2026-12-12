@@ -1,23 +1,37 @@
 #include "pch.h"
+#include "dealloying/setups/setups.h"
+#include "dealloying/projects/mechanism/plans.h"
+#include "dealloying/viewer.h"
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "magnetism/viewer.h"
 
 using namespace physics::unit::literals;
-using namespace studies::magnetism;
 
-int run_viewer()
+int run_dealloying()
 {
-    using SpinModel = HeisenbergModel;
+    using namespace studies::dealloying;
+
+    Viewer viewer;
+    auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
+    viewer.create(setup, projects::mechanism::plans::regime_outcome);
+    return viewer.run().exec();
+}
+
+int run_magnetism()
+{
+    using namespace studies::magnetism;
+    using SpinModel = mode::Heisenberg;
+
     Viewer<SpinModel> viewer;
-    auto setup = setups::random(SpinModel{hamiltonian::Exchange{0.01_eV}, 300_K});
+    auto setup = setups::random(SpinModel{});
     viewer.create(setup, analysis::plans::statistics<SpinModel>);
     return viewer.run().exec();
 }
 
 int main()
 {
-    try { return run_viewer(); }
+    try { return run_magnetism(); }
     catch (std::exception const& exception)
     {
         std::print("\nError: {}\n\n", exception.what());

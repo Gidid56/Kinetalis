@@ -2,6 +2,7 @@
 #include "microstate/spin/spins.h"
 #include "hamiltonian/exchange.h"
 #include "physics/quantities.h"
+#include "physics/literals.h"
 #include "metropolis/simulation.h"
 #include "batch/campaign.h"
 #include <cmath>
@@ -39,7 +40,7 @@ namespace studies::magnetism
             Value value;
         };
 
-        explicit Model(Hamiltonian hamiltonian = Hamiltonian{}, Temperature temperature = {})
+        explicit Model(Hamiltonian hamiltonian = Hamiltonian{}, Temperature temperature = 300_K)
             : hamiltonian_{std::move(hamiltonian)}, temperature_{temperature}
         {
             if (not std::isfinite(temperature_.value()) or temperature_.value() < 0.)
@@ -79,9 +80,12 @@ namespace studies::magnetism
         Temperature temperature_;
     };
 
-    using IsingModel = Model<microstate::spin::Ising>;
-    using XYModel = Model<microstate::spin::XY>;
-    using HeisenbergModel = Model<microstate::spin::Heisenberg>;
+    namespace mode
+    {
+        using Ising = Model<microstate::spin::Ising>;
+        using XY = Model<microstate::spin::XY>;
+        using Heisenberg = Model<microstate::spin::Heisenberg>;
+    }
 
     template <class Model_> using Setup = simulation::Setup<Model_>;
     template <class Model_> using Simulation = metropolis::Simulation<Model_>;

@@ -40,7 +40,7 @@ namespace
         state.fill(rng);
         for (auto exchange : {Energy{0.01_eV}, Energy{-0.01_eV}})
         {
-            Model model{Exchange{exchange}, 300_K};
+            Model model{Exchange{magnetic::EnergyParameter{.exchange = exchange}}, 300_K};
             for (unsigned i{}; i < 50; ++i)
             {
                 auto const before{model.energy(state)};
@@ -64,7 +64,7 @@ namespace
         for (bool periodic : {false, true})
         {
             typename Model::Microstate state{specification(periodic)};
-            const Model model{Exchange{0.01_eV}, 300_K};
+            const Model model{Exchange{}, 300_K};
             double bonds{};
             for (auto site : state.geometry().sites())
                 bonds += static_cast<double>(state.geometry().neighbor_count(site.index())) / 2.;
@@ -80,7 +80,7 @@ namespace
         typename Simulation::Setup setup;
         setup.geometry.emplace(specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-        setup.model = Model{Exchange{0.01_eV}, 300_K};
+        setup.model = Model{Exchange{}, 300_K};
         setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
             typename Model::Microstate state{std::move(geometry)};
             state.fill(rng);
@@ -130,7 +130,7 @@ namespace
     {
         using Sim = magnetic::Simulation<Model_>;
         using Value = typename Model_::Value;
-        const Model_ model{Exchange{0.01_eV}, 300_K};
+        const Model_ model{Exchange{}, 300_K};
         auto aligned = magnetic::setups::aligned(model, magnetic::setups::fcc(1200_pm));
         auto random = magnetic::setups::random(model, magnetic::setups::fcc(1200_pm));
         random.seed = simulation::Seed{1,2,3,4,5,6,7,8};
@@ -162,10 +162,29 @@ namespace
     }
 
     ut::suite<"magnetism.model"> tests = [] {
+        "magnetic defaults are physical and energy parameters are configurable"_test = [] {
+            const magnetic::mode::Ising ising{};
+            const magnetic::mode::XY xy{};
+            const magnetic::mode::Heisenberg heisenberg{};
+            ut::expect(ising.temperature() == 300_K);
+            ut::expect(xy.temperature() == 300_K);
+            ut::expect(heisenberg.temperature() == 300_K);
+            ut::expect(ising.hamiltonian().coupling() == 0.01_eV);
+            ut::expect(xy.hamiltonian().coupling() == 0.01_eV);
+            ut::expect(heisenberg.hamiltonian().parameters().exchange == 0.01_eV);
+            const magnetic::mode::Heisenberg custom{
+                Exchange{magnetic::EnergyParameter{.exchange = -0.02_eV}}, 100_K};
+            ut::expect(custom.temperature() == 100_K);
+            ut::expect(custom.hamiltonian().coupling() == -0.02_eV);
+            const magnetic::mode::Ising zero{Exchange{magnetic::EnergyParameter{.exchange = Energy{}}}, 0_K};
+            ut::expect(zero.hamiltonian().coupling() == Energy{});
+            ut::expect(zero.temperature() == 0_K);
+        };
+
         "study setup and plan factories support all spin representations"_test = [] {
-            check_study_factories<magnetic::IsingModel>();
-            check_study_factories<magnetic::XYModel>();
-            check_study_factories<magnetic::HeisenbergModel>();
+            check_study_factories<magnetic::mode::Ising>();
+            check_study_factories<magnetic::mode::XY>();
+            check_study_factories<magnetic::mode::Heisenberg>();
         };
 
         "Hamiltonians can be substituted independently of the spin proposal mechanism"_test = [] {
@@ -201,7 +220,7 @@ namespace
 
         "exchange coupling and model temperature are validated separately"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                Exchange exchange{Energy{std::numeric_limits<double>::infinity()}};
+                Exchange exchange{magnetic::EnergyParameter{.exchange = Energy{std::numeric_limits<double>::infinity()}}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
                 magnetic::Model<spin::Ising> model{Exchange{}, physics::quantity::AbsoluteTemperature{-1.}};
@@ -214,7 +233,7 @@ namespace
         };
 
         "Ising spin flip has the analytical energy cost"_test = [] {
-            magnetic::Model<spin::Ising> model{Exchange{0.01_eV}, 300_K};
+            magnetic::Model<spin::Ising> model{Exchange{}, 300_K};
             microstate::Spins<spin::Ising> state{specification()};
             const auto neighbors{state.geometry().neighbor_count(0)};
             const auto delta{model.energy_change(state, {0, -1})};
