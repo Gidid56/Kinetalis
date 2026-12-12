@@ -120,6 +120,7 @@ namespace microstate
         physics::Fraction fraction(Element) const;
         std::size_t broken_bonds() const;
         std::size_t surface_atoms(std::size_t vacancies = 1) const;
+        // Extended XYZ in angstroms; IDs identify lattice sites, not moving atoms.
         std::string to_xyz_file(bool bulk, std::size_t precision = 6) const;
 
         auto const& label() const noexcept { return label_; }

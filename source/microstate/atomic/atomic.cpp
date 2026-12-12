@@ -206,7 +206,7 @@ namespace microstate
         auto const site_count{ std::ranges::count_if(sites(), include) };
 
         std::string text;
-        text.reserve(256 + 64 * site_count);
+        text.reserve(256 + 80 * site_count);
 
         auto output{ std::back_inserter(text) };
         auto append_number = [&](std::floating_point auto const value) {
@@ -226,13 +226,23 @@ namespace microstate
 
         std::format_to(
             output,
-            "\" Properties=species:S:1:pos:R:3 pbc=\"{} {} {}\"",
+            "\" Properties=species:S:1:pos:R:3:id:I:1:n_neighb:I:1 pbc=\"{} {} {}\"",
             periodic(math::Axis::x),
             periodic(math::Axis::y),
             periodic(math::Axis::z));
 
         if (not label_.empty())
-            std::format_to(output, " Label={}", label_);
+        {
+            text += " Label=\"";
+            for (char character : label_)
+            {
+                if (character == '\\' or character == '"') text += '\\';
+                if (character == '\n') text += "\\n";
+                else if (character == '\r') text += "\\r";
+                else text += character;
+            }
+            text += '"';
+        }
 
         text += '\n';
 
@@ -246,7 +256,7 @@ namespace microstate
             for (const double coordinate : (site.position() / unit).values())
                 append_number(coordinate);
 
-            text += '\n';
+            std::format_to(output, "{} {}\n", site.index(), static_cast<unsigned>(site.coordination()));
         }
 
         return text;

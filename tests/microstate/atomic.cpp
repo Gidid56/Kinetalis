@@ -7,6 +7,9 @@
 #include <concepts>
 #include <format>
 #include <string>
+#include <sstream>
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <ranges>
 #include <stdexcept>
@@ -66,6 +69,50 @@ namespace
     static_assert(std::same_as<decltype(std::declval<Atomic<> const&>().geometry()), Geometry const&>);
 
     ut::suite<"microstate.atomic"> atomic_tests = [] {
+        "extended XYZ retains full-state coordination and lattice site identifiers"_test = [] {
+            auto crystal{make_fcc()};
+            crystal.set_element(0, none);
+            crystal.set_element(1, Ag);
+            crystal.set_label("Ag Au test");
+
+            for (bool bulk : {false, true})
+            {
+                std::istringstream input{crystal.to_xyz_file(bulk)};
+                std::size_t count{};
+                input >> count;
+                input.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                std::string header;
+                std::getline(input, header);
+                ut::expect(header.find("Properties=species:S:1:pos:R:3:id:I:1:n_neighb:I:1") != std::string::npos);
+                ut::expect(header.find("Lattice=\"") != std::string::npos);
+                ut::expect(header.find("Origin=\"") != std::string::npos);
+                ut::expect(header.find("pbc=\"T T T\"") != std::string::npos);
+                ut::expect(header.find("Label=\"Ag Au test\"") != std::string::npos);
+                ut::expect(count == (bulk ? crystal.number_atoms() : crystal.surface_atoms()));
+
+                std::size_t rows{};
+                for (auto site : crystal.sites())
+                {
+                    if (not site.is_occupied() or (not bulk and not site.is_surface())) continue;
+
+                    std::string element;
+                    double x{}, y{}, z{};
+                    std::uint64_t id{};
+                    unsigned coordination{};
+                    const bool read{static_cast<bool>(input >> element >> x >> y >> z >> id >> coordination)};
+                    ut::expect(read);
+                    if (not read) break;
+                    ut::expect(element == std::string{symbol(site.element())});
+                    ut::expect(id == static_cast<std::uint64_t>(site.index()));
+                    ut::expect(coordination == static_cast<unsigned>(site.coordination()));
+                    ++rows;
+                }
+                ut::expect(rows == count);
+                std::string extra;
+                ut::expect(not static_cast<bool>(input >> extra));
+            }
+        };
+
         "XYZ format preserves bulk and terminal snapshot options"_test = [] {
             auto crystal{make_fcc()};
             microstate::format::XYZ surface{ .precision = 8 };
