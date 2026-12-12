@@ -2,6 +2,7 @@
 #include "viewer/physical.h"
 #include "site_controls.h"
 #include "viewer/rendering/spheres.h"
+#include "viewer/rendering/cylinders.h"
 #include "viewer/synchronization/state_buffer.h"
 #include "microstate/molecule/molecules.h"
 
@@ -15,6 +16,8 @@ namespace viewer::molecular
     using Microstate = microstate::Molecules;
     using SpeciesId = Microstate::SpeciesId;
 
+    enum class ViewMode { ball_and_stick, space_filling, species };
+
     class View final : public PhysicalView
     {
     public:
@@ -26,7 +29,6 @@ namespace viewer::molecular
         void select(ObjectId) override;
         void clear_selection() override;
         void show_controls() override;
-        std::vector<VisibilityControl> visibility_controls() override;
         void show_inspection() override;
         void show_export_controls(Task) override;
 
@@ -37,19 +39,25 @@ namespace viewer::molecular
         }
 
     private:
+        bool visible(Vector3 const& anchor) const noexcept;
         void update(std::size_t index);
         void update_all();
+        void update_bonds();
         void set_selection(ObjectId);
 
         Microstate const& live_;
         Microstate::SharedSpecies definitions_;
         StateBuffer<SpeciesId> states_;
         std::vector<SpeciesId> displayed_;
+        std::size_t slots_per_site_;
         rendering::Spheres spheres_;
+        rendering::Cylinders bonds_;
         ui::SiteControls controls_;
-        float diameter_{};
+        rendering::Slice slice_{};
+        float atom_size_{}, species_size_{};
+        ViewMode mode_{ViewMode::ball_and_stick};
         ObjectId selected_{};
-        bool show_vacant_{};
+        bool show_vacant_{}, bonds_dirty_{true};
         std::string export_error_;
     };
 }
