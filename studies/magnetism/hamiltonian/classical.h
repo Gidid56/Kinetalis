@@ -2,6 +2,7 @@
 #include "exchange.h"
 #include "magnetism/magnetic_field.h"
 #include "physics/equations/magnetism.h"
+#include "physics/constants.h"
 #include <cmath>
 #include <concepts>
 #include <stdexcept>
@@ -19,11 +20,12 @@ namespace studies::magnetism::hamiltonian
         using Direction = math::Vector<3, physics::Factor>;
 
         explicit Classical(EnergyParameter parameters = {},
-            Direction axis = Direction::unit_z(), MagneticField field = {})
+            Direction axis = Direction::unit_z(),
+            physics::quantity::MagneticMoment moment = physics::constant::bohr_magneton)
         {
             set_energy_parameters(parameters);
             set_anisotropy_axis(axis);
-            set_magnetic_field(field);
+            set_magnetic_moment(moment);
         }
 
         Classical& set_energy_parameters(EnergyParameter parameters)
@@ -42,41 +44,36 @@ namespace studies::magnetism::hamiltonian
             return *this;
         }
 
-        Classical& set_magnetic_field(MagneticField field)
+        Classical& set_magnetic_moment(physics::quantity::MagneticMoment moment)
         {
-            if (not std::isfinite(field.strength.value()) or
-                not std::isfinite(field.moment.value()) or field.moment.value() < 0.)
-                throw std::invalid_argument{"Magnetic field and nonnegative moment must be finite."};
-            field.direction = normalized(field.direction);
-            const auto zeeman = physics::equations::magnetism::zeeman_energy(field.moment, field.strength);
-            if (not std::isfinite(zeeman.value()))
-                throw std::invalid_argument{"Zeeman energy must be finite."};
-            field_ = field;
-            zeeman_ = zeeman;
+            if (not std::isfinite(moment.value()) or moment.value() < 0.)
+                throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};
+            moment_ = moment;
             return *this;
-        }
-
-        Classical& set_magnetic_field(physics::quantity::MagneticFluxDensity strength)
-        {
-            auto field = field_;
-            field.strength = strength;
-            return set_magnetic_field(field);
         }
 
         EnergyParameter const& parameters() const noexcept { return parameters_; }
         Direction const& axis() const noexcept { return axis_; }
-        MagneticField const& field() const noexcept { return field_; }
-        Energy zeeman_energy() const noexcept { return zeeman_; }
+        physics::quantity::MagneticMoment magnetic_moment() const noexcept { return moment_; }
+
+        Energy zeeman_energy(MagneticField const& field) const
+        {
+            const auto energy = physics::equations::magnetism::zeeman_energy(moment_, field.strength());
+            if (not std::isfinite(energy.value()))
+                throw std::invalid_argument{"Zeeman energy must be finite."};
+            return energy;
+        }
 
         template <microstate::IsSpinMicrostate State_>
         Energy energy_change(State_ const& state, lattice::Index index,
-            typename State_::Value trial) const
+            typename State_::Value trial, MagneticField const& field = MagneticField{}) const
         {
             const auto old{direction(state.spin(index))};
             const auto next{direction(trial)};
             const auto difference{next - old};
+            const auto zeeman = zeeman_energy(field);
             auto delta{exchange_.energy_change(state, index, trial) +
-                onsite(next) - onsite(old)};
+                onsite(next, field.direction(), zeeman) - onsite(old, field.direction(), zeeman)};
             if constexpr (not std::same_as<typename State_::Value, microstate::spin::Ising>)
                 if (parameters_.dmi != Energy{})
                 {
@@ -89,12 +86,14 @@ namespace studies::magnetism::hamiltonian
             return delta;
         }
 
-        Energy energy(microstate::IsSpinMicrostate auto const& state) const
+        Energy energy(microstate::IsSpinMicrostate auto const& state,
+            MagneticField const& field = MagneticField{}) const
         {
             auto total{exchange_.energy(state)};
-            if (parameters_.anisotropy != Energy{} or zeeman_ != Energy{})
+            const auto zeeman = zeeman_energy(field);
+            if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
-                    total += onsite(direction(spin));
+                    total += onsite(direction(spin), field.direction(), zeeman);
 
             using State = std::remove_cvref_t<decltype(state)>;
             if constexpr (not std::same_as<typename State::Value, microstate::spin::Ising>)
@@ -147,17 +146,16 @@ namespace studies::magnetism::hamiltonian
             return forward ? result : -result;
         }
 
-        Energy onsite(Direction const& spin) const
+        Energy onsite(Direction const& spin, Direction const& field_direction, Energy zeeman) const
         {
             const auto projection{spin.dot(axis_)};
             return -parameters_.anisotropy * projection.square() -
-                zeeman_ * spin.dot(field_.direction);
+                zeeman * spin.dot(field_direction);
         }
 
         Exchange exchange_{};
         EnergyParameter parameters_{};
         Direction axis_{Direction::unit_z()};
-        MagneticField field_{};
-        Energy zeeman_{};
+        physics::quantity::MagneticMoment moment_{physics::constant::bohr_magneton};
     };
 }
