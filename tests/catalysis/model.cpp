@@ -54,6 +54,15 @@ namespace
             ut::expect(std::abs(coverage.vacancy_fraction() - state.fraction(vacant).value()) < 1e-12);
             ut::expect(std::abs(sim.rate_tree().rate_sum().value() / expected.value() - 1.) < 1e-12);
             ut::expect(sim.time().value() > 0.);
+            const auto expected_activity{static_cast<double>(coverage.adsorbed()) /
+                (6.02214076e23 * sim.time().value())};
+            ut::expect(std::abs(coverage.activity_rate(coverage.adsorbed()).value() / expected_activity - 1.) < 1e-12);
+            simulation::Observables observations;
+            coverage.describe(observations);
+            ut::expect(observations.plots.size() == std::size_t{2});
+            ut::expect(observations.plots[0].log_x and observations.plots[1].log_x);
+            ut::expect(observations.plots[1].y_unit == "fkat");
+            ut::expect(std::abs(observations.plots[1].curves[0].y[0] * 1e-15 / expected_activity - 1.) < 1e-12);
         };
 
         "square surface and vacant pair rates"_test = [] {
