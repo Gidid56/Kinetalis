@@ -1,5 +1,4 @@
 #include "molecular.h"
-#include "molecular_slots.h"
 #include "viewer/property_table.h"
 #include "utility/file.h"
 
@@ -8,8 +7,6 @@
 #include <exception>
 #include <filesystem>
 #include <format>
-#include <limits>
-#include <stdexcept>
 #ifdef _WIN32
 #include "viewer/dialog/windows.h"
 #endif
@@ -32,124 +29,49 @@ namespace
         return Color4{to_magnum(palette[(id - 1) % palette.size()]), 1.f};
     }
 
-    bool same_slice(rendering::Slice const& a, rendering::Slice const& b)
-    {
-        return a.axis == b.axis and a.minimum == b.minimum and a.maximum == b.maximum;
-    }
 }
 
 View::View(Microstate const& state)
     : live_{state}, definitions_{state.shared_species()}, states_{state.size()},
-      displayed_(state.size()), slots_per_site_{atom_slots(*definitions_)},
-      spheres_{sphere_count(state.size(), slots_per_site_,
-          static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max()))},
-      controls_{state.geometry()}, atom_size_{controls_.spacing()}, species_size_{controls_.spacing()}
+      displayed_(state.size()), spheres_{state.size()},
+      controls_{state.geometry()}, diameter_{controls_.spacing()}
 {
     for (auto site : state.sites()) publish(site.index(), site.species());
     synchronize(Task::pause);
 }
 
-bool View::visible(Vector3 const& anchor) const noexcept
-{
-    return not slice_.enabled() or
-        (anchor[slice_.axis] >= slice_.minimum and anchor[slice_.axis] <= slice_.maximum);
-}
-
 void View::update(std::size_t index)
 {
-    const auto anchor{to_magnum(geometry().position(static_cast<lattice::Index>(index)))};
     const auto id{displayed_[index]};
     const auto object{static_cast<ObjectId>(index + 1)};
-    const auto highlight = [&](Color4 color) {
-        if (object == selected_)
-            for (std::size_t component{}; component < 3; ++component)
-                color[component] = std::min(1.f, 1.5f * color[component] + .15f);
-        return color;
-    };
+    auto color{species_color(id)};
+    if (object == selected_)
+        for (std::size_t component{}; component < 3; ++component)
+            color[component] = std::min(1.f, 1.5f * color[component] + .15f);
 
-    const auto first{index * slots_per_site_};
-    std::size_t used{};
-    if (visible(anchor))
-    {
-        if (id == microstate::molecule::vacant)
-        {
-            if (show_vacant_)
-                spheres_.set(first + used++, {anchor, .10f * controls_.spacing(),
-                    highlight(species_color(id)), object});
-        }
-        else if (mode_ == ViewMode::species)
-        {
-            spheres_.set(first + used++, {anchor, .5f * species_size_,
-                highlight(species_color(id)), object});
-        }
-        else
-        {
-            const auto scale{atom_size_ / controls_.spacing() *
-                (mode_ == ViewMode::ball_and_stick ? .25f : 1.f)};
-            for (auto const& site : definitions_->definition(id).sites())
-            {
-                const auto radius{static_cast<float>((site.atom.display_radius() / 1_nm).value()) * scale};
-                const Color4 color{to_magnum(chemistry::element::color(site.atom.element)), 1.f};
-                spheres_.set(first + used++, {anchor + to_magnum(site.position), radius,
-                    highlight(color), object});
-            }
-        }
-    }
-
-    // A smaller or vacant species must clear all formerly occupied slots.
-    for (; used < slots_per_site_; ++used)
-        spheres_.set(first + used, {});
+    const auto radius{id == microstate::molecule::vacant
+        ? (show_vacant_ ? .10f * controls_.spacing() : 0.f)
+        : .5f * controls_.spacing()};
+    spheres_.set(index, {to_magnum(geometry().position(static_cast<lattice::Index>(index))),
+        radius, color, object});
 }
 
 void View::update_all()
 {
     for (std::size_t i{}; i < displayed_.size(); ++i) update(i);
-    bonds_dirty_ = true;
-}
-
-void View::update_bonds()
-{
-    if (mode_ != ViewMode::ball_and_stick) return;
-    std::vector<rendering::Line> lines;
-    const Color4 color{to_magnum(utility::color::lightGray), 1.f};
-    constexpr auto max_lines{static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max()) / 2};
-    for (std::size_t i{}; i < displayed_.size(); ++i)
-    {
-        const auto id{displayed_[i]};
-        if (id == microstate::molecule::vacant) continue;
-        const auto anchor{to_magnum(geometry().position(static_cast<lattice::Index>(i)))};
-        if (not visible(anchor)) continue;
-        auto const& definition{definitions_->definition(id)};
-        const auto atoms{definition.sites()};
-        if (definition.bonds().size() > max_lines - lines.size())
-            throw std::length_error{"Too many molecular bonds for one GPU mesh."};
-        for (auto const& bond : definition.bonds())
-            lines.push_back({anchor + to_magnum(atoms[bond.first].position),
-                anchor + to_magnum(atoms[bond.second].position), color});
-    }
-    bonds_.set(lines);
-    bonds_dirty_ = false;
 }
 
 void View::synchronize(Task)
 {
-    if (states_.consume([this](std::size_t index, SpeciesId id) {
+    states_.consume([this](std::size_t index, SpeciesId id) {
         displayed_[index] = id;
         update(index);
-    }))
-        bonds_dirty_ = true;
+    });
 }
 
 void View::draw(Camera3D& camera, bool picking)
 {
-    // Slabs are applied to molecular anchors during expansion, so all atoms
-    // and bonds of a selected molecule remain visible together.
-    if (not picking and mode_ == ViewMode::ball_and_stick)
-    {
-        if (bonds_dirty_) update_bonds();
-        bonds_.draw(camera);
-    }
-    spheres_.draw(camera, picking);
+    spheres_.draw(camera, picking, diameter_ / controls_.spacing(), controls_.slice());
 }
 
 void View::set_selection(ObjectId id)
@@ -169,32 +91,9 @@ void View::clear_selection() { set_selection(0); }
 
 void View::show_controls()
 {
-    const auto old_mode{mode_};
-    const auto old_vacant{show_vacant_};
-    const auto old_atom_size{atom_size_};
-    const auto old_species_size{species_size_};
-    constexpr char const* modes[]{"Ball and stick", "Space filling", "Species"};
-    int mode{static_cast<int>(mode_)};
-    ui::labeled_input("Mode", ui::SiteControls::label_width());
-    if (ImGui::Combo("##molecular_mode", &mode, modes, 3))
-        mode_ = static_cast<ViewMode>(mode);
+    controls_.show(diameter_, controls_.spacing());
 
-    ImGui::Checkbox("Vacant sites", &show_vacant_);
-    if (mode_ == ViewMode::species)
-        controls_.show(species_size_, controls_.spacing());
-    else
-        controls_.show(atom_size_, controls_.spacing());
-
-    const auto slice{controls_.slice()};
-    if (mode_ != old_mode or show_vacant_ != old_vacant or
-        atom_size_ != old_atom_size or species_size_ != old_species_size or
-        not same_slice(slice_, slice))
-    {
-        slice_ = slice;
-        update_all();
-    }
-
-    if (mode_ == ViewMode::species and ImGui::TreeNode("Species colors"))
+    if (ImGui::TreeNode("Species colors"))
     {
         std::size_t id{};
         for (auto const& species : definitions_->definitions())
@@ -208,6 +107,11 @@ void View::show_controls()
         }
         ImGui::TreePop();
     }
+}
+
+std::vector<PhysicalView::VisibilityControl> View::visibility_controls()
+{
+    return {{"Vacant sites", &show_vacant_, [this] { update_all(); }}};
 }
 
 void View::show_inspection()
