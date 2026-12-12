@@ -66,7 +66,7 @@ namespace studies::catalysis::setups
     }
 
     template <class Model_>
-    inline simulation::Setup<Model_> oxidation_setup(Kinetics kinetics, lattice::Specification geometry)
+    inline simulation::Setup<Model_> oxidation_setup(typename Model_::Kinetics kinetics, lattice::Specification geometry)
     {
         namespace species = chemistry::species;
         auto definitions = std::make_shared<Microstate::SpeciesTable const>(
@@ -104,7 +104,7 @@ namespace studies::catalysis::setups
     inline simulation::Setup<ZGBModel> zgb(physics::Fraction y = .45, std::size_t cells = 200)
     {
         if (cells < 3) throw std::invalid_argument{"ZGB requires at least three cells per direction."};
-        auto setup{oxidation_setup<ZGBModel>(zgb_kinetics(y), square(cells * 400_pm, 400_pm))};
+        auto setup{oxidation_setup<ZGBModel>(ZGBKinetics{y}, square(cells * 400_pm, 400_pm))};
         setup.name = "ZGB benchmark";
         return setup;
     }
