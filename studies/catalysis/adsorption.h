@@ -40,7 +40,8 @@ namespace studies::catalysis
         {
             using namespace physics::constant;
             const auto thermal_energy{k_B * temperature()};
-            return kmc::Rate{pressure_ * area_ / physics::sqrt(2u * pi * molecular_mass * thermal_energy)};
+            const auto pressure{physics::ensure<physics::Domain::non_negative>(pressure_)};
+            return pressure * area_ / physics::sqrt(2u * pi * molecular_mass * thermal_energy);
         }
 
         kmc::Rate desorption_rate() const
