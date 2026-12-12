@@ -1,5 +1,20 @@
 # Catalysis
 
+## CO adsorption on Pd(100)
+
+The [first kmos tutorial](https://kmos.readthedocs.io/en/latest/tutorials/first_model_api.html) defines independent adsorption sites with reversible CO occupation. The model uses a 3.5 angstrom square lattice spacing, a 10 angstrom cell height, and initially vacant sites. The default temperature is 600 K, pressure 1 bar, and effective adsorption free energy -0.5 eV. The rates are $k_a=pA/\\sqrt{2\\pi m k_B T}$ and $k_d=k_a\\exp(\\Delta G/k_BT)$. CO mass is 28.0101 atomic mass units. The default site area is the square of the spacing. These are the tutorial rate laws, not a pressure-independent desorption model; at zero pressure both rates vanish. No lateral interaction is included.
+
+~~~cpp
+AdsorptionSimulation sim{setups::adsorption()};
+auto plan = analysis::plans::adsorption("results");
+plan.add<simulation::limit::Steps>().set_limit(100'000);
+sim.run(plan);
+~~~
+
+The coverage observer updates counts after accepted events and reports site fractions and cumulative mean activity per site as functions of physical time. The stationary CO coverage for positive pressure is $1/(1+\\exp(\\Delta G/k_BT))$. The viewer starts the adsorption example with zero effective free energy for readily visible reversible occupation; the setup defaults retain the tutorial parameters. Select other study entry points in `apps/viewer/main.cpp`.
+
+## Finite-rate CO oxidation
+
 A minimal continuous-time KMC example using the molecular microstate. The study
 models CO adsorption, dissociative oxygen adsorption and CO oxidation on a
 periodic square adsorption lattice. Each species occupies one lattice site;
