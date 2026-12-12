@@ -57,18 +57,23 @@ namespace viewer::ui
             snap_slider_float("##size", size, .05f * spacing_, 2.f * spacing_, default_size);
 
             constexpr char const* axes[]{"X", "Y", "Z"};
-            const auto start = GetCursorPosX();
             const auto available = GetContentRegionAvail().x;
-            const auto width = axis_width();
             Checkbox("Slice", &enabled_);
-            if (available >= control_width("Slice") + GetStyle().ItemSpacing.x + width)
-                SameLine(start + available - width);
-            SetNextItemWidth(width);
-            Combo("##slice_axis", &axis_, axes, 3);
-            if (IsItemHovered()) SetTooltip("Slice axis");
-
             if (enabled_)
             {
+                const auto& style = GetStyle();
+                const auto width = axis_width() + style.FramePadding.x;
+                const auto label = CalcTextSize("Axis").x;
+                const auto required = control_width("Slice") + 2 * style.ItemSpacing.x
+                    + label + width;
+                if (available >= required)
+                    SameLine();
+                AlignTextToFramePadding();
+                TextUnformatted("Axis");
+                SameLine();
+                SetNextItemWidth(std::min(width, std::max(1.f, GetContentRegionAvail().x)));
+                Combo("##slice_axis", &axis_, axes, 3);
+
                 labeled_input("Center", labels);
                 snap_slider_float("##slice_center", center_, 0.f, 1.f, .5f, "%.2f");
                 labeled_input("Width", labels);
