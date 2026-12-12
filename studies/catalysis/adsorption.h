@@ -88,7 +88,7 @@ namespace studies::catalysis
                 default: throw std::invalid_argument{"Unknown adsorption process."};
             }
         }
-        void refresh_rates() { refresh_classes([this](auto key) { return rate(descriptor(key)); }); }
+        void refresh_rates() {} // The KMC engine refreshes registered classes.
         std::string settings() const
         {
             return std::format("Temperature = {}\nCO pressure = {}\nEffective adsorption free energy = {}\nSite area = {}\nCO adsorption rate = {}\nCO desorption rate = {}\n",
