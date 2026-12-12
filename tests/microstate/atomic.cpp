@@ -4,6 +4,8 @@
 #include <array>
 #include <boost/ut.hpp>
 #include <concepts>
+#include <format>
+#include <string>
 #include <memory>
 #include <ranges>
 #include <stdexcept>
@@ -95,6 +97,25 @@ namespace
             ut::expect(after.find("[Site composition]") != std::string::npos);
             ut::expect(after.find("Neighbor cutoff") == std::string::npos);
             ut::expect(std::format("{}", crystal.geometry()) == geometry_text);
+        };
+
+        "compiled atomic operations agree across environment types"_test = [] {
+            using Environment = microstate::atomic::ElementCoordination<Ag, Au>;
+            auto plain{ make_fcc() };
+            Atomic<Environment> cached{ plain.shared_geometry() };
+            constexpr std::array basis{ Ag, Au, Au, Cu };
+            plain.fill_basis(basis);
+            cached.fill_basis(basis);
+            plain.set_element(0, none);
+            cached.set_element(0, none);
+
+            ut::expect(plain.number_atoms() == cached.number_atoms());
+            ut::expect(plain.solid_fraction() == cached.solid_fraction());
+            ut::expect(plain.fraction(Ag) == cached.fraction(Ag));
+            ut::expect(plain.broken_bonds() == cached.broken_bonds());
+            ut::expect(plain.surface_atoms() == cached.surface_atoms());
+            ut::expect(std::format("{}", plain) == std::format("{}", cached));
+            ut::expect(plain.to_xyz_file(true) == cached.to_xyz_file(true));
         };
 
         "atomic state requires a non-null geometry"_test = [] {

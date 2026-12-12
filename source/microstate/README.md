@@ -39,7 +39,7 @@ using Microstate = microstate::Atomic<
     microstate::atomic::ElementCoordination<Ag, Au>>;
 ~~~
 
-Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
+The core library explicitly instantiates `Atomic` for `atomic::Coordination` and `atomic::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [atomic.cpp](atomic/atomic.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Atomic microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
 
 For example, initialize an ordered FCC alloy:
 

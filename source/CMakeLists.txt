@@ -7,6 +7,7 @@ target_sources(
     kinetalis_core
     PRIVATE
         lattice/geometry.cpp
+        microstate/atomic/atomic.cpp
 
 
         utility/csv.cpp

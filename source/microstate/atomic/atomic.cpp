@@ -1,7 +1,30 @@
-#pragma once
+#include "atomic.h"
+
+#include <concepts>
+#include <iterator>
+#include <limits>
+#include <memory>
 
 namespace microstate
 {
+    template <class Environment_>
+    Atomic<Environment_>::Atomic(lattice::SharedGeometry geometry)
+        : geometry_{ std::move(geometry) }
+    {
+        if (not geometry_)
+            throw std::invalid_argument{ "Atomic microstate requires a geometry." };
+
+        for (auto const& site : geometry_->sites())
+            if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
+                throw std::overflow_error{ "Increase atomic::Count size." };
+
+        states_.resize(geometry_->size());
+    }
+
+    template <class Environment_>
+    Atomic<Environment_>::Atomic(lattice::Specification specification)
+        : Atomic{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
+
     template <class Environment_>
     void Atomic<Environment_>::fill(Element element)
     {
@@ -231,33 +254,38 @@ namespace microstate
 }
 
 template <class Environment_>
-struct std::formatter<microstate::Atomic<Environment_>> : std::formatter<std::string_view>
+std::format_context::iterator std::formatter<microstate::Atomic<Environment_>>::format(
+    microstate::Atomic<Environment_> const& crystal, std::format_context& context) const
 {
-    auto format(microstate::Atomic<Environment_> const& crystal, std::format_context& context) const
-    {
-        std::map<chemistry::Element, std::size_t> populations;
-        for (auto site : crystal.sites())
-            ++populations[site.element()];
-        const auto vacancies{ populations.contains(chemistry::Element::none)
-            ? populations.at(chemistry::Element::none) : std::size_t{} };
-        const auto atoms{ crystal.size() - vacancies };
-        const physics::Fraction solid_fraction{ crystal.size() == 0
-            ? 0. : atoms / static_cast<double>(crystal.size()) };
+    std::map<chemistry::Element, std::size_t> populations;
+    for (auto site : crystal.sites())
+        ++populations[site.element()];
+    const auto vacancies{ populations.contains(chemistry::Element::none)
+        ? populations.at(chemistry::Element::none) : std::size_t{} };
+    const auto atoms{ crystal.size() - vacancies };
+    const physics::Fraction solid_fraction{ crystal.size() == 0
+        ? 0. : atoms / static_cast<double>(crystal.size()) };
 
-        auto out{ std::format_to(context.out(),
-            "[Atomic microstate]\n"
-            "Label = {}\n"
-            "Atom count = {}\n"
-            "Vacancy count = {}\n"
-            "Solid fraction = {:%;.6}\n\n"
-            "[Site composition]\n",
-            crystal.label(), atoms, vacancies, solid_fraction) };
+    auto out{ std::format_to(context.out(),
+        "[Atomic microstate]\n"
+        "Label = {}\n"
+        "Atom count = {}\n"
+        "Vacancy count = {}\n"
+        "Solid fraction = {:%;.6}\n\n"
+        "[Site composition]\n",
+        crystal.label(), atoms, vacancies, solid_fraction) };
 
 
-        for (auto const& [element, count] : populations)
-            out = std::format_to(out, "{} {:%;.6} ({} sites)\n", element,
-                physics::Fraction{ count / static_cast<double>(crystal.size()) }, count);
+    for (auto const& [element, count] : populations)
+        out = std::format_to(out, "{} {:%;.6} ({} sites)\n", element,
+            physics::Fraction{ count / static_cast<double>(crystal.size()) }, count);
 
-        return out;
-    }
-};
+    return out;
+
+}
+
+template class microstate::Atomic<>;
+template class microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
+
+template struct std::formatter<microstate::Atomic<>>;
+template struct std::formatter<microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;

@@ -10,7 +10,6 @@
 #include <algorithm>
 #include <format>
 #include <functional>
-#include <limits>
 #include <map>
 #include <ranges>
 #include <span>
@@ -34,21 +33,8 @@ namespace microstate
         using Index = lattice::Index;
         using Count = atomic::Count;
 
-        explicit Atomic(lattice::SharedGeometry geometry)
-            : geometry_{ std::move(geometry) }
-        {
-            if (not geometry_)
-                throw std::invalid_argument{ "Atomic microstate requires a geometry." };
-
-            for (auto const& site : geometry_->sites())
-                if (geometry_->neighbor_count(site.index()) > std::numeric_limits<Count>::max())
-                    throw std::overflow_error{ "Increase atomic::Count size." };
-
-            states_.resize(geometry_->size());
-        }
-
-        explicit Atomic(lattice::Specification specification)
-            : Atomic{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
+        explicit Atomic(lattice::SharedGeometry);
+        explicit Atomic(lattice::Specification);
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
@@ -159,4 +145,16 @@ namespace microstate
     };
 }
 
-#include "atomic_impl.hpp"
+// The core library provides these two concrete atomic microstates.
+extern template class microstate::Atomic<>;
+extern template class microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>;
+
+template <class Environment_>
+struct std::formatter<microstate::Atomic<Environment_>> : std::formatter<std::string_view>
+{
+    std::format_context::iterator format(
+        microstate::Atomic<Environment_> const&, std::format_context&) const;
+};
+
+extern template struct std::formatter<microstate::Atomic<>>;
+extern template struct std::formatter<microstate::Atomic<microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>>>;
