@@ -28,7 +28,7 @@ namespace batch
             virtual std::string_view setup_name(std::size_t index) const = 0;
             virtual std::pair<std::string, std::string>
                 observer_settings(std::filesystem::path const& path) const = 0;
-            virtual void run_sample(std::size_t index, simulation::Seed const& seed,
+            virtual void run_sample(std::size_t index, simulation::Seed const& sample_seed,
                 std::filesystem::path const& path, lattice::GeometryCache& geometry_cache) const = 0;
 
             std::size_t sample_count() const { return setup_count() * replicate_count; }
@@ -59,11 +59,11 @@ namespace batch
             return {plan.output_resolution(), plan.settings()};
         }
 
-        void run_sample(std::size_t index, simulation::Seed const& seed,
+        void run_sample(std::size_t index, simulation::Seed const& sample_seed,
             std::filesystem::path const& path, lattice::GeometryCache& geometry_cache) const override
         {
             auto setup = setups[index];
-            setup.seed = seed;
+            setup.seed = sample_seed;
             Simulation_ simulation{setup, &geometry_cache};
             auto plan = analysis_plan(path);
             simulation.run(plan);
