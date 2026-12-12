@@ -11,6 +11,7 @@
 #include "control_layout.h"
 
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <string_view>
 #include "utility/enums.h"
@@ -40,7 +41,7 @@ namespace
         const auto& style{ GetStyle() };
         const auto preferred_width{ right
             ? 27.0f * GetFontSize()
-            : property_label_width() + 1.03f * property_value_width()
+            : property_label_width() + property_value_scale * property_value_width()
                 + 4 * style.CellPadding.x + 2 * style.WindowPadding.x
                 + style.ScrollbarSize };
         const auto width{ std::min(preferred_width, width_limit) };
@@ -104,14 +105,12 @@ void GUI::show_simulation()
     if (not CollapsingHeader("Simulation", opened)) return;
     auto& controller = viewer_.controller();
     auto selected = static_cast<int>(controller.task());
-    RadioButton("Run", &selected, static_cast<int>(Task::run));
-    same_line_if_fits("Pause");
-    RadioButton("Pause", &selected, static_cast<int>(Task::pause));
-    if (controller.can_replay())
-    {
-        same_line_if_fits("Replay");
-        RadioButton("Replay", &selected, static_cast<int>(Task::replay));
-    }
+    constexpr std::pair<char const*, Task> tasks[]{
+        {"Run", Task::run}, {"Pause", Task::pause}, {"Replay", Task::replay}
+    };
+    centered_controls(controller.can_replay() ? std::size(tasks) : std::size(tasks) - 1,
+        [&](auto i) { return control_width(tasks[i].first); },
+        [&](auto i) { RadioButton(tasks[i].first, &selected, static_cast<int>(tasks[i].second)); });
     if (static_cast<Task>(selected) != controller.task())
         controller.request(static_cast<Task>(selected));
     if (controller.task() == Task::replay)
@@ -149,20 +148,32 @@ void GUI::show_view()
 {
     if (not CollapsingHeader("View", opened)) return;
     viewer_.physical()->show_controls();
-    Checkbox("Scene", &show_scene_);
-    same_line_if_fits("Axes");
-    Checkbox("Axes", &show_axes_);
-    same_line_if_fits("Boundary");
-    Checkbox("Boundary", &show_frame_);
-    viewer_.physical()->show_visibility_controls();
+    Separator();
+    auto visibility = viewer_.physical()->visibility_controls();
+    visibility.push_back({"Axes", &show_axes_});
+    visibility.push_back({"Boundary", &show_frame_});
+    visibility.push_back({"Scene", &show_scene_});
+    std::sort(visibility.begin(), visibility.end(), [](auto const& lhs, auto const& rhs) {
+        return std::string_view{lhs.label} < std::string_view{rhs.label};
+    });
+    centered_controls(visibility.size(),
+        [&](auto i) { return control_width(visibility[i].label); },
+        [&](auto i) {
+            auto& item = visibility[i];
+            if (Checkbox(item.label, item.checked) and item.on_change)
+                item.on_change();
+        });
     Separator();
     TextUnformatted("Align camera");
-    if (Button("-X")) viewer_.align_camera_to(-math::Vector<3>::unit_x());
-    SameLine(); if (Button("+X")) viewer_.align_camera_to(math::Vector<3>::unit_x());
-    SameLine(); if (Button("-Y")) viewer_.align_camera_to(-math::Vector<3>::unit_y());
-    SameLine(); if (Button("+Y")) viewer_.align_camera_to(math::Vector<3>::unit_y());
-    SameLine(); if (Button("-Z")) viewer_.align_camera_to(-math::Vector<3>::unit_z());
-    SameLine(); if (Button("+Z")) viewer_.align_camera_to(math::Vector<3>::unit_z());
+    constexpr char const* directions[]{"-X", "+X", "-Y", "+Y", "-Z", "+Z"};
+    const math::Vector<3> axes[]{
+        -math::Vector<3>::unit_x(), math::Vector<3>::unit_x(),
+        -math::Vector<3>::unit_y(), math::Vector<3>::unit_y(),
+        -math::Vector<3>::unit_z(), math::Vector<3>::unit_z()
+    };
+    centered_controls(std::size(directions),
+        [&](auto i) { return control_width(directions[i], false); },
+        [&](auto i) { if (Button(directions[i])) viewer_.align_camera_to(axes[i]); });
     if (begin_properties("View status"))
     {
         property_row("Framerate", std::format("{:.0f} fps", GetIO().Framerate));
@@ -191,7 +202,7 @@ void GUI::show_observables()
     {
         if (data.second.empty()) continue;
         PushID(static_cast<int>(source));
-        if (begin_properties("Scalars"))
+        if (begin_properties("Scalars", true))
         {
             for (auto const& [name, value] : data.second) property_row(name, value);
             EndTable();
