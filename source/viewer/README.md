@@ -54,7 +54,7 @@ Include `viewer/microstate/spin.h` for static spin states and use `window.load(s
 
 The view supports solid arrows, orientation-colored spheres, adjustable glyph size and arrow width, projection (X/Y/Z), azimuth and Cartesian RGB coloring, and axis-aligned slab slicing. These controls are shader uniforms; changing them does not upload site data. Slicing clips glyphs outside the slab on the GPU, reducing rasterization but not the number of submitted instances. Double-click a glyph to inspect it; right-click clears selection. Running inspection uses the quantized display state, paused inspection uses the original spin. XYZ export is available while paused.
 
-The shared application `kinetalis_viewer` defaults to the Heisenberg model; select another model in `apps/viewer/main.cpp`. It uses the standard scientific plots for magnetization, energy and acceptance. The physical scene can be disabled with `.physical = false`. Spin replay is not implemented.
+The shared application `kinetalis_viewer` defaults to a chiral Heisenberg model; select another model in `apps/viewer/main.cpp`. It uses the standard scientific plots for magnetization, energy and acceptance. The physical scene can be disabled with `.physical = false`. Spin replay is not implemented.
 
 ## Scientific visualization
 
@@ -64,6 +64,8 @@ Observers implement the graphics-independent [observable contract](../simulation
 - Multi-series history plots with accepted steps by default, or attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis. Observers may specify a different default using `observable::Plot::default_coordinate`. Explicit profile and distribution coordinates are unchanged.
 - Profiles and distributions with independent coordinates.
 - Individually collapsible plots, initially closed, with log/linear axes and observer-defined units. Time coordinates are shown in seconds.
+
+Performance is reported per sampling step: ns/attempt for Metropolis and ns/step for KMC.
 
 Scientific samples are copied through a synchronized queue. The render thread owns all plot histories. The default pending queue retains 8,192 samples, and each history curve retains up to 20,000 display samples using decimation. The interface reports discarded queue samples and decimated display points; this does not change measurement algorithms or any configured file output. For complete research data, use a batch run with persistent output rather than display history.
 

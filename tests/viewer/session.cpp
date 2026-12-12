@@ -29,6 +29,22 @@ namespace
         }
     };
 
+    class AttemptSimulation final : public simulation::Base
+    {
+    public:
+        struct Setup {};
+        explicit AttemptSimulation(Setup const&) : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
+        static constexpr std::string_view sampling_coordinate_name{"attempt"};
+        simulation::Step sampling_step() const noexcept { return attempts(); }
+    private:
+        friend class simulation::Base;
+        bool iterate(simulation::AnalysisPlan<AttemptSimulation>&)
+        {
+            record_attempt(false);
+            return true;
+        }
+    };
+
     struct Measurement : simulation::Observer<TestSimulation>
     {
         explicit Measurement(std::string label) : label_{std::move(label)} {}
@@ -84,6 +100,31 @@ namespace
             ut::expect(slow.y == std::vector<double>{0, 6, 10});
             ut::expect(fast.coordinates.back().attempts == simulation::Step{10});
             ut::expect(slow.coordinates[1].step == simulation::Step{3});
+        };
+
+        "attempt-based performance is available even when all proposals are rejected"_test = [] {
+            viewer::Session<AttemptSimulation> session{{}, [](auto const&) {
+                simulation::AnalysisPlan<AttemptSimulation> plan;
+                plan.add<simulation::limit::Attempts>().set_limit(10);
+                return plan;
+            }};
+            session.prepare();
+            session.run({});
+            auto batch = session.samples().consume();
+            ut::expect(batch.progress.has_value());
+            if (not batch.progress) return;
+            auto const& progress = *batch.progress;
+            ut::expect(progress.coordinates.step == simulation::Step{0});
+            ut::expect(progress.coordinates.attempts == simulation::Step{10});
+            bool found{};
+            for (auto const& [key, value] : progress.properties)
+                if (key == "Performance")
+                {
+                    found = true;
+                    ut::expect(value == std::format("{:.4g} ns/attempt",
+                        1.e9 * progress.coordinates.runtime_seconds / 10));
+                }
+            ut::expect(found);
         };
 
         "viewer bindings configure the session once before execution"_test = [] {

@@ -5,6 +5,7 @@
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "magnetism/viewer.h"
+#include "magnetism/hamiltonian/anisotropic_exchange.h"
 
 using namespace physics::unit::literals;
 
@@ -21,10 +22,14 @@ int run_dealloying()
 int run_magnetism()
 {
     using namespace studies::magnetism;
-    using SpinModel = model::Heisenberg;
+    using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::AnisotropicExchange>;
+
+    hamiltonian::AnisotropicExchange hamiltonian;
+    hamiltonian.set_energy_parameters(energy_parameter::chiral)
+        .set_magnetic_field(1_T);
 
     Viewer<SpinModel> viewer;
-    auto setup = setups::random(SpinModel{});
+    auto setup = setups::random(SpinModel{300_K, hamiltonian});
     viewer.create(setup, analysis::plans::statistics<SpinModel>);
     return viewer.run().exec();
 }

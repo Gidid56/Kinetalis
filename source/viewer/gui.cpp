@@ -137,8 +137,6 @@ void GUI::show_simulation()
         if (coordinates.sweeps)
             property_row("Sweeps", std::format("{:.5g}", *coordinates.sweeps));
         property_row("Runtime", std::format("{:.5g} s", coordinates.runtime_seconds));
-        if (coordinates.step)
-            property_row("Performance", std::format("{:.4g} ns/step", 1e9 * coordinates.runtime_seconds / coordinates.step));
         for (auto const& [key, value] : progress.properties) property_row(key, value);
         EndTable();
     }

@@ -16,12 +16,16 @@ namespace studies::magnetism::hamiltonian
     public:
         using Energy = physics::quantity::Energy;
 
-        explicit Exchange(EnergyParameter parameters = {}) : parameters_{parameters}
+        explicit Exchange(EnergyParameter parameters = {}) { set_energy_parameters(parameters); }
+
+        Exchange& set_energy_parameters(EnergyParameter parameters)
         {
-            if (not std::isfinite(parameters_.exchange.value()))
+            if (not std::isfinite(parameters.exchange.value()))
                 throw std::invalid_argument{"Exchange coupling must be finite."};
-            if (parameters_.anisotropy != Energy{} or parameters_.dmi != Energy{})
+            if (parameters.anisotropy != Energy{} or parameters.dmi != Energy{})
                 throw std::invalid_argument{"Exchange-only Hamiltonian does not support anisotropy or Dzyaloshinskii–Moriya interaction."};
+            parameters_ = parameters;
+            return *this;
         }
 
         EnergyParameter const& parameters() const noexcept { return parameters_; }
@@ -31,6 +35,7 @@ namespace studies::magnetism::hamiltonian
         Energy energy_change(State_ const& state, lattice::Index index,
             typename State_::Value trial) const
         {
+            if (parameters_.exchange == Energy{}) return {};
             const auto old{microstate::spin::precise(state.spin(index))};
             const auto difference{microstate::spin::precise(trial) - old};
             microstate::spin::Precise<typename State_::Value> neighbors{};
@@ -41,6 +46,7 @@ namespace studies::magnetism::hamiltonian
 
         Energy energy(microstate::IsSpinMicrostate auto const& state) const
         {
+            if (parameters_.exchange == Energy{}) return {};
             physics::Factor sum{};
             for (std::size_t i{}; i < state.size(); ++i)
             {
@@ -61,6 +67,6 @@ namespace studies::magnetism::hamiltonian
             else return a.dot(b);
         }
 
-        EnergyParameter parameters_;
+        EnergyParameter parameters_{};
     };
 }

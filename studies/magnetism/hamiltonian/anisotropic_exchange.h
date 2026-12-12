@@ -20,20 +20,47 @@ namespace studies::magnetism::hamiltonian
 
         explicit AnisotropicExchange(EnergyParameter parameters = {},
             Direction axis = Direction::unit_z(), MagneticField field = {})
-            : exchange_{EnergyParameter{.exchange = parameters.exchange}},
-              parameters_{parameters}, axis_{normalized(axis)}, field_{field}
         {
-            if (not std::isfinite(parameters_.anisotropy.value()) or
-                not std::isfinite(parameters_.dmi.value()))
-                throw std::invalid_argument{"Anisotropy and DMI energies must be finite."};
-            if (not std::isfinite(field_.strength.value()) or
-                not std::isfinite(field_.moment.value()) or field_.moment.value() < 0.)
-                throw std::invalid_argument{"Magnetic field and nonnegative moment must be finite."};
+            set_energy_parameters(parameters);
+            set_anisotropy_axis(axis);
+            set_magnetic_field(field);
+        }
 
-            field_.direction = normalized(field_.direction);
-            zeeman_ = physics::equations::magnetism::zeeman_energy(field_.moment, field_.strength);
-            if (not std::isfinite(zeeman_.value()))
+        AnisotropicExchange& set_energy_parameters(EnergyParameter parameters)
+        {
+            if (not std::isfinite(parameters.anisotropy.value()) or
+                not std::isfinite(parameters.dmi.value()))
+                throw std::invalid_argument{"Anisotropy and DMI energies must be finite."};
+            exchange_.set_energy_parameters(EnergyParameter{.exchange = parameters.exchange});
+            parameters_ = parameters;
+            return *this;
+        }
+
+        AnisotropicExchange& set_anisotropy_axis(Direction axis)
+        {
+            axis_ = normalized(axis);
+            return *this;
+        }
+
+        AnisotropicExchange& set_magnetic_field(MagneticField field)
+        {
+            if (not std::isfinite(field.strength.value()) or
+                not std::isfinite(field.moment.value()) or field.moment.value() < 0.)
+                throw std::invalid_argument{"Magnetic field and nonnegative moment must be finite."};
+            field.direction = normalized(field.direction);
+            const auto zeeman = physics::equations::magnetism::zeeman_energy(field.moment, field.strength);
+            if (not std::isfinite(zeeman.value()))
                 throw std::invalid_argument{"Zeeman energy must be finite."};
+            field_ = field;
+            zeeman_ = zeeman;
+            return *this;
+        }
+
+        AnisotropicExchange& set_magnetic_field(physics::quantity::MagneticFluxDensity strength)
+        {
+            auto field = field_;
+            field.strength = strength;
+            return set_magnetic_field(field);
         }
 
         EnergyParameter const& parameters() const noexcept { return parameters_; }
@@ -127,10 +154,10 @@ namespace studies::magnetism::hamiltonian
                 zeeman_ * spin.dot(field_.direction);
         }
 
-        Exchange exchange_;
-        EnergyParameter parameters_;
-        Direction axis_;
-        MagneticField field_;
+        Exchange exchange_{};
+        EnergyParameter parameters_{};
+        Direction axis_{Direction::unit_z()};
+        MagneticField field_{};
         Energy zeeman_{};
     };
 }

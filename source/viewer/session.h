@@ -106,6 +106,13 @@ namespace viewer
         void publish_progress(Simulation const& sim)
         {
             Progress result{simulation::observable::Coordinates::capture(sim), sim.rejection_fraction().value(), {}};
+            const auto count{simulation::sampling_step(sim)};
+            constexpr auto coordinate = simulation::sampling_step_name<Simulation>();
+            if (count)
+                result.properties.emplace_back("Performance",
+                    std::format("{:.4g} ns/{}", 1.e9 * result.coordinates.runtime_seconds / count, coordinate));
+            if constexpr (coordinate == "attempt")
+                result.properties.emplace_back("Attempts", std::format("{}", sim.attempts()));
             if constexpr (requires { sim.temperature(); })
                 result.properties.emplace_back("Temperature", std::format("{}", sim.temperature()));
             samples_.publish(std::move(result));

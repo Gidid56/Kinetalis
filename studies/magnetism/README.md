@@ -12,7 +12,8 @@ using namespace physics::unit::literals;
 using namespace studies::magnetism;
 using SpinModel = model::Ising;
 
-auto setup = setups::random(SpinModel{});
+auto setup = setups::random(SpinModel{300_K,
+    hamiltonian::Exchange{energy_parameter::ferromagnetic}});
 Simulation<SpinModel> sim{setup};
 auto plan = analysis::plans::statistics<SpinModel>("results");
 plan.add<simulation::limit::Attempts>().set_limit(100000);
@@ -21,7 +22,7 @@ plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
 sim.run(plan);
 ~~~
 
-The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature is the first constructor parameter and defaults to 300 K. The default exchange Hamiltonian uses `EnergyParameter{}` with an exchange coupling of 10 meV per bond. For other couplings and temperatures, construct e.g. `model::Heisenberg{100_K, hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
+The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Temperature is the first constructor parameter and defaults to 300 K. All default energy parameters are zero. Named illustrative sets in `energy_parameter` include `ferromagnetic` (10 meV exchange), `antiferromagnetic` (-10 meV exchange), `easy_axis`, `easy_plane` and `chiral`. Select them explicitly using `set_energy_parameters()` or the Hamiltonian constructor. For other couplings and temperatures, construct e.g. `model::Heisenberg{100_K, hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
 
@@ -33,7 +34,7 @@ H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - D Σ⟨i,j⟩ r̂_ij·(s_i × 
 
 Here n is the anisotropy axis, r̂_ij is the oriented minimum-image bond direction, and b is the field direction. Positive K favors the axis, negative K the perpendicular plane. DMI favors a chirality; reversing D reverses that preference. Both orientations of a bond give the same energy because the bond direction and cross product both reverse. The bulk bond-direction convention describes chiral exchange; an interfacial DMI would require a different D-vector law.
 
-`MagneticField` specifies magnetic flux density B in tesla (signed), the moment magnitude μ (one Bohr magneton by default), and a direction (+z by default). The physics library converts their product into energy, explicitly accounting for its angle dimension. Both axes are normalized during construction. Anisotropy, DMI and external field default to zero. The exchange-only Hamiltonian rejects nonzero anisotropy or DMI rather than ignoring them.
+`MagneticField` specifies magnetic flux density B in tesla (signed), the moment magnitude μ (one Bohr magneton by default), and a direction (+z by default). The physics library converts their product into energy, explicitly accounting for its angle dimension. Both axes are normalized during construction or setter calls. Setters configure the Hamiltonian before constructing the simulation; changing the Hamiltonian during a run is not supported. Anisotropy, DMI and external field default to zero. The exchange-only Hamiltonian rejects nonzero anisotropy or DMI rather than ignoring them.
 
 ~~~cpp
 #include "magnetism/hamiltonian/anisotropic_exchange.h"
@@ -43,11 +44,10 @@ using namespace studies::magnetism;
 using namespace physics::unit::literals;
 using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::AnisotropicExchange>;
 
-SpinModel model{300_K, hamiltonian::AnisotropicExchange{
-    EnergyParameter{.exchange = 10_meV, .anisotropy = 1_meV, .dmi = 2_meV},
-    {0., 0., 1.},
-    MagneticField{.strength = 1_T}
-}};
+hamiltonian::AnisotropicExchange hamiltonian;
+hamiltonian.set_energy_parameters(energy_parameter::chiral)
+    .set_magnetic_field(1_T);
+SpinModel model{300_K, hamiltonian};
 ~~~
 
 Ising spins are embedded along z (DMI vanishes); XY spins are embedded in the xy plane. DMI requires retained positions for non-Ising spins and uses the same nearest-neighbor graph as exchange, without storing per-bond vectors. The local energy difference scales with coordination number; the field and anisotropy are single-site terms. These parameters are illustrative rather than material-specific.
@@ -60,6 +60,6 @@ The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance
 
 ## Interactive visualization
 
-Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses an 8 nm periodic FCC system with randomized spins, 10 meV exchange and 300 K.
+Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses an 8 nm periodic FCC system with randomized spins at 300 K, the named chiral parameter set (10 meV exchange, 1 meV anisotropy, 2 meV DMI) and a 1 T field along +z.
 
 For a custom study, include `magnetism/viewer.h` and construct `studies::magnetism::Viewer<Model>`. Its `create(setup, plan_factory, options)` interface is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.

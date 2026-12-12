@@ -15,7 +15,7 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
-The default scene is a Heisenberg spin simulation, viewed along the z axis. Select a different spin model in `run_magnetism()` or call `run_dealloying()` from `main()` instead.
+The default scene is a chiral Heisenberg spin simulation, viewed along the z axis. Select a different spin model in `run_magnetism()` or call `run_dealloying()` from `main()` instead.
 
 ## Configure the scene
 
@@ -40,7 +40,8 @@ using namespace physics::unit::literals;
 using namespace studies::magnetism;
 using SpinModel = model::Heisenberg;
 Viewer<SpinModel> window;
-auto setup = setups::random(SpinModel{});
+auto setup = setups::random(SpinModel{300_K,
+    hamiltonian::Exchange{energy_parameter::ferromagnetic}});
 window.create(setup, analysis::plans::statistics<SpinModel>);
 return window.run().exec();
 ~~~
