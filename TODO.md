@@ -23,7 +23,7 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [x] Separate shared simulation infrastructure from KMC-specific functionality, including setup, analysis sessions, typed observers, stopping criteria and batch execution. Remove the output inheritance hierarchy.
 - [x] Implement the viewer's generic session, physical-visualization and scientific-visualization interfaces, independent snapshot publication, generic plots, state synchronization and bounded replay.
 - [ ] Verify the new graphics application on supported hardware, including picking, rendering, overlays, controls, replay and performance.
-- [ ] Distinguish attempted and accepted moves where required for equilibrium sampling; preserve existing KMC behavior. Introduce a provisional Metropolis implementation if useful for validating the shared interfaces.
+- [x] Distinguish attempted and accepted moves for equilibrium sampling and preserve KMC accepted-step scheduling.
 - [ ] Perform a final, focused API review across lattice, microstate, KMC, setup, analysis, output, batch, viewer and foundational libraries. Define public interfaces and model-extension contracts separately from replaceable implementation details.
 - [ ] Strengthen end-to-end and independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay restoration, seed provenance and geometry sharing.
 - [ ] Calibrate numerical tolerances against independent geometric references: coordinate transformations, topology, plane grouping, monolayer selection, curved boundaries and GTC geometry across representative scales, orientations and builds.
@@ -33,8 +33,9 @@ Versions before 1.0 are development milestones, not fixed release dates.
 
 ## 0.8.0 — Spin systems and Metropolis Monte Carlo
 
-- [ ] Implement spin microstates and representative magnetic models.
-- [ ] Complete the generic Metropolis implementation and integrate it with shared simulation, analysis, output and batch infrastructure.
+- [x] Implement spin microstates and the classical nearest-neighbor exchange model (Ising, XY and Heisenberg).
+- [x] Implement the generic Metropolis engine using shared simulation, analysis, output and batch interfaces.
+- [ ] Verify builds, sampling behavior and batch execution of the new algorithm.
 - [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
 - [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
 - [ ] Document the new models and their use of the common framework.

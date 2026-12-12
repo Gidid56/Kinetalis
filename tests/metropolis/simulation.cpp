@@ -1,0 +1,191 @@
+#include "metropolis/simulation.h"
+#include "microstate/spin/spins.h"
+#include "microstate/recorder.h"
+#include "simulation/limit.h"
+#include "simulation/performance.h"
+#include <boost/ut.hpp>
+#include <filesystem>
+#include <limits>
+#include <stop_token>
+#include <vector>
+
+namespace ut = boost::ut;
+using namespace boost::ut::literals;
+using namespace physics::unit::literals;
+
+namespace
+{
+    using Step = simulation::Step;
+    using Energy = physics::quantity::Energy;
+    using Temperature = physics::quantity::AbsoluteTemperature;
+
+    // Deterministic symmetric flip proposals; the prescribed energy difference
+    // isolates the acceptance rule from the physical model.
+    struct TestModel
+    {
+        using Microstate = microstate::Spins<microstate::spin::Ising>;
+        using Proposal = lattice::Index;
+        Energy delta{};
+        Temperature t{300_K};
+
+        Proposal propose(Microstate const&, simulation::RNG&) const { return 0; }
+        Energy energy_change(Microstate const&, Proposal) const { return delta; }
+        void execute(Microstate& state, Proposal index) const
+        {
+            state.set_spin(index, static_cast<Microstate::Value>(-state.spin(index)));
+        }
+        Temperature temperature() const { return t; }
+    };
+
+    static_assert(metropolis::IsModel<TestModel>);
+    using Simulation = metropolis::Simulation<TestModel>;
+    using Plan = Simulation::AnalysisPlan;
+    constexpr simulation::Seed seed{1, 2, 3, 4, 5, 6, 7, 8};
+
+    Simulation::Setup setup(Energy delta, Temperature temperature)
+    {
+        Simulation::Setup result;
+        result.model = TestModel{delta, temperature};
+        result.seed = seed;
+        result.geometry.emplace(lattice::Specification{
+            .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
+            .scale = lattice::Parameters::all(1200_pm)
+        });
+        result.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+            return TestModel::Microstate{std::move(geometry)};
+        };
+        return result;
+    }
+
+    struct Probe : simulation::Observer<Simulation>
+    {
+        std::stop_source* stop{};
+        std::vector<Step> samples;
+        std::vector<int> values;
+        unsigned starts{}, finishes{};
+        std::string_view name() const override { return "probe"; }
+        void initialize(Simulation const&) override { ++starts; }
+        void snapshot(Simulation const& sim) override
+        {
+            samples.push_back(sim.attempts());
+            values.push_back(sim.microstate().spin(0));
+            if (stop and sim.attempts() == 2) stop->request_stop();
+        }
+        void finalize(Simulation const&) override { ++finishes; }
+    };
+
+    ut::suite<"metropolis.simulation"> tests = [] {
+        "rejections retain state and advance the sampling coordinate"_test = [] {
+            Simulation sim{setup(1_eV, 0_K)};
+            Plan plan;
+            auto& probe = plan.add<Probe>().set_resolution({2, 1.0});
+            plan.add<simulation::limit::Attempts>().set_limit(5);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == Step{0});
+            ut::expect(sim.attempts() == Step{5});
+            ut::expect(sim.sampling_step() == Step{5});
+            ut::expect(sim.rejections() == Step{5});
+            ut::expect(sim.sweeps() == 5. / static_cast<double>(sim.microstate().size()));
+            ut::expect(probe.samples == std::vector<Step>{0, 2, 4, 5});
+            ut::expect(probe.values == std::vector<int>{1, 1, 1, 1});
+        };
+
+        "zero and negative energy differences are accepted without random draws"_test = [] {
+            for (auto delta : {Energy{}, Energy{-1_eV}})
+            {
+                Simulation sim{setup(delta, 0_K)};
+                Plan plan;
+                plan.add<simulation::limit::Attempts>().set_limit(3);
+                ut::expect(sim.run(plan) == simulation::Status::analysed);
+                ut::expect(sim.step() == Step{3});
+                ut::expect(sim.rejections() == Step{0});
+                ut::expect(sim.microstate().spin(0) == -1);
+                ut::expect(sim.rng().state() == simulation::RNG{seed}.state());
+            }
+        };
+
+        "uphill acceptance matches the seeded Boltzmann draws"_test = [] {
+            const Energy delta{0.025_eV};
+            const Temperature temperature{300_K};
+            Simulation sim{setup(delta, temperature)};
+            simulation::RNG reference{seed};
+            const double probability{physics::equations::kinetics::boltzmann_factor(delta, temperature).value()};
+            Step accepted{};
+            for (Step i{}; i < 100; ++i)
+                if (reference.probability().value() < probability) ++accepted;
+            Plan plan;
+            plan.add<simulation::limit::Attempts>().set_limit(100);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == accepted);
+            ut::expect(sim.rng().state() == reference.state());
+            ut::expect(sim.microstate().spin(0) == (accepted % 2 == 0 ? 1 : -1));
+        };
+
+        "pause and resume preserve attempt sampling and the observer lifecycle"_test = [] {
+            Simulation sim{setup(1_eV, 0_K)};
+            std::stop_source stop;
+            Plan plan;
+            auto& probe = plan.add<Probe>().set_resolution({1, 1.0});
+            probe.stop = &stop;
+            plan.add<simulation::limit::Attempts>().set_limit(4);
+            ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.attempts() == Step{2});
+            ut::expect(probe.starts == 1u and probe.finishes == 0u);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(probe.samples == std::vector<Step>{0, 1, 2, 3, 4});
+            ut::expect(probe.starts == 1u and probe.finishes == 1u);
+        };
+
+        "new analysis plan starts at the current attempt count"_test = [] {
+            Simulation sim{setup(1_eV, 0_K)};
+            Plan first;
+            first.add<simulation::limit::Attempts>().set_limit(3);
+            sim.run(first);
+            Plan second;
+            auto& probe = second.add<Probe>().set_resolution({2, 1.0});
+            second.add<simulation::limit::Attempts>().set_limit(6);
+            sim.run(second);
+            ut::expect(probe.samples == std::vector<Step>{3, 5, 6});
+        };
+
+        "nonfinite energies and invalid temperature are rejected"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Simulation sim{setup(Energy{}, Temperature{-1.})};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Simulation sim{setup(Energy{}, Temperature{std::numeric_limits<double>::quiet_NaN()})};
+            }));
+            Simulation sim{setup(Energy{std::numeric_limits<double>::infinity()}, 300_K)};
+            Plan plan;
+            plan.add<simulation::limit::Attempts>().set_limit(1);
+            ut::expect(ut::throws<std::domain_error>([&] { sim.run(plan); }));
+            ut::expect(sim.attempts() == Step{0});
+        };
+
+        "recorder and performance use attempt coordinates"_test = [] {
+            auto const root{utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_metropolis_test")};
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
+            } cleanup{root};
+            Simulation sim{setup(1_eV, 0_K)};
+            Plan plan;
+            plan.add<microstate::Recorder>(root).set_format(microstate::format::XYZ{})
+                .set_resolution({1, 1.0});
+            plan.add<simulation::Performance>(root).set_resolution({1, 1.0});
+            plan.add<simulation::limit::Attempts>().set_limit(2);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(std::filesystem::exists(root / "microstate" / "000000 attempt_0.xyz"));
+            ut::expect(std::filesystem::exists(root / "microstate" / "000001 attempt_1.xyz"));
+            ut::expect(std::filesystem::exists(root / "microstate" / "000002 attempt_2.xyz"));
+            ut::expect(not std::filesystem::exists(root / "microstate" / "final.xyz"));
+            auto input{utility::file::wait_for_read(root / "performance.csv")};
+            std::string header;
+            std::getline(input, header);
+            ut::expect(header == "key:attempt,runtime/s,per_attempt/ns");
+            ut::expect(plan.output_resolution().find("min_snapshot_attempt") != std::string::npos);
+        };
+    };
+}

@@ -166,7 +166,8 @@ public:
 
     std::string output_resolution() const
     {
-        std::string text{ "key:observer,min_snapshot_step,snapshot_scale_factor\n" };
+        std::string text{ std::format("key:observer,min_snapshot_{},snapshot_scale_factor\n",
+            sampling_step_name<Simulation>()) };
 
         for (auto& observer : observers_)
             if (observer->observes_snapshots())
