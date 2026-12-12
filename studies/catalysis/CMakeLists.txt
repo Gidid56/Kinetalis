@@ -1,7 +1,7 @@
-add_library(kinetalis_catalysis INTERFACE)
+add_library(kinetalis_catalysis STATIC schematics/schematics.cpp)
 add_library(Kinetalis::catalysis ALIAS kinetalis_catalysis)
 
-target_include_directories(kinetalis_catalysis INTERFACE
+target_include_directories(kinetalis_catalysis PUBLIC
     "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/studies>")
 target_link_libraries(kinetalis_catalysis INTERFACE Kinetalis::core)
 
