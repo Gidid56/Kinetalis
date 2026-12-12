@@ -348,14 +348,8 @@ void View::clear_selection()
     overlays_dirty_ = true;
 }
 
-void View::show_properties(Task task)
+void View::show_export_controls(Task task)
 {
-    if (not ImGui::CollapsingHeader("Microstate", ImGuiTreeNodeFlags_DefaultOpen)) return;
-    if (ui::begin_properties("Microstate properties"))
-    {
-        ui::property_row("Representation", "Atomic");
-        ImGui::EndTable();
-    }
     ImGui::BeginDisabled(task != Task::pause);
 #ifdef _WIN32
     if (ImGui::Button("Export XYZ"))
@@ -412,7 +406,9 @@ void View::show_inspection()
     const auto position = geometry().position(index);
     if (ui::begin_properties("Site properties"))
     {
+#ifndef NDEBUG
         ui::property_row("Site index", std::format("{}", index));
+#endif
         ui::property_row("Element", std::format("{} ({})", chemistry::element::name(state.element), chemistry::element::symbol(state.element)));
         ui::property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
         ui::property_row("Position", std::format("x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
