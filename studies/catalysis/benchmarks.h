@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <format>
 #include <stdexcept>
 #include <utility>
 
@@ -15,9 +16,6 @@ namespace studies::catalysis
 {
     using ZGBProcesses = kmc::Processes<process::COAdsorption, process::OxygenAdsorption,
         process::Oxidation, process::CODesorption, process::OxygenDesorption>;
-    using ZGBModel = kmc::Model<Microstate, Kinetics, ZGBProcesses>;
-    using ZGBSimulation = kmc::Simulation<ZGBModel>;
-
     inline Kinetics zgb_kinetics(physics::Fraction y = .45)
     {
         y.validate();
@@ -30,6 +28,17 @@ namespace studies::catalysis
             .co_desorption = 1.e-13_Hz,
             .oxygen_desorption = 1.e-13_Hz}};
     }
+
+    // Distinguish the arbitrary ZGB time unit from physical oxide kinetics.
+    class ZGBKinetics : public Kinetics
+    {
+    public:
+        static constexpr bool arbitrary_time{true};
+        explicit ZGBKinetics(physics::Fraction y = .45) : Kinetics{zgb_kinetics(y)} {}
+    };
+
+    using ZGBModel = kmc::Model<Microstate, ZGBKinetics, ZGBProcesses>;
+    using ZGBSimulation = kmc::Simulation<ZGBModel>;
 
     namespace process
     {
@@ -204,7 +213,7 @@ namespace studies::catalysis
         kmc::RateClassKey key(Descriptor d) const
         {
             if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= offset
-                or d.category == process::Category::none)
+                or d.category == process::Category::none or d.category > process::Category::co2_adsorption)
                 throw std::invalid_argument{"Invalid oxide descriptor."};
             const auto base{4 * (static_cast<unsigned>(d.category) - 1) + 2 * d.first + d.second};
             if constexpr (pdo) return 1 + base * stride + d.correction + offset;
@@ -228,7 +237,7 @@ namespace studies::catalysis
             using enum process::Category;
             using namespace physics::equations::kinetics;
             const auto t{temperature()};
-            const auto area{pdo ? physics::quantity::Area{194700_pm * 1_pm}
+            const auto area{pdo ? physics::quantity::Area{624_pm * 312_pm}
                 : physics::quantity::Area{643_pm * 312_pm}};
             const auto gas{conditions_.reference ? *conditions_.reference : ideal_gas_reference(t)};
             const auto flux = [&](physics::quantity::Pressure pressure, double mass_u, auto active_area) -> kmc::Rate {
