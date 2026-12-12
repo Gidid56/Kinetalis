@@ -57,7 +57,7 @@ namespace viewer::molecular
         float atom_size_{}, species_size_{};
         ViewMode mode_{ViewMode::ball_and_stick};
         ObjectId selected_{};
-        bool show_vacant_{}, bonds_dirty_{true};
+        bool bonds_dirty_{true};
         std::string export_error_;
     };
 }
