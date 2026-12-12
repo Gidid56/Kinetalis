@@ -27,7 +27,7 @@ auto plan = analysis::plans::basic("results");
 
 The basic plan writes settings, physical time and performance. The
 demonstration setup instead populates a lattice with all ten predefined
-species and disables every process rate; its plan is empty.
+species and disables every process rate; its plan is empty. The viewer displays schematic species-colored spheres at adsorption sites; physical molecular geometry remains available through XYZ export.
 
 ## Viewer
 
