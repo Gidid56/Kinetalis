@@ -23,11 +23,11 @@
 namespace microstate
 {
     // Physical occupation and local environments, independent of KMC.
-    template <class EnvironmentT = atomic::Coordination>
+    template <class Environment_ = atomic::Coordination>
     class Atomic
     {
     public:
-        using Environment = EnvironmentT;
+        using Environment = Environment_;
         using Site = atomic::SiteView<Atomic>;
         using Element = chemistry::Element;
         using Composition = chemistry::Composition;

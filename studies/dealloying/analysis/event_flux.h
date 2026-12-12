@@ -9,11 +9,11 @@
 
 namespace studies::dealloying::analysis { class EventFlux; }
 
-class studies::dealloying::analysis::EventFlux : public kmc::Observer<SimulationType>
+class studies::dealloying::analysis::EventFlux : public kmc::Observer<Simulation>
 {
 public:
 
-    using ModelType = Model;
+    using Model = dealloying::Model;
     struct FluxData
     {
         physics::SignedNumber integral{}; // Integrated expected event count.
@@ -32,8 +32,8 @@ public:
 
     void observe_selected(kmc::event::Record const&) override;
 
-    void initialize(SimulationType const&) override;
-    void snapshot(SimulationType const&) override;
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
 
     std::optional<double> relative_flux(Event event) const;
 
@@ -54,7 +54,7 @@ private:
 
     std::string_view name() const override { return "event_flux"; }
 
-    SimulationType const* simulation_{};
+    Simulation const* simulation_{};
     physics::quantity::Time last_time_{};
     physics::quantity::TimeDifference residence_time_{};
 

@@ -124,8 +124,8 @@ namespace
 
     using Vector = std::array<double, 3>;
 
-    template <typename T>
-    Vector coordinates(math::Vector<3, T> const& position)
+    template <typename T_>
+    Vector coordinates(math::Vector<3, T_> const& position)
     {
         return {position.x().value(), position.y().value(), position.z().value()};
     }

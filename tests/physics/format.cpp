@@ -17,12 +17,12 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class Function>
-    std::string format_error_message(Function&& function)
+    template <class Function_>
+    std::string format_error_message(Function_&& function)
     {
         try
         {
-            std::forward<Function>(function)();
+            std::forward<Function_>(function)();
             return "<no exception>";
         }
         catch (std::format_error const& error)

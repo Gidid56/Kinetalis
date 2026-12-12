@@ -18,17 +18,17 @@
 
 namespace kmc
 {
-    template <class T, class C>
-    concept IsProcess = requires(T const& process, C& microstate, C const& state,
+    template <class Process_, class Microstate_>
+    concept IsProcess = requires(Process_ const& process, Microstate_& microstate, Microstate_ const& state,
         lattice::Index source, event::Location const& location)
     {
-        { std::string_view{ T::name } } -> std::same_as<std::string_view>;
-        { T::slot_count } -> std::convertible_to<std::size_t>;
+        { std::string_view{ Process_::name } } -> std::same_as<std::string_view>;
+        { Process_::slot_count } -> std::convertible_to<std::size_t>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
         { process.execute(location, microstate) } -> std::same_as<void>;
         { process.settings() } -> std::convertible_to<std::string>;
         { process.location(state.site(source), SlotId{}, state) } -> std::same_as<event::Location>;
-    } and (T::slot_count > 0);
+    } and (Process_::slot_count > 0);
 
     bool has_slot(auto const& process, auto const& source, SlotId slot)
     {
@@ -57,26 +57,26 @@ namespace kmc
             return false;
     }
 
-    template <class... Ts>
+    template <class... Processes_>
     class Processes
     {
     public:
-        static constexpr std::size_t slot_count{ (Ts::slot_count + ... + std::size_t{}) };
+        static constexpr std::size_t slot_count{ (Processes_::slot_count + ... + std::size_t{}) };
 
-        template <class C>
-        static constexpr bool compatible{ (IsProcess<Ts, C> and ...) };
+        template <class Microstate_>
+        static constexpr bool compatible{ (IsProcess<Processes_, Microstate_> and ...) };
 
         // Process IDs are one-based tuple indices, independent of the slot layout.
         static constexpr auto categories()
-            requires requires { std::array{ Ts::category... }; }
+            requires requires { std::array{ Processes_::category... }; }
         {
-            return std::array{ Ts::category... };
+            return std::array{ Processes_::category... };
         }
 
-        template <class T>
+        template <class Process_>
         auto& get(this auto& self) noexcept
         {
-            return std::get<T>(self.processes_);
+            return std::get<Process_>(self.processes_);
         }
 
         bool is_candidate(auto const& site) const
@@ -86,8 +86,8 @@ namespace kmc
                 processes_);
         }
 
-        template <class Function>
-        void for_each(Function&& function) const
+        template <class Function_>
+        void for_each(Function_&& function) const
         {
             std::size_t offset{};
             ProcessId id{};
@@ -99,8 +99,8 @@ namespace kmc
                 processes_);
         }
 
-        template <class Function>
-        void visit(SlotId slot, Function&& function) const
+        template <class Function_>
+        void visit(SlotId slot, Function_&& function) const
         {
             std::size_t offset{};
             ProcessId id{};
@@ -164,6 +164,6 @@ namespace kmc
         }
 
     private:
-        std::tuple<Ts...> processes_{};
+        std::tuple<Processes_...> processes_{};
     };
 }

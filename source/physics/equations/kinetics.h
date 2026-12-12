@@ -45,28 +45,28 @@ namespace physics::equations::kinetics
         return physics::exp(-energy / (N_A * thermal_energy(temperature)));
     }
 
-    template <class T>
-    concept ActivationEnergy = std::convertible_to<T, Energy> or std::convertible_to<T, MolarEnergy>;
+    template <class Energy_>
+    concept IsActivationEnergy = std::convertible_to<Energy_, Energy> or std::convertible_to<Energy_, MolarEnergy>;
 
-    constexpr Frequency tst_rate(ActivationEnergy auto activation_gibbs_energy,
+    constexpr Frequency tst_rate(IsActivationEnergy auto activation_gibbs_energy,
         AbsoluteTemperature temperature)
     {
         using E = std::conditional_t<std::convertible_to<decltype(activation_gibbs_energy), Energy>, Energy, MolarEnergy>;
         return tst_attempt_frequency(temperature) * boltzmann_factor(E{ activation_gibbs_energy }, temperature);
     }
 
-    template <ActivationEnergy H, class S>
-    requires ((std::convertible_to<H, Energy> and std::convertible_to<S, Entropy>) or
-              (std::convertible_to<H, MolarEnergy> and std::convertible_to<S, MolarEntropy>))
-    constexpr Frequency tst_rate(H activation_enthalpy, S activation_entropy,
+    template <IsActivationEnergy Enthalpy_, class Entropy_>
+    requires ((std::convertible_to<Enthalpy_, Energy> and std::convertible_to<Entropy_, Entropy>) or
+              (std::convertible_to<Enthalpy_, MolarEnergy> and std::convertible_to<Entropy_, MolarEntropy>))
+    constexpr Frequency tst_rate(Enthalpy_ activation_enthalpy, Entropy_ activation_entropy,
         AbsoluteTemperature temperature)
     {
-        using E = std::conditional_t<std::convertible_to<H, Energy>, Energy, MolarEnergy>;
-        using EntropyType = std::conditional_t<std::convertible_to<H, Energy>, Entropy, MolarEntropy>;
-        return tst_rate(E{ activation_enthalpy } - temperature * EntropyType{ activation_entropy }, temperature);
+        using E = std::conditional_t<std::convertible_to<Enthalpy_, Energy>, Energy, MolarEnergy>;
+        using ActivationEntropy = std::conditional_t<std::convertible_to<Enthalpy_, Energy>, Entropy, MolarEntropy>;
+        return tst_rate(E{ activation_enthalpy } - temperature * ActivationEntropy{ activation_entropy }, temperature);
     }
 
-    constexpr Frequency tst_rate(Fraction transmission_coefficient, ActivationEnergy auto activation_gibbs_energy,
+    constexpr Frequency tst_rate(Fraction transmission_coefficient, IsActivationEnergy auto activation_gibbs_energy,
         AbsoluteTemperature temperature)
     {
         return transmission_coefficient * tst_rate(activation_gibbs_energy, temperature);

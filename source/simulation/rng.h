@@ -54,18 +54,18 @@ public:
     bool coin_flip() noexcept { return static_cast<bool>(next() >> 63); }
 
     // Generates an unbiased random integer in the range [0, max].
-    template <std::unsigned_integral UInt>
-    requires(not std::same_as<UInt, bool>)
-    UInt integer(UInt max) noexcept
+    template <std::unsigned_integral UInt_>
+    requires(not std::same_as<UInt_, bool>)
+    UInt_ integer(UInt_ max) noexcept
     {
-        static_assert(sizeof(UInt) <= sizeof(State::value_type));
+        static_assert(sizeof(UInt_) <= sizeof(State::value_type));
 
-        if constexpr (sizeof(UInt) == sizeof(State::value_type))
-            if (max == std::numeric_limits<UInt>::max())
-                return static_cast<UInt>(next());
+        if constexpr (sizeof(UInt_) == sizeof(State::value_type))
+            if (max == std::numeric_limits<UInt_>::max())
+                return static_cast<UInt_>(next());
 
         State::value_type const range{ static_cast<State::value_type>(max) + 1 };
-        return static_cast<UInt>(bounded(range));
+        return static_cast<UInt_>(bounded(range));
     }
 
     // Generates a normalized 3D vector pointing into a random direction.

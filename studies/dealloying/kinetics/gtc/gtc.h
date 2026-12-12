@@ -34,9 +34,9 @@ namespace studies::dealloying::kinetics::gtc
             auto operator<=>(Descriptor const&) const = default;
         };
 
-        Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, Microstate const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
-            MicrostateType const& crystal) const
+            Microstate const& crystal) const
         {
             return classify(process.category, location, crystal);
         }

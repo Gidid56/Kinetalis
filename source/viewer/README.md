@@ -24,16 +24,16 @@ using namespace studies::dealloying;
 
 viewer::Viewer window;
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-window.create_simulation<SimulationType>(setup, analysis::plans::statistics);
+window.create<Simulation>(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 
-The atomic KMC adapter registers the appropriate default physical visualization. For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. The external static microstate must outlive its scene. For a new simulation algorithm, implement a specialization of `SimulationVisualization<SimulationT>` or pass a binding function that receives the typed session and returns a physical view.
+The atomic KMC adapter registers the appropriate default physical visualization. For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. The external static microstate must outlive its scene. For a new simulation algorithm, implement a specialization of `SimulationVisualization<Simulation_>` or pass a binding function that receives the typed session and returns a physical view.
 
 To customize the atomic KMC view, supply an explicit binding function:
 
 ~~~cpp
-window.create_simulation<SimulationType>(setup, analysis::plans::statistics,
+window.create<Simulation>(setup, analysis::plans::statistics,
     [](auto& session) {
         return viewer::adapters::connect_atomic(session, {
             .trajectory_limit = 500'000

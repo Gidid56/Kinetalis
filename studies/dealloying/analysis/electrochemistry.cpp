@@ -12,7 +12,7 @@ using namespace studies::dealloying::analysis;
 
 void Electrochemistry::observe_processed(kmc::event::Record const& record)
 {
-    auto const event{ Model::ProcessesType::categories().at(record.process - 1) };
+    auto const event{ Model::Processes::categories().at(record.process - 1) };
 
     if (auto const charge{ charge_transfer(event) }; charge != 0)
     {
@@ -20,7 +20,7 @@ void Electrochemistry::observe_processed(kmc::event::Record const& record)
     }
 }
 
-void Electrochemistry::initialize(SimulationType const&)
+void Electrochemistry::initialize(Simulation const&)
 {
     charge_transfers_.fill(0);
     last_data_ = {};
@@ -38,7 +38,7 @@ void Electrochemistry::initialize(SimulationType const&)
     write<csv>((root_ / name()), header += '\n');
 }
 
-void Electrochemistry::snapshot(SimulationType const& kmc)
+void Electrochemistry::snapshot(Simulation const& kmc)
 {
     if (last_time_)
     {

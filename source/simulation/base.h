@@ -61,8 +61,8 @@ public:
         return attempts() == 0 ? 0.0 : static_cast<double>(rejections_) / attempts();
     }
 
-    template <class Self>
-    Status run(this Self& self, AnalysisPlan<Self>& plan, std::stop_token token = {})
+    template <class Self_>
+    Status run(this Self_& self, AnalysisPlan<Self_>& plan, std::stop_token token = {})
     {
         plan.validate_session(self);
         plan.refresh_subscriptions();

@@ -19,15 +19,15 @@
 namespace kmc::observers
 {
     // Integrate group intensities lazily using global time/rate and inverse-rate sums.
-    template <class SimulationT>
-    class GroupedKineticActivity : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class GroupedKineticActivity : public kmc::Observer<Simulation_>
     {
     public:
         explicit GroupedKineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using ModelT = typename SimulationT::ModelType;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Model = typename Simulation_::Model;
 
-        using Descriptor = typename ModelT::KineticsType::Descriptor;
+        using Descriptor = typename Model::Kinetics::Descriptor;
 
         struct Group
         {
@@ -86,12 +86,12 @@ namespace kmc::observers
             return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
-        static Group group_of(typename ModelT::KineticsType::Descriptor const& descriptor)
+        static Group group_of(typename Model::Kinetics::Descriptor const& descriptor)
         {
             return {descriptor.event, descriptor.element, descriptor.coordination};
         }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             simulation_ = &simulation;
             last_time_ = simulation.time();
@@ -168,7 +168,7 @@ namespace kmc::observers
             }
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             Data snapshot;
             snapshot.samples = samples_;
@@ -207,7 +207,7 @@ namespace kmc::observers
                 utility::file::append<utility::file::Type::csv>((root_ / name()), rows);
         }
 
-        SimulationT const* simulation_{};
+        Simulation_ const* simulation_{};
         kmc::Time last_time_{};
         std::vector<double> weights_;
         std::map<Group, GroupState> groups_;

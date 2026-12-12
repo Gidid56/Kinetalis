@@ -303,7 +303,7 @@ Equation functions assume physically admissible arguments.
 - Use the canonical named quantity where dimensions, reference and domain already convey the intended meaning. Use variable names or module-local aliases for contextual concepts such as radius or thickness.
 - Keep named physical concepts such as pressure, stress and energy density even when their C++ types coincide.
 - Define physical constants with `auto` when their defining expressions supply the correct type; avoid introducing an alias solely for one constant.
-- Prefer concrete quantity parameters and readable equations to unnecessarily restrictive concepts and conversions. The `quantity::Like` concept checks dimensions and references, not domains.
+- Prefer concrete quantity parameters and readable equations to unnecessarily restrictive concepts and conversions. The `quantity::IsLike` concept checks dimensions and references, not domains.
 
 ## Further documentation
 

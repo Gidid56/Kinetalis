@@ -18,7 +18,7 @@ namespace
         "site populations are independent of composition-dependent kinetic classes"_test = [] {
             auto base_setup{ make_setup() };
             using Kinetics = studies::dealloying::kinetics::CompositionDependent;
-            using C = Kinetics::MicrostateType;
+            using C = Kinetics::Microstate;
             using CompositionModel = kmc::Model<C, Kinetics, kmc::Processes<studies::dealloying::process::Dissolution, studies::dealloying::process::Diffusion>>;
             simulation::Setup<CompositionModel> setup;
             setup.name = base_setup.name;

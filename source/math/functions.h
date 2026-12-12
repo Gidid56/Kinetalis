@@ -36,52 +36,52 @@ namespace math
 
     inline namespace concepts
     {
-        template <typename T>
-        concept Arithmetic = std::is_arithmetic_v<std::remove_cvref_t<T>>;
+        template <typename Value_>
+        concept IsArithmetic = std::is_arithmetic_v<std::remove_cvref_t<Value_>>;
     }
 
     namespace detail
     {
         // Prefer the element's own conversion, including representation changes
         // that preserve its type information. Extract scalar values separately.
-        template <typename T>
-        concept ScalarValued = requires(T const& value) {
-            { value.value() } -> Arithmetic;
+        template <typename Value_>
+        concept IsScalarValued = requires(Value_ const& value) {
+            { value.value() } -> IsArithmetic;
         };
 
-        template <typename To, typename From>
-        concept MemberAs = requires(From const& value) {
-            value.template as<To>();
+        template <typename To_, typename From_>
+        concept IsMemberAsConvertible = requires(From_ const& value) {
+            value.template as<To_>();
         };
 
-        template <typename To, typename From>
-        concept MemberCast = requires(From const& value) {
-            value.template to<To>();
+        template <typename To_, typename From_>
+        concept IsMemberToConvertible = requires(From_ const& value) {
+            value.template to<To_>();
         };
 
-        template <typename To, typename From>
-        concept ElementCastable = MemberAs<To, From> or MemberCast<To, From> or
-            (not (Arithmetic<To> and ScalarValued<From>) and requires(From const& value) {
-                static_cast<To>(value);
+        template <typename To_, typename From_>
+        concept IsElementCastable = IsMemberAsConvertible<To_, From_> or IsMemberToConvertible<To_, From_> or
+            (not (IsArithmetic<To_> and IsScalarValued<From_>) and requires(From_ const& value) {
+                static_cast<To_>(value);
             });
 
-        template <typename To, typename From>
-        requires ElementCastable<To, From>
-        constexpr auto element_cast(From const& value)
+        template <typename To_, typename From_>
+        requires IsElementCastable<To_, From_>
+        constexpr auto element_cast(From_ const& value)
         {
-            if constexpr (MemberAs<To, From>)
-                return value.template as<To>();
-            else if constexpr (MemberCast<To, From>)
-                return value.template to<To>();
+            if constexpr (IsMemberAsConvertible<To_, From_>)
+                return value.template as<To_>();
+            else if constexpr (IsMemberToConvertible<To_, From_>)
+                return value.template to<To_>();
             else
-                return static_cast<To>(value);
+                return static_cast<To_>(value);
         }
 
-        template <typename T>
-        using SumType = decltype(std::declval<T>() + std::declval<T>());
+        template <typename Value_>
+        using Sum = decltype(std::declval<Value_>() + std::declval<Value_>());
 
-        template <typename T>
-        constexpr bool finite_if_supported(T const& value)
+        template <typename Value_>
+        constexpr bool finite_if_supported(Value_ const& value)
         {
             using std::isfinite;
             if constexpr (requires { { isfinite(value) } -> std::convertible_to<bool>; })
@@ -90,8 +90,8 @@ namespace math
                 return true;
         }
 
-        template <std::floating_point Value>
-        constexpr bool close_values(Value lhs, Value rhs, Value absolute, Value relative)
+        template <std::floating_point Value_>
+        constexpr bool close_values(Value_ lhs, Value_ rhs, Value_ absolute, Value_ relative)
         {
             if (not std::isfinite(absolute) or absolute < 0 or
                 not std::isfinite(relative) or relative < 0)
@@ -118,27 +118,27 @@ namespace math
 
     inline namespace functions
     {
-        template <std::floating_point A, std::floating_point B = A>
+        template <std::floating_point Left_, std::floating_point Right_ = Left_>
         constexpr auto default_relative_tolerance()
         {
-            using Value = std::common_type_t<A, B>;
+            using Value = std::common_type_t<Left_, Right_>;
             return Value{ 8 } * std::max(
-                static_cast<Value>(std::numeric_limits<A>::epsilon()),
-                static_cast<Value>(std::numeric_limits<B>::epsilon()));
+                static_cast<Value>(std::numeric_limits<Left_>::epsilon()),
+                static_cast<Value>(std::numeric_limits<Right_>::epsilon()));
         }
 
         constexpr bool is_odd(std::integral auto n) { return (n & 1) != 0; }
         constexpr bool is_even(std::integral auto n) { return (n & 1) == 0; }
 
-        template <class T>
-        constexpr int binary_sign(T x)
+        template <class Value_>
+        constexpr int binary_sign(Value_ x)
         {
-            return x >= T{} ? 1 : -1;
+            return x >= Value_{} ? 1 : -1;
         }
-        template <class T>
-        constexpr int sign(T x)
+        template <class Value_>
+        constexpr int sign(Value_ x)
         {
-            return x > T{} ? 1 : (x < T{} ? -1 : 0);
+            return x > Value_{} ? 1 : (x < Value_{} ? -1 : 0);
         }
         constexpr auto square(auto x)
         {
@@ -149,26 +149,26 @@ namespace math
         }
         constexpr auto cube(auto x) { return x * x * x; }
 
-        template <Arithmetic Base, std::integral Exponent>
-        constexpr Base power(Base base, Exponent exp)
+        template <IsArithmetic Base_, std::integral Exponent_>
+        constexpr Base_ power(Base_ base, Exponent_ exp)
         {
             if (exp == 1)
                 return base;
             else if (exp == 0)
-                return Base{ 1 };
-            else if constexpr (std::signed_integral<Exponent>)
+                return Base_{ 1 };
+            else if constexpr (std::signed_integral<Exponent_>)
                 if (exp < 0)
                 {
-                    if constexpr (std::integral<Base>)
+                    if constexpr (std::integral<Base_>)
                         throw std::domain_error{ "Negative exponent requires a floating-point base." };
                     else
                     {
-                        using Unsigned = std::make_unsigned_t<Exponent>;
+                        using Unsigned = std::make_unsigned_t<Exponent_>;
                         const auto magnitude{ static_cast<Unsigned>(Unsigned{ 0 } - static_cast<Unsigned>(exp)) };
-                        return power(Base{ 1 } / base, magnitude);
+                        return power(Base_{ 1 } / base, magnitude);
                     }
                 }
-            return (is_odd(exp) ? base : Base{ 1 }) * square(power(base, exp / 2));
+            return (is_odd(exp) ? base : Base_{ 1 }) * square(power(base, exp / 2));
         }
 
         template <std::integral auto exp>
@@ -180,7 +180,7 @@ namespace math
             {
                 if constexpr (requires { base.multiplicative_identity(); })
                     return base.multiplicative_identity();
-                else if constexpr (Arithmetic<decltype(base)>)
+                else if constexpr (IsArithmetic<decltype(base)>)
                     return decltype(base){ 1 };
                 else
                     return 1;
@@ -203,20 +203,20 @@ namespace math
                 return square(power<exp / 2>(base));
         }
 
-        template <std::floating_point A, std::floating_point B,
-            Arithmetic Absolute = A,
-            Arithmetic Relative = decltype(default_relative_tolerance<A, B>())>
-        constexpr bool is_close(A lhs, B rhs, Absolute absolute_tolerance = {},
-            Relative relative_tolerance = default_relative_tolerance<A, B>())
+        template <std::floating_point Left_, std::floating_point Right_,
+            IsArithmetic Absolute_ = Left_,
+            IsArithmetic Relative_ = decltype(default_relative_tolerance<Left_, Right_>())>
+        constexpr bool is_close(Left_ lhs, Right_ rhs, Absolute_ absolute_tolerance = {},
+            Relative_ relative_tolerance = default_relative_tolerance<Left_, Right_>())
         {
-            using Value = std::common_type_t<A, B, Absolute, Relative>;
+            using Value = std::common_type_t<Left_, Right_, Absolute_, Relative_>;
             return detail::close_values(
                 static_cast<Value>(lhs), static_cast<Value>(rhs),
                 static_cast<Value>(absolute_tolerance), static_cast<Value>(relative_tolerance));
         }
 
-        template <std::integral To>
-        constexpr To round(std::floating_point auto value)
+        template <std::integral To_>
+        constexpr To_ round(std::floating_point auto value)
         {
             if (not std::isfinite(value))
                 throw std::domain_error{ "Cannot convert a non-finite value to an integer." };
@@ -225,12 +225,12 @@ namespace math
 
             // The exclusive upper bound is an exactly representable power of two,
             // unlike the maximum integer converted to double on MSVC.
-            constexpr auto upper{ power(2.0L, std::numeric_limits<To>::digits) };
-            constexpr auto lower{ std::is_signed_v<To> ? -upper : 0.0L };
+            constexpr auto upper{ power(2.0L, std::numeric_limits<To_>::digits) };
+            constexpr auto lower{ std::is_signed_v<To_> ? -upper : 0.0L };
             if (rounded < lower or rounded >= upper)
                 throw std::out_of_range{ "Rounded value is outside the target integer range." };
 
-            return static_cast<To>(rounded);
+            return static_cast<To_>(rounded);
         }
 
         constexpr auto
@@ -254,8 +254,8 @@ namespace math
     {
         // Unqualified lookup includes scalar math and ADL customizations.
         // Keep it outside Vector/Matrix so their member names cannot hide it.
-        template <typename A, typename B, typename... Tolerances>
-        constexpr auto compare_close(A const& a, B const& b, Tolerances const&... tolerances)
+        template <typename Left_, typename Right_, typename... Tolerances_>
+        constexpr auto compare_close(Left_ const& a, Right_ const& b, Tolerances_ const&... tolerances)
             -> decltype(is_close(a, b, tolerances...))
         {
             return is_close(a, b, tolerances...);

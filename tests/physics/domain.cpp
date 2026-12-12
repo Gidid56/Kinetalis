@@ -17,21 +17,21 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <typename T, Domain expected>
-    constexpr bool HasDomain = std::remove_cvref_t<T>::domain_value == expected;
+    template <typename T_, Domain expected>
+    constexpr bool HasDomain = std::remove_cvref_t<T_>::domain_value == expected;
 
-    template <typename T>
-    concept CanComplement = requires(T value) { physics::complement(value); };
+    template <typename T_>
+    concept IsComplementable = requires(T_ value) { physics::complement(value); };
 
     static_assert(common_domain(Domain::unit_interval, Domain::positive) == Domain::non_negative);
     static_assert(common_domain(Domain::unit_interval, Domain::signed_unit_interval) == Domain::signed_unit_interval);
     static_assert(common_domain(Domain::positive, Domain::signed_unit_interval) == Domain::unrestricted);
-    static_assert(CanComplement<Fraction>);
-    static_assert(CanComplement<Probability>);
-    static_assert(not CanComplement<Ratio>);
-    static_assert(not CanComplement<Factor>);
-    static_assert(not CanComplement<Length>);
-    static_assert(not CanComplement<double>);
+    static_assert(IsComplementable<Fraction>);
+    static_assert(IsComplementable<Probability>);
+    static_assert(not IsComplementable<Ratio>);
+    static_assert(not IsComplementable<Factor>);
+    static_assert(not IsComplementable<Length>);
+    static_assert(not IsComplementable<double>);
     static_assert(std::same_as<decltype(complement(Fraction{ 0.25 })), Fraction>);
     static_assert(complement(Fraction{}).value() == 1.0);
     static_assert(complement(Fraction{ 1.0 }).value() == 0.0);
@@ -50,22 +50,22 @@ namespace
     static_assert(SignedNumber{}.value() == 0.0);
     static_assert(Factor{ 1.0 }.value() == 1.0);
 
-    template <typename L, typename R>
-    concept CanAdd = requires(L lhs, R rhs) { lhs + rhs; };
-    template <typename L, typename R>
-    concept CanSubtract = requires(L lhs, R rhs) { lhs - rhs; };
-    template <typename L, typename R>
-    concept CanAddAssign = requires(L lhs, R rhs) { lhs += rhs; };
+    template <typename L_, typename R_>
+    concept IsAddable = requires(L_ lhs, R_ rhs) { lhs + rhs; };
+    template <typename L_, typename R_>
+    concept IsSubtractable = requires(L_ lhs, R_ rhs) { lhs - rhs; };
+    template <typename L_, typename R_>
+    concept IsAddAssignable = requires(L_ lhs, R_ rhs) { lhs += rhs; };
 
-    static_assert(CanAdd<SignedNumber, SignedNumber>);
-    static_assert(CanAdd<Factor, Factor>);
-    static_assert(not CanAdd<Factor, SignedNumber>);
-    static_assert(not CanAdd<SignedNumber, Factor>);
-    static_assert(not CanAddAssign<Factor, SignedNumber>);
-    static_assert(CanSubtract<SignedNumber, SignedNumber>);
-    static_assert(CanSubtract<Factor, Factor>);
-    static_assert(not CanSubtract<Factor, SignedNumber>);
-    static_assert(not CanSubtract<SignedNumber, Factor>);
+    static_assert(IsAddable<SignedNumber, SignedNumber>);
+    static_assert(IsAddable<Factor, Factor>);
+    static_assert(not IsAddable<Factor, SignedNumber>);
+    static_assert(not IsAddable<SignedNumber, Factor>);
+    static_assert(not IsAddAssignable<Factor, SignedNumber>);
+    static_assert(IsSubtractable<SignedNumber, SignedNumber>);
+    static_assert(IsSubtractable<Factor, Factor>);
+    static_assert(not IsSubtractable<Factor, SignedNumber>);
+    static_assert(not IsSubtractable<SignedNumber, Factor>);
     static_assert(std::same_as<decltype(SignedNumber{} - SignedNumber{}), SignedNumber>);
     static_assert(std::same_as<decltype(SignedNumber{} + SignedNumber{}), SignedNumber>);
     static_assert(std::same_as<decltype(Factor{} - Factor{}), Factor>);
@@ -85,7 +85,7 @@ namespace
     static_assert(not std::is_convertible_v<Length, FloatLength>);
     static_assert(not std::is_assignable_v<FloatLength&, Length>);
     static_assert(not std::is_constructible_v<FloatLength, Length>);
-    static_assert(not CanAddAssign<FloatLength, Length>);
+    static_assert(not IsAddAssignable<FloatLength, Length>);
     static_assert(std::is_convertible_v<Length, ExtendedLength>);
     static_assert(std::is_convertible_v<ExtendedLength, Length> ==
         (std::numeric_limits<long double>::digits == std::numeric_limits<double>::digits and
@@ -120,7 +120,7 @@ namespace
     static_assert(not std::is_convertible_v<Fraction, bool>);
     static_assert(std::is_constructible_v<Fraction, double>);
     static_assert(std::is_assignable_v<Fraction&, double>);
-    static_assert(not CanAddAssign<double, Fraction>);
+    static_assert(not IsAddAssignable<double, Fraction>);
     static_assert(static_cast<double>(0.5_fraction) == 0.5);
     static_assert(static_cast<float>(0.5_fraction) == 0.5f);
     static_assert(0.25_fraction < 0.5);
@@ -134,48 +134,48 @@ namespace
     static_assert(not std::is_constructible_v<Length, Displacement>);
     static_assert(not std::is_assignable_v<Length&, Displacement>);
     static_assert(not std::is_constructible_v<Factor, SignedNumber>);
-    template <typename From, typename To>
-    concept CanRebind = requires(From value) { value.template as<To>(); };
+    template <typename From_, typename To_>
+    concept IsRebindable = requires(From_ value) { value.template as<To_>(); };
 
-    static_assert(CanRebind<Length, Displacement>);
-    static_assert(CanRebind<Time, Duration>);
-    static_assert(not CanRebind<Length, Duration>);
-    static_assert(not CanRebind<Energy, Length>);
-    static_assert(not CanRebind<Frequency, AngularFrequency>);
-    static_assert(CanRebind<AngularFrequency, Frequency> == physics::config::allow_angle_decay);
+    static_assert(IsRebindable<Length, Displacement>);
+    static_assert(IsRebindable<Time, Duration>);
+    static_assert(not IsRebindable<Length, Duration>);
+    static_assert(not IsRebindable<Energy, Length>);
+    static_assert(not IsRebindable<Frequency, AngularFrequency>);
+    static_assert(IsRebindable<AngularFrequency, Frequency> == physics::config::allow_angle_decay);
     static_assert(std::is_constructible_v<Frequency, AngularFrequency> == physics::config::allow_angle_decay);
     static_assert(std::is_convertible_v<decltype(Length{}.as<Reference::none>()), Length>);
-    template <typename L, typename R>
-    concept CanSubtractAssign = requires(L lhs, R rhs) { lhs -= rhs; };
-    static_assert(not CanSubtractAssign<AbsoluteTemperature, AbsoluteTemperature>);
-    static_assert(not CanSubtractAssign<AbsoluteTemperature, TemperatureDifference>);
-    static_assert(CanSubtractAssign<Quantity<dimension::Temperature>, TemperatureDifference>);
+    template <typename L_, typename R_>
+    concept IsSubtractAssignable = requires(L_ lhs, R_ rhs) { lhs -= rhs; };
+    static_assert(not IsSubtractAssignable<AbsoluteTemperature, AbsoluteTemperature>);
+    static_assert(not IsSubtractAssignable<AbsoluteTemperature, TemperatureDifference>);
+    static_assert(IsSubtractAssignable<Quantity<dimension::Temperature>, TemperatureDifference>);
 
-    template <typename L, typename R>
-    concept CanMultiplyAssign = requires(L lhs, R rhs) { lhs *= rhs; };
-    template <typename L, typename R>
-    concept CanDivideAssign = requires(L lhs, R rhs) { lhs /= rhs; };
+    template <typename L_, typename R_>
+    concept IsMultiplyAssignable = requires(L_ lhs, R_ rhs) { lhs *= rhs; };
+    template <typename L_, typename R_>
+    concept IsDivideAssignable = requires(L_ lhs, R_ rhs) { lhs /= rhs; };
 
-    static_assert(CanAddAssign<Length, Length>);
-    static_assert(not CanAddAssign<Length, Displacement>);
-    static_assert(not CanAddAssign<Fraction, Fraction>);
-    static_assert(not CanAddAssign<Fraction, double>);
-    static_assert(CanAddAssign<Ratio, Fraction>);
-    static_assert(not CanSubtractAssign<Length, Length>);
-    static_assert(CanSubtractAssign<Displacement, Length>);
-    static_assert(CanSubtractAssign<Factor, Fraction>);
-    static_assert(not CanSubtractAssign<Fraction, Fraction>);
-    static_assert(CanMultiplyAssign<Fraction, Fraction>);
-    static_assert(CanMultiplyAssign<Length, Ratio>);
-    static_assert(CanMultiplyAssign<Length, unsigned>);
-    static_assert(not CanMultiplyAssign<Length, double>);
-    static_assert(not CanMultiplyAssign<Length, Length>);
-    static_assert(not CanMultiplyAssign<PositiveRatio, PositiveRatio>);
-    static_assert(CanDivideAssign<Ratio, Ratio>);
-    static_assert(CanDivideAssign<Length, Ratio>);
-    static_assert(not CanDivideAssign<Length, Length>);
-    static_assert(not CanDivideAssign<Fraction, Ratio>);
-    static_assert(not CanDivideAssign<Fraction, int>);
+    static_assert(IsAddAssignable<Length, Length>);
+    static_assert(not IsAddAssignable<Length, Displacement>);
+    static_assert(not IsAddAssignable<Fraction, Fraction>);
+    static_assert(not IsAddAssignable<Fraction, double>);
+    static_assert(IsAddAssignable<Ratio, Fraction>);
+    static_assert(not IsSubtractAssignable<Length, Length>);
+    static_assert(IsSubtractAssignable<Displacement, Length>);
+    static_assert(IsSubtractAssignable<Factor, Fraction>);
+    static_assert(not IsSubtractAssignable<Fraction, Fraction>);
+    static_assert(IsMultiplyAssignable<Fraction, Fraction>);
+    static_assert(IsMultiplyAssignable<Length, Ratio>);
+    static_assert(IsMultiplyAssignable<Length, unsigned>);
+    static_assert(not IsMultiplyAssignable<Length, double>);
+    static_assert(not IsMultiplyAssignable<Length, Length>);
+    static_assert(not IsMultiplyAssignable<PositiveRatio, PositiveRatio>);
+    static_assert(IsDivideAssignable<Ratio, Ratio>);
+    static_assert(IsDivideAssignable<Length, Ratio>);
+    static_assert(not IsDivideAssignable<Length, Length>);
+    static_assert(not IsDivideAssignable<Fraction, Ratio>);
+    static_assert(not IsDivideAssignable<Fraction, int>);
     static_assert([] {
         Length length{ 2_m };
         length += 1_m;
@@ -206,8 +206,8 @@ namespace
     static_assert((2_m).as<Reference::none>().value() == 2.0);
     static_assert(HasDomain<decltype(Factor{ 0.5 }.as<Domain::unit_interval>()), Domain::unit_interval>);
     static_assert(ensure<Domain::positive>(2.0) == 2.0);
-    static_assert(CanRebind<decltype(1_rad), SignedNumber> == physics::config::allow_angle_decay);
-    static_assert(not CanRebind<SignedNumber, decltype(1_rad)>);
+    static_assert(IsRebindable<decltype(1_rad), SignedNumber> == physics::config::allow_angle_decay);
+    static_assert(not IsRebindable<SignedNumber, decltype(1_rad)>);
 
     static_assert(std::same_as<decltype((2_m).as<Length>()), Length>);
     static_assert(std::same_as<decltype((2_m).as<Reference::none, Domain::non_negative>()), Length>);
@@ -229,7 +229,7 @@ namespace
     static_assert(not std::is_assignable_v<LinearLength&, Length>);
     static_assert(not std::is_convertible_v<physics::quantity::Position, Displacement>);
     static_assert(not std::is_convertible_v<Displacement, physics::quantity::Position>);
-    static_assert(not CanSubtract<Displacement, physics::quantity::Position>);
+    static_assert(not IsSubtractable<Displacement, physics::quantity::Position>);
     static_assert(std::same_as<decltype(2u * Time{}), Time>);
     static_assert(std::same_as<decltype(Time{} * Ratio{2}), Time>);
     static_assert(std::same_as<decltype(Ratio{2} * Time{}), Time>);

@@ -21,11 +21,11 @@ namespace
     template <
         std::size_t N,
         std::size_t M,
-        typename Actual,
-        typename Expected>
+        typename Actual_,
+        typename Expected_>
     void expect_matrix_equal(
-        Matrix<N, M, Actual> const& actual,
-        Matrix<N, M, Expected> const& expected,
+        Matrix<N, M, Actual_> const& actual,
+        Matrix<N, M, Expected_> const& expected,
         std::string_view context)
     {
         for (std::size_t i{}; i < N; ++i)

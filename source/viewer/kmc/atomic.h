@@ -19,8 +19,8 @@ namespace viewer::adapters
 
     // The only algorithm-specific connection: feed accepted KMC changes into
     // the atomic view and its reversible recorder.
-    template <class SimulationT>
-    class AtomicKMCObserver final : public ::kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class AtomicKMCObserver final : public ::kmc::Observer<Simulation_>
     {
     public:
         AtomicKMCObserver(atomic::View& view, atomic::Microstate const& state,
@@ -55,10 +55,10 @@ namespace viewer::adapters
         std::vector<::kmc::ProcessId> moving_;
     };
 
-    template <class SimulationT>
-    std::unique_ptr<PhysicalView> connect_atomic(Session<SimulationT>& session, AtomicOptions options = {})
+    template <class Simulation_>
+    std::unique_ptr<PhysicalView> connect_atomic(Session<Simulation_>& session, AtomicOptions options = {})
     {
-        static_assert(std::same_as<typename SimulationT::MicrostateType, atomic::Microstate>);
+        static_assert(std::same_as<typename Simulation_::Microstate, atomic::Microstate>);
         auto const& sim = session.simulation();
         auto const& state = sim.microstate();
         auto view = std::make_unique<atomic::View>(state, std::move(options.overlay));
@@ -75,12 +75,12 @@ namespace viewer::adapters
 
 namespace viewer
 {
-    template <class ModelT>
-    struct SimulationVisualization<::kmc::RejectionTreeSimulation<ModelT>>
+    template <class Model_>
+    struct SimulationVisualization<::kmc::RejectionTreeSimulation<Model_>>
     {
-        static std::unique_ptr<PhysicalView> connect(Session<::kmc::RejectionTreeSimulation<ModelT>>& session)
+        static std::unique_ptr<PhysicalView> connect(Session<::kmc::RejectionTreeSimulation<Model_>>& session)
         {
-            if constexpr (std::same_as<typename ModelT::MicrostateType, atomic::Microstate>)
+            if constexpr (std::same_as<typename Model_::Microstate, atomic::Microstate>)
                 return adapters::connect_atomic(session);
             else return {};
         }

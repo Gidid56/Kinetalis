@@ -17,8 +17,8 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class CompositionProfile : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class CompositionProfile : public kmc::Observer<Simulation_>
     {
     public:
         void describe(simulation::Observables& out) const override
@@ -40,8 +40,8 @@ namespace kmc::observers
                 if (element != Element::none)
                     add(element, std::string{magic_enum::enum_name(element)});
         }
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using C = typename SimulationT::MicrostateType;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Microstate = typename Simulation_::Microstate;
 
         using Element = chemistry::Element;
         using Position = physics::quantity::Position;
@@ -80,7 +80,7 @@ namespace kmc::observers
             return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
-        void initialize(SimulationT const& sim) override
+        void initialize(Simulation_ const& sim) override
         {
             crystal_ = &sim.microstate();
             initialize_layers();
@@ -125,7 +125,7 @@ namespace kmc::observers
             return std::format("axis = {}\n", magic_enum::enum_flags_name(axis_));
         }
 
-        void snapshot(SimulationT const& sim) override
+        void snapshot(Simulation_ const& sim) override
         {
             if (root_.empty()) return;
             std::string rows;
@@ -233,7 +233,7 @@ namespace kmc::observers
             return static_cast<std::size_t>(closest - layers_.begin());
         }
 
-        C const* crystal_{};
+        Microstate const* crystal_{};
         std::vector<Element> elements_;
         math::Axis axis_;
         std::vector<Layer> layers_;

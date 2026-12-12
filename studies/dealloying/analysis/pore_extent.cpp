@@ -14,7 +14,7 @@ using namespace utility::file;
 using enum utility::file::Type;
 using namespace studies::dealloying::analysis;
 
-void PoreExtent::initialize(SimulationType const& kmc)
+void PoreExtent::initialize(Simulation const& kmc)
 {
     auto const& crystal{ kmc.microstate() };
     auto const& lattice{ crystal.geometry() };
@@ -50,7 +50,7 @@ void PoreExtent::initialize(SimulationType const& kmc)
     write<csv>((root_ / name()), header += '\n');
 }
 
-void PoreExtent::snapshot(SimulationType const& kmc)
+void PoreExtent::snapshot(Simulation const& kmc)
 {
     [&] {
         last_data_ = {};

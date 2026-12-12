@@ -7,13 +7,13 @@ namespace utility
 {
     // Share immutable objects by key without extending their lifetime.
     // Construction and lookup are serialized; expired entries retain their keys.
-    template <class T, class Key>
+    template <class Value_, class Key_>
     class SharedCache
     {
     public:
-        using Pointer = std::shared_ptr<T const>;
+        using Pointer = std::shared_ptr<Value_ const>;
 
-        Pointer get(Key const& key)
+        Pointer get(Key_ const& key)
         {
             std::scoped_lock lock{ mutex_ };
             for (auto& entry : entries_)
@@ -22,12 +22,12 @@ namespace utility
                     if (auto object{ entry.object.lock() })
                         return object;
 
-                    auto object{ std::make_shared<T const>(key) };
+                    auto object{ std::make_shared<Value_ const>(key) };
                     entry.object = object;
                     return object;
                 }
 
-            auto object{ std::make_shared<T const>(key) };
+            auto object{ std::make_shared<Value_ const>(key) };
             entries_.push_back({ key, object });
             return object;
         }
@@ -35,8 +35,8 @@ namespace utility
     private:
         struct Entry
         {
-            Key key;
-            std::weak_ptr<T const> object;
+            Key_ key;
+            std::weak_ptr<Value_ const> object;
         };
 
         std::mutex mutex_;

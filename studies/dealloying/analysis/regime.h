@@ -17,11 +17,11 @@
 
 namespace studies::dealloying::analysis { class Regime; }
 
-class studies::dealloying::analysis::Regime : public kmc::Observer<SimulationType>
+class studies::dealloying::analysis::Regime : public kmc::Observer<Simulation>
 {
 public:
 
-    using ModelType = Model;
+    using Model = dealloying::Model;
 
     enum class Condition : std::uint8_t
     {
@@ -81,7 +81,7 @@ public:
         return (reached_conditions_ & conditions) != Condition::none;
     }
 
-    bool stop_requested(SimulationType const&) const override { return has_reached(stop_conditions_); }
+    bool stop_requested(Simulation const&) const override { return has_reached(stop_conditions_); }
     Subscription subscriptions() const override
     {
         return Subscription::snapshot | Subscription::selected |
@@ -110,11 +110,11 @@ private:
     }
     std::string settings() const override;
 
-    void initialize(SimulationType const&) override;
+    void initialize(Simulation const&) override;
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
-    void snapshot(SimulationType const&) override;
-    void finalize(SimulationType const&) override;
+    void snapshot(Simulation const&) override;
+    void finalize(Simulation const&) override;
 
     auto lookback_start_step(Condition) const;
     bool has_lookback(Condition) const;
@@ -134,7 +134,7 @@ private:
     double max_surface_excess_{};
 
     Phases phases_;
-    kmc::observers::Surface<SimulationType> surface_;
+    kmc::observers::Surface<Simulation> surface_;
     EventFlux event_flux_;
 
     Condition stop_conditions_{}, marker_conditions_{},

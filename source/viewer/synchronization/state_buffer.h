@@ -12,25 +12,25 @@ namespace viewer
 {
     // Single producer, single consumer. Per-site updates coalesce; the
     // consumer never reads the live mutable microstate.
-    template <class PackedT>
+    template <class Packed_>
     class StateBuffer
     {
-        static_assert(std::is_trivially_copyable_v<PackedT>);
-        static_assert(std::atomic<PackedT>::is_always_lock_free);
+        static_assert(std::is_trivially_copyable_v<Packed_>);
+        static_assert(std::atomic<Packed_>::is_always_lock_free);
     public:
         explicit StateBuffer(std::size_t size)
             : size_{size}, words_{size / 64 + (size % 64 != 0)},
-              states_{std::make_unique<std::atomic<PackedT>[]>(size)},
+              states_{std::make_unique<std::atomic<Packed_>[]>(size)},
               dirty_{std::make_unique<std::atomic<std::uint64_t>[]>(words_)} {}
 
         std::size_t size() const noexcept { return size_; }
-        PackedT state(std::size_t index) const noexcept
+        Packed_ state(std::size_t index) const noexcept
         {
             assert(index < size_);
             return states_[index].load(std::memory_order_acquire);
         }
 
-        void publish(std::size_t index, PackedT value) noexcept
+        void publish(std::size_t index, Packed_ value) noexcept
         {
             assert(index < size_);
             states_[index].store(value, std::memory_order_relaxed);
@@ -45,8 +45,8 @@ namespace viewer
                 std::memory_order_release);
         }
 
-        template <class Function>
-        bool consume(Function&& function)
+        template <class Function_>
+        bool consume(Function_&& function)
         {
             bool changed{};
             for (std::size_t word{}; word < words_; ++word)
@@ -66,7 +66,7 @@ namespace viewer
 
     private:
         std::size_t size_{}, words_{};
-        std::unique_ptr<std::atomic<PackedT>[]> states_;
+        std::unique_ptr<std::atomic<Packed_>[]> states_;
         std::unique_ptr<std::atomic<std::uint64_t>[]> dirty_;
     };
 }

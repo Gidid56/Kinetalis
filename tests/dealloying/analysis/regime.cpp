@@ -44,7 +44,7 @@ namespace
             using enum chemistry::Element;
             auto setup{ make_setup() };
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
-                Model::MicrostateType crystal{ std::move(geometry) };
+                Model::Microstate crystal{ std::move(geometry) };
                 crystal.fill(Ag);
                 for (auto site : crystal.sites())
                     if (site.index() % 2 == 0)
@@ -141,7 +141,7 @@ namespace
                         previous[i] = site.element();
                     }
                 }
-                Model::MicrostateType const* crystal{};
+                Model::Microstate const* crystal{};
                 std::vector<chemistry::Element> previous;
                 std::vector<bool> unchanged;
             };

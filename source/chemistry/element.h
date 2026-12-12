@@ -583,8 +583,8 @@ protected:
 public:
     constexpr auto format() const { return format_; }
 
-    template <class ParseContext>
-    constexpr auto parse(ParseContext& context)
+    template <class ParseContext_>
+    constexpr auto parse(ParseContext_& context)
     {
         for (auto digit = std::begin(context); digit != std::end(context); ++digit)
         {
@@ -598,8 +598,8 @@ public:
         return std::end(context);
     }
 
-    template <class FormatContext>
-    auto format(chemistry::Element element, FormatContext& context) const
+    template <class FormatContext_>
+    auto format(chemistry::Element element, FormatContext_& context) const
     {
         switch (format_)
         {

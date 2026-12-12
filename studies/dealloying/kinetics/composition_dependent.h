@@ -16,7 +16,7 @@ namespace studies::dealloying::kinetics
     {
     public:
         using Environment = microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
-        using MicrostateType = microstate::Atomic<Environment>;
+        using Microstate = microstate::Atomic<Environment>;
         static constexpr auto elements{ Environment::species };
 
         struct Descriptor
@@ -29,9 +29,9 @@ namespace studies::dealloying::kinetics
         };
 
         CompositionDependent();
-        Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, Microstate const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
-            MicrostateType const& crystal) const
+            Microstate const& crystal) const
         {
             return classify(process.category, location, crystal);
         }

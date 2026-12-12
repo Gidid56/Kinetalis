@@ -5,7 +5,7 @@
 namespace microstate::atomic
 {
     // Non-owning, read-only access to a physical site and its geometry.
-    template <class MicrostateT>
+    template <class Microstate_>
     class SiteView
     {
     public:
@@ -25,13 +25,13 @@ namespace microstate::atomic
         bool is_bulk() const { return not is_surface(); }
 
     private:
-        friend MicrostateT;
+        friend Microstate_;
 
         // Only the microstate constructs views, from already valid indices.
-        SiteView(MicrostateT const& microstate, lattice::Index index)
+        SiteView(Microstate_ const& microstate, lattice::Index index)
             : microstate_{ &microstate }, index_{ index } {}
 
-        MicrostateT const* microstate_;
+        Microstate_ const* microstate_;
         lattice::Index index_;
     };
 }

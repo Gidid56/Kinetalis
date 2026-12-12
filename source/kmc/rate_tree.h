@@ -38,8 +38,8 @@ namespace kmc::rate_tree
 
     // Select within a finite block or slot array. Subtraction can leave an
     // upper-endpoint residual after traversing every positive interval.
-    template <class RateAt>
-    std::size_t select_interval(Rate& residual, std::size_t count, RateAt rate_at)
+    template <class RateAt_>
+    std::size_t select_interval(Rate& residual, std::size_t count, RateAt_ rate_at)
     {
         std::size_t last_positive{ count };
         for (std::size_t i{}; i < count; ++i)

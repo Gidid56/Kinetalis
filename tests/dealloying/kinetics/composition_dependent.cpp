@@ -108,8 +108,8 @@ namespace
                 .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
             };
             auto geometry{ std::make_shared<lattice::Geometry const>(specification) };
-            kinetics::CompositionDependent::MicrostateType lattice{ geometry };
-            kinetics::LinearBondBreaking::MicrostateType ordinary{ geometry };
+            kinetics::CompositionDependent::Microstate lattice{ geometry };
+            kinetics::LinearBondBreaking::Microstate ordinary{ geometry };
             lattice.fill(Au);
             ordinary.fill(Au);
             auto source{ lattice.site(0) };

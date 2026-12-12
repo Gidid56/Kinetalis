@@ -14,7 +14,7 @@ int batch::run(Options const& options)
     std::println("Working directory = {}", std::filesystem::current_path().string());
     std::println("Results directory = {}", options.results_directory.string());
 
-    Runner<dealloying::SimulationType> runner{ options.results_directory, options.concurrency_count };
+    Runner<dealloying::Simulation> runner{ options.results_directory, options.concurrency_count };
     const auto successful{ runner.run(dealloying::projects::mechanism::critical_potential_validation) };
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;

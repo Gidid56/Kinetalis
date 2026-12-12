@@ -16,12 +16,12 @@
 #include <vector>
 
 template <
-    physics::IsDimension Dimension,
+    physics::IsDimension Dimension_,
     physics::Reference reference,
     physics::Domain domain,
-    std::floating_point Value>
-struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
-    : std::formatter<Value>, std::formatter<std::string_view>
+    std::floating_point Value_>
+struct std::formatter<physics::Quantity<Dimension_, reference, domain, Value_>>
+    : std::formatter<Value_>, std::formatter<std::string_view>
 {
     enum class Output
     {
@@ -35,8 +35,8 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
     std::string_view unit_specification{};
     bool value_format_specified{ false }, use_fraction_slash{ false };
 
-    template <class ParseContext>
-    constexpr auto parse(ParseContext& context) -> decltype(context.begin())
+    template <class ParseContext_>
+    constexpr auto parse(ParseContext_& context) -> decltype(context.begin())
     {
         auto it{ context.begin() };
 
@@ -73,7 +73,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
             value_format_specified = it != context.end() and *it != '}';
 
             context.advance_to(it);
-            result = std::formatter<Value>::parse(context);
+            result = std::formatter<Value_>::parse(context);
         }
 
         return result;
@@ -91,8 +91,8 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
     struct FormatPlan
     {
         std::vector<UnitTerm> numerators, denominators;
-        Value factor{ 1 };
-        Value offset{ 0 };
+        Value_ factor{ 1 };
+        Value_ offset{ 0 };
         bool logarithmic{ false };
     };
 
@@ -126,7 +126,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
 
             if (unit::is_dimensionless(prefixed.unit))
             {
-                if constexpr (std::same_as<Dimension, Dimensionless>)
+                if constexpr (std::same_as<Dimension_, Dimensionless>)
                 {
                     if (has_dimensionless_unit)
                         throw std::format_error{ "Only one dimensionless unit may be specified." };
@@ -168,7 +168,7 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
             return representation;
         };
 
-        auto remaining_dimensions{ Dimension::representation() };
+        auto remaining_dimensions{ Dimension_::representation() };
 
         for (auto i{ candidates.size() }; i-- > 0;)
         {
@@ -216,23 +216,23 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
                 plan.logarithmic = true;
 
             // Preserve the formatter's representation while making narrowing explicit.
-            plan.factor = static_cast<Value>(
+            plan.factor = static_cast<Value_>(
                 plan.factor * math::power(prefix::factor(prefix) * unit::factor(unit), -exponent));
 
             if (exponent != 0)
-                plan.offset = static_cast<Value>(plan.offset - unit::offset(unit));
+                plan.offset = static_cast<Value_>(plan.offset - unit::offset(unit));
         }
         if (remaining_dimensions != Dimensionless::representation())
             throw std::format_error{
                 "Quantity dimensions cannot be represented by the available units."
             };
         if (plan.logarithmic and
-            (not IsDimensionless<Dimension> or reference != Reference::ratio))
+            (not IsDimensionless<Dimension_> or reference != Reference::ratio))
         {
             throw std::format_error{ "Logarithmic units can only be used with dimensionless ratios."
             };
         }
-        if (plan.logarithmic and (not IsDimensionless<Dimension> or plan.numerators.size() != 1 or
+        if (plan.logarithmic and (not IsDimensionless<Dimension_> or plan.numerators.size() != 1 or
                                      not plan.denominators.empty()))
         {
             throw std::format_error{
@@ -242,10 +242,10 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
         return plan;
     }
 
-    template <class FormatContext>
+    template <class FormatContext_>
     auto format(
-        physics::Quantity<Dimension, reference, domain, Value> quantity,
-        FormatContext& context) const
+        physics::Quantity<Dimension_, reference, domain, Value_> quantity,
+        FormatContext_& context) const
         -> decltype(context.out())
     {
         using namespace physics;
@@ -267,9 +267,9 @@ struct std::formatter<physics::Quantity<Dimension, reference, domain, Value>>
             value *= plan.factor;
 
             if (value_format_specified)
-                out = std::formatter<Value>::format(value, context);
+                out = std::formatter<Value_>::format(value, context);
             else
-                out = std::format_to(out, "{:.{}g}", value, std::numeric_limits<Value>::digits10);
+                out = std::format_to(out, "{:.{}g}", value, std::numeric_limits<Value_>::digits10);
         }
 
         auto write = [&](std::string_view text) {

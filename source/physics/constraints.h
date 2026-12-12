@@ -82,7 +82,7 @@ namespace physics::inline constraints
     }
 
     template <Domain domain, NumericalRange range = NumericalRange::finite>
-    constexpr bool satisfies(math::Arithmetic auto value)
+    constexpr bool satisfies(math::IsArithmetic auto value)
     {
         if (not std::isfinite(value))
             return false;
@@ -118,7 +118,7 @@ namespace physics::inline constraints
     }
 
     template <Domain domain = Domain::unrestricted, NumericalRange range = NumericalRange::finite>
-    constexpr void validate(math::Arithmetic auto value)
+    constexpr void validate(math::IsArithmetic auto value)
     {
         if (not satisfies<domain, range>(value))
             throw std::domain_error{ std::format("Expected {}{}, got {}.",
@@ -170,8 +170,8 @@ namespace physics::inline constraints
         return Domain::unrestricted;
     }
 
-    template <math::Arithmetic T>
-    inline constexpr Domain scalar_domain = std::unsigned_integral<T>
+    template <math::IsArithmetic Value_>
+    inline constexpr Domain scalar_domain = std::unsigned_integral<Value_>
         ? Domain::non_negative : Domain::unrestricted;
 
     constexpr Domain abs_map(Domain domain)

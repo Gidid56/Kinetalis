@@ -13,7 +13,7 @@ int run_viewer()
 {
     Viewer viewer;
     auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-    viewer.create_simulation<SimulationType>(setup,
+    viewer.create<Simulation>(setup,
         projects::mechanism::plans::regime_outcome,
         [&](auto& session) {
             return viewer::adapters::connect_atomic(session, {

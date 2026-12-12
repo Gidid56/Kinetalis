@@ -18,15 +18,15 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class KineticActivity : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class KineticActivity : public kmc::Observer<Simulation_>
     {
     public:
         explicit KineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using ModelT = typename SimulationT::ModelType;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Model = typename Simulation_::Model;
 
-        using Descriptor = typename ModelT::KineticsType::Descriptor;
+        using Descriptor = typename Model::Kinetics::Descriptor;
 
         struct Accumulation
         {
@@ -66,14 +66,14 @@ namespace kmc::observers
         // Static-key kinetics can enumerate every descriptor without creating
         // or activating its rate cache. Dynamically keyed models cannot.
         static constexpr bool fixed_class_range = requires(Descriptor const& descriptor) {
-            { ModelT::KineticsType::static_key(descriptor) } ->
+            { Model::Kinetics::static_key(descriptor) } ->
                 std::convertible_to<kmc::RateClassKey>;
         };
 
         std::string_view name() const override { return "kinetic_activity"; }
         bool requires_class_counts() const override { return true; }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             simulation_ = &simulation;
             model_ = &simulation.model();
@@ -132,7 +132,7 @@ namespace kmc::observers
             ++accumulation_.samples;
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             std::swap(last_data_, accumulation_);
             accumulation_.classes.clear();
@@ -190,7 +190,7 @@ namespace kmc::observers
                 (root_ / name()) / "time_weighted_activity", weighted + '\n');
         }
 
-        static std::string header(SimulationT const& simulation, ModelT const& model)
+        static std::string header(Simulation_ const& simulation, Model const& model)
         {
             std::string text{ "key:step,time/s" };
             auto const& classes{ simulation.kinetics().kinetic_classes() };
@@ -237,8 +237,8 @@ namespace kmc::observers
             std::filesystem::rename(temporary, path);
         }
 
-        SimulationT const* simulation_{};
-        ModelT const* model_{};
+        Simulation_ const* simulation_{};
+        Model const* model_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
         std::string class_header_;

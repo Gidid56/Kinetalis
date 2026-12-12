@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-template <class SimulationT>
+template <class Simulation_>
 class batch::Runner
 {
 public:
@@ -28,13 +28,13 @@ public:
             throw std::invalid_argument{ "Batch concurrency must be positive." };
     }
 
-    bool run(CampaignFactory<SimulationT>);
+    bool run(CampaignFactory<Simulation_>);
 
     std::size_t sample_count() const;
     std::size_t worker_count() const;
 
 private:
-    void initialize(CampaignFactory<SimulationT>);
+    void initialize(CampaignFactory<Simulation_>);
 
     void generate_seeds();
 
@@ -61,7 +61,7 @@ private:
 
     bool used_{}; // Runner is one-time use only
 
-    Campaign<SimulationT> campaign_;
+    Campaign<Simulation_> campaign_;
     lattice::GeometryCache geometry_cache_;
 
     std::unique_ptr<Terminal> terminal_{};

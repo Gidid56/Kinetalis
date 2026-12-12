@@ -28,16 +28,16 @@ namespace kmc
     namespace event { class Record; }
 
     class Kinetics;
-    template <class MicrostateT, class KineticsT, class ProcessesT> class Model;
+    template <class Microstate_, class Kinetics_, class Processes_> class Model;
     class Simulation;
 
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 
-    template <class ModelT>
+    template <class Model_>
     class RejectionTreeSimulation;
 
-    template <class SimulationT> class Observer;
+    template <class Simulation_> class Observer;
 
 }
 

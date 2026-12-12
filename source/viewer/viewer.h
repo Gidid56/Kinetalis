@@ -12,10 +12,10 @@
 namespace viewer
 {
     // Unregistered simulation types can still be inspected through scientific plots.
-    template <class SimulationT>
+    template <class Simulation_>
     struct SimulationVisualization
     {
-        static std::unique_ptr<PhysicalView> connect(Session<SimulationT>&) { return {}; }
+        static std::unique_ptr<PhysicalView> connect(Session<Simulation_>&) { return {}; }
     };
 }
 
@@ -28,33 +28,33 @@ public:
     explicit Viewer(const Arguments& = {argc, argv});
     ~Viewer();
 
-    template <class SimulationT, class Bind>
-    SimulationT const& create_simulation(typename SimulationT::SetupType const& setup,
-        std::type_identity_t<simulation::PlanFactory<SimulationT>> factory, Bind&& bind)
+    template <class Simulation_, class Bind_>
+    Simulation_ const& create(typename Simulation_::Setup const& setup,
+        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory, Bind_&& bind)
     {
         reset_scene();
-        auto session = std::make_unique<Session<SimulationT>>(setup, factory);
-        auto physical = std::invoke(std::forward<Bind>(bind), *session);
+        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
+        auto physical = std::invoke(std::forward<Bind_>(bind), *session);
         session->prepare();
         auto const& simulation = session->simulation();
         install(std::move(session), std::move(physical));
         return simulation;
     }
 
-    template <class SimulationT>
-    SimulationT const& create_simulation(typename SimulationT::SetupType const& setup,
-        std::type_identity_t<simulation::PlanFactory<SimulationT>> factory)
+    template <class Simulation_>
+    Simulation_ const& create(typename Simulation_::Setup const& setup,
+        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory)
     {
-        return create_simulation<SimulationT>(setup, std::move(factory),
-            [](auto& session) { return SimulationVisualization<SimulationT>::connect(session); });
+        return create<Simulation_>(setup, std::move(factory),
+            [](auto& session) { return SimulationVisualization<Simulation_>::connect(session); });
     }
 
     Viewer& load(std::unique_ptr<PhysicalView>);
-    template <class MicrostateT>
-    requires requires(MicrostateT const& state) { MicrostateVisualization<MicrostateT>::create(state); }
-    Viewer& load(MicrostateT const& state)
+    template <class Microstate_>
+    requires requires(Microstate_ const& state) { MicrostateVisualization<Microstate_>::create(state); }
+    Viewer& load(Microstate_ const& state)
     {
-        return load(MicrostateVisualization<MicrostateT>::create(state));
+        return load(MicrostateVisualization<Microstate_>::create(state));
     }
 
     Viewer& set_task(Task task) { controller_.set_task(task); return *this; }

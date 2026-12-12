@@ -202,22 +202,22 @@ namespace test::simulation_fixture
     using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
 
-    template <class KineticsT>
-    struct UncachedModel : kmc::Model<Atomic, KineticsT, TestProcesses>
+    template <class Kinetics_>
+    struct UncachedModel : kmc::Model<Atomic, Kinetics_, TestProcesses>
     {
-        using Base = kmc::Model<Atomic, KineticsT, TestProcesses>;
+        using Base = kmc::Model<Atomic, Kinetics_, TestProcesses>;
         using Base::Base;
         static constexpr bool cache_site_rates{ false };
     };
 
-    template <class KineticsT = TestKinetics,
-        class ModelT = kmc::Model<Atomic, KineticsT, TestProcesses>>
-    simulation::Setup<ModelT> make_setup()
+    template <class Kinetics_ = TestKinetics,
+        class Model_ = kmc::Model<Atomic, Kinetics_, TestProcesses>>
+    simulation::Setup<Model_> make_setup()
     {
-        simulation::Setup<ModelT> setup;
+        simulation::Setup<Model_> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.model = ModelT{ KineticsT{} };
+        setup.model = Model_{ Kinetics_{} };
         setup.geometry.emplace(lattice::Specification{ .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
@@ -236,8 +236,8 @@ namespace test::simulation_fixture
         return setup;
     }
 
-    template <class SimulationT>
-    void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, simulation::Step step)
+    template <class Simulation_>
+    void expect_reference_state(Simulation_ const& simulation, TestProcesses const& processes, simulation::Step step)
     {
         auto const& lattice{ simulation.microstate() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
@@ -294,7 +294,7 @@ namespace test::simulation_fixture
                         cluster_process_rate += cluster_class_rate;
                     }
                 }
-            if constexpr (SimulationT::ModelType::KineticsType::classification == Classification::source)
+            if constexpr (Simulation_::Model::Kinetics::classification == Classification::source)
                 cluster_process_rate = cluster_class_rate * cluster_count;
             site_sum += cluster_process_rate;
 
@@ -340,20 +340,20 @@ namespace test::simulation_fixture
             << "root rate matches full reconstruction at step " << step;
     }
 
-    template <class SimulationT = TestSimulation>
-    class CheckingObserverT final : public simulation::Observer<SimulationT>, public EventObserver
+    template <class Simulation_ = TestSimulation>
+    class CheckingObserverT final : public simulation::Observer<Simulation_>, public EventObserver
     {
     public:
         explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
-            : simulation::Observer<SimulationT>{ typename simulation::Observer<SimulationT>::Resolution{ 1, 1.0 } }, target_{ target },
+            : simulation::Observer<Simulation_>{ typename simulation::Observer<Simulation_>::Resolution{ 1, 1.0 } }, target_{ target },
               last_step_{ initial_step }, processes_{ processes }
         { }
 
         std::string_view name() const override { return "kmc-integration-test"; }
         bool requires_class_counts() const override { return true; }
-        bool stop_requested(SimulationT const&) const override { return last_step_ >= target_; }
+        bool stop_requested(Simulation_ const&) const override { return last_step_ >= target_; }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             crystal_ = &simulation.microstate();
             expect_reference_state(simulation, processes_, simulation.step());
@@ -404,7 +404,7 @@ namespace test::simulation_fixture
                 ++accepted_cluster_events_;
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             if (simulation.step() == last_step_)
                 return;
@@ -440,33 +440,33 @@ namespace test::simulation_fixture
 
     using CheckingObserver = CheckingObserverT<>;
 
-    template <class SimulationT>
-    struct TrackClassCounts final : kmc::Observer<SimulationT>
+    template <class Simulation_>
+    struct TrackClassCounts final : kmc::Observer<Simulation_>
     {
         bool requires_class_counts() const override { return true; }
         kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
         std::string_view name() const override { return "track-class-counts"; }
     };
 
-    template <class SimulationT>
-    struct StopWithoutStepping final : kmc::Observer<SimulationT>
+    template <class Simulation_>
+    struct StopWithoutStepping final : kmc::Observer<Simulation_>
     {
         explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }
 
         bool requires_class_counts() const override { return track_counts_; }
-        bool stop_requested(SimulationT const&) const override { return true; }
+        bool stop_requested(Simulation_ const&) const override { return true; }
         std::string_view name() const override { return "stop-without-stepping"; }
 
     private:
         bool track_counts_{};
     };
 
-    template <class SimulationT>
-    class FirstAcceptedObserver final : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class FirstAcceptedObserver final : public kmc::Observer<Simulation_>
     {
     public:
         std::string_view name() const override { return "first-accepted-event"; }
-        bool stop_requested(SimulationT const&) const override { return accepted_; }
+        bool stop_requested(Simulation_ const&) const override { return accepted_; }
 
         void observe_processed(event::Record const& record) override
         {
@@ -482,18 +482,18 @@ namespace test::simulation_fixture
         lattice::Index source_index_{};
     };
 
-    template <class SimulationT>
-    std::vector<RateClassKey> logical_slot_keys(SimulationT const& simulation)
+    template <class Simulation_>
+    std::vector<RateClassKey> logical_slot_keys(Simulation_ const& simulation)
     {
         std::vector<RateClassKey> keys;
         for (auto const& site : simulation.microstate().sites())
-            for (SlotId slot{}; slot < SimulationT::ModelType::slots_per_site; ++slot)
+            for (SlotId slot{}; slot < Simulation_::Model::slots_per_site; ++slot)
                 keys.push_back(simulation.slot_class_key(site.index(), slot));
         return keys;
     }
 
-    template <class FirstSimulation, class SecondSimulation>
-    void expect_same_state(FirstSimulation const& a, SecondSimulation const& b)
+    template <class FirstSimulation_, class SecondSimulation_>
+    void expect_same_state(FirstSimulation_ const& a, SecondSimulation_ const& b)
     {
         ut::expect(ut::eq(a.step(), b.step())) << "step after resume";
         ut::expect(ut::eq(a.time().value(), b.time().value())) << "time after resume";

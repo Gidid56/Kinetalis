@@ -5,8 +5,8 @@
 
 namespace simulation::observers
 {
-    template <class SimulationT>
-    class Performance : public simulation::Observer<SimulationT>
+    template <class Simulation_>
+    class Performance : public simulation::Observer<Simulation_>
     {
     public:
         explicit Performance(std::filesystem::path const& root = {}) : root_{ root } {}
@@ -14,12 +14,12 @@ namespace simulation::observers
     private:
         bool observes_stopping() const override { return false; }
         std::string_view name() const override { return "performance"; }
-        void initialize(SimulationT const&) override
+        void initialize(Simulation_ const&) override
         {
             if (root_.empty()) return;
             utility::file::write<utility::file::Type::csv>((root_ / name()), "key:step,runtime/s,per_step/ns\n");
         }
-        void snapshot(SimulationT const& sim) override
+        void snapshot(Simulation_ const& sim) override
         {
             if (root_.empty()) return;
             if (not sim.step()) return;

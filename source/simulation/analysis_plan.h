@@ -15,25 +15,25 @@
 
 namespace simulation
 {
-    template <class ObserverT, class SimulationT>
-    concept IsObserverFor = std::derived_from<ObserverT, Observer<SimulationT>> and
-        (not requires { typename ObserverT::SimulationBaseType; } or
-            std::derived_from<SimulationT, typename ObserverT::SimulationBaseType>);
+    template <class Observer_, class Simulation_>
+    concept IsObserverFor = std::derived_from<Observer_, Observer<Simulation_>> and
+        (not requires { typename Observer_::SimulationBase; } or
+            std::derived_from<Simulation_, typename Observer_::SimulationBase>);
 }
 
-template <class SimulationT>
-class simulation::AnalysisPlan : public SimulationT::ObserverRegistry
+template <class Simulation_>
+class simulation::AnalysisPlan : public Simulation_::ObserverRegistry
 {
 public:
-    using SimulationType = SimulationT;
-    using Registry = typename SimulationT::ObserverRegistry;
-    using ObserverType = Observer<SimulationT>;
+    using Simulation = Simulation_;
+    using Registry = typename Simulation::ObserverRegistry;
+    using Observer = simulation::Observer<Simulation>;
 
     enum class Status { created, active, completed };
 
     Status status() const noexcept { return status_; }
 
-    void set_resolution(typename ObserverType::Resolution const& resolution)
+    void set_resolution(typename Observer::Resolution const& resolution)
     {
         require_created();
         for (auto& observer : observers_)
@@ -42,7 +42,7 @@ public:
 
     // The consumer is installed before execution and sees each completed
     // observer snapshot at that observer's own resolution.
-    void set_snapshot_consumer(typename ObserverType::SnapshotConsumer consumer)
+    void set_snapshot_consumer(typename Observer::SnapshotConsumer consumer)
     {
         require_created();
         snapshot_consumer_ = std::move(consumer);
@@ -62,19 +62,19 @@ public:
     }
 
     // Check before altering simulation caches or starting its runtime timer.
-    void validate_session(SimulationType const&) const;
-    void observe_started(SimulationType const&);
-    void observe_paused(SimulationType const&);
+    void validate_session(Simulation const&) const;
+    void observe_started(Simulation const&);
+    void observe_paused(Simulation const&);
 
-    void observe_step(SimulationType const& simulation, Step step)
+    void observe_step(Simulation const& simulation, Step step)
     {
         for (auto* observer : snapshots_)
             observer->observe_step(simulation, step);
     }
 
-    void observe_completed(SimulationType const&);
+    void observe_completed(Simulation const&);
 
-    [[nodiscard]] bool stop_requested(SimulationType const& simulation) const
+    [[nodiscard]] bool stop_requested(Simulation const& simulation) const
     {
         return std::ranges::any_of(stopping_, [&](auto const* observer) {
             return observer->stop_requested(simulation);
@@ -84,15 +84,15 @@ public:
     constexpr auto begin() const { return observers_.begin(); }
     constexpr auto end() const { return observers_.end(); }
     constexpr auto size() const { return observers_.size(); }
-    ObserverType& back() { return *observers_.back(); }
-    ObserverType const& back() const { return *observers_.back(); }
+    Observer& back() { return *observers_.back(); }
+    Observer const& back() const { return *observers_.back(); }
 
-    template <class ObserverT, typename... Arguments>
-    requires IsObserverFor<ObserverT, SimulationT>
-    ObserverT& add(Arguments&&... arguments)
+    template <class Observer_, typename... Arguments_>
+    requires IsObserverFor<Observer_, Simulation>
+    Observer_& add(Arguments_&&... arguments)
     {
         require_created();
-        auto observer = std::make_unique<ObserverT>(std::forward<Arguments>(arguments)...);
+        auto observer = std::make_unique<Observer_>(std::forward<Arguments_>(arguments)...);
 
         auto& result = *observer;
         result.snapshot_consumer_ = snapshot_consumer_;
@@ -101,50 +101,50 @@ public:
         return result;
     }
 
-    template <class ObserverT>
-    requires IsObserverFor<ObserverT, SimulationT>
-    ObserverT* find()
+    template <class Observer_>
+    requires IsObserverFor<Observer_, Simulation>
+    Observer_* find()
     {
         for (auto& observer : observers_)
-            if (auto* result{ dynamic_cast<ObserverT*>(observer.get()) })
+            if (auto* result{ dynamic_cast<Observer_*>(observer.get()) })
                 return result;
 
         return nullptr;
     }
 
-    template <class ObserverT>
-    requires IsObserverFor<ObserverT, SimulationT>
-    ObserverT& get()
+    template <class Observer_>
+    requires IsObserverFor<Observer_, Simulation>
+    Observer_& get()
     {
-        if (auto* observer{ find<ObserverT>() })
+        if (auto* observer{ find<Observer_>() })
             return *observer;
 
         throw std::logic_error{
-            std::format("Analysis plan does not contain {}", typeid(ObserverT).name())
+            std::format("Analysis plan does not contain {}", typeid(Observer_).name())
         };
     }
 
     // The plan already knows the simulation type. Accept observer templates
     // as well as concrete (including study-specific) observer classes.
-    template <template <class> class ObserverT, class... Arguments>
-    requires IsObserverFor<ObserverT<SimulationT>, SimulationT>
-    ObserverT<SimulationT>& add(Arguments&&... arguments)
+    template <template <class> class Observer_, class... Arguments_>
+    requires IsObserverFor<Observer_<Simulation>, Simulation>
+    Observer_<Simulation>& add(Arguments_&&... arguments)
     {
-        return add<ObserverT<SimulationT>>(std::forward<Arguments>(arguments)...);
+        return add<Observer_<Simulation>>(std::forward<Arguments_>(arguments)...);
     }
 
-    template <template <class> class ObserverT>
-    requires IsObserverFor<ObserverT<SimulationT>, SimulationT>
-    ObserverT<SimulationT>* find()
+    template <template <class> class Observer_>
+    requires IsObserverFor<Observer_<Simulation>, Simulation>
+    Observer_<Simulation>* find()
     {
-        return find<ObserverT<SimulationT>>();
+        return find<Observer_<Simulation>>();
     }
 
-    template <template <class> class ObserverT>
-    requires IsObserverFor<ObserverT<SimulationT>, SimulationT>
-    ObserverT<SimulationT>& get()
+    template <template <class> class Observer_>
+    requires IsObserverFor<Observer_<Simulation>, Simulation>
+    Observer_<Simulation>& get()
     {
-        return get<ObserverT<SimulationT>>();
+        return get<Observer_<Simulation>>();
     }
 
     std::string settings() const
@@ -185,24 +185,24 @@ private:
     }
 
     Status status_{ Status::created };
-    SimulationType const* simulation_{};
+    Simulation const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
     std::pair<Step, Step> checkpoint_{};
 
-    void register_subscriptions(ObserverType& observer)
+    void register_subscriptions(Observer& observer)
     {
         if (observer.observes_snapshots()) snapshots_.push_back(&observer);
         if (observer.observes_stopping()) stopping_.push_back(&observer);
         Registry::register_observer(observer);
     }
 
-    typename ObserverType::SnapshotConsumer snapshot_consumer_;
-    std::vector<std::unique_ptr<ObserverType>> observers_;
-    std::vector<ObserverType*> snapshots_, stopping_;
+    typename Observer::SnapshotConsumer snapshot_consumer_;
+    std::vector<std::unique_ptr<Observer>> observers_;
+    std::vector<Observer*> snapshots_, stopping_;
 };
 
-template <class SimulationT>
-void simulation::AnalysisPlan<SimulationT>::validate_session(SimulationType const& simulation) const
+template <class Simulation_>
+void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& simulation) const
 {
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
@@ -216,8 +216,8 @@ void simulation::AnalysisPlan<SimulationT>::validate_session(SimulationType cons
     }
 }
 
-template <class SimulationT>
-void simulation::AnalysisPlan<SimulationT>::observe_started(SimulationType const& simulation)
+template <class Simulation_>
+void simulation::AnalysisPlan<Simulation_>::observe_started(Simulation const& simulation)
 {
     validate_session(simulation);
     if (status_ == Status::active)
@@ -243,8 +243,8 @@ void simulation::AnalysisPlan<SimulationT>::observe_started(SimulationType const
     }
 }
 
-template <class SimulationT>
-void simulation::AnalysisPlan<SimulationT>::observe_paused(SimulationType const& simulation)
+template <class Simulation_>
+void simulation::AnalysisPlan<Simulation_>::observe_paused(Simulation const& simulation)
 {
     if (status_ != Status::active or simulation_ != &simulation)
         throw std::logic_error{ "Cannot pause an inactive analysis session." };
@@ -252,8 +252,8 @@ void simulation::AnalysisPlan<SimulationT>::observe_paused(SimulationType const&
     checkpoint_ = { simulation.step(), simulation.attempts() };
 }
 
-template <class SimulationT>
-void simulation::AnalysisPlan<SimulationT>::observe_completed(SimulationType const& simulation)
+template <class Simulation_>
+void simulation::AnalysisPlan<Simulation_>::observe_completed(Simulation const& simulation)
 {
     if (status_ != Status::active or simulation_ != &simulation)
         throw std::logic_error{ "Cannot complete an inactive analysis session." };

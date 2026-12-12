@@ -9,8 +9,8 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class Surface : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class Surface : public kmc::Observer<Simulation_>
     {
     public:
         void describe(simulation::Observables& out) const override
@@ -19,12 +19,11 @@ namespace kmc::observers
             out.series("Broken bonds", "", static_cast<double>(bonds_));
         }
         explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using C = typename SimulationT::MicrostateType;
-        static_assert(microstate::IsAtomicMicrostate<C>);
-        using MicrostateType = C;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Microstate = typename Simulation_::Microstate;
+        static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             crystal_ = &simulation.microstate();
             sites_ = crystal_->surface_atoms();
@@ -52,7 +51,7 @@ namespace kmc::observers
                 update(record.sites(), true);
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             if (root_.empty()) return;
             utility::file::append<utility::file::Type::csv>((root_ / name()),
@@ -65,7 +64,7 @@ namespace kmc::observers
     private:
         std::string_view name() const override { return "surface"; }
 
-        C const* crystal_{};
+        Microstate const* crystal_{};
         // Account for removal from the initial state and insertion into the
         // final state separately. Both use an empty event location as reference.
         void update(std::span<lattice::Index const> locations, bool add)

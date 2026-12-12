@@ -15,14 +15,14 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class Left, class Right>
-    concept CanAdd = requires(Left left, Right right) { left + right; };
+    template <class Left_, class Right_>
+    concept IsAddable = requires(Left_ left, Right_ right) { left + right; };
 
-    template <class Left, class Right>
-    concept CanSubtract = requires(Left left, Right right) { left - right; };
+    template <class Left_, class Right_>
+    concept IsSubtractable = requires(Left_ left, Right_ right) { left - right; };
 
-    template <class Left, class Right>
-    concept CanAssign = requires(Left left, Right right) { left = right; };
+    template <class Left_, class Right_>
+    concept IsAssignable = requires(Left_ left, Right_ right) { left = right; };
 
     constexpr auto kelvin_difference(double value)
     {
@@ -110,19 +110,19 @@ namespace
             static_assert(change.value() == -20.0);
             static_assert(not std::convertible_to<AbsoluteTemperature, TemperatureDifference>);
             static_assert(not std::convertible_to<TemperatureDifference, AbsoluteTemperature>);
-            static_assert(not CanAssign<TemperatureDifference, AbsoluteTemperature>);
-            static_assert(not CanAssign<AbsoluteTemperature, TemperatureDifference>);
+            static_assert(not IsAssignable<TemperatureDifference, AbsoluteTemperature>);
+            static_assert(not IsAssignable<AbsoluteTemperature, TemperatureDifference>);
         };
 
         "ambiguous affine arithmetic is rejected"_test = [] {
             static_assert(
-                CanAdd<AbsoluteTemperature, AbsoluteTemperature>,
+                IsAddable<AbsoluteTemperature, AbsoluteTemperature>,
                 "adding two absolute temperatures should be allowed");
             static_assert(
-                not CanSubtract<TemperatureDifference, AbsoluteTemperature>,
+                not IsSubtractable<TemperatureDifference, AbsoluteTemperature>,
                 "difference - absolute temperature should be rejected");
             static_assert(
-                CanSubtract<AbsoluteTemperature, AbsoluteTemperature>,
+                IsSubtractable<AbsoluteTemperature, AbsoluteTemperature>,
                 "absolute - absolute should be allowed");
         };
 
@@ -132,7 +132,7 @@ namespace
             const auto dimensional_product{ room * 2_m };
 
             static_assert(
-                Like<decltype(doubled), AbsoluteTemperature>,
+                IsLike<decltype(doubled), AbsoluteTemperature>,
                 "scalar scaling should preserve the absolute temperature reference");
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::domain_value == Domain::unrestricted,

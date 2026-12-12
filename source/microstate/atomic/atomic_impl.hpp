@@ -2,22 +2,22 @@
 
 namespace microstate
 {
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill(Element element)
+    template <class Environment_>
+    void Atomic<Environment_>::fill(Element element)
     {
         for (auto site : sites())
             set_element(site.index(), element);
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill(simulation::RNG& rng, Composition const& composition)
+    template <class Environment_>
+    void Atomic<Environment_>::fill(simulation::RNG& rng, Composition const& composition)
     {
         for (auto site : sites())
             set_element(site.index(), rng.element(composition));
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill(Element element, lattice::Shape const& shape, bool place_inside)
+    template <class Environment_>
+    void Atomic<Environment_>::fill(Element element, lattice::Shape const& shape, bool place_inside)
     {
         for (auto site : sites())
         {
@@ -28,8 +28,8 @@ namespace microstate
         }
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill(
+    template <class Environment_>
+    void Atomic<Environment_>::fill(
         simulation::RNG& rng,
         Composition const& composition,
         lattice::Shape const& shape,
@@ -44,8 +44,8 @@ namespace microstate
         }
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill_exact(
+    template <class Environment_>
+    void Atomic<Environment_>::fill_exact(
         simulation::RNG& rng,
         std::map<Element, std::size_t> const& counts,
         lattice::Shape const& shape,
@@ -84,8 +84,8 @@ namespace microstate
         }
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::gradient_fill(
+    template <class Environment_>
+    void Atomic<Environment_>::gradient_fill(
         simulation::RNG& rng,
         Composition const& bottom,
         lattice::Displacement bottom_pos,
@@ -111,8 +111,8 @@ namespace microstate
         }
     }
 
-    template <class EnvironmentT>
-    void Atomic<EnvironmentT>::fill_basis(std::span<Element const> basis)
+    template <class Environment_>
+    void Atomic<Environment_>::fill_basis(std::span<Element const> basis)
     {
         if (basis.size() != geometry().unit_cell().size())
             throw std::invalid_argument{ "Atomic basis size does not match geometry." };
@@ -121,30 +121,30 @@ namespace microstate
             set_element(site.index(), basis[site.basis_index()]);
     }
 
-    template <class EnvironmentT>
-    std::size_t Atomic<EnvironmentT>::number_atoms() const
+    template <class Environment_>
+    std::size_t Atomic<Environment_>::number_atoms() const
     {
         return std::ranges::count_if(sites(), &Site::is_occupied);
     }
 
-    template <class EnvironmentT>
-    physics::Fraction Atomic<EnvironmentT>::solid_fraction() const
+    template <class Environment_>
+    physics::Fraction Atomic<Environment_>::solid_fraction() const
     {
         if (size() == 0)
             return 0.;
         return number_atoms() / static_cast<double>(size());
     }
 
-    template <class EnvironmentT>
-    physics::Fraction Atomic<EnvironmentT>::fraction(Element element) const
+    template <class Environment_>
+    physics::Fraction Atomic<Environment_>::fraction(Element element) const
     {
         if (size() == 0)
             return 0.;
         return std::ranges::count(sites(), element, &Site::element) / static_cast<double>(size());
     }
 
-    template <class EnvironmentT>
-    std::size_t Atomic<EnvironmentT>::broken_bonds() const
+    template <class Environment_>
+    std::size_t Atomic<Environment_>::broken_bonds() const
     {
         return std::ranges::fold_left(
             sites() | std::views::filter(&Site::is_occupied) |
@@ -152,8 +152,8 @@ namespace microstate
             std::size_t{}, std::plus{});
     }
 
-    template <class EnvironmentT>
-    std::size_t Atomic<EnvironmentT>::surface_atoms(std::size_t vacancies) const
+    template <class Environment_>
+    std::size_t Atomic<Environment_>::surface_atoms(std::size_t vacancies) const
     {
         auto is_surface{ [vacancies](
                              Site const& site) { return site.vacant_neighbors() >= vacancies; } };
@@ -161,8 +161,8 @@ namespace microstate
             sites() | std::views::filter(&Site::is_occupied) | std::views::filter(is_surface));
     }
 
-    template <class EnvironmentT>
-    std::string Atomic<EnvironmentT>::to_xyz_file(bool const bulk, std::size_t const precision) const
+    template <class Environment_>
+    std::string Atomic<Environment_>::to_xyz_file(bool const bulk, std::size_t const precision) const
     {
         if (precision < 1 or precision > std::numeric_limits<double>::max_digits10)
             throw std::invalid_argument{ "Invalid XYZ precision." };
@@ -230,10 +230,10 @@ namespace microstate
     }
 }
 
-template <class EnvironmentT>
-struct std::formatter<microstate::Atomic<EnvironmentT>> : std::formatter<std::string_view>
+template <class Environment_>
+struct std::formatter<microstate::Atomic<Environment_>> : std::formatter<std::string_view>
 {
-    auto format(microstate::Atomic<EnvironmentT> const& crystal, std::format_context& context) const
+    auto format(microstate::Atomic<Environment_> const& crystal, std::format_context& context) const
     {
         std::map<chemistry::Element, std::size_t> populations;
         for (auto site : crystal.sites())

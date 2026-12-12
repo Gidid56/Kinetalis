@@ -9,14 +9,14 @@
 #include <stdexcept>
 #include <string>
 
-template <class ModelT>
+template <class Model_>
 struct simulation::Setup
 {
     std::string name{};
-    using Microstate = typename ModelT::MicrostateType;
+    using Microstate = typename Model_::Microstate;
     std::optional<lattice::Specification> geometry;
     std::function<Microstate(lattice::SharedGeometry, simulation::RNG&)> initialize;
-    ModelT model{};
+    Model_ model{};
     std::optional<simulation::Seed> seed;
 
     Microstate create_microstate(simulation::RNG& rng, lattice::GeometryCache* cache = nullptr) const

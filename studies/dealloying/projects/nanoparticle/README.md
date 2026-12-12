@@ -33,7 +33,7 @@ using namespace studies::dealloying;
 
 viewer::Viewer window;
 auto setup = setups::nanoparticle(0.25, 0.98_V, 300_K, 8.64_nm);
-window.create_simulation(setup, analysis::plans::statistics);
+window.create<Simulation>(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 

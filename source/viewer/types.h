@@ -10,8 +10,8 @@ namespace viewer
     class GUI;
     class PhysicalView;
 
-    template <class MicrostateT> struct MicrostateVisualization;
-    template <class SimulationT> struct SimulationVisualization;
+    template <class Microstate_> struct MicrostateVisualization;
+    template <class Simulation_> struct SimulationVisualization;
 
     namespace scene
     {

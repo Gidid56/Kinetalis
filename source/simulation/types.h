@@ -25,12 +25,12 @@ namespace simulation
     };
 
     class Base;
-    template <class SimulationT> class Observer;
-    template <class SimulationT> class AnalysisPlan;
-    template <class SimulationT>
-    using PlanFactory = std::function<AnalysisPlan<SimulationT>(std::filesystem::path const&)>;
+    template <class Simulation_> class Observer;
+    template <class Simulation_> class AnalysisPlan;
+    template <class Simulation_>
+    using PlanFactory = std::function<AnalysisPlan<Simulation_>(std::filesystem::path const&)>;
     class RNG;
-    template <class ModelT> struct Setup;
+    template <class Model_> struct Setup;
 
     constexpr std::size_t seed_words{ 8 };
     using Seed = std::array<std::uint32_t, seed_words>; // 256-bit seed

@@ -17,10 +17,10 @@ namespace
 {
     using namespace math;
 
-    template <std::floating_point Actual, std::floating_point Expected>
+    template <std::floating_point Actual_, std::floating_point Expected_>
     void expect_close(
-        Actual actual,
-        Expected expected,
+        Actual_ actual,
+        Expected_ expected,
         long double tolerance,
         std::string_view context)
     {
@@ -56,15 +56,15 @@ namespace
 
     ut::suite<"math.functions"> function_tests = [] {
         "Arithmetic identifies built-in arithmetic values"_test = [] {
-            static_assert(Arithmetic<bool>);
-            static_assert(Arithmetic<char>);
-            static_assert(Arithmetic<int>);
-            static_assert(Arithmetic<float>);
-            static_assert(Arithmetic<double>);
-            static_assert(Arithmetic<long double>);
+            static_assert(IsArithmetic<bool>);
+            static_assert(IsArithmetic<char>);
+            static_assert(IsArithmetic<int>);
+            static_assert(IsArithmetic<float>);
+            static_assert(IsArithmetic<double>);
+            static_assert(IsArithmetic<long double>);
 
             static_assert(
-                not Arithmetic<std::string_view>,
+                not IsArithmetic<std::string_view>,
                 "text should not satisfy the Arithmetic concept");
         };
 

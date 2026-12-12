@@ -12,20 +12,20 @@
 
 namespace kmc
 {
-    template <class Key, std::size_t N>
+    template <class Key_, std::size_t slots>
     struct IndependentSlots
     {
-        static constexpr auto slot_count{ N };
-        std::array<Key, N> keys{};
+        static constexpr auto slot_count{ slots };
+        std::array<Key_, slot_count> keys{};
 
-        Key key(SlotId slot) const noexcept { return keys[slot]; }
-        void set(SlotId slot, Key key) noexcept { keys[slot] = key; }
+        Key_ key(SlotId slot) const noexcept { return keys[slot]; }
+        void set(SlotId slot, Key_ key) noexcept { keys[slot] = key; }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
             Rate total{};
             for (auto key : keys)
-                if (key != Key{})
+                if (key != Key_{})
                     total += classes[key].rate;
             return total;
         }
@@ -33,34 +33,34 @@ namespace kmc
 
     // All eligible slots share one class. The mask identifies those slots.
     // Build a fresh record when reclassifying a process.
-    template <class Key, std::size_t N>
+    template <class Key_, std::size_t slots>
     struct SharedSlots
     {
-        static constexpr auto slot_count{ N };
-        static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key>::digits) };
-        static constexpr auto words{ (N + bits - 1) / bits };
+        static constexpr auto slot_count{ slots };
+        static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key_>::digits) };
+        static constexpr auto words{ (slot_count + bits - 1) / bits };
 
-        Key class_key{};
-        std::array<Key, words> masks{};
+        Key_ class_key{};
+        std::array<Key_, words> masks{};
 
-        Key key(SlotId slot) const noexcept
+        Key_ key(SlotId slot) const noexcept
         {
-            return (masks[slot / bits] & bit(slot)) != 0 ? class_key : Key{};
+            return (masks[slot / bits] & bit(slot)) != 0 ? class_key : Key_{};
         }
 
-        void set(SlotId slot, Key key) noexcept
+        void set(SlotId slot, Key_ key) noexcept
         {
-            if (key == Key{})
+            if (key == Key_{})
                 return;
 
-            assert(class_key == Key{} or class_key == key);
+            assert(class_key == Key_{} or class_key == key);
             class_key = key;
             masks[slot / bits] |= bit(slot);
         }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
-            if (class_key == Key{})
+            if (class_key == Key_{})
                 return {};
 
             std::size_t count{};
@@ -71,42 +71,42 @@ namespace kmc
         }
 
     private:
-        static constexpr Key bit(SlotId slot) noexcept
+        static constexpr Key_ bit(SlotId slot) noexcept
         {
-            return static_cast<Key>(Key{ 1 } << (slot % bits));
+            return static_cast<Key_>(Key_{ 1 } << (slot % bits));
         }
     };
 
-    template <class ModelT, class ProcessesT = typename ModelT::ProcessesType>
+    template <class Model_, class Processes_ = typename Model_::Processes>
     class SlotStorage;
 
     // One vector of typed site records per process, plus optional cached site rates.
-    template <class ModelT, class... Ps>
-    class SlotStorage<ModelT, Processes<Ps...>>
+    template <class Model_, class... ProcessesPack_>
+    class SlotStorage<Model_, Processes<ProcessesPack_...>>
     {
-        using Key = typename ModelT::KineticsType::SlotKey;
+        using Key = typename Model_::Kinetics::SlotKey;
 
-        template <class P>
-        using Independent = IndependentSlots<Key, P::slot_count>;
+        template <class Process_>
+        using Independent = IndependentSlots<Key, Process_::slot_count>;
 
-        template <class P>
-        using Shared = SharedSlots<Key, P::slot_count>;
+        template <class Process_>
+        using Shared = SharedSlots<Key, Process_::slot_count>;
 
-        template <class P>
+        template <class Process_>
         using Record = std::conditional_t<
-            ModelT::KineticsType::classification == Classification::source and
-                (sizeof(Shared<P>) < sizeof(Independent<P>)),
-            Shared<P>, Independent<P>>;
+            Model_::Kinetics::classification == Classification::source and
+                (sizeof(Shared<Process_>) < sizeof(Independent<Process_>)),
+            Shared<Process_>, Independent<Process_>>;
 
-        template <class P>
+        template <class Process_>
         struct ProcessStorage
         {
-            std::vector<Record<P>> sites;
+            std::vector<Record<Process_>> sites;
         };
 
     public:
-        static constexpr std::size_t bytes_per_site{ (sizeof(Record<Ps>) + ... + std::size_t{}) };
-        static constexpr bool caches_site_rates{ ModelT::cache_site_rates };
+        static constexpr std::size_t bytes_per_site{ (sizeof(Record<ProcessesPack_>) + ... + std::size_t{}) };
+        static constexpr bool caches_site_rates{ Model_::cache_site_rates };
         static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
 
         void resize(std::size_t site_count)
@@ -126,10 +126,10 @@ namespace kmc
                 }, processes_);
         }
 
-        template <class P>
+        template <class Process_>
         auto& get(this auto& self, lattice::Index index) noexcept
         {
-            return std::get<ProcessStorage<P>>(self.processes_).sites[index];
+            return std::get<ProcessStorage<Process_>>(self.processes_).sites[index];
         }
 
         Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
@@ -179,7 +179,7 @@ namespace kmc
             return total;
         }
 
-        std::tuple<ProcessStorage<Ps>...> processes_;
+        std::tuple<ProcessStorage<ProcessesPack_>...> processes_;
         Rates site_rates_;
     };
 }

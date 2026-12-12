@@ -7,18 +7,18 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class Settings : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class Settings : public kmc::Observer<Simulation_>
     {
     public:
         explicit Settings(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
+        using typename kmc::Observer<Simulation_>::Subscription;
 
     private:
         kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
         std::string_view name() const override { return "settings"; }
 
-        void initialize(SimulationT const& kmc) override
+        void initialize(Simulation_ const& kmc) override
         {
             if (root_.empty()) return;
             utility::file::write<utility::file::Type::txt>(root_ / "kinetics", kmc.kinetics_settings());

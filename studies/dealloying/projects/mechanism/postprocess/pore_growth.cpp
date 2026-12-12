@@ -55,13 +55,13 @@ namespace studies::dealloying::projects::mechanism::postprocess
             return static_cast<std::size_t>(it - header.begin());
         }
 
-        template <class T>
-        T number(std::string_view field)
+        template <class T_>
+        T_ number(std::string_view field)
         {
-            auto const value{ utility::csv::parse<T>(field) };
+            auto const value{ utility::csv::parse<T_>(field) };
             if (not value)
                 throw std::runtime_error{ std::format("Invalid numeric CSV field '{}'.", field) };
-            if constexpr (std::floating_point<T>)
+            if constexpr (std::floating_point<T_>)
                 physics::validate(*value);
             return *value;
         }
@@ -162,8 +162,8 @@ namespace studies::dealloying::projects::mechanism::postprocess
 
         // Interpolate the first recorded crossing of each radius threshold.
         // A retreat never contributes a second observation at an earlier radius.
-        template <class Consumer>
-        void first_passages(std::vector<Point> const& points, double spacing, Consumer&& consume)
+        template <class Consumer_>
+        void first_passages(std::vector<Point> const& points, double spacing, Consumer_&& consume)
         {
             if (points.empty())
                 return;

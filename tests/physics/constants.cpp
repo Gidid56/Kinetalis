@@ -16,8 +16,8 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class T>
-    using RemoveCVRef = std::remove_cvref_t<T>;
+    template <class T_>
+    using RemoveCVRef = std::remove_cvref_t<T_>;
 
     static_assert(std::same_as<RemoveCVRef<decltype(nu_Cs)>, Frequency>);
     static_assert(std::same_as<RemoveCVRef<decltype(c)>, Speed>);
@@ -42,7 +42,7 @@ namespace
     static_assert(decltype(N_A)::domain_value == Domain::non_negative);
     static_assert(decltype(G)::domain_value == Domain::non_negative);
     static_assert(decltype(G)::reference_value == Reference::none);
-    static_assert(dimension::Same<typename decltype(G)::dimension_type,
+    static_assert(dimension::IsSame<typename decltype(G)::dimension_type,
         decltype(dimension::Volume{} - dimension::Mass{} - dimension::Time{}.power<2>())>);
     static_assert(decltype(epsilon_0)::domain_value == Domain::non_negative);
     static_assert(decltype(mu_0)::domain_value == Domain::non_negative);
@@ -55,16 +55,16 @@ namespace
 
     ut::suite<"physics.constants"> constant_tests = [] {
         "SI defining constants expose useful quantity types"_test = [] {
-            static_assert(Like<decltype(c), Velocity >,
+            static_assert(IsLike<decltype(c), Velocity >,
                 "speed of light should be velocity");
             static_assert(
-                Like<decltype(h), Action>,
+                IsLike<decltype(h), Action>,
                 "Planck constant should be action");
             static_assert(
-                Like<decltype(e), ElectricCharge>,
+                IsLike<decltype(e), ElectricCharge>,
                 "elementary charge should be electric charge");
             static_assert(
-                Like<decltype(k_B), Entropy>,
+                IsLike<decltype(k_B), Entropy>,
                 "Boltzmann constant should be energy per temperature");
 
             ut::expect(ut::eq(299'792'458.0, c.value()));
@@ -74,17 +74,17 @@ namespace
 
         "derived constants retain the expected dimensions"_test = [] {
             static_assert(
-                Like<decltype(hbar), AngularMomentum>);
+                IsLike<decltype(hbar), AngularMomentum>);
             static_assert(
-                Like<decltype(mu_B), MagneticMoment>);
-            static_assert(dimension::Same<typename decltype(F)::dimension_type,
+                IsLike<decltype(mu_B), MagneticMoment>);
+            static_assert(dimension::IsSame<typename decltype(F)::dimension_type,
                 decltype(dimension::ElectricCharge{} - dimension::AmountOfSubstance{})>);
-            static_assert(dimension::Same<typename decltype(k_J)::dimension_type,
+            static_assert(dimension::IsSame<typename decltype(k_J)::dimension_type,
                 decltype(dimension::Frequency{} - dimension::ElectricPotential{})>);
-            static_assert(dimension::Same<typename decltype(k_e)::dimension_type,
+            static_assert(dimension::IsSame<typename decltype(k_e)::dimension_type,
                 decltype(-dimension::Permittivity{})>);
             static_assert(
-                dimension::Same<typename decltype(sigma)::dimension_type, decltype(dimension::Intensity{} - dimension::Temperature{}.power<4>())>);
+                dimension::IsSame<typename decltype(sigma)::dimension_type, decltype(dimension::Intensity{} - dimension::Temperature{}.power<4>())>);
 
             ut::expect(ut::eq(h.value(), (hbar * constant::full_turn).value()))
                 << "hbar * full turn should recover h";
@@ -99,9 +99,9 @@ namespace
             const auto photon_energy{ h * 500_THz };
 
             static_assert(
-                Like<decltype(rest_energy), Energy>);
+                IsLike<decltype(rest_energy), Energy>);
             static_assert(
-                Like<decltype(photon_energy), Energy>);
+                IsLike<decltype(photon_energy), Energy>);
 
             ut::expect(
                 ut::eq(

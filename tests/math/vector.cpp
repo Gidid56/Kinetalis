@@ -19,10 +19,10 @@ namespace
 {
     using namespace math;
 
-    template <std::size_t N, typename Actual, typename Expected>
+    template <std::size_t N, typename Actual_, typename Expected_>
     void expect_vector_equal(
-        Vector<N, Actual> const& actual,
-        Vector<N, Expected> const& expected,
+        Vector<N, Actual_> const& actual,
+        Vector<N, Expected_> const& expected,
         std::string_view context)
     {
         for (std::size_t i{}; i < N; ++i)

@@ -18,17 +18,17 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class KineticStatistics : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class KineticStatistics : public kmc::Observer<Simulation_>
     {
     public:
         explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using ModelT = typename SimulationT::ModelType;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Model = typename Simulation_::Model;
 
         using Outcome = kmc::event::Outcome;
         using Outcomes = std::initializer_list<Outcome>;
-        using Descriptor = typename ModelT::KineticsType::Descriptor;
+        using Descriptor = typename Model::Kinetics::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
         using Counts = enums::array<Outcome, CountMap>;
 
@@ -135,7 +135,7 @@ namespace kmc::observers
             return result;
         }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             model_ = &simulation.model();
 
@@ -170,7 +170,7 @@ namespace kmc::observers
             ++counts[key];
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             if (enabled_[Outcome::active])
             {
@@ -196,7 +196,7 @@ namespace kmc::observers
             }
         }
 
-        ModelT const* model_{};
+        Model const* model_{};
         enums::array<Outcome, bool> enabled_ = [] {
             enums::array<Outcome, bool> enabled{};
             for (auto outcome : magic_enum::enum_values<Outcome>())

@@ -13,21 +13,21 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class RateClasses : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class RateClasses : public kmc::Observer<Simulation_>
     {
     public:
         explicit RateClasses(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using ModelT = typename SimulationT::ModelType;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Model = typename Simulation_::Model;
 
-        using Descriptor = typename ModelT::KineticsType::Descriptor;
+        using Descriptor = typename Model::Kinetics::Descriptor;
 
     private:
         kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
         std::string_view name() const override { return "rates"; }
 
-        void finalize(SimulationT const& simulation) override
+        void finalize(Simulation_ const& simulation) override
         {
             if (root_.empty()) return;
             auto const& kinetics{

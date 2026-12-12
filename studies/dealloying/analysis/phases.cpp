@@ -15,7 +15,7 @@ using namespace lattice;
 
 using namespace studies::dealloying::analysis;
 
-bool Phases::is_phase(MicrostateType::Site const& site, Phase phase) const
+bool Phases::is_phase(Microstate::Site const& site, Phase phase) const
 {
     switch (phase)
     {
@@ -27,7 +27,7 @@ bool Phases::is_phase(MicrostateType::Site const& site, Phase phase) const
     return false;
 }
 
-void Phases::initialize(SimulationType const& kmc)
+void Phases::initialize(Simulation const& kmc)
 {
     last_data_ = {};
 
@@ -60,7 +60,7 @@ void Phases::initialize(SimulationType const& kmc)
     file::write<csv>((root_ / name()), header += '\n');
 }
 
-void Phases::snapshot(SimulationType const& kmc)
+void Phases::snapshot(Simulation const& kmc)
 {
     last_data_ = { kmc.step(), kmc.time() };
 
@@ -83,7 +83,7 @@ void Phases::snapshot(SimulationType const& kmc)
     file::append<csv>((root_ / name()), text += '\n');
 }
 
-Phases::Count Phases::phase_neighbor_count(MicrostateType::Site const& site, Phase phase) const
+Phases::Count Phases::phase_neighbor_count(Microstate::Site const& site, Phase phase) const
 {
     if (phase == Phase::pore)
         return site.vacant_neighbors();

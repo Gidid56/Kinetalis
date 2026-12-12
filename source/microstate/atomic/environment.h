@@ -23,12 +23,12 @@ namespace microstate::atomic
     };
 
     // The template arguments select cached counts, not allowed occupations.
-    template <Element... Elements>
+    template <Element... elements>
     struct ElementCoordination : Coordination
     {
-        static_assert(sizeof...(Elements) > 0);
-        static_assert(((Elements != Element::none) && ...));
-        static constexpr std::array species{ Elements... };
+        static_assert(sizeof...(elements) > 0);
+        static_assert(((elements != Element::none) && ...));
+        static constexpr std::array species{ elements... };
 
         void update(Element previous, Element next) noexcept
         {
@@ -46,6 +46,6 @@ namespace microstate::atomic
             return std::nullopt;
         }
 
-        std::array<Count, sizeof...(Elements)> counts{};
+        std::array<Count, sizeof...(elements)> counts{};
     };
 }

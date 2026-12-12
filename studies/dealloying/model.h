@@ -9,7 +9,7 @@
 namespace studies::dealloying
 {
     using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-    using BaseModel = kmc::Model<kinetics::LinearBondBreaking::MicrostateType,
+    using BaseModel = kmc::Model<kinetics::LinearBondBreaking::Microstate,
         kinetics::LinearBondBreaking, Processes>;
 
     struct Model : BaseModel
@@ -20,7 +20,7 @@ namespace studies::dealloying
     };
 
     using Setup = simulation::Setup<Model>;
-    using SimulationType = kmc::RejectionTreeSimulation<Model>;
-    using AnalysisPlan = simulation::AnalysisPlan<SimulationType>;
-    using Campaign = batch::Campaign<SimulationType>;
+    using Simulation = kmc::RejectionTreeSimulation<Model>;
+    using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
+    using Campaign = batch::Campaign<Simulation>;
 }

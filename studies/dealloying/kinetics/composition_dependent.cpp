@@ -94,7 +94,7 @@ CompositionDependent::CompositionDependent()
 CompositionDependent::Descriptor CompositionDependent::classify(
     Event type,
     event::Location const& location,
-    MicrostateType const& crystal) const
+    Microstate const& crystal) const
 {
     auto const source{ crystal.site(location.source()) };
     Descriptor desc{ type, source.element(), source.coordination(), {} };

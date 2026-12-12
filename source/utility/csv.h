@@ -13,15 +13,15 @@
 
 namespace utility::csv
 {
-    template <typename Value>
-    requires std::integral<Value> or std::floating_point<Value>
-    std::optional<Value> parse(std::string_view field)
+    template <typename Value_>
+    requires std::integral<Value_> or std::floating_point<Value_>
+    std::optional<Value_> parse(std::string_view field)
     {
-        Value value{};
+        Value_ value{};
         auto const begin{ field.data() };
         auto const end{ begin + field.size() };
         auto const result{ [&] {
-            if constexpr (std::floating_point<Value>)
+            if constexpr (std::floating_point<Value_>)
                 return std::from_chars(begin, end, value, std::chars_format::general);
             else
                 return std::from_chars(begin, end, value);

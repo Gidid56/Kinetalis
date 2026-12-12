@@ -103,7 +103,15 @@ cmake --build build/ubuntu-tests-debug --target kinetalis_header_checks
 
 The target compiles public headers independently, without PCH or unity builds. Viewer headers are included when the optional viewer is enabled.
 
-GitHub Actions validates Debug tests and Release batch builds on GCC 14 and MSVC. The Linux test job also builds standalone public-header checks with PCH disabled. The batch smoke test runs `--help`, not a scientific campaign. Viewer and benchmark builds are not currently covered by CI.
+GitHub Actions validates Debug tests and Release batch builds on GCC 14 and MSVC. The Linux test job also builds standalone public-header checks with PCH disabled. The batch smoke test runs `--help`, not a scientific campaign. A separate Windows Release workflow compiles the viewer. Benchmark builds and interactive graphical tests are not covered by CI.
+
+## C++ naming conventions
+
+Use PascalCase for classes, structs, enums and project-defined type aliases. Prefer descriptive aliases without a redundant `Type` suffix, such as `Simulation`, `Model`, `Microstate` and `Setup`. Retain qualifiers when they distinguish different concepts. Concepts use the `Is` prefix.
+
+Type and template-template parameters use PascalCase with a trailing underscore, e.g. `template <class Simulation_>`. Expose a public alias where useful, e.g. `using Simulation = Simulation_;`. Non-type template parameters, functions, variables and namespaces use snake_case; private and protected data members have a trailing underscore. Established mathematical notation and required standard-library or external interface names are exceptions.
+
+Prefer concise operation names when the receiver supplies the context, e.g. `viewer.create<Simulation>(setup, plan)`. Avoid abbreviations that obscure physical or architectural meaning.
 
 ## Reproducible builds
 

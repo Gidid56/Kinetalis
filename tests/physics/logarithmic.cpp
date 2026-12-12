@@ -16,11 +16,11 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class Left, class Right>
-    concept CanAdd = requires(Left left, Right right) { left + right; };
+    template <class Left_, class Right_>
+    concept IsAddable = requires(Left_ left, Right_ right) { left + right; };
 
-    template <class Left, class Right>
-    concept CanSubtract = requires(Left left, Right right) { left - right; };
+    template <class Left_, class Right_>
+    concept IsSubtractable = requires(Left_ left, Right_ right) { left - right; };
 
     ut::suite<"physics.logarithmic"> logarithmic_tests = [] {
         "decibel literals store the underlying linear ratio"_test = [] {

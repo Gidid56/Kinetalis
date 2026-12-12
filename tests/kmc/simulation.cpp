@@ -19,13 +19,13 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    template <class T>
-    concept HasMutableLattice = requires(T& simulation) { simulation.mutable_lattice(); };
+    template <class T_>
+    concept IsLatticeMutable = requires(T_& simulation) { simulation.mutable_lattice(); };
 
     using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Atomic const&>().sites())>;
     static_assert(std::signed_integral<SiteRangeDifference>);
     static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<lattice::Index>::max());
-    static_assert(not HasMutableLattice<TestSimulation>);
+    static_assert(not IsLatticeMutable<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().microstate()), Atomic const&>);
@@ -455,9 +455,9 @@ namespace
         };
 
         "site rate caching is optional and preserves seeded trajectories"_test = [] {
-            auto compare = []<class KineticsT>() {
-                using CachedModel = Model<Atomic, KineticsT, TestProcesses>;
-                using NoCacheModel = UncachedModel<KineticsT>;
+            auto compare = []<class Kinetics_>() {
+                using CachedModel = Model<Atomic, Kinetics_, TestProcesses>;
+                using NoCacheModel = UncachedModel<Kinetics_>;
                 using CachedSimulation = RejectionTreeSimulation<CachedModel>;
                 using UncachedSimulation = RejectionTreeSimulation<NoCacheModel>;
                 static_assert(CachedModel::cache_site_rates);
@@ -468,8 +468,8 @@ namespace
                     UncachedSimulation::slot_storage_bytes_per_site);
 
                 lattice::GeometryCache cache;
-                CachedSimulation cached{ make_setup<KineticsT>(), &cache };
-                UncachedSimulation uncached{ make_setup<KineticsT, NoCacheModel>(), &cache };
+                CachedSimulation cached{ make_setup<Kinetics_>(), &cache };
+                UncachedSimulation uncached{ make_setup<Kinetics_, NoCacheModel>(), &cache };
                 expect_same_state(cached, uncached);
                 ut::expect(cached.memory_bytes() >= uncached.memory_bytes() +
                     cached.microstate().sites().size() * sizeof(Rate));

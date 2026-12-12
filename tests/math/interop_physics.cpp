@@ -20,8 +20,8 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class T>
-    concept RuntimePowerable = requires(T value) {
+    template <class T_>
+    concept IsRuntimePowerable = requires(T_ value) {
         math::power(value, 2);
     };
 
@@ -41,17 +41,17 @@ namespace
             << ", tolerance " << tolerance;
     }
 
-    template <typename A, typename B, typename Absolute>
-    concept CanCompare = requires(A a, B b, Absolute tolerance) {
+    template <typename A_, typename B_, typename Absolute_>
+    concept IsComparable = requires(A_ a, B_ b, Absolute_ tolerance) {
         physics::is_close(a, b, tolerance, 0.0);
     };
 
-    static_assert(CanCompare<Length, Length, Displacement>);
-    static_assert(not CanCompare<Length, Time, Length>);
-    static_assert(CanCompare<Length, Displacement, Length>);
-    static_assert(not CanCompare<physics::quantity::Position, Displacement, Length>);
-    static_assert(not CanCompare<Length, Length, double>);
-    static_assert(not CanCompare<Length, Length, Time>);
+    static_assert(IsComparable<Length, Length, Displacement>);
+    static_assert(not IsComparable<Length, Time, Length>);
+    static_assert(IsComparable<Length, Displacement, Length>);
+    static_assert(not IsComparable<physics::quantity::Position, Displacement, Length>);
+    static_assert(not IsComparable<Length, Length, double>);
+    static_assert(not IsComparable<Length, Length, Time>);
     static_assert(physics::is_close(1_nm, 1.000001_nm, 2_fm, 0.0));
     static_assert(physics::is_close(1_nm, 1.000001_nm, 2_fm - 0_fm, 0.0));
     static_assert(not physics::is_close(1_nm, 1.000001_nm, 0_fm, 1E-8));
@@ -74,10 +74,10 @@ namespace
     static_assert(absolute_a.values() == Vector{1.0, 2.0, 3.0});
     static_assert(absolute_a.to<float>().values() == Vector{1.0f, 2.0f, 3.0f});
     static_assert(not std::is_convertible_v<Vector<3, Factor>, Vector<3>>);
-    template <typename V>
-    concept CanConvertToInt = requires(V v) { v.template to<int>(); };
-    static_assert(not CanConvertToInt<Vector<3, Factor>>);
-    static_assert(CanConvertToInt<Vector<3>>);
+    template <typename V_>
+    concept IsIntConvertible = requires(V_ v) { v.template to<int>(); };
+    static_assert(not IsIntConvertible<Vector<3, Factor>>);
+    static_assert(IsIntConvertible<Vector<3>>);
     static_assert(std::same_as<typename decltype(Matrix<2, 2, Length>{}.to<float>())::Row::Type, FloatLength>);
     static_assert(std::same_as<typename decltype(Matrix<2, 2, Length>{}.values())::Row::Type, double>);
     static_assert(Matrix<2, 2, Length>{ {1_m, 2_m}, {3_m, 4_m} }.values()[1][0] == 3.0);
@@ -112,20 +112,20 @@ namespace
     static_assert(Matrix<4, 4, Length>::identity().determinant().value() == 1.0);
     static_assert(decltype(Matrix<4, 4, Length>::identity().determinant())::reference_value == Reference::none);
 
-    template <typename A, typename B>
-    concept CanSubtractAssign = requires(A a, B b) { a -= b; };
-    static_assert(not CanSubtractAssign<Vector<3, Length>, Vector<3, Length>>);
-    static_assert(not CanSubtractAssign<Vector<3, Length>, Vector<3, Displacement>>);
-    static_assert(CanSubtractAssign<Vector<3, Quantity<dimension::Length>>, Vector<3, Displacement>>);
-    template <typename A, typename B>
-    concept CanMultiplyAssign = requires(A a, B b) { a *= b; };
-    template <typename A, typename B>
-    concept CanAddAssign = requires(A a, B b) { a += b; };
-    static_assert(CanMultiplyAssign<Vector<3, Length>, Ratio>);
-    static_assert(not CanMultiplyAssign<Vector<3, Length>, double>);
-    static_assert(CanMultiplyAssign<Matrix<2, 2, Fraction>, Fraction>);
-    static_assert(not CanAddAssign<Matrix<2, 2, Fraction>, Matrix<2, 2, Fraction>>);
-    static_assert(CanAddAssign<Vector<3, Length>, Vector<3, Length>>);
+    template <typename A_, typename B_>
+    concept IsSubtractAssignable = requires(A_ a, B_ b) { a -= b; };
+    static_assert(not IsSubtractAssignable<Vector<3, Length>, Vector<3, Length>>);
+    static_assert(not IsSubtractAssignable<Vector<3, Length>, Vector<3, Displacement>>);
+    static_assert(IsSubtractAssignable<Vector<3, Quantity<dimension::Length>>, Vector<3, Displacement>>);
+    template <typename A_, typename B_>
+    concept IsMultiplyAssignable = requires(A_ a, B_ b) { a *= b; };
+    template <typename A_, typename B_>
+    concept IsAddAssignable = requires(A_ a, B_ b) { a += b; };
+    static_assert(IsMultiplyAssignable<Vector<3, Length>, Ratio>);
+    static_assert(not IsMultiplyAssignable<Vector<3, Length>, double>);
+    static_assert(IsMultiplyAssignable<Matrix<2, 2, Fraction>, Fraction>);
+    static_assert(not IsAddAssignable<Matrix<2, 2, Fraction>, Matrix<2, 2, Fraction>>);
+    static_assert(IsAddAssignable<Vector<3, Length>, Vector<3, Length>>);
     static_assert([] {
         Vector v{ 1_m, 2_m, 3_m };
         v *= 2_ratio;
@@ -134,13 +134,13 @@ namespace
         m *= 0.5_fraction;
         return v == Vector{ 3_m, 5_m, 7_m } and m[0][0].value() == 0.25;
     }());
-    static_assert(not CanSubtractAssign<Matrix<2, 2, Length>, Matrix<2, 2, Length>>);
+    static_assert(not IsSubtractAssignable<Matrix<2, 2, Length>, Matrix<2, 2, Length>>);
 
     constexpr Vector<3, Length> dimensional_vector{ 3_m, 4_m, 0_m };
-    static_assert(Like<decltype(dimensional_vector.norm()), Length>);
+    static_assert(IsLike<decltype(dimensional_vector.norm()), Length>);
     static_assert(dimensional_vector.norm().value() == 5.0);
     constexpr auto normalized_vector = dimensional_vector.normalized();
-    static_assert(Like<typename decltype(normalized_vector)::Type, Factor>);
+    static_assert(IsLike<typename decltype(normalized_vector)::Type, Factor>);
     static_assert(std::abs(normalized_vector.x().value() - 0.6) < 1E-12);
     static_assert(std::abs(normalized_vector.y().value() - 0.8) < 1E-12);
     static_assert(normalized_vector.z().value() == 0.0);
@@ -207,10 +207,10 @@ namespace
 
         "generic algebra preserves physical dimensions"_test = [] {
             static_assert(
-                not Arithmetic<Length>,
+                not IsArithmetic<Length>,
                 "physics quantities should not masquerade as primitive arithmetic");
             static_assert(
-                not RuntimePowerable<Length>,
+                not IsRuntimePowerable<Length>,
                 "runtime-exponent power is limited to primitive arithmetic bases");
 
             constexpr Length length{ 2_m };
@@ -220,13 +220,13 @@ namespace
             static_assert(physics::abs(-length) == 2_m);
 
             static_assert(
-                Like<decltype(square(length)), Area>,
+                IsLike<decltype(square(length)), Area>,
                 "square(length) should be area");
             static_assert(
-                Like<decltype(cube(length)), Volume>,
+                IsLike<decltype(cube(length)), Volume>,
                 "cube(length) should be volume");
             static_assert(
-                Like<decltype(power<2>(length)), Area>,
+                IsLike<decltype(power<2>(length)), Area>,
                 "power<2>(length) should be area");
 
             static_assert(square(length).value() == 4.0);
@@ -238,22 +238,22 @@ namespace
             constexpr Vector<3, Length> lengths{ 1_m, 2_m, 3_m };
 
             static_assert(
-                Like<
+                IsLike<
                     typename std::remove_cvref_t<decltype(lengths)>::Type,
                     Length>);
 
-            static_assert(Like<decltype(lengths.sum()), Length>);
-            static_assert(Like<decltype(lengths.product()), Volume>);
-            static_assert(Like<decltype(lengths.mean()), Length>);
+            static_assert(IsLike<decltype(lengths.sum()), Length>);
+            static_assert(IsLike<decltype(lengths.product()), Volume>);
+            static_assert(IsLike<decltype(lengths.mean()), Length>);
             static_assert(
-                Like<decltype(lengths.norm_squared()), Area>);
+                IsLike<decltype(lengths.norm_squared()), Area>);
 
             static_assert(lengths.sum().value() == 6.0);
             static_assert(lengths.product().value() == 6.0);
 
             const auto norm{ Vector<3, Length>{ 3_m, 4_m, 0_m }.norm() };
             static_assert(
-                Like<
+                IsLike<
                     std::remove_cvref_t<decltype(norm)>,
                     Length>);
 
@@ -266,7 +266,7 @@ namespace
 
             static_assert(Normalized::size() == 3);
             static_assert(
-                Like<typename Normalized::Type, Factor>,
+                IsLike<typename Normalized::Type, Factor>,
                 "normalizing a dimensional vector should produce dimensionless quantities, not raw scalars");
 
             expect_close(
@@ -291,7 +291,7 @@ namespace
             constexpr Vector<3, Length> b{ 4_m, 5_m, 6_m };
 
             static_assert(
-                Like<decltype(a.dot(b)), Area>,
+                IsLike<decltype(a.dot(b)), Area>,
                 "length dot length should be area");
 
             using Cross = std::remove_cvref_t<decltype(a.cross(b))>;
@@ -312,7 +312,7 @@ namespace
             const auto scaled{ Vector{ 1.0, 2.0, 3.0 } * Length{ 2_m } };
             using Scaled = std::remove_cvref_t<decltype(scaled)>;
             static_assert(Scaled::size() == 3);
-            static_assert(Like<typename Scaled::Type, Length>);
+            static_assert(IsLike<typename Scaled::Type, Length>);
 
             for (std::size_t i{}; i < 3; ++i)
             {
@@ -383,7 +383,7 @@ namespace
             const auto norms{ lengths.norms() };
             using Norms = std::remove_cvref_t<decltype(norms)>;
             static_assert(Norms::size() == 2);
-            static_assert(Like<typename Norms::Type, Length>);
+            static_assert(IsLike<typename Norms::Type, Length>);
 
             expect_close(
                 norms[0].value(),
@@ -400,7 +400,7 @@ namespace
             using Normalized = std::remove_cvref_t<decltype(normalized)>;
             static_assert(Normalized::elements() == 4);
             static_assert(
-                Like<typename Normalized::Row::Type, Factor>,
+                IsLike<typename Normalized::Row::Type, Factor>,
                 "normalized quantity matrix rows should contain dimensionless quantities");
 
             const Matrix<2> numeric{
@@ -412,7 +412,7 @@ namespace
 
             static_assert(Scaled::elements() == 4);
             static_assert(
-                Like<typename Scaled::Row::Type, Length>);
+                IsLike<typename Scaled::Row::Type, Length>);
         };
 
         "inverse of a dimensional matrix has reciprocal dimensions"_test = [] {
@@ -428,7 +428,7 @@ namespace
 
             static_assert(Inverse::elements() == 4);
             static_assert(
-                Like<
+                IsLike<
                     typename Inverse::Row::Type,
                     ReciprocalLength>);
 
@@ -436,7 +436,7 @@ namespace
             const auto second_identity_factor{ inverse[1][1] * 1_m };
 
             static_assert(
-                Like<
+                IsLike<
                     std::remove_cvref_t<decltype(first_identity_factor)>,
                     SignedNumber>,
                 "reciprocal length times length should stay a dimensionless Quantity");
@@ -470,7 +470,7 @@ namespace
 
             static_assert(Product::size() == 2);
             static_assert(
-                Like<typename Product::Type, LengthTime>);
+                IsLike<typename Product::Type, LengthTime>);
 
             expect_close(
                 product[0].value(),

@@ -30,30 +30,30 @@ namespace utility::file
         return std::format("{:06} step_{}", index, step);
     }
 
-    template <typename Stream>
-    concept IsFileStream = std::same_as<Stream, std::ifstream> or std::same_as<Stream, std::ofstream>;
+    template <typename Stream_>
+    concept IsFileStream = std::same_as<Stream_, std::ifstream> or std::same_as<Stream_, std::ofstream>;
 
-    template <IsFileStream Stream>
+    template <IsFileStream Stream_>
     [[nodiscard]]
-    Stream wait_for_open(std::filesystem::path const& path, std::ios_base::openmode mode,
+    Stream_ wait_for_open(std::filesystem::path const& path, std::ios_base::openmode mode,
         std::chrono::steady_clock::duration timeout = std::chrono::minutes{ 10 })
     {
         using Clock = std::chrono::steady_clock;
         const auto deadline{ Clock::now() + timeout };
 
-        if constexpr (std::same_as<Stream, std::ofstream>)
+        if constexpr (std::same_as<Stream_, std::ofstream>)
             if (auto const parent{ path.parent_path() }; not parent.empty())
                 std::filesystem::create_directories(parent);
 
         for (auto retry_delay{ std::chrono::seconds{ 2 } };;
             retry_delay = std::min(2 * retry_delay, std::chrono::seconds{ 30 }))
         {
-            Stream file{ path, mode };
+            Stream_ file{ path, mode };
 
             if (file)
                 return file;
 
-            if constexpr (std::same_as<Stream, std::ifstream>)
+            if constexpr (std::same_as<Stream_, std::ifstream>)
                 if (not std::filesystem::exists(path))
                     throw std::runtime_error{
                         std::format("Input file '{}' does not exist.", path.string())

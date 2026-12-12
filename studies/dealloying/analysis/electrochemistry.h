@@ -14,11 +14,11 @@
 
 namespace studies::dealloying::analysis { class Electrochemistry; }
 
-class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<SimulationType>
+class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<Simulation>
 {
 public:
 
-    using ModelType = Model;
+    using Model = dealloying::Model;
 
     using ChargeTransfer = std::int64_t;
 
@@ -78,8 +78,8 @@ public:
 private:
     std::string_view name() const override { return "electrochemistry"; }
 
-    void initialize(SimulationType const&) override;
-    void snapshot(SimulationType const&) override;
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
 
     Electrochemistry::Data last_data_{};
 

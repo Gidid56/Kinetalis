@@ -24,26 +24,26 @@ namespace viewer
         SampleBuffer samples_;
     };
 
-    template <class SimulationT>
+    template <class Simulation_>
     class Session final : public SessionInterface
     {
     public:
-        using SimulationType = SimulationT;
-        using Plan = simulation::AnalysisPlan<SimulationT>;
-        using Observer = simulation::Observer<SimulationT>;
+        using Simulation = Simulation_;
+        using Plan = simulation::AnalysisPlan<Simulation>;
+        using Observer = simulation::Observer<Simulation>;
 
-        Session(typename SimulationT::SetupType const& setup,
-            simulation::PlanFactory<SimulationT> const& factory)
+        Session(typename Simulation::Setup const& setup,
+            simulation::PlanFactory<Simulation> const& factory)
             : simulation_{setup}, plan_{factory({})} {}
 
         std::string_view algorithm_name() const noexcept override
         {
-            if constexpr (requires { std::string_view{SimulationT::algorithm_name}; })
-                return SimulationT::algorithm_name;
+            if constexpr (requires { std::string_view{Simulation::algorithm_name}; })
+                return Simulation::algorithm_name;
             else return {};
         }
 
-        SimulationT const& simulation() const noexcept { return simulation_; }
+        Simulation const& simulation() const noexcept { return simulation_; }
         Plan& plan() noexcept { return plan_; }
 
         void prepare()
@@ -56,7 +56,7 @@ namespace viewer
             std::size_t index{};
             for (auto const& observer : plan_)
                 sources_.emplace(observer.get(), index++);
-            plan_.set_snapshot_consumer([this](Observer const& observer, SimulationT const& sim) {
+            plan_.set_snapshot_consumer([this](Observer const& observer, Simulation const& sim) {
                 simulation::Observables data;
                 observer.describe(data);
                 if (not data.empty())
@@ -86,13 +86,13 @@ namespace viewer
             explicit ProgressObserver(Session& session) : session_{session} {}
             std::string_view name() const override { return "viewer_progress"; }
             bool observes_stopping() const override { return false; }
-            void snapshot(SimulationT const& sim) override { session_.publish_progress(sim); }
-            void finalize(SimulationT const& sim) override { session_.publish_progress(sim); }
+            void snapshot(Simulation const& sim) override { session_.publish_progress(sim); }
+            void finalize(Simulation const& sim) override { session_.publish_progress(sim); }
         private:
             Session& session_;
         };
 
-        void publish_progress(SimulationT const& sim)
+        void publish_progress(Simulation const& sim)
         {
             Progress result{simulation::SampleCoordinates::capture(sim), sim.rejection_fraction().value(), {}};
             if constexpr (requires { sim.temperature(); })
@@ -100,7 +100,7 @@ namespace viewer
             samples_.publish(std::move(result));
         }
 
-        SimulationT simulation_;
+        Simulation simulation_;
         Plan plan_;
         std::unordered_map<Observer const*, std::size_t> sources_;
         bool failed_{}, prepared_{};

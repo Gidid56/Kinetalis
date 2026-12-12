@@ -21,7 +21,7 @@ The KMC observers bind measurements to continuous-time event selection and accep
 #include "kmc/observers/surface.h"
 #include "kmc/observers/kinetic_statistics.h"
 
-using Simulation = studies::dealloying::SimulationType;
+using Simulation = studies::dealloying::Simulation;
 simulation::AnalysisPlan<Simulation> plan;
 plan.add<kmc::observers::Surface>("results");
 plan.add<kmc::observers::KineticStatistics>("results");

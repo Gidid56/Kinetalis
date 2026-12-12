@@ -43,21 +43,21 @@ protected:
     bool class_counts_enabled_{};
 };
 
-template <class ModelT>
+template <class Model_>
 class kmc::RejectionTreeSimulation final : public Simulation
 {
 public:
     static constexpr std::string_view algorithm_name{"KMC"};
-    using ModelType = ModelT;
-    using SetupType = simulation::Setup<ModelT>;
-    using AnalysisPlanType = simulation::AnalysisPlan<RejectionTreeSimulation>;
-    using MicrostateType = typename ModelT::MicrostateType;
-    using SlotKey = typename ModelT::KineticsType::SlotKey;
+    using Model = Model_;
+    using Setup = simulation::Setup<Model_>;
+    using AnalysisPlan = simulation::AnalysisPlan<RejectionTreeSimulation>;
+    using Microstate = typename Model_::Microstate;
+    using SlotKey = typename Model_::Kinetics::SlotKey;
     static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
     static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
-    explicit RejectionTreeSimulation(simulation::Setup<ModelT> const&, lattice::GeometryCache* = nullptr);
-    MicrostateType const& microstate() const noexcept { return microstate_; }
+    explicit RejectionTreeSimulation(simulation::Setup<Model_> const&, lattice::GeometryCache* = nullptr);
+    Microstate const& microstate() const noexcept { return microstate_; }
 
     std::string process_settings() const override { return model_.processes().settings(); }
     std::string process_name(ProcessId id) const override { return model_.processes().name(id); }
@@ -72,11 +72,11 @@ public:
     Kinetics const& kinetics() const noexcept override { return model_.kinetics(); }
 
     // The model and rate tree are coupled to the stored event classes.
-    ModelT const& model() const noexcept { return model_; }
+    Model_ const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
-    static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<ModelT>::bytes_per_site };
-    static constexpr bool caches_site_rates{ SlotStorage<ModelT>::caches_site_rates };
-    static constexpr std::size_t site_rate_cache_bytes_per_site{ SlotStorage<ModelT>::site_rate_cache_bytes_per_site };
+    static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<Model_>::bytes_per_site };
+    static constexpr bool caches_site_rates{ SlotStorage<Model_>::caches_site_rates };
+    static constexpr std::size_t site_rate_cache_bytes_per_site{ SlotStorage<Model_>::site_rate_cache_bytes_per_site };
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
         return slot_storage_.key(index, slot);
@@ -106,8 +106,8 @@ public:
 
 private:
     friend class simulation::Base;
-    void prepare_run(AnalysisPlanType& plan) { configure_class_counts(plan.requires_class_counts()); }
-    bool iterate(AnalysisPlanType&);
+    void prepare_run(AnalysisPlan& plan) { configure_class_counts(plan.requires_class_counts()); }
+    bool iterate(AnalysisPlan&);
 
     struct Selection
     {
@@ -118,18 +118,18 @@ private:
 
     Rate site_rate(lattice::Index) const;
     Rate block_rate(lattice::Index) const;
-    template <class Descriptor>
-    RateClassKey register_descriptor(ProcessId, Descriptor const&);
+    template <class Descriptor_>
+    RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
     void configure_class_counts(bool);
 
     void update_site_classes(lattice::Index);
 
-    template <class P, class Site>
-    void update_process_slots(P const&, ProcessId, Site const&, lattice::Index, bool eligible);
+    template <class Process_, class Site_>
+    void update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index, bool eligible);
 
-    template <class P, class Site>
-    RateClassKey classify_process_slot(P const&, ProcessId, Site const&, SlotId, RateClassKey& source_key);
+    template <class Process_, class Site_>
+    RateClassKey classify_process_slot(Process_ const&, ProcessId, Site_ const&, SlotId, RateClassKey& source_key);
 
     Selection select_event_slot(Rate total_rate);
 
@@ -137,13 +137,13 @@ private:
     void update_affected_rates(event::Record const&);
     void update_site_rate(lattice::Index);
 
-    template <std::size_t RemainingHops>
+    template <std::size_t remaining_hops>
     void collect_affected_sites(lattice::Index);
 
-    MicrostateType microstate_;
-    ModelT model_;
+    Microstate microstate_;
+    Model_ model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
-    SlotStorage<ModelT> slot_storage_;
+    SlotStorage<Model_> slot_storage_;
     std::vector<RateClassKey> changed_class_keys_;
     std::vector<rate_tree::BlockUpdate> block_updates_;
     std::vector<lattice::Index> affected_sites_;

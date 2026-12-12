@@ -11,7 +11,7 @@ namespace kmc
     class EventObserver
     {
     public:
-        using SimulationBaseType = Simulation;
+        using SimulationBase = kmc::Simulation;
         virtual ~EventObserver() = default;
         virtual void observe_selected(event::Record const&) {}
         virtual void observe_processed(event::Record const&) {}
@@ -46,12 +46,12 @@ namespace kmc
     };
 
     // Convenience interface for observers that need typed KMC lifecycle hooks.
-    template <class SimulationT>
-    class Observer : public simulation::Observer<SimulationT>, public EventObserver
+    template <class Simulation_>
+    class Observer : public simulation::Observer<Simulation_>, public EventObserver
     {
     public:
-        using SimulationBaseType = Simulation;
-        using simulation::Observer<SimulationT>::Observer;
+        using SimulationBase = kmc::Simulation;
+        using simulation::Observer<Simulation_>::Observer;
         using Subscription = kmc::Subscription;
         using Snapshot = kmc::Snapshot;
         static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept

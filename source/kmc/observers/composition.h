@@ -10,8 +10,8 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class Composition : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class Composition : public kmc::Observer<Simulation_>
     {
     public:
         void describe(simulation::Observables& out) const override
@@ -22,10 +22,9 @@ namespace kmc::observers
                 plot.curves.push_back({std::string{magic_enum::enum_name(element)}, {}, {fraction(element)}});
         }
         explicit Composition(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using C = typename SimulationT::MicrostateType;
-        static_assert(microstate::IsAtomicMicrostate<C>);
-        using MicrostateType = C;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Microstate = typename Simulation_::Microstate;
+        static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
         using Element = chemistry::Element;
 
@@ -53,7 +52,7 @@ namespace kmc::observers
             return Subscription::snapshot | Subscription::selected | Subscription::processed;
         }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             crystal_ = &simulation.microstate();
             counts_.fill(0);
@@ -85,7 +84,7 @@ namespace kmc::observers
                     ++counts_[crystal_->element(index)];
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             if (root_.empty()) return;
             std::string line{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
@@ -94,7 +93,7 @@ namespace kmc::observers
             utility::file::append<utility::file::Type::csv>((root_ / name()), line += '\n');
         }
 
-        C const* crystal_{};
+        Microstate const* crystal_{};
         std::vector<Element> elements_;
         enums::array<Element, std::size_t> counts_{};
         std::filesystem::path root_;

@@ -14,8 +14,8 @@ namespace viewer::ui
     }
 
     // Center each row of a control group, wrapping at the available width.
-    template <class Width, class Draw>
-    void centered_controls(std::size_t count, Width width, Draw draw)
+    template <class Width_, class Draw_>
+    void centered_controls(std::size_t count, Width_ width, Draw_ draw)
     {
         const auto available = GetContentRegionAvail().x;
         const auto spacing = GetStyle().ItemSpacing.x;

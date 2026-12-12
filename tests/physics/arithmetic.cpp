@@ -16,11 +16,11 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class Left, class Right>
-    concept CanAdd = requires(Left left, Right right) { left + right; };
+    template <class Left_, class Right_>
+    concept IsAddable = requires(Left_ left, Right_ right) { left + right; };
 
-    template <class Left, class Right>
-    concept CanSubtract = requires(Left left, Right right) { left - right; };
+    template <class Left_, class Right_>
+    concept IsSubtractable = requires(Left_ left, Right_ right) { left - right; };
 
     ut::suite<"physics.arithmetic"> arithmetic_tests = [] {
         "a trip calculation works with familiar units"_test = [] {
@@ -29,7 +29,7 @@ namespace
             const auto speed{ distance / duration };
 
             static_assert(
-                Like<decltype(speed), Velocity>,
+                IsLike<decltype(speed), Velocity>,
                 "distance / time should produce a velocity quantity");
 
             constexpr auto expected{ 120'000.0 / 7'200.0 };
@@ -46,10 +46,10 @@ namespace
 
         "different dimensions cannot accidentally be added"_test = [] {
             static_assert(
-                not CanAdd<Length, Time>,
+                not IsAddable<Length, Time>,
                 "a user must not be able to add a length to a time");
             static_assert(
-                not CanSubtract<Energy, Length>,
+                not IsSubtractable<Energy, Length>,
                 "a user must not be able to subtract a length from an energy");
         };
 
@@ -59,13 +59,13 @@ namespace
             const auto energy{ force * 4_m };
 
             static_assert(
-                Like<decltype(acceleration), Acceleration>,
+                IsLike<decltype(acceleration), Acceleration>,
                 "length / time^2 should be acceleration");
             static_assert(
-                Like<decltype(force), Force>,
+                IsLike<decltype(force), Force>,
                 "mass * acceleration should be force");
             static_assert(
-                Like<decltype(energy), Energy>,
+                IsLike<decltype(energy), Energy>,
                 "force * length should be energy");
 
             ut::expect(ut::eq(5.0, acceleration.value()))
@@ -80,7 +80,7 @@ namespace
             const auto ratio{ 10_m / 2_m };
 
             static_assert(
-                Like<decltype(ratio), Factor>,
+                IsLike<decltype(ratio), Factor>,
                 "length / length should remain a dimensionless Quantity");
             static_assert(
                 not std::convertible_to<Factor, double> and std::constructible_from<double, Factor>,
@@ -104,10 +104,10 @@ namespace
             const auto right_scaled{ length * 3.0 };
 
             static_assert(
-                Like<decltype(left_scaled), Length>,
+                IsLike<decltype(left_scaled), Length>,
                 "scalar * length should remain a length");
             static_assert(
-                Like<decltype(right_scaled), Length>,
+                IsLike<decltype(right_scaled), Length>,
                 "length * scalar should remain a length");
 
             ut::expect(ut::eq(6.0, left_scaled.value()));
@@ -124,13 +124,13 @@ namespace
             const auto angular_momentum{ inertia * omega };
 
             static_assert(
-                Like<decltype(rotational_energy), Energy>,
+                IsLike<decltype(rotational_energy), Energy>,
                 "I * omega^2 should produce energy");
             static_assert(
-                Like<decltype(torque), Torque>,
+                IsLike<decltype(torque), Torque>,
                 "I * angular acceleration should produce torque");
             static_assert(
-                Like<decltype(angular_momentum), AngularMomentum>,
+                IsLike<decltype(angular_momentum), AngularMomentum>,
                 "I * angular velocity should produce angular momentum");
 
             ut::expect(ut::eq(18.0, rotational_energy.value()));

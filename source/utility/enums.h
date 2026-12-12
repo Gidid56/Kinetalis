@@ -10,15 +10,15 @@
 
 namespace enums
 {
-    template <class Enum, class T>
-    using array = magic_enum::containers::array<Enum, T>;
+    template <class Enum_, class T_>
+    using array = magic_enum::containers::array<Enum_, T_>;
 
-    template <class Enum>
-    requires std::is_enum_v<Enum>
-    constexpr auto selected_flags(Enum value)
+    template <class Enum_>
+    requires std::is_enum_v<Enum_>
+    constexpr auto selected_flags(Enum_ value)
     {
-        return magic_enum::enum_values<Enum, magic_enum::as_flags<>>() |
-            std::views::filter([value](Enum flag) {
+        return magic_enum::enum_values<Enum_, magic_enum::as_flags<>>() |
+            std::views::filter([value](Enum_ flag) {
                 return magic_enum::enum_flags_test(value, flag);
             });
     }

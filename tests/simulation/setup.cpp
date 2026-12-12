@@ -22,7 +22,7 @@ namespace
 
     struct Model
     {
-        using MicrostateType = State;
+        using Microstate = State;
     };
 
     simulation::Setup<Model> make_setup()

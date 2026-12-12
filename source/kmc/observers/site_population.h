@@ -21,8 +21,8 @@
 
 namespace kmc::observers
 {
-    template <class SimulationT>
-    class SitePopulation : public kmc::Observer<SimulationT>
+    template <class Simulation_>
+    class SitePopulation : public kmc::Observer<Simulation_>
     {
     public:
         void describe(simulation::Observables& out) const override
@@ -59,10 +59,9 @@ namespace kmc::observers
             }
         }
         explicit SitePopulation(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<SimulationT>::Subscription;
-        using C = typename SimulationT::MicrostateType;
-        static_assert(microstate::IsAtomicMicrostate<C>);
-        using MicrostateType = C;
+        using typename kmc::Observer<Simulation_>::Subscription;
+        using Microstate = typename Simulation_::Microstate;
+        static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
         auto& set_elements(std::vector<chemistry::Element> selected_elements)
         {
@@ -94,7 +93,7 @@ namespace kmc::observers
     private:
         std::string_view name() const override { return "site_population"; }
 
-        void initialize(SimulationT const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
             simulation_ = &simulation;
             crystal_ = &simulation.microstate();
@@ -169,7 +168,7 @@ namespace kmc::observers
                 update(record.sites(), true);
         }
 
-        void snapshot(SimulationT const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             last_data_ = std::exchange(accumulation_, {});
 
@@ -214,7 +213,7 @@ namespace kmc::observers
                 (root_ / name()) / "time_weighted_population", weighted_population + '\n');
         }
 
-        C const* crystal_{};
+        Microstate const* crystal_{};
         static std::optional<SiteKey> classify_site(auto const& site)
         {
             if (not site.is_occupied() or not site.is_surface())
@@ -267,7 +266,7 @@ namespace kmc::observers
         std::vector<chemistry::Element> elements_;
         std::size_t max_coordination_{};
         Counts counts_;
-        SimulationT const* simulation_{};
+        Simulation_ const* simulation_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
         std::filesystem::path root_;

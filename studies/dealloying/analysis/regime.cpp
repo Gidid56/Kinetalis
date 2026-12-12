@@ -49,7 +49,7 @@ std::string Regime::settings() const
     return text;
 }
 
-void Regime::initialize(SimulationType const& kmc)
+void Regime::initialize(Simulation const& kmc)
 {
     phases_.initialize(kmc);
     surface_.initialize(kmc);
@@ -105,7 +105,7 @@ auto Regime::lookback(Condition condition) const
     });
 }
 
-void Regime::snapshot(SimulationType const& kmc)
+void Regime::snapshot(Simulation const& kmc)
 {
     phases_.snapshot(kmc);
     surface_.snapshot(kmc);
@@ -138,7 +138,7 @@ void Regime::snapshot(SimulationType const& kmc)
 
 }
 
-void Regime::finalize(SimulationType const& kmc)
+void Regime::finalize(Simulation const& kmc)
 {
     if (not has_reached(stop_conditions_))
         if (not snapshots_[Condition::none])

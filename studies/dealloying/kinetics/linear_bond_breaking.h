@@ -15,7 +15,7 @@ namespace studies::dealloying::kinetics
     class LinearBondBreaking : public ElectrochemicalInterface
     {
     public:
-        using MicrostateType = microstate::Atomic<>;
+        using Microstate = microstate::Atomic<>;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::array elements{ chemistry::Element::Ag, chemistry::Element::Au };
@@ -47,12 +47,12 @@ namespace studies::dealloying::kinetics
 
         auto bond_parameters() const { return bond_parameters_; }
 
-        Descriptor classify(Event type, MicrostateType::Site const& source) const
+        Descriptor classify(Event type, Microstate::Site const& source) const
         {
             return { type, source.element(), source.coordination() };
         }
 
-        Descriptor classify(auto const& process, MicrostateType::Site const& source) const
+        Descriptor classify(auto const& process, Microstate::Site const& source) const
         {
             return classify(process.category, source);
         }

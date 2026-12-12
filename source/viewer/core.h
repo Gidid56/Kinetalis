@@ -82,9 +82,9 @@ namespace viewer
         return { color[0] / 255.f, color[1] / 255.f, color[2] / 255.f };
     }
 
-    template <physics::Reference reference, physics::Domain domain, std::floating_point Value>
+    template <physics::Reference reference, physics::Domain domain, std::floating_point Value_>
     constexpr Magnum::Vector3 to_magnum(
-        math::Vector<3, physics::Quantity<physics::dimension::Length, reference, domain, Value>> const& length)
+        math::Vector<3, physics::Quantity<physics::dimension::Length, reference, domain, Value_>> const& length)
     {
         using namespace physics::unit::literals;
 
@@ -100,8 +100,8 @@ namespace viewer
         return { vector.x(), vector.y(), vector.z() };
     }
 
-    template <typename T>
-    constexpr Magnum::Matrix3 to_magnum(math::Matrix<3, 3, T> const& matrix)
+    template <typename T_>
+    constexpr Magnum::Matrix3 to_magnum(math::Matrix<3, 3, T_> const& matrix)
     {
         return { to_magnum(matrix.x()), to_magnum(matrix.y()), to_magnum(matrix.z()) };
     }

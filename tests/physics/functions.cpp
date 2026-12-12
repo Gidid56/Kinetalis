@@ -22,56 +22,56 @@ namespace
     using namespace physics::quantity;
     using namespace physics::unit::literals;
 
-    template <class T>
-    concept CanSquareRoot = requires(T value) { physics::sqrt(value); };
+    template <class T_>
+    concept IsSquareRootable = requires(T_ value) { physics::sqrt(value); };
 
-    template <class T>
-    concept CanRound = requires(T value) { physics::round(value); };
+    template <class T_>
+    concept IsRoundable = requires(T_ value) { physics::round(value); };
 
-    template <class T>
-    concept CanExp = requires(T value) { physics::exp(value); };
+    template <class T_>
+    concept IsExponentialDefined = requires(T_ value) { physics::exp(value); };
 
-    template <class T>
-    concept CanSin = requires(T value) { physics::sin(value); };
+    template <class T_>
+    concept IsSineDefined = requires(T_ value) { physics::sin(value); };
 
-    template <typename A, typename B>
-    concept CanAtan2 = requires(A a, B b) { physics::atan2(a, b); };
+    template <typename A_, typename B_>
+    concept IsAtan2Defined = requires(A_ a, B_ b) { physics::atan2(a, b); };
 
-    template <typename T>
-    concept CanSphereVolume = requires(T value) { physics::equations::sphere::volume(value); };
+    template <typename T_>
+    concept IsSphereVolumeDefined = requires(T_ value) { physics::equations::sphere::volume(value); };
 
-    template <typename E, typename S>
-    concept CanActivationEntropy = requires(E energy, S entropy) {
+    template <typename E_, typename S_>
+    concept IsActivationEntropyValid = requires(E_ energy, S_ entropy) {
         physics::equations::kinetics::tst_rate(energy, entropy, 300_K);
     };
 
-    static_assert(CanAtan2<Length, Length>);
-    static_assert(CanAtan2<Displacement, Displacement>);
-    static_assert(CanAtan2<Factor, Fraction>);
-    static_assert(not CanAtan2<physics::quantity::Position, Length>);
-    static_assert(CanExp<Factor>);
-    static_assert(CanExp<SignedNumber>);
-    static_assert(not CanExp<Length>);
-    static_assert(not CanAtan2<Length, Mass>);
-    static_assert(CanSphereVolume<Length>);
-    static_assert(not CanSphereVolume<physics::quantity::Position>);
-    static_assert(CanActivationEntropy<Energy, Entropy>);
-    static_assert(CanActivationEntropy<MolarEnergy, MolarEntropy>);
-    static_assert(not CanActivationEntropy<Energy, MolarEntropy>);
-    static_assert(not CanActivationEntropy<MolarEnergy, Entropy>);
+    static_assert(IsAtan2Defined<Length, Length>);
+    static_assert(IsAtan2Defined<Displacement, Displacement>);
+    static_assert(IsAtan2Defined<Factor, Fraction>);
+    static_assert(not IsAtan2Defined<physics::quantity::Position, Length>);
+    static_assert(IsExponentialDefined<Factor>);
+    static_assert(IsExponentialDefined<SignedNumber>);
+    static_assert(not IsExponentialDefined<Length>);
+    static_assert(not IsAtan2Defined<Length, Mass>);
+    static_assert(IsSphereVolumeDefined<Length>);
+    static_assert(not IsSphereVolumeDefined<physics::quantity::Position>);
+    static_assert(IsActivationEntropyValid<Energy, Entropy>);
+    static_assert(IsActivationEntropyValid<MolarEnergy, MolarEntropy>);
+    static_assert(not IsActivationEntropyValid<Energy, MolarEntropy>);
+    static_assert(not IsActivationEntropyValid<MolarEnergy, Entropy>);
 
-    template <class E>
-    concept CanTstRate = requires(E energy) {
+    template <class E_>
+    concept IsTstRateDefined = requires(E_ energy) {
         physics::equations::kinetics::tst_rate(energy, 300_K);
         physics::equations::kinetics::tst_rate(Fraction{ 0.5 }, energy, 300_K);
     };
 
-    static_assert(CanTstRate<Energy>);
-    static_assert(CanTstRate<MolarEnergy>);
-    static_assert(CanTstRate<decltype(0.5_eV)>);
-    static_assert(not CanTstRate<Length>);
-    static_assert(CanActivationEntropy<decltype(0.5_eV), Entropy>);
-    static_assert(not CanActivationEntropy<decltype(0.5_eV), MolarEntropy>);
+    static_assert(IsTstRateDefined<Energy>);
+    static_assert(IsTstRateDefined<MolarEnergy>);
+    static_assert(IsTstRateDefined<decltype(0.5_eV)>);
+    static_assert(not IsTstRateDefined<Length>);
+    static_assert(IsActivationEntropyValid<decltype(0.5_eV), Entropy>);
+    static_assert(not IsActivationEntropyValid<decltype(0.5_eV), MolarEntropy>);
 
     static_assert(std::same_as<decltype(math::power<0>(2_m)), Fraction>);
     static_assert(math::power<0>(2_m).value() == 1.0);
@@ -126,7 +126,7 @@ namespace
     constexpr auto rate = kinetics::tst_rate(Energy{ 0.5_eV }, 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
-    static_assert(Like<decltype(rate), Frequency>);
+    static_assert(IsLike<decltype(rate), Frequency>);
     static_assert(kinetics::tst_rate(0.5_eV, 300_K) == rate);
     static_assert(kinetics::tst_rate(Fraction{ 0.5 }, 0.5_eV, 300_K) == rate / 2u);
     constexpr auto molar_rate = kinetics::tst_rate(MolarEnergy{ constant::N_A * Energy{ 0.5_eV } }, 300_K);
@@ -138,7 +138,7 @@ namespace
     static_assert(std::abs(kinetics::tst_rate(MolarEnergy{ constant::N_A * activation_enthalpy },
         MolarEntropy{ constant::N_A * activation_entropy }, 300_K).value() / rate.value() - 1.0) < 1E-12);
 
-    static_assert(Like<decltype(kinetics::thermal_voltage(300_K)), Voltage>);
+    static_assert(IsLike<decltype(kinetics::thermal_voltage(300_K)), Voltage>);
     static_assert(decltype(thermal)::domain_value == Domain::non_negative);
     static_assert(std::same_as<decltype(kinetics::tst_attempt_frequency(300_K)), Frequency>);
     static_assert(std::abs(kinetics::boltzmann_factor(
@@ -181,13 +181,13 @@ namespace
             const auto from_volume{ cbrt(volume) };
 
             static_assert(
-                Like<decltype(from_area), Length>,
+                IsLike<decltype(from_area), Length>,
                 "sqrt(area) should be length");
             static_assert(
-                Like<decltype(from_volume), Length>,
+                IsLike<decltype(from_volume), Length>,
                 "cbrt(volume) should be length");
             static_assert(
-                not CanSquareRoot<Length>,
+                not IsSquareRootable<Length>,
                 "sqrt(length) cannot be represented with integral dimension exponents");
 
             ut::expect(ut::eq(3.0, from_area.value()));
@@ -198,7 +198,7 @@ namespace
             const auto result{ exp(SignedNumber{ 1.0 }) };
 
             static_assert(
-                Like<decltype(result), Factor>);
+                IsLike<decltype(result), Factor>);
 
             ut::expect(ut::that % std::abs(result.value() - std::numbers::e) < 1E-12)
                 << "exp(1): expected " << std::numbers::e
@@ -217,7 +217,7 @@ namespace
             const auto tangent{ tan(45_deg) };
 
             static_assert(
-                Like<decltype(sine), Factor>,
+                IsLike<decltype(sine), Factor>,
                 "sin(angle) should remain in the Quantity framework");
 
             ut::expect(ut::that % std::abs(sine.value() - 1.0) < 1E-12)
@@ -228,7 +228,7 @@ namespace
                 << "tan(45 deg): actual " << tangent.value();
 
             static_assert(
-                not CanSin<Factor>,
+                not IsSineDefined<Factor>,
                 "sin should require a physical angle");
         };
 
@@ -237,9 +237,9 @@ namespace
             const auto quadrant{ physics::atan2(1_m - 0_m, -1_m - 0_m) };
 
             static_assert(
-                Like<decltype(angle), PlaneAngle>);
+                IsLike<decltype(angle), PlaneAngle>);
             static_assert(
-                Like<decltype(quadrant), PlaneAngle>);
+                IsLike<decltype(quadrant), PlaneAngle>);
 
             const auto asin_expected{ std::numbers::pi / 2 };
             const auto atan_expected{ 3 * std::numbers::pi / 4 };

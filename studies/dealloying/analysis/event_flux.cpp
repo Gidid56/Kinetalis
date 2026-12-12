@@ -11,7 +11,7 @@ using enum file::Type;
 using namespace studies::dealloying::analysis;
 using studies::dealloying::Event;
 
-void EventFlux::initialize(SimulationType const& simulation)
+void EventFlux::initialize(Simulation const& simulation)
 {
     simulation_ = &simulation;
     last_time_ = simulation.time();
@@ -48,12 +48,12 @@ void EventFlux::observe_selected(kmc::event::Record const&)
     {
         auto const& kinetic_class{ classes[key] };
         if (counts[key] != 0 and kinetic_class.is_initialized())
-            data_[Model::ProcessesType::categories().at(kinetic_class.process - 1)].integral +=
+            data_[Model::Processes::categories().at(kinetic_class.process - 1)].integral +=
                 counts[key] * kinetic_class.rate * time_delta;
     }
 }
 
-void EventFlux::snapshot(SimulationType const& simulation)
+void EventFlux::snapshot(Simulation const& simulation)
 {
     [&] {
         for (auto& flux : data_)

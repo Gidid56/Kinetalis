@@ -13,12 +13,12 @@
 
 namespace studies::dealloying::analysis { class Phases; }
 
-class studies::dealloying::analysis::Phases : public kmc::Observer<SimulationType>
+class studies::dealloying::analysis::Phases : public kmc::Observer<Simulation>
 {
 public:
 
-    using ModelType = Model;
-    using MicrostateType = Model::MicrostateType;
+    using Model = dealloying::Model;
+    using Microstate = Model::Microstate;
     enum class Phase
     {
         pore,
@@ -46,10 +46,10 @@ public:
 
     explicit Phases(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    bool is_phase(MicrostateType::Site const&, Phase) const;
+    bool is_phase(Microstate::Site const&, Phase) const;
 
-    void initialize(SimulationType const&) override;
-    void snapshot(SimulationType const&) override;
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
 
     Subscription subscriptions() const override
     {
@@ -89,10 +89,10 @@ private:
 
     physics::quantity::Length calculate_correlation_length(Phase phase);
 
-    MicrostateType const* crystal_{};
+    Microstate const* crystal_{};
     std::vector<bool> pristine_;
     void update(kmc::event::Record const&, bool add);
-    Count phase_neighbor_count(MicrostateType::Site const&, Phase) const;
+    Count phase_neighbor_count(Microstate::Site const&, Phase) const;
 
     enums::array<Phase, Count> counts_{}, correlation_{};
 

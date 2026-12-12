@@ -10,7 +10,7 @@ namespace viewer
 {
     // Absolute record indices. Retain the latest window, releasing old blocks
     // as they become entirely unused. Storage is bounded by limit + one block.
-    template <class RecordT>
+    template <class Record_>
     class TrajectoryHistory
     {
     public:
@@ -24,10 +24,10 @@ namespace viewer
         void prepare_append()
         {
             if (end_ / block_size - first_ / block_size == blocks_.size())
-                blocks_.push_back(std::make_unique<RecordT[]>(block_size));
+                blocks_.push_back(std::make_unique<Record_[]>(block_size));
         }
 
-        void append(RecordT const& record) noexcept
+        void append(Record_ const& record) noexcept
         {
             assert(end_ / block_size - first_ / block_size < blocks_.size());
             blocks_[end_ / block_size - first_ / block_size][end_ % block_size] = record;
@@ -41,14 +41,14 @@ namespace viewer
             }
         }
 
-        RecordT const& operator[](std::size_t index) const noexcept
+        Record_ const& operator[](std::size_t index) const noexcept
         {
             assert(index >= first_ and index < end_);
             return blocks_[index / block_size - first_ / block_size][index % block_size];
         }
 
     private:
-        std::deque<std::unique_ptr<RecordT[]>> blocks_;
+        std::deque<std::unique_ptr<Record_[]>> blocks_;
         std::size_t limit_, first_{}, end_{};
     };
 }

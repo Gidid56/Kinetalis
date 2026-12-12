@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <string_view>
 
-template <class SimulationT>
+template <class Simulation_>
 class simulation::Observer
 {
 public:
@@ -26,7 +26,7 @@ public:
         double snapshot_scale_factor{ 1.05 };
     };
 
-    using SimulationType = SimulationT;
+    using Simulation = Simulation_;
 
     Observer() = default;
 
@@ -63,18 +63,18 @@ public:
     virtual std::string settings() const { return {}; }
     virtual void describe(Observables&) const {}
 
-    using SnapshotConsumer = std::function<void(Observer const&, SimulationT const&)>;
+    using SnapshotConsumer = std::function<void(Observer const&, Simulation const&)>;
 
     auto const& resolution() const { return resolution_; }
     std::size_t snapshot_index() const noexcept { return snapshot_index_; }
 
     // The hooks may also be used directly by composite observers.
-    virtual void initialize(SimulationT const&) {}
-    virtual void snapshot(SimulationT const&) {}
-    virtual void finalize(SimulationT const&) {}
-    virtual bool stop_requested(SimulationT const&) const { return false; }
+    virtual void initialize(Simulation const&) {}
+    virtual void snapshot(Simulation const&) {}
+    virtual void finalize(Simulation const&) {}
+    virtual bool stop_requested(Simulation const&) const { return false; }
 
-    void observe_step(SimulationT const& simulation, Step step)
+    void observe_step(Simulation const& simulation, Step step)
     {
         if (step >= next_snapshot_step_)
         {
@@ -103,7 +103,7 @@ private:
 
     template <class> friend class simulation::AnalysisPlan;
 
-    void start_session(SimulationT const& simulation)
+    void start_session(Simulation const& simulation)
     {
         session_start_step_ = simulation.step();
         next_snapshot_step_ = session_start_step_;
@@ -112,7 +112,7 @@ private:
         initialize(simulation);
     }
 
-    void capture_snapshot(SimulationT const& simulation, Step step)
+    void capture_snapshot(Simulation const& simulation, Step step)
     {
         if (last_snapshot_step_ == step)
             return;

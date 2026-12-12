@@ -14,10 +14,10 @@ namespace
     struct FirstModel {};
     struct SecondModel {};
 
-    template <class M>
+    template <class M_>
     struct TestSimulation : kmc::Simulation
     {
-        using ModelType = M;
+        using Model = M_;
     };
 
     using First = TestSimulation<FirstModel>;
@@ -25,8 +25,8 @@ namespace
     using FirstPlan = simulation::AnalysisPlan<First>;
     using SecondPlan = simulation::AnalysisPlan<Second>;
 
-    template <class SimulationT>
-    struct GenericObserver : simulation::Observer<SimulationT>
+    template <class Simulation_>
+    struct GenericObserver : simulation::Observer<Simulation_>
     {
         std::string_view name() const override { return "generic"; }
     };
@@ -36,22 +36,22 @@ namespace
         std::string_view name() const override { return "local"; }
     };
 
-    template <class Plan, class Observer>
-    concept CanAdd = requires(Plan& plan) { plan.template add<Observer>(); };
+    template <class Plan_, class Observer_>
+    concept IsAddable = requires(Plan_& plan) { plan.template add<Observer_>(); };
 
-    template <class Plan, template <class> class Observer>
-    concept CanAddTemplate = requires(Plan& plan) { plan.template add<Observer>(); };
+    template <class Plan_, template <class> class Observer_>
+    concept IsObserverTemplateAddable = requires(Plan_& plan) { plan.template add<Observer_>(); };
 
-    static_assert(CanAddTemplate<FirstPlan, GenericObserver>);
-    static_assert(CanAddTemplate<SecondPlan, GenericObserver>);
-    static_assert(CanAdd<FirstPlan, GenericObserver<First>>);
-    static_assert(not CanAdd<SecondPlan, GenericObserver<First>>);
-    static_assert(CanAdd<FirstPlan, LocalObserver>);
-    static_assert(not CanAdd<SecondPlan, LocalObserver>);
-    static_assert(not CanAdd<FirstPlan, GenericObserver<simulation::Base>>);
-    static_assert(not CanAdd<FirstPlan, int>);
-    static_assert(std::same_as<FirstPlan::SimulationType, First>);
-    static_assert(std::same_as<FirstPlan::ObserverType, simulation::Observer<First>>);
+    static_assert(IsObserverTemplateAddable<FirstPlan, GenericObserver>);
+    static_assert(IsObserverTemplateAddable<SecondPlan, GenericObserver>);
+    static_assert(IsAddable<FirstPlan, GenericObserver<First>>);
+    static_assert(not IsAddable<SecondPlan, GenericObserver<First>>);
+    static_assert(IsAddable<FirstPlan, LocalObserver>);
+    static_assert(not IsAddable<SecondPlan, LocalObserver>);
+    static_assert(not IsAddable<FirstPlan, GenericObserver<simulation::Base>>);
+    static_assert(not IsAddable<FirstPlan, int>);
+    static_assert(std::same_as<FirstPlan::Simulation, First>);
+    static_assert(std::same_as<FirstPlan::Observer, simulation::Observer<First>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
         "observer templates and concrete observers share typed storage"_test = [] {

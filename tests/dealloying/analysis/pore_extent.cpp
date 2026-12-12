@@ -39,7 +39,7 @@ namespace
             PoreExtent extent;
             // Invoke the observer hooks without stepping the simulation.
             // The manually modified lattice is never used for KMC event selection.
-            kmc::Observer<studies::dealloying::SimulationType>& observer{ extent };
+            kmc::Observer<studies::dealloying::Simulation>& observer{ extent };
             observer.initialize(simulation);
             observer.snapshot(simulation);
             ut::expect(extent.last_data().valid);

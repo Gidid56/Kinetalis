@@ -511,8 +511,8 @@ namespace chemistry { using atom::Atom; }
 template <>
 struct std::formatter<chemistry::Atom> : public std::formatter<chemistry::Element>
 {
-    template <class FormatContext>
-    auto format(chemistry::Atom atom, FormatContext& context) const
+    template <class FormatContext_>
+    auto format(chemistry::Atom atom, FormatContext_& context) const
     {
         switch (format_)
         {

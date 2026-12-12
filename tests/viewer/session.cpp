@@ -18,8 +18,8 @@ namespace
     class TestSimulation final : public simulation::Base
     {
     public:
-        struct SetupType {};
-        explicit TestSimulation(SetupType const&) : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
+        struct Setup {};
+        explicit TestSimulation(Setup const&) : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
     private:
         friend class simulation::Base;
         bool iterate(simulation::AnalysisPlan<TestSimulation>&)

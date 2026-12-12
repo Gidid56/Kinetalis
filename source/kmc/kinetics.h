@@ -45,8 +45,8 @@ namespace kmc
         auto const& kinetic_classes() const noexcept { return kinetic_classes_; }
         void resize_classes(std::size_t count) { kinetic_classes_.resize(count); }
 
-        template <class Calculate>
-        RateClassKey register_class(RateClassKey key, ProcessId process, Calculate&& calculate)
+        template <class Calculate_>
+        RateClassKey register_class(RateClassKey key, ProcessId process, Calculate_&& calculate)
         {
             if (process == ProcessId{})
                 throw std::logic_error{ "Process ID zero is reserved." };
@@ -66,8 +66,8 @@ namespace kmc
             return key;
         }
 
-        template <class Calculate>
-        void refresh_classes(Calculate&& calculate)
+        template <class Calculate_>
+        void refresh_classes(Calculate_&& calculate)
         {
             for (std::size_t key{ 1 }; key < kinetic_classes_.size(); ++key)
                 if (kinetic_classes_[key].is_initialized())

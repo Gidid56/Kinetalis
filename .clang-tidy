@@ -14,10 +14,6 @@ CheckOptions:
   # Namespaces
   readability-identifier-naming.NamespaceCase: lower_case
 
-  # Temporary exception for the existing random_ namespace.
-  # A future rename to rng would be cleaner.
-  readability-identifier-naming.NamespaceIgnoredRegexp: '^random_$'
-
   # Types
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase
@@ -26,6 +22,7 @@ CheckOptions:
   readability-identifier-naming.TypeAliasCase: CamelCase
   readability-identifier-naming.TypedefCase: CamelCase
   readability-identifier-naming.ConceptCase: CamelCase
+  readability-identifier-naming.ConceptPrefix: Is
 
   # Functions and methods
   readability-identifier-naming.FunctionCase: lower_case
@@ -56,7 +53,9 @@ CheckOptions:
   # Template parameters
   readability-identifier-naming.TemplateParameterCase: CamelCase
   readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterSuffix: '_'
   readability-identifier-naming.TemplateTemplateParameterCase: CamelCase
+  readability-identifier-naming.TemplateTemplateParameterSuffix: '_'
   readability-identifier-naming.ValueTemplateParameterCase: lower_case
   readability-identifier-naming.ValueTemplateParameterIgnoredRegexp: '^([A-Z]|Θ)[0-9]*$'
   readability-identifier-naming.TypeAliasIgnoredRegexp: '^(type|.*_type)$'

@@ -23,7 +23,7 @@ Edit [main.cpp](main.cpp) to select a setup and analysis plan. The viewer create
 #include "viewer/kmc/atomic.h"
 // Given a configured dealloying setup and analysis-plan factory:
 viewer::Viewer window;
-window.create_simulation<studies::dealloying::SimulationType>(setup, factory);
+window.create<studies::dealloying::Simulation>(setup, factory);
 return window.run().exec();
 ~~~
 
