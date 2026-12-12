@@ -46,14 +46,18 @@ public:
     // Same distribution, named for probabilistic decisions.
     physics::Probability probability() noexcept { return fraction(); }
 
-    // Uniform magnitude in [0, 1), with an independent sign bit.
-    // Both signed zeros are possible; neither endpoint +/-1 is sampled.
+    // Uniform midpoint grid in (-1, 1): 52 magnitude bits and one sign bit.
+    // Every numerical value has equal probability; zero and both endpoints are excluded.
     physics::SignedFraction signed_fraction() noexcept
     {
+        static_assert(
+            std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
+
         const auto word{ next() };
-        const auto magnitude{ fraction_from_word(word) };
-        if (word & (State::value_type{1} << 10)) return -magnitude;
-        return magnitude;
+        const double magnitude{ (static_cast<double>(word >> 12) + 0.5) * 0x1.0p-52 };
+        return physics::SignedFraction{
+            word & (State::value_type{1} << 11) ? -magnitude : magnitude
+        };
     }
 
     // Generates a random Boolean value from the most significant output bit.
@@ -117,7 +121,7 @@ private:
         static_assert(
             std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
 
-        // Use the upper 53 bits for magnitude; bit 10 is available for the sign.
+        // Use the upper 53 bits to construct an exactly representable binary64 fraction.
         return physics::Fraction{ static_cast<double>(word >> 11) * 0x1.0p-53 };
     }
 

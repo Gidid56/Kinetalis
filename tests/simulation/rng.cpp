@@ -83,7 +83,7 @@ namespace
             }
         };
 
-        "signed fractions use 53 magnitude bits and one sign bit from the same word"_test = [] {
+        "signed fractions sample a symmetric midpoint grid from one word"_test = [] {
             static_assert(std::same_as<decltype(std::declval<RNG&>().signed_fraction()), physics::SignedFraction>);
             RNG rng{seed_text}, reference{seed_text};
             double sum{}, squares{};
@@ -92,11 +92,11 @@ namespace
             for (std::size_t i{}; i < count; ++i)
             {
                 const auto word{reference.integer(std::numeric_limits<std::uint64_t>::max())};
-                const double magnitude{static_cast<double>(word >> 11) * 0x1.0p-53};
-                const double expected{word & (UINT64_C(1) << 10) ? -magnitude : magnitude};
+                const double magnitude{(static_cast<double>(word >> 12) + 0.5) * 0x1.0p-52};
+                const double expected{word & (UINT64_C(1) << 11) ? -magnitude : magnitude};
                 const double value{rng.signed_fraction().value()};
                 ut::expect(std::bit_cast<std::uint64_t>(value) == std::bit_cast<std::uint64_t>(expected));
-                ut::expect(value > -1. and value < 1.);
+                ut::expect(value > -1. and value < 1. and value != 0.);
                 sum += value;
                 squares += value * value;
                 negative += std::signbit(value);
@@ -105,6 +105,30 @@ namespace
             ut::expect(std::abs(sum / count) < 0.02);
             ut::expect(std::abs(squares / count - 1. / 3.) < 0.02);
             ut::expect(std::abs(static_cast<double>(negative) / count - 0.5) < 0.02);
+        };
+
+        "signed midpoint grid extrema and sign symmetry are exact"_test = [] {
+            // xoshiro256+ emits state[0] + state[3] before advancing.
+            // A nonzero second state word permits any desired first output.
+            auto sample = [](std::uint64_t word) {
+                RNG rng{simulation::Seed{
+                    static_cast<std::uint32_t>(word >> 32),
+                    static_cast<std::uint32_t>(word),
+                    0, 1, 0, 0, 0, 0}};
+                return rng.signed_fraction().value();
+            };
+            constexpr std::uint64_t sign{UINT64_C(1) << 11};
+            constexpr std::uint64_t largest{UINT64_MAX & ~(sign | (sign - 1))};
+            constexpr double minimum{0x1.0p-53};
+            constexpr double maximum{1. - minimum};
+
+            ut::expect(sample(0) == minimum);
+            ut::expect(sample(sign) == -minimum);
+            ut::expect(sample(largest) == maximum);
+            ut::expect(sample(largest | sign) == -maximum);
+            ut::expect(sample(UINT64_C(1) << 12) == 3. * minimum);
+            ut::expect(sample(sign - 1) == minimum);
+            ut::expect(sample(UINT64_MAX) == -maximum);
         };
 
         "identical seeds generate reproducible independent streams"_test = [] {

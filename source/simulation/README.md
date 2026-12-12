@@ -17,12 +17,12 @@ simulation::RNG rng;
 
 auto fraction = rng.fraction();       // uniform on [0, 1)
 auto probability = rng.probability(); // same distribution, probabilistic semantics
-auto signed_fraction = rng.signed_fraction(); // uniform signed magnitude in (-1, 1)
+auto signed_fraction = rng.signed_fraction(); // uniform symmetric midpoint grid in (-1, 1)
 auto index = rng.integer(99u);         // uniform integer on [0, 99]
 auto coin = rng.coin_flip();
 ~~~
 
-Fractions and probabilities are dimensionless, physically typed values with identical sampling behavior. The generator constructs exactly representable binary64 fractions from its high 53 bits. Signed fractions use the next bit for the sign, without advancing the engine a second time. The sign-magnitude grid includes both signed zeros (the same numerical value) and excludes both endpoints. Bounded integers use rejection sampling for unbiased uniform draws.
+Fractions and probabilities are dimensionless, physically typed values with identical sampling behavior. The generator constructs exactly representable binary64 fractions from its high 53 bits. Signed fractions instead use the upper 52 bits for midpoint magnitudes `(k + 0.5) * 2^-52` and the next bit for the sign. All 2^53 possible results are distinct, exactly representable, and equally probable for a uniform random word. The grid is symmetric about zero and excludes zero and both endpoints. Both signed and unsigned sampling consume one engine output word. Bounded integers use rejection sampling for unbiased uniform draws.
 
 **Explore:** [RNG](rng.h) · [reference sequences and numerical tests](../../tests/simulation/rng.cpp).
 
