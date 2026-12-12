@@ -18,25 +18,30 @@ public:
     explicit Viewer(const Arguments& = {argc, argv});
     ~Viewer();
 
-    template <class Simulation_, class Bind_>
-    Viewer& create(typename Simulation_::Setup const& setup,
-        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory, Bind_&& bind)
-    {
-        reset_scene();
-        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
-        auto physical = session->prepare(std::forward<Bind_>(bind));
-        install(std::move(session), std::move(physical));
-        return *this;
-    }
-
+    // A session without physical visualization still publishes scientific observations.
     template <class Simulation_>
     Viewer& create(typename Simulation_::Setup const& setup,
         std::type_identity_t<simulation::PlanFactory<Simulation_>> factory)
     {
-        return create<Simulation_>(setup, std::move(factory),
-            [](auto const& simulation, auto& plan) {
-                return SimulationVisualization<Simulation_>::connect(simulation, plan);
-            });
+        reset_scene();
+        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
+        session->prepare();
+        install(std::move(session), {});
+        return *this;
+    }
+
+    template <class Simulation_, class Visualization_ = SimulationVisualization<Simulation_>>
+    Viewer& create(typename Simulation_::Setup const& setup,
+        std::type_identity_t<simulation::PlanFactory<Simulation_>> factory,
+        typename Visualization_::Options options)
+    {
+        reset_scene();
+        auto session = std::make_unique<Session<Simulation_>>(setup, factory);
+        auto physical = session->prepare([&](auto const& simulation, auto& plan) {
+            return Visualization_::connect(simulation, plan, std::move(options));
+        });
+        install(std::move(session), std::move(physical));
+        return *this;
     }
 
     Viewer& load(std::unique_ptr<PhysicalView>);
@@ -82,3 +87,29 @@ private:
     Framebuffer index_buffer_;
     Renderbuffer color_buffer_, depth_buffer_;
 };
+
+namespace viewer
+{
+    // A typed entry point for a study; the window itself remains simulation-independent.
+    template <class Simulation_, class Visualization_>
+    class Application final : public Viewer
+    {
+    public:
+        using Viewer::Viewer;
+        using Setup = typename Simulation_::Setup;
+        using Options = typename Visualization_::Options;
+
+        Application& create(Setup const& setup, simulation::PlanFactory<Simulation_> factory)
+        {
+            Viewer::create<Simulation_>(setup, std::move(factory));
+            return *this;
+        }
+
+        Application& create(Setup const& setup, simulation::PlanFactory<Simulation_> factory,
+            Options options)
+        {
+            Viewer::create<Simulation_, Visualization_>(setup, std::move(factory), std::move(options));
+            return *this;
+        }
+    };
+}

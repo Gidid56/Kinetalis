@@ -1,7 +1,17 @@
 # Dealloying visualization
 
-The study-specific viewer component supplies only an optional transition-path overlay. Scientific panels are generated from the analysis observers' descriptions. The atomic KMC adapter can be configured to track highlights across diffusion events.
+The study-specific viewer alias connects the dealloying simulation to the generic viewer. Scientific panels are generated from the analysis observers' descriptions.
 
-`visualization::transition_paths(diffusion)` constructs a paused-state overlay callback for highlighted sites. It displays geometric GTC candidate positions and eligible destinations as non-selectable spheres. These are candidate paths, not independently validated physical transition states.
+~~~cpp
+#include "dealloying/visualization/viewer.h"
 
-See [the viewer application](../../../apps/viewer/main.cpp) for the binding and [the viewer library](../../../source/viewer/README.md) for its interfaces.
+studies::dealloying::Viewer window;
+window.create(setup, factory, { .transition_paths = true });
+return window.run().exec();
+~~~
+
+Omit the options argument for scientific observables only. Pass `{}` to enable live atomic visualization with diffusion tracking, or set `transition_paths = true` to add the paused-state overlay. The `trajectory_limit` option configures the replay window; zero disables replay.
+
+The overlay displays geometric GTC candidate positions and eligible destinations as non-selectable spheres. These are candidate paths, not independently validated physical transition states. The adapter uses the diffusion process configured in the actual simulation.
+
+See [the viewer application](../../../apps/viewer/main.cpp) and [the viewer library](../../../source/viewer/README.md) for their interfaces.

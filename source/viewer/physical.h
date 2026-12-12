@@ -36,6 +36,7 @@ namespace viewer
     template <class Simulation_>
     struct SimulationVisualization
     {
-        static std::unique_ptr<PhysicalView> connect(Simulation_ const&, auto&) { return {}; }
+        struct Options {};
+        static std::unique_ptr<PhysicalView> connect(Simulation_ const&, auto&, Options) { return {}; }
     };
 }

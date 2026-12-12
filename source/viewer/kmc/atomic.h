@@ -4,7 +4,9 @@
 #include "viewer/microstate/atomic_replay.h"
 #include "kmc/simulation.h"
 #include "kmc/event.h"
-#include <functional>
+#include <concepts>
+#include <string_view>
+#include <utility>
 #include <algorithm>
 #include <vector>
 
@@ -13,7 +15,7 @@ namespace viewer::adapters
     struct AtomicOptions
     {
         atomic::Overlay overlay;
-        std::function<bool(std::string_view)> moves_atom;
+        std::vector<std::string_view> moving_processes;
         std::size_t trajectory_limit{1'000'000'000}; // zero disables replay
     };
 
@@ -61,9 +63,10 @@ namespace viewer::adapters
         auto view = std::make_unique<atomic::View>(state, std::move(options.overlay));
         auto* replay = options.trajectory_limit ? &view->enable_replay(options.trajectory_limit) : nullptr;
         std::vector<::kmc::ProcessId> moving;
-        if (options.moves_atom)
+        if (not options.moving_processes.empty())
             sim.model().processes().for_each([&](auto const&, ::kmc::SlotId, ::kmc::ProcessId id) {
-                if (options.moves_atom(sim.process_name(id))) moving.push_back(id);
+                if (std::ranges::contains(options.moving_processes, std::string_view{sim.process_name(id)}))
+                    moving.push_back(id);
             });
         plan.template add<AtomicKMCObserver>(*view, state, replay, std::move(moving));
         return view;
@@ -73,14 +76,16 @@ namespace viewer::adapters
 namespace viewer
 {
     template <class Model_>
+    requires std::same_as<typename Model_::Microstate, atomic::Microstate>
     struct SimulationVisualization<::kmc::Simulation<Model_>>
     {
         using Simulation = ::kmc::Simulation<Model_>;
-        static std::unique_ptr<PhysicalView> connect(Simulation const& sim, typename Simulation::AnalysisPlan& plan)
+        using Options = adapters::AtomicOptions;
+
+        static std::unique_ptr<PhysicalView> connect(Simulation const& sim,
+            typename Simulation::AnalysisPlan& plan, Options options)
         {
-            if constexpr (std::same_as<typename Model_::Microstate, atomic::Microstate>)
-                return adapters::connect_atomic(sim, plan);
-            else return {};
+            return adapters::connect_atomic(sim, plan, std::move(options));
         }
     };
 }

@@ -17,15 +17,17 @@ Run from the output directory so the shaders and font can be found.
 
 ## Configure the scene
 
-Edit [main.cpp](main.cpp) to select a setup and analysis plan. The viewer creates the concrete simulation and attaches its atomic physical adapter. The adapter also supports optional transition-path overlays, moving-atom tracking and a bounded replay history.
+Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and study-specific physical adapter.
 
 ~~~cpp
-#include "viewer/kmc/atomic.h"
+#include "dealloying/visualization/viewer.h"
 // Given a configured dealloying setup and analysis-plan factory:
-viewer::Viewer window;
-window.create<studies::dealloying::Simulation>(setup, factory);
+studies::dealloying::Viewer window;
+window.create(setup, factory, { .transition_paths = true });
 return window.run().exec();
 ~~~
+
+Omit the third argument for scientific observables only, or pass `{}` for live atomic visualization with diffusion tracking and no transition-path overlay.
 
 A standalone atomic configuration can be shown with `window.load(crystal)`. Keep the configuration alive for the lifetime of the scene. The generic core can also display scientific observables without a physical visualization.
 

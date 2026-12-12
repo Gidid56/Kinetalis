@@ -29,6 +29,7 @@ namespace viewer
 
     template <class Microstate_> struct MicrostateVisualization;
     template <class Simulation_> struct SimulationVisualization;
+    template <class Simulation_, class Visualization_ = SimulationVisualization<Simulation_>> class Application;
 
     namespace scene
     {

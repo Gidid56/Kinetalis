@@ -10,7 +10,7 @@ An interactive scientific environment for physical microstates and simulation ob
 | [Physical visualization](physical.h) | Convert a microstate into graphical primitives, synchronize affected sites and supply inspection controls |
 | [Scientific visualization](scientific/) | Consume value-owned observer snapshots, retain display histories and render configurable plots |
 
-A typed [session](session.h) owns the simulation and its analysis plan. The viewer interacts with its narrow type-erased execution interface. The default simulation-visualization trait is empty: any compatible simulation can be run and plotted without a physical scene. A physical adapter can be added without changing the viewer core.
+A typed [session](session.h) owns the simulation and its analysis plan. The viewer interacts with its narrow type-erased execution interface. Any compatible simulation can be run and plotted without a physical scene. Physical visualization is opt-in through adapter-specific options; the default simulation-visualization trait is empty. A physical adapter can be added without changing the viewer core.
 
 ## Usage
 
@@ -29,20 +29,16 @@ window.create<Simulation>(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 
-The atomic KMC adapter registers the appropriate default physical visualization. For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining; the binding's state and plan references are for configuration and registered adapters, not unrestricted concurrent access. For a new simulation algorithm, implement a specialization of `SimulationVisualization<Simulation_>` or pass a binding function that receives the concrete simulation and its analysis plan during configuration and returns a physical view.
-
-To customize the atomic KMC view, supply an explicit binding function:
+The two-argument `create()` runs the simulation and displays scientific observables without a live physical scene. Supply visualization options as the third argument to enable the atomic KMC adapter:
 
 ~~~cpp
 window.create<Simulation>(setup, analysis::plans::statistics,
-    [](auto const& simulation, auto& plan) {
-        return viewer::adapters::connect_atomic(simulation, plan, {
-            .trajectory_limit = 500'000
-        });
-    });
+    { .trajectory_limit = 500'000 });
 ~~~
 
-See [the viewer application](../../apps/viewer/main.cpp) for atom-tracking and transition-path overlay configuration.
+The adapter options also accept an overlay and a list of moving process names. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application exposes `create(setup, factory)` and `create(setup, factory, options)` without repeating the simulation type. See [the dealloying viewer](../../studies/dealloying/visualization/README.md) for a study-specific alias.
+
+For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining.
 
 ## Physical visualization
 
