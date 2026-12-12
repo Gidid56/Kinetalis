@@ -1,5 +1,6 @@
 #include "plots.h"
 #include "viewer/core.h"
+#include "viewer/control_layout.h"
 #include <cmath>
 #include <limits>
 #include <array>
@@ -30,10 +31,20 @@ namespace viewer
         {
             auto const& descriptor = panel.descriptor;
             const bool historical = descriptor.kind == simulation::ObservableKind::history;
+            ImGui::Checkbox("Log X", &panel.log_x);
+            ui::same_line_if_fits("Log Y");
+            ImGui::Checkbox("Log Y", &panel.log_y);
             if (historical)
             {
                 const auto selected = static_cast<int>(panel.axis);
-                ImGui::SetNextItemWidth(155);
+                const auto combo_width = 10.0f * ImGui::GetFontSize();
+                const auto required_width = combo_width + ImGui::GetStyle().ItemInnerSpacing.x
+                    + ImGui::CalcTextSize("X coordinate").x;
+                const auto remaining_width = ImGui::GetContentRegionAvail().x
+                    - (ImGui::GetItemRectMax().x - ImGui::GetCursorScreenPos().x);
+                if (remaining_width >= ImGui::GetStyle().ItemSpacing.x + required_width)
+                    ImGui::SameLine();
+                ImGui::SetNextItemWidth(combo_width);
                 if (ImGui::BeginCombo("X coordinate", axis_names[selected]))
                 {
                     for (std::size_t i{}; i < axis_names.size(); ++i)
@@ -47,9 +58,6 @@ namespace viewer
                     ImGui::EndCombo();
                 }
             }
-            ImGui::Checkbox("Log X", &panel.log_x);
-            ImGui::SameLine();
-            ImGui::Checkbox("Log Y", &panel.log_y);
 
             auto x_name = historical ? std::string{axis_names[static_cast<int>(panel.axis)]} : descriptor.x_label;
             const std::string_view x_unit = historical
