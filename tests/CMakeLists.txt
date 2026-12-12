@@ -50,6 +50,7 @@ kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp
     viewer/session.cpp
     viewer/spins.cpp
+    viewer/molecules.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
