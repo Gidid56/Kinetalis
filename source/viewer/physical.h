@@ -2,6 +2,8 @@
 #include "core.h"
 #include "controller.h"
 #include "lattice/geometry.h"
+#include <functional>
+#include <vector>
 
 namespace viewer
 {
@@ -18,7 +20,13 @@ namespace viewer
         virtual void clear_selection() {}
         virtual void show_properties(Task) {}
         virtual void show_controls() {}
-        virtual void show_visibility_controls() {}
+        struct VisibilityControl
+        {
+            char const* label;
+            bool* checked;
+            std::function<void()> on_change{};
+        };
+        virtual std::vector<VisibilityControl> visibility_controls() { return {}; }
         virtual void show_inspection() {}
         virtual Replay* replay() noexcept { return nullptr; }
     };
