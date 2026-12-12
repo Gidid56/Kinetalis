@@ -2,6 +2,7 @@
 #include "viewer/core.h"
 #include <algorithm>
 #include <string_view>
+#include "number_format.h"
 
 namespace viewer::ui
 {
@@ -63,6 +64,6 @@ namespace viewer::ui
         TableSetColumnIndex(0);
         cell_text(label);
         TableSetColumnIndex(1);
-        cell_text(value);
+        cell_text(group_number(value));
     }
 }
