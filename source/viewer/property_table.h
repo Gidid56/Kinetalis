@@ -26,25 +26,15 @@ namespace viewer::ui
                           CalcTextSize("Representation").x });
     }
 
-    inline bool begin_properties(char const* id, bool observable = false)
+    inline bool begin_properties(char const* id)
     {
         const auto available{ GetContentRegionAvail().x };
         if (not BeginTable(id, 2, table))
             return false;
 
-        if (observable)
-        {
-            const auto label_width{ std::min(CalcTextSize("Observable").x + GetStyle().CellPadding.x,
-                0.48f * available) };
-            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-        }
-        else
-        {
-            const auto label_width{ std::min(property_label_width(), 0.60f * available) };
-            TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
-            TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
-        }
+        const auto label_width{ std::min(property_label_width(), 0.60f * available) };
+        TableSetupColumn("Property", ImGuiTableColumnFlags_WidthFixed, label_width);
+        TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch);
         return true;
     }
 
