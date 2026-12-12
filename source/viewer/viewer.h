@@ -72,7 +72,7 @@ private:
     void drawEvent() override;
     void viewportEvent(ViewportEvent&) override;
     void pointerPressEvent(PointerEvent&) override;
-    void pointerMoveEvent(PointerEvent&) override;
+    void pointerMoveEvent(PointerMoveEvent&) override;
     void pointerReleaseEvent(PointerEvent&) override;
     void scrollEvent(ScrollEvent&) override;
     void keyPressEvent(KeyEvent&) override;
