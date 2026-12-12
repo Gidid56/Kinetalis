@@ -2,6 +2,7 @@
 #include "catalysis/model.h"
 #include "catalysis/adsorption.h"
 #include "catalysis/lateral.h"
+#include "catalysis/benchmarks.h"
 
 #include <memory>
 #include <stdexcept>
@@ -99,5 +100,62 @@ namespace studies::catalysis::setups
         auto setup{oxidation_setup<ReactiveModel>(std::move(kinetics), std::move(geometry))};
         setup.name = "CO oxidation with diffusion and desorption";
         return setup;
+    }
+    inline simulation::Setup<ZGBModel> zgb(physics::Fraction y = .45, std::size_t cells = 200)
+    {
+        if (cells < 3) throw std::invalid_argument{"ZGB requires at least three cells per direction."};
+        auto setup{oxidation_setup<ZGBModel>(zgb_kinetics(y), square(cells * 400_pm, 400_pm))};
+        setup.name = "ZGB benchmark";
+        return setup;
+    }
+
+    template <bool pdo>
+    inline auto oxide(OxideConditions conditions, std::size_t cells)
+    {
+        if (cells < 3) throw std::invalid_argument{"Oxide requires at least three cells per direction."};
+        using Model = std::conditional_t<pdo, PdOModel, RuO2Model>;
+        using enum math::Axis;
+        using namespace lattice;
+        auto cell{UnitCell::conventional<Bravais::oP>(
+            Parameters{pdo ? 624_pm : 643_pm, 312_pm, 2_nm})};
+        cell.insert(Coordinate{.5, pdo ? .5 : 0., 0.});
+        auto definitions = std::make_shared<Microstate::SpeciesTable const>(
+            std::vector{chemistry::species::CO(), chemistry::species::O()});
+        simulation::Setup<Model> setup;
+        setup.name = pdo ? "CO oxidation on PdO(101)" : "CO oxidation on RuO2(110)";
+        setup.geometry.emplace(Specification{
+            .unit_cell = std::move(cell),
+            .scale = math::Vector<3>{static_cast<double>(cells), static_cast<double>(cells), 1.},
+            .periodic_boundaries = x | y,
+            .neighbor_cutoff = pdo ? 360_pm : 330_pm
+        });
+        setup.model = Model{OxideKinetics<pdo>{conditions}};
+        setup.initialize = [definitions, label = setup.name](SharedGeometry shared, simulation::RNG&) {
+            for (auto site : shared->sites())
+            {
+                const auto index{site.index()};
+                const auto type{shared->basis_index(index)};
+                std::size_t same{}, other{};
+                for (auto neighbor : shared->neighbors(index))
+                    (shared->basis_index(neighbor) == type ? same : other)++;
+                if (type > 1 or same != 2 or other != (pdo ? 4u : 2u))
+                    throw std::logic_error{"Unexpected oxide adsorption topology."};
+            }
+            Microstate state{std::move(shared), definitions};
+            state.set_label(label);
+            return state;
+        };
+        return setup;
+    }
+
+    inline auto ruo2(OxideConditions conditions = OxideConditions{.temperature = 450_K},
+        std::size_t cells = 32)
+    {
+        return oxide<false>(conditions, cells);
+    }
+
+    inline auto pdo(OxideConditions conditions = {}, std::size_t cells = 32)
+    {
+        return oxide<true>(conditions, cells);
     }
 }
