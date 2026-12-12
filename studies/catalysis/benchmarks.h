@@ -85,6 +85,7 @@ namespace studies::catalysis
     inline GasReference ideal_gas_reference(kmc::Temperature temperature)
     {
         using namespace physics::constant;
+        temperature.validate<physics::Domain::positive>();
         const double t{(temperature / 1_K).value()};
         const double thermal{(k_B * temperature).value()};
         const auto mu = [&](double mass_u, double rotation, double vibration,
@@ -137,6 +138,11 @@ namespace studies::catalysis
             conditions_.co_pressure.validate<physics::Domain::non_negative>();
             conditions_.oxygen_pressure.validate<physics::Domain::non_negative>();
             for (auto rate : conditions_.co2_dissociation) rate.validate();
+            if (conditions_.reference)
+            {
+                conditions_.reference->co.validate();
+                conditions_.reference->oxygen.validate();
+            }
         }
 
         static int binding(SpeciesId species, std::size_t type)
