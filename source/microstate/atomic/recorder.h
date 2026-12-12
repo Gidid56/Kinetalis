@@ -7,10 +7,10 @@ namespace microstate::atomic
 {
     template <class Simulation_>
     requires microstate::IsAtomicMicrostate<typename Simulation_::Microstate>
-    class SnapshotWriter : public simulation::Observer<Simulation_>
+    class Recorder : public simulation::Observer<Simulation_>
     {
     public:
-        explicit SnapshotWriter(std::filesystem::path const& root = {}) : root_{ root } {}
+        explicit Recorder(std::filesystem::path const& root = {}) : root_{ root } {}
 
         auto& set_save_bulk(bool enabled)
         {

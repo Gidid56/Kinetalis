@@ -7,7 +7,7 @@
 #include "dealloying/analysis/electrochemistry.h"
 #include "kmc/observers/composition_profile.h"
 #include "simulation/limit.h"
-#include "microstate/atomic/snapshot_writer.h"
+#include "microstate/atomic/recorder.h"
 #include <cmath>
 
 using namespace physics::unit::literals;
@@ -68,7 +68,7 @@ namespace studies::dealloying::projects::film_detachment
                     plan.add<simulation::limit::Steps>().set_limit(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
-                        plan.add<microstate::atomic::SnapshotWriter>(path).set_save_bulk(true).set_resolution({1000,1.5});
+                        plan.add<microstate::atomic::Recorder>(path).set_save_bulk(true).set_resolution({1000,1.5});
                     return plan;
                 },
             };
