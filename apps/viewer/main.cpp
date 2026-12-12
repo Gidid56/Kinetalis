@@ -46,40 +46,29 @@ int run_molecules()
     return window.exec();
 }
 
-int run_adsorption()
+int run_zgb()
 {
     using namespace studies::catalysis;
 
-    // Equal adsorption/desorption rates make both states visible during inspection.
-    AdsorptionViewer viewer{ setups::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}),
-        analysis::plans::adsorption };
+    ZGBViewer viewer{ setups::zgb(.45, 200), analysis::plans::zgb };
     viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
 
-int run_catalysis()
+int run_ruo2()
 {
     using namespace studies::catalysis;
 
-    Viewer viewer{ setups::oxidation(), analysis::plans::basic };
+    RuO2Viewer viewer{ setups::ruo2(), analysis::plans::ruo2 };
     viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
 
-int run_lateral()
+int run_pdo()
 {
     using namespace studies::catalysis;
 
-    LateralViewer viewer{ setups::lateral(), analysis::plans::lateral };
-    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
-    return viewer.run().exec();
-}
-
-int run_reactive()
-{
-    using namespace studies::catalysis;
-
-    ReactiveViewer viewer{ setups::reactive(), analysis::plans::reactive };
+    PdOViewer viewer{ setups::pdo(), analysis::plans::pdo };
     viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
@@ -88,7 +77,7 @@ int main()
 {
     try
     {
-        return run_reactive();
+        return run_zgb();
     }
     catch (std::exception const& exception)
     {
