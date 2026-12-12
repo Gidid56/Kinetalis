@@ -9,7 +9,7 @@
 
 namespace viewer
 {
-    enum class Coordinate { steps, attempts, physical_time, sweeps, runtime };
+    using Coordinate = simulation::SampleCoordinate;
 
     inline std::optional<double> coordinate(simulation::SampleCoordinates const& sample, Coordinate axis)
     {
@@ -39,7 +39,7 @@ namespace viewer
         {
             simulation::ObservablePlot descriptor;
             std::map<std::string, Curve> curves;
-            Coordinate axis{Coordinate::attempts};
+            Coordinate axis{Coordinate::steps};
             bool log_x{}, log_y{};
             std::size_t decimated{};
         };
@@ -73,8 +73,8 @@ namespace viewer
                         order.push_back(key);
                         panel.descriptor = plot;
                         panel.descriptor.curves.clear();
-                        panel.axis = sample.coordinates.time_seconds ? Coordinate::physical_time :
-                            sample.coordinates.sweeps ? Coordinate::sweeps : Coordinate::attempts;
+                        panel.axis = coordinate(sample.coordinates, plot.default_coordinate).has_value()
+                            ? plot.default_coordinate : Coordinate::steps;
                         panel.log_x = plot.log_x;
                         panel.log_y = plot.log_y;
                     }
