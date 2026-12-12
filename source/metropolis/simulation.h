@@ -1,5 +1,6 @@
 #pragma once
 #include "concepts.h"
+#include "observer.h"
 #include "simulation/base.h"
 #include "simulation/setup.h"
 #include "simulation/analysis_plan.h"
@@ -7,6 +8,9 @@
 #include <cmath>
 #include <stdexcept>
 #include <string_view>
+#include <span>
+#include <utility>
+#include <vector>
 
 namespace metropolis
 {
@@ -17,6 +21,7 @@ namespace metropolis
         static constexpr std::string_view algorithm_name{"Metropolis"};
         static constexpr std::string_view sampling_coordinate_name{"attempt"};
         using Model = Model_;
+        using EventObserver = metropolis::EventObserver<Model>;
         using Microstate = typename Model::Microstate;
         using Setup = simulation::Setup<Model>;
         using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
@@ -56,13 +61,29 @@ namespace metropolis
             return rng_.probability().value() < std::exp(-energy / thermal_energy_);
         }
 
-        bool iterate(AnalysisPlan&)
+        auto prepare_iteration(AnalysisPlan& plan)
+        {
+            std::vector<EventObserver*> observers;
+            for (auto const& observer : plan)
+                if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
+                    observers.push_back(events);
+            return [this, observers = std::move(observers)] {
+                return iterate(observers);
+            };
+        }
+
+        bool iterate(std::span<EventObserver* const> observers)
         {
             if (microstate_.geometry().size() == 0) return false;
             const auto proposal{model_.propose(microstate_, rng_)};
             const auto delta{model_.energy_change(microstate_, proposal)};
             const bool accepted{accept(delta)};
-            if (accepted) model_.execute(microstate_, proposal);
+            if (accepted)
+            {
+                for (auto* observer : observers)
+                    observer->observe_accepted(microstate_, proposal, delta);
+                model_.execute(microstate_, proposal);
+            }
             record_attempt(accepted);
             return true;
         }

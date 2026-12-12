@@ -33,6 +33,7 @@ kinetalis_add_test_suite(metropolis Kinetalis::core
 )
 kinetalis_add_test_suite(magnetism Kinetalis::magnetism
     magnetism/model.cpp
+    magnetism/magnetization.cpp
 )
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp

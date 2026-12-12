@@ -74,7 +74,43 @@ namespace
         void finalize(Simulation const&) override { ++finishes; }
     };
 
+    struct EventProbe : metropolis::Observer<Simulation>
+    {
+        std::vector<int> old_values;
+        std::vector<double> energy_changes;
+        std::string_view name() const override { return "events"; }
+        bool observes_snapshots() const override { return false; }
+        void observe_accepted(TestModel::Microstate const& state, TestModel::Proposal const& proposal,
+            Energy delta) override
+        {
+            old_values.push_back(state.spin(proposal));
+            energy_changes.push_back(delta.value());
+        }
+    };
+
     ut::suite<"metropolis.simulation"> tests = [] {
+        "accepted event subscribers see the old state and do not receive rejections"_test = [] {
+            Simulation sim{setup(0.025_eV, 300_K)};
+            Simulation reference{setup(0.025_eV, 300_K)};
+            Plan plan, other;
+            auto& probe = plan.add<EventProbe>();
+            plan.add<simulation::limit::Attempts>().set_limit(100);
+            other.add<simulation::limit::Attempts>().set_limit(100);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(reference.run(other) == simulation::Status::analysed);
+            ut::expect(sim.step() > 0u and sim.rejections() > 0u);
+            ut::expect(probe.old_values.size() == sim.step());
+            ut::expect(probe.energy_changes.size() == sim.step());
+            for (std::size_t i{}; i < probe.old_values.size(); ++i)
+            {
+                ut::expect(probe.old_values[i] == (i % 2 == 0 ? 1 : -1));
+                ut::expect(probe.energy_changes[i] == physics::quantity::Energy{0.025_eV}.value());
+            }
+            ut::expect(sim.rng().state() == reference.rng().state());
+            ut::expect(sim.step() == reference.step());
+            ut::expect(sim.microstate().spin(0) == reference.microstate().spin(0));
+        };
+
         "rejections retain state and advance the sampling coordinate"_test = [] {
             Simulation sim{setup(1_eV, 0_K)};
             Plan plan;

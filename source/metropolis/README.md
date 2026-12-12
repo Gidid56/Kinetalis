@@ -6,6 +6,8 @@ For finite nonnegative temperature, nonpositive energy differences are accepted.
 
 `step()` counts accepted moves, `attempts()` counts all proposals, and `sampling_step()` equals attempts. `sweeps()` is attempts divided by the number of lattice sites. Empty lattices are exhausted without recording an attempt. Use `simulation::limit::Attempts` for a fixed sampling length. Rejections contribute repeated configurations to the Markov chain; sampling only accepted moves does not in general produce the desired equilibrium distribution. Use a separate equilibration plan and regularly spaced production measurements; initial and terminal snapshots are also emitted by the common analysis lifecycle.
 
+Incremental observers derive from `metropolis::Observer<Simulation>` and implement `observe_accepted(state, proposal, delta)`. The engine binds subscribers once per run and calls them only for accepted moves, immediately before execution, while the old state is still available. The supplied delta is the accepted energy difference. Ordinary snapshot scheduling remains attempt-based, including rejected moves.
+
 The initial interface assumes symmetric proposals. Asymmetric proposal distributions need a Hastings correction and are not supported.
 
 See [the magnetism study](../../studies/magnetism/README.md) for an example.
