@@ -421,7 +421,6 @@ void View::show_export_controls(Task task)
 
 void View::show_controls()
 {
-    int mode = static_cast<int>(mode_);
     constexpr std::pair<char const*, ViewMode> modes[]{
         {"Coordination", ViewMode::coordination},
         {"Element", ViewMode::elements},
@@ -429,13 +428,22 @@ void View::show_controls()
         {"Site index", ViewMode::id},
 #endif
     };
-    ui::centered_controls(std::size(modes),
-        [&](auto i) { return ui::control_width(modes[i].first); },
-        [&](auto i) { ImGui::RadioButton(modes[i].first, &mode, static_cast<int>(modes[i].second)); });
-    if (mode != static_cast<int>(mode_))
+    const auto current = std::ranges::find_if(modes,
+        [this](auto const& mode) { return mode.second == mode_; });
+    ui::labeled_input("Color", ui::SiteControls::label_width());
+    if (ImGui::BeginCombo("##color", current != std::end(modes) ? current->first : ""))
     {
-        mode_ = static_cast<ViewMode>(mode);
-        update_all();
+        for (auto const& [label, mode] : modes)
+        {
+            const bool selected = mode == mode_;
+            if (ImGui::Selectable(label, selected) and not selected)
+            {
+                mode_ = mode;
+                update_all();
+            }
+            if (selected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
     }
     controls_.show(diameter_, controls_.spacing());
 }

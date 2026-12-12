@@ -32,7 +32,10 @@ namespace viewer::ui
 
         static float label_width()
         {
-            return std::max({CalcTextSize("Color").x, CalcTextSize("Size / nm").x,
+            return std::max({CalcTextSize("Color").x,
+#ifndef NDEBUG
+                CalcTextSize("Size / nm").x,
+#endif
                 CalcTextSize("Center").x, CalcTextSize("Width").x});
         }
 
@@ -53,8 +56,12 @@ namespace viewer::ui
         void show(float& size, float default_size)
         {
             const auto labels = label_width();
+#ifndef NDEBUG
             labeled_input("Size / nm", labels);
             snap_slider_float("##size", size, .05f * spacing_, 2.f * spacing_, default_size);
+#else
+            size = default_size;
+#endif
 
             constexpr char const* axes[]{"X", "Y", "Z"};
             const auto available = GetContentRegionAvail().x;
