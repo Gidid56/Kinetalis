@@ -14,7 +14,7 @@ namespace studies::catalysis
 
     namespace process
     {
-        enum class Category { none, co_adsorption, oxygen_adsorption, oxidation };
+        enum class Category { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption };
 
         struct COAdsorption
         {
@@ -32,6 +32,24 @@ namespace studies::catalysis
                 state.set_species(event.source(), co);
             }
             std::string settings() const { return "CO + * -> CO*"; }
+        };
+
+        struct CODesorption
+        {
+            static constexpr std::string_view name{"CO desorption"};
+            static constexpr auto category{Category::co_desorption};
+            static constexpr std::size_t slot_count{1};
+
+            bool is_candidate(Microstate::Site const& source) const { return source.species() == co; }
+            kmc::event::Location location(Microstate::Site const& source, kmc::SlotId, Microstate const&) const
+            {
+                return kmc::event::Location{source.index()};
+            }
+            void execute(kmc::event::Location const& event, Microstate& state) const
+            {
+                state.set_species(event.source(), vacant);
+            }
+            std::string settings() const { return "CO* -> CO + *"; }
         };
 
         // One slot per nearest neighbor on the square adsorption lattice.
