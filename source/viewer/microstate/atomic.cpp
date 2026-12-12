@@ -283,6 +283,7 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
 
 void View::update(lattice::Index index, State state)
 {
+    ui::add_element(elements_, state.element);
     const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
     auto color = site_color(state, mode_, index);
     if (highlighted) color *= 1.5f;
@@ -446,6 +447,7 @@ void View::show_controls()
         ImGui::EndCombo();
     }
     controls_.show(diameter_, controls_.spacing());
+    if (mode_ == ViewMode::elements) ui::show_element_colors(elements_);
 }
 
 std::vector<PhysicalView::VisibilityControl> View::visibility_controls()
