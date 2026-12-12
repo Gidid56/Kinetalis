@@ -4,6 +4,7 @@
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <cmath>
+#include <type_traits>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -32,6 +33,28 @@ namespace
         ut::expect(2 * (coverage.count(oxygen_adsorption) - coverage.count(oxygen_desorption))
             + coverage.count(co2_adsorption) - coverage.produced() == state.count(oxygen));
         ut::expect(sim.time().value() > 0.);
+
+        double expected{};
+        for (auto site : state.sites())
+            sim.model().processes().for_each([&](auto const& reaction, kmc::SlotId offset, kmc::ProcessId) {
+                for (kmc::SlotId slot{}; slot < std::remove_cvref_t<decltype(reaction)>::slot_count; ++slot)
+                {
+                    kmc::RateClassKey key{};
+                    if (reaction.is_candidate(site) and kmc::has_slot(reaction, site, slot))
+                    {
+                        const auto location{reaction.location(site, slot, state)};
+                        if (kmc::is_location_candidate(reaction, location, state))
+                        {
+                            const auto descriptor{sim.kinetics().classify(reaction, location, state)};
+                            key = sim.kinetics().key(descriptor);
+                            expected += sim.kinetics().rate(descriptor).value();
+                        }
+                    }
+                    ut::expect(sim.slot_class_key(site.index(), offset + slot) == key);
+                }
+            });
+        const auto actual{sim.rate_tree().rate_sum().value()};
+        ut::expect(std::abs(actual - expected) <= 1e-12 * expected);
     }
 
     ut::suite<"catalysis.model"> tests = [] {
