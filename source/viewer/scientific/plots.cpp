@@ -66,7 +66,7 @@ namespace viewer
             auto x_label = label_with_unit(x_name, x_unit);
             auto y_label = label_with_unit(descriptor.y_label, descriptor.y_unit);
 
-            if (ImPlot::BeginPlot("##plot", ImVec2{-1, 220}, ImPlotFlags_NoTitle))
+            if (ImPlot::BeginPlot("##plot", ImVec2{-1, 308}, ImPlotFlags_NoTitle))
             {
                 ImPlot::SetupAxis(ImAxis_X1, x_label.c_str(), ImPlotAxisFlags_AutoFit);
                 ImPlot::SetupAxis(ImAxis_Y1, y_label.c_str(), ImPlotAxisFlags_AutoFit);
