@@ -81,7 +81,6 @@ void GUI::draw()
         if (physical)
         {
             show_geometry(physical->geometry());
-            physical->show_properties(viewer_.controller().task());
             show_view();
             physical->show_inspection();
         }
@@ -125,8 +124,10 @@ void GUI::show_simulation()
     auto const& coordinates = progress.coordinates;
     if (begin_properties("Simulation status"))
     {
-        property_row("Accepted steps", std::format("{}", coordinates.step));
-        property_row("Attempts", std::format("{}", coordinates.attempts));
+        if (controller.task() == Task::replay)
+            property_row("Displayed step", std::format("{}", controller.playback_step()));
+        else
+            property_row("Accepted steps", std::format("{}", coordinates.step));
         property_row("Rejection fraction", std::format("{:.1f}%", 100 * progress.rejection_fraction));
         if (coordinates.time_seconds)
             property_row("Physical time", std::format("{:.5g} s", *coordinates.time_seconds));
@@ -135,8 +136,6 @@ void GUI::show_simulation()
         property_row("Runtime", std::format("{:.5g} s", coordinates.runtime_seconds));
         if (coordinates.step)
             property_row("Performance", std::format("{:.4g} ns/step", 1e9 * coordinates.runtime_seconds / coordinates.step));
-        if (controller.can_replay())
-            property_row("Displayed step", std::format("{}", controller.playback_step()));
         for (auto const& [key, value] : progress.properties) property_row(key, value);
         EndTable();
     }
@@ -179,6 +178,7 @@ void GUI::show_view()
         property_row("Framerate", std::format("{:.0f} fps", GetIO().Framerate));
         EndTable();
     }
+    viewer_.physical()->show_export_controls(viewer_.controller().task());
 }
 
 void GUI::show_geometry(Geometry const& lattice)
