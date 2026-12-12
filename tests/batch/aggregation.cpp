@@ -26,6 +26,37 @@ namespace
     };
 
     ut::suite<"batch.aggregation"> aggregation_tests = [] {
+        "undefined measurements propagate without affecting other columns"_test = [] {
+            TemporaryCampaign campaign;
+            auto const setup{ campaign.path / "setups" / "0" };
+            auto const samples{ setup / "samples" };
+            using utility::file::write;
+            using enum utility::file::Type;
+            write<csv>(samples / "0" / "acceptance",
+                "key:attempt,sweeps,acceptance\n0,0,nan\n10,1,0.2\n20,2,nan\n");
+            write<csv>(samples / "1" / "acceptance",
+                "key:attempt,sweeps,acceptance\n0,0,nan\n10,1,0.8\n20,2,0.5\n");
+
+            batch::campaign::aggregate(campaign.path);
+
+            auto const table{ utility::csv::Reader(setup / "acceptance").read() };
+            ut::expect(table.size() == 4u);
+            for (auto const& row : table | std::views::drop(1))
+            {
+                ut::expect(row[1] == "2");
+                const auto attempt{ utility::csv::parse<int>(row[0]).value() };
+                ut::expect(utility::csv::parse<double>(row[2]).value() == attempt / 10.0);
+                if (attempt == 10)
+                {
+                    ut::expect(std::abs(utility::csv::parse<double>(row[5]).value() - 0.5) < 1e-12);
+                    ut::expect(std::abs(utility::csv::parse<double>(row[6]).value() - 0.5) < 1e-12);
+                }
+                else
+                    for (std::size_t column{5}; column < 8; ++column)
+                        ut::expect(std::isnan(utility::csv::parse<double>(row[column]).value()));
+            }
+        };
+
         "sparse kinetic counts include zero but not missing snapshots"_test = [] {
             TemporaryCampaign campaign;
             auto const setup{ campaign.path / "setups" / "0" };
