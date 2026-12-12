@@ -18,6 +18,7 @@ namespace viewer
         virtual void clear_selection() {}
         virtual void show_properties(Task) {}
         virtual void show_controls() {}
+        virtual void show_visibility_controls() {}
         virtual void show_inspection() {}
         virtual Replay* replay() noexcept { return nullptr; }
     };
