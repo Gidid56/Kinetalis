@@ -4,10 +4,9 @@
 #include "kmc/event.h"
 #include "kmc/observer.h"
 #include <filesystem>
+#include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "utility/enums.h"
-
-namespace studies::dealloying::analysis { class EventFlux; }
 
 class studies::dealloying::analysis::EventFlux : public kmc::Observer<Simulation>
 {

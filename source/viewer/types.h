@@ -10,6 +10,20 @@ namespace viewer
     class GUI;
     class PhysicalView;
     class Replay;
+    class Controller;
+    class SessionInterface;
+    template <class Simulation_> class Session;
+    class ScientificHistory;
+    class SampleBuffer;
+    struct ScientificSample;
+    struct Progress;
+
+    namespace atomic
+    {
+        class Replay;
+        class View;
+        class Record;
+    }
 
     enum class Task { none, run, pause, replay };
 

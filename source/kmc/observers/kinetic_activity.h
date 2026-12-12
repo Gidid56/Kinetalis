@@ -7,7 +7,7 @@
 #include <string_view>
 #include <utility>
 #include "kmc/observer.h"
-#include "descriptor_format.h"
+#include "kmc/types.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
 

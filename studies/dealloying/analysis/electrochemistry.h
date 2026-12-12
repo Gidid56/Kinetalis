@@ -12,8 +12,6 @@
 #include <optional>
 #include "utility/enums.h"
 
-namespace studies::dealloying::analysis { class Electrochemistry; }
-
 class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<Simulation>
 {
 public:

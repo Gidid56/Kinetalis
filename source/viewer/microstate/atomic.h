@@ -25,8 +25,6 @@ namespace viewer::atomic
     using Overlay = std::function<void(Microstate const&,
         std::span<lattice::Index const>, std::vector<rendering::Sphere>&)>;
 
-    class Replay;
-
     class View final : public PhysicalView
     {
     public:

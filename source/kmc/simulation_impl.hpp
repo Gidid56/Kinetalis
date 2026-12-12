@@ -31,7 +31,7 @@ namespace kmc
     }
 
     template <class Model_>
-    bool Simulation<Model_>::iterate(AnalysisPlan& analysis_plan)
+    bool Simulation<Model_>::iterate(std::span<EventObserver* const> selected, std::span<EventObserver* const> processed)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
         total_rate.validate();
@@ -49,7 +49,7 @@ namespace kmc
             microstate_,
             selection.class_key) };
 
-        analysis_plan.observe_selected(record);
+        for (auto* observer : selected) observer->observe_selected(record);
 
         if (record.outcome == event::Outcome::accepted)
         {
@@ -59,7 +59,7 @@ namespace kmc
 
             update_affected_rates(record);
 
-            analysis_plan.observe_processed(record);
+            for (auto* observer : processed) observer->observe_processed(record);
         }
         else if (record.outcome == event::Outcome::rejected)
         {

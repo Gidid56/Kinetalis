@@ -25,8 +25,15 @@ namespace kmc
     using RateClassKey = std::uint32_t;
     using RateClassKeys = std::vector<RateClassKey>;
 
-    namespace event { class Record; }
+    namespace event
+    {
+        enum class Outcome : std::uint8_t;
+        class Location;
+        class Record;
+    }
 
+    enum class Classification;
+    struct KineticClass;
     class Kinetics;
     template <class Microstate_, class Kinetics_, class Processes_> class Model;
 
@@ -36,7 +43,15 @@ namespace kmc
     template <class Model_>
     class Simulation;
 
+    class EventObserver;
+    struct Snapshot;
     template <class Simulation_> class Observer;
+
+    namespace observers
+    {
+        // Specialized by physical models to describe their kinetic classes.
+        template <class Descriptor_> struct DescriptorFormat;
+    }
 
 }
 

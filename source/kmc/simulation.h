@@ -7,6 +7,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <span>
+#include <utility>
 #include <vector>
 #include "simulation/base.h"
 #include "model.h"
@@ -25,7 +27,7 @@ class kmc::Simulation final : public simulation::Base
 public:
     static constexpr std::string_view algorithm_name{"KMC"};
     using Model = Model_;
-    using ObserverRegistry = kmc::ObserverRegistry;
+    using EventObserver = kmc::EventObserver;
     using Setup = simulation::Setup<Model>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Microstate = typename Model::Microstate;
@@ -87,8 +89,25 @@ public:
 
 private:
     friend class simulation::Base;
-    void prepare_run(AnalysisPlan& plan) { configure_class_counts(kmc::requires_class_counts(plan)); }
-    bool iterate(AnalysisPlan&);
+    auto prepare_iteration(AnalysisPlan& plan)
+    {
+        std::vector<EventObserver*> selected, processed;
+        bool count_classes{};
+        for (auto const& observer : plan)
+            if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
+            {
+                if (events->observes_selected()) selected.push_back(events);
+                if (events->observes_processed()) processed.push_back(events);
+                count_classes |= events->requires_class_counts();
+            }
+        configure_class_counts(count_classes);
+        // Observer pointers are retained only for this invocation of run().
+        return [this, selected = std::move(selected), processed = std::move(processed)] {
+            return iterate(selected, processed);
+        };
+    }
+
+    bool iterate(std::span<EventObserver* const> selected, std::span<EventObserver* const> processed);
 
     struct Selection
     {

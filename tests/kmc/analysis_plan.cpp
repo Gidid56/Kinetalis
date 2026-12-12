@@ -18,11 +18,12 @@ namespace
     struct TestSimulation : simulation::Base
     {
         using Model = M_;
-        using ObserverRegistry = kmc::ObserverRegistry;
+        using EventObserver = kmc::EventObserver;
     };
 
     using First = TestSimulation<FirstModel>;
     using Second = TestSimulation<SecondModel>;
+    struct GenericSimulation : simulation::Base {};
     using FirstPlan = simulation::AnalysisPlan<First>;
     using SecondPlan = simulation::AnalysisPlan<Second>;
 
@@ -36,6 +37,13 @@ namespace
     {
         std::string_view name() const override { return "local"; }
     };
+
+    struct UnsupportedEventObserver : simulation::Observer<GenericSimulation>, kmc::EventObserver
+    {
+        std::string_view name() const override { return "unsupported_event"; }
+    };
+
+    static_assert(not simulation::IsObserverFor<UnsupportedEventObserver, GenericSimulation>);
 
     template <class Plan_, class Observer_>
     concept IsAddable = requires(Plan_& plan) { plan.template add<Observer_>(); };

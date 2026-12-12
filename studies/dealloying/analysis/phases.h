@@ -7,11 +7,10 @@
 #include "kmc/event.h"
 #include "kmc/observer.h"
 #include <filesystem>
+#include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "lattice/types.h"
 #include "utility/enums.h"
-
-namespace studies::dealloying::analysis { class Phases; }
 
 class studies::dealloying::analysis::Phases : public kmc::Observer<Simulation>
 {

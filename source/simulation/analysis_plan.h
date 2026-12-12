@@ -17,16 +17,15 @@ namespace simulation
 {
     template <class Observer_, class Simulation_>
     concept IsObserverFor = std::derived_from<Observer_, Observer<Simulation_>> and
-        (not requires { typename Observer_::RequiredRegistry; } or
-            std::same_as<typename Simulation_::ObserverRegistry, typename Observer_::RequiredRegistry>);
+        (not requires { typename Observer_::RequiredEventObserver; } or
+            std::same_as<typename Simulation_::EventObserver, typename Observer_::RequiredEventObserver>);
 }
 
 template <class Simulation_>
-class simulation::AnalysisPlan : public Simulation_::ObserverRegistry
+class simulation::AnalysisPlan
 {
 public:
     using Simulation = Simulation_;
-    using Registry = typename Simulation::ObserverRegistry;
     using Observer = simulation::Observer<Simulation>;
 
     enum class Status { created, active, completed };
@@ -54,9 +53,11 @@ public:
     {
         snapshots_.clear();
         stopping_.clear();
-        Registry::clear();
         for (auto const& observer : observers_)
-            register_subscriptions(*observer);
+        {
+            if (observer->observes_snapshots()) snapshots_.push_back(observer.get());
+            if (observer->observes_stopping()) stopping_.push_back(observer.get());
+        }
     }
 
     // Check before altering simulation caches or starting its runtime timer.
@@ -190,13 +191,6 @@ private:
     Simulation const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
     std::pair<Step, Step> checkpoint_{};
-
-    void register_subscriptions(Observer& observer)
-    {
-        if (observer.observes_snapshots()) snapshots_.push_back(&observer);
-        if (observer.observes_stopping()) stopping_.push_back(&observer);
-        Registry::register_observer(observer);
-    }
 
     typename Observer::SnapshotConsumer snapshot_consumer_;
     std::vector<std::unique_ptr<Observer>> observers_;

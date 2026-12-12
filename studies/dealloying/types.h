@@ -6,6 +6,15 @@
 
 namespace studies::dealloying
 {
+    namespace analysis
+    {
+        class Electrochemistry;
+        class EventFlux;
+        class Phases;
+        class PoreExtent;
+        class Regime;
+    }
+
     using Coordination = microstate::atomic::Count;
     using physics::quantity::ElectricPotential;
     using physics::quantity::Energy;

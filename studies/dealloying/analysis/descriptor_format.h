@@ -3,7 +3,7 @@
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/kinetics/linear_bond_breaking.h"
-#include "kmc/observers/descriptor_format.h"
+#include "kmc/types.h"
 
 #include <algorithm>
 #include <format>

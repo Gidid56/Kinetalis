@@ -7,8 +7,6 @@
 
 #include <numbers>
 
-namespace studies::dealloying::analysis { class PoreExtent; }
-
 // Directional support of an initially single-vacancy pore in an aligned fcc box.
 // These are support distances from the initial vacancy, not volumetric radii.
 // The mean over eight opposite directions is the mean of four half-widths.

@@ -113,6 +113,8 @@ Type and template-template parameters use PascalCase with a trailing underscore,
 
 Prefer concise operation names when the receiver supplies the context, e.g. `viewer.create<Simulation>(setup, plan)`. Avoid abbreviations that obscure physical or architectural meaning.
 
+Keep namespace-scope forward declarations in the owning module's `types.h` where available. Include the defining header when a complete type is required. Keep implementation-local declarations, nested declarations and friend declarations with their definitions.
+
 ## Reproducible builds
 
 Retain the exact source revision, compiler and runtime libraries, compiler flags, model configuration and recorded seeds for scientific runs. Build provenance is embedded in the executable; `kinetalis_batch --version` displays it. Batch builds refresh Git revision and dirty-status metadata when Git is available. Non-batch builds or source archives may report unknown metadata.

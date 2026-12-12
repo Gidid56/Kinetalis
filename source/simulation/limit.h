@@ -1,14 +1,7 @@
 #pragma once
+#include "types.h"
 #include "observer.h"
 #include "physics/format.h"
-
-namespace simulation::limit
-{
-    template <class Simulation_> class Steps;
-    template <class Simulation_> class Attempts;
-    template <class Simulation_> class Rejections;
-    template <class Simulation_> class Runtime;
-}
 
 #include <algorithm>
 #include <cstddef>

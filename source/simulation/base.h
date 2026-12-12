@@ -10,22 +10,9 @@
 
 #include <stop_token>
 
-namespace simulation
-{
-    // Algorithms without extra observer capabilities use the empty registry.
-    struct ObserverRegistry
-    {
-    protected:
-        void clear() noexcept {}
-        void register_observer(auto&) noexcept {}
-    };
-}
-
 class simulation::Base
 {
 public:
-    using ObserverRegistry = simulation::ObserverRegistry;
-
     Base(Base const&) = delete;
 
     Base(Base&&) = delete;
@@ -53,8 +40,13 @@ public:
     {
         plan.validate_session(self);
         plan.refresh_subscriptions();
-        if constexpr (requires { self.prepare_run(plan); })
-            self.prepare_run(plan);
+        // The algorithm may bind run-local state before entering the loop.
+        auto iterate = [&] {
+            if constexpr (requires { self.prepare_iteration(plan); })
+                return self.prepare_iteration(plan);
+            else
+                return [&self, &plan] { return self.iterate(plan); };
+        }();
 
         plan.observe_started(self);
         utility::TimerGuard guard{ self.timer_ };
@@ -69,7 +61,7 @@ public:
             }
 
             // False indicates exhaustion, without a new attempted transition.
-            if (not self.iterate(plan))
+            if (not iterate())
             {
                 self.timer_.stop();
                 plan.observe_completed(self);

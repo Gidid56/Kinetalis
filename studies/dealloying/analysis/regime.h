@@ -15,8 +15,6 @@
 
 #include <optional>
 
-namespace studies::dealloying::analysis { class Regime; }
-
 class studies::dealloying::analysis::Regime : public kmc::Observer<Simulation>
 {
 public:
