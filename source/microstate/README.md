@@ -1,6 +1,6 @@
 # Microstate
 
-Physical microstates associate independently mutable state with shared immutable lattice geometry. Collection classes use plural names (`Elements`, `Spins`); their supporting namespaces use singular names (`element`, `spin`). The library supports standalone construction, analysis and export as well as KMC integration.
+Physical microstates associate independently mutable state with shared immutable lattice geometry. Collection classes use plural names (`Elements`, `Spins`, `Molecules`); their supporting namespaces use singular names (`element`, `spin`, `molecule`). The library supports standalone construction, analysis and export as well as KMC integration.
 
 ~~~cpp
 #include "microstate/element/elements.h"
@@ -72,6 +72,36 @@ Stored signed fractions carry a signed unit-interval domain. Promote to double-p
 
 Extended XYZ export and `Recorder::set_format(XYZ{})` work for all spin microstates. Every site is included, with a generic species label `X`, the lattice site ID and the three-component `spin:R:3` property. Ising spins are embedded along z, XY spins in the xy plane. The atomic `save_bulk` option has no effect on spins, and no separate full terminal file is needed.
 
+## Molecular microstates
+
+`Molecules` associates one atomic or molecular species with each lattice site. An immutable `molecule::SpeciesTable` owns the definitions from [chemistry](../chemistry/README.md). Occupations use two-byte `SpeciesId` values: zero means vacant and IDs 1 through 65535 refer to the corresponding entries in the table (in insertion order). IDs have meaning only within the associated table.
+
+~~~cpp
+#include "microstate/molecule/molecules.h"
+
+using namespace microstate;
+auto species = std::make_shared<molecule::SpeciesTable const>(
+    std::vector{chemistry::species::CO(), chemistry::species::O()});
+
+constexpr molecule::SpeciesId co{1}, oxygen{2};
+Molecules state{specification, species}; // initially vacant
+state.set_species(0, co);
+state.set_species(1, oxygen);
+state.exchange(0, 1);
+
+auto coverage = state.fraction(co);
+auto const& definition = state.species_table().definition(co);
+Molecules another{state.shared_geometry(), state.shared_species()};
+~~~
+
+Independent states can share both geometry and species definitions, including through the initializer of a simulation setup. No molecular geometry, orientation or neighbor cache is stored per site. The `site()`, `sites()` and `neighbors()` interfaces provide read-only views; `set_species()`, `fill()` and `exchange()` change occupations. Counts and fractions are computed on demand, with all lattice sites as the denominator. Occupied fraction is the complement of vacancy fraction for a nonempty geometry.
+
+The species origin is anchored at the lattice position with fixed orientation in the global Cartesian frame. Each occupied site contains exactly one species, irrespective of its atom count. Multi-site molecular footprints, variable orientation and kinetic rules are outside this microstate.
+
+XYZ export expands occupations into their constituent atoms, with positions in angstroms and columns for the lattice site ID, table-local species ID, zero-based constituent atom index and integer atomic charge. Vacancies are omitted and molecular coordinates are not wrapped individually across periodic boundaries. Bonds remain available in the species table but are not serialized by XYZ. The generic recorder accepts molecular microstates with `XYZ{}`; `save_bulk` has no effect.
+
+**Explore:** [molecular microstate](molecule/molecules.h) · [species table](molecule/species_table.h) · [tests](../../tests/microstate/molecules.cpp).
+
 ## Initial conditions
 
 Construct a microstate directly from its geometry and populate its physical state through
@@ -80,7 +110,7 @@ the geometry specification and seeded initializer. Standalone microstates use th
 
 ## Recording and observations
 
-Element microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports element and spin microstates, configurable precision and, for elements, optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
+Element microstates expose direct structural and compositional queries. The generic [recorder](recorder.h) writes snapshots using a format object. The XYZ format supports element, spin and molecular microstates, configurable precision and, for elements, optional omission of bulk atoms. When bulk atoms are omitted, a complete terminal state is written to `final.xyz`.
 
 Atomic XYZ export uses Extended XYZ with the simulation cell, origin, periodic boundary flags and `Properties=species:S:1:pos:R:3:id:I:1:n_neighb:I:1`. Positions and cell vectors are in angstroms. OVITO imports `n_neighb` as its `Coordination` property: these counts come from the complete microstate, even when only surface atoms are exported. The `id` column is the zero-based lattice site index, not a persistent moving-atom identifier; do not use it to infer atomic displacements across frames. Existing import scripts or saved OVITO sessions with manual four-column mappings may need to be updated.
 
