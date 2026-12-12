@@ -7,6 +7,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 #include "magnetism/magnetization.h"
 #include "metropolis/simulation.h"
 #include "metropolis/energy.h"
+#include "metropolis/acceptance.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
 
@@ -31,6 +32,7 @@ Simulation::AnalysisPlan plan;
 plan.add<simulation::limit::Attempts>().set_limit(100000);
 plan.add<studies::magnetism::Magnetization>("results").set_resolution({1000, 1.0});
 plan.add<metropolis::Energy>("results").set_resolution({1000, 1.0});
+plan.add<metropolis::Acceptance>("results").set_resolution({1000, 1.0});
 plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
     .set_resolution({1000, 1.0});
 sim.run(plan);

@@ -38,6 +38,7 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [ ] Verify builds, sampling behavior and batch execution of the new algorithm.
 - [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
 - [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
+- [ ] Extend equilibrium analysis with reusable statistics (moments, distributions, autocorrelation and uncertainty) and derived heat capacity and susceptibility, after defining production sampling.
 - [ ] Document the new models and their use of the common framework.
 
 **Goal:** Demonstrate extensibility across physical microstates and simulation algorithms.

@@ -1,10 +1,12 @@
 #include "metropolis/simulation.h"
 #include "metropolis/energy.h"
+#include "metropolis/acceptance.h"
 #include "microstate/spin/spins.h"
 #include "microstate/recorder.h"
 #include "simulation/limit.h"
 #include "simulation/performance.h"
 #include <boost/ut.hpp>
+#include <cmath>
 #include <filesystem>
 #include <limits>
 #include <stop_token>
@@ -106,6 +108,122 @@ namespace
     };
 
     ut::suite<"metropolis.simulation"> tests = [] {
+        "acceptance measures intervals and session totals across pause and resume"_test = [] {
+            const Energy delta{0.025_eV};
+            const Temperature temperature{300_K};
+            Simulation sim{setup(delta, temperature)};
+            Simulation reference{setup(delta, temperature)};
+            Plan plan, other;
+            auto& acceptance = plan.add<metropolis::Acceptance>().set_resolution({7, 1.0});
+            plan.add<simulation::limit::Attempts>().set_limit(24);
+            other.add<simulation::limit::Attempts>().set_limit(24);
+            std::stop_source stop;
+            Step previous_step{}, previous_attempt{};
+            std::vector<Step> snapshots;
+            plan.set_snapshot_consumer([&](auto const&, Simulation const& current) {
+                const auto attempts{current.attempts()};
+                const auto step{current.step()};
+                if (attempts == 0)
+                {
+                    ut::expect(not acceptance.interval().has_value());
+                    ut::expect(not acceptance.cumulative().has_value());
+                }
+                else
+                {
+                    ut::expect(acceptance.interval().value() ==
+                        static_cast<double>(step - previous_step) / (attempts - previous_attempt));
+                    ut::expect(acceptance.cumulative().value() ==
+                        static_cast<double>(step) / attempts);
+                }
+                previous_step = step;
+                previous_attempt = attempts;
+                snapshots.push_back(attempts);
+                if (attempts == 14) stop.request_stop();
+            });
+            ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.attempts() == Step{14});
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(snapshots == std::vector<Step>{0, 7, 14, 21, 24});
+            ut::expect(reference.run(other) == simulation::Status::analysed);
+            ut::expect(sim.rng().state() == reference.rng().state());
+            ut::expect(sim.step() == reference.step());
+
+            const auto start_step{sim.step()};
+            const auto start_attempt{sim.attempts()};
+            Plan next;
+            auto& fresh = next.add<metropolis::Acceptance>().set_resolution({5, 1.0});
+            next.add<simulation::limit::Attempts>().set_limit(29);
+            next.set_snapshot_consumer([&](auto const&, Simulation const& current) {
+                if (current.attempts() == start_attempt)
+                {
+                    ut::expect(not fresh.interval().has_value());
+                    ut::expect(not fresh.cumulative().has_value());
+                }
+                else
+                {
+                    const auto expected{static_cast<double>(current.step() - start_step) /
+                        (current.attempts() - start_attempt)};
+                    ut::expect(fresh.interval().value() == expected);
+                    ut::expect(fresh.cumulative().value() == expected);
+                }
+            });
+            ut::expect(sim.run(next) == simulation::Status::analysed);
+        };
+
+        "acceptance handles all accepted and all rejected trajectories"_test = [] {
+            for (const bool accepted : {false, true})
+            {
+                Simulation sim{setup(accepted ? Energy{} : Energy{1_eV}, 0_K)};
+                Plan plan;
+                auto& observer = plan.add<metropolis::Acceptance>().set_resolution({2, 1.0});
+                plan.add<simulation::limit::Attempts>().set_limit(5);
+                plan.set_snapshot_consumer([&](auto const&, Simulation const& current) {
+                    if (current.attempts() == 0) return;
+                    ut::expect(observer.interval().value() == static_cast<double>(accepted));
+                    ut::expect(observer.cumulative().value() == static_cast<double>(accepted));
+                });
+                ut::expect(sim.run(plan) == simulation::Status::analysed);
+            }
+        };
+
+        "acceptance exports fractions and scientific observables"_test = [] {
+            const auto root{utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_acceptance_test")};
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
+            } cleanup{root};
+
+            Simulation sim{setup(Energy{}, 0_K)};
+            Plan plan;
+            auto& observer = plan.add<metropolis::Acceptance>(root).set_resolution({1, 1.0});
+            plan.add<simulation::limit::Attempts>().set_limit(1);
+            plan.set_snapshot_consumer([&](auto const&, Simulation const& current) {
+                simulation::Observables data;
+                observer.describe(data);
+                auto const& plot = data.plots.front();
+                ut::expect(plot.default_coordinate == simulation::observable::Coordinate::sweeps);
+                ut::expect(plot.curves.size() == std::size_t{2});
+                for (auto const& curve : plot.curves)
+                    if (current.attempts() == 0)
+                        ut::expect(std::isnan(curve.y.front()));
+                    else
+                        ut::expect(curve.y.front() == 1.);
+            });
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            auto input{utility::file::wait_for_read(root / "acceptance.csv")};
+            std::string line;
+            std::getline(input, line);
+            ut::expect(line == "key:attempt,sweeps,interval_acceptance,cumulative_acceptance");
+            std::getline(input, line);
+            ut::expect(line == "0,0,nan,nan");
+            std::getline(input, line);
+            ut::expect(line == std::format("1,{},1,1", sim.sweeps()));
+            ut::expect(not static_cast<bool>(std::getline(input, line)));
+        };
+
+
         "energy observer evaluates once per session and accumulates accepted deltas"_test = [] {
             using Sim = metropolis::Simulation<EnergyModel>;
             auto base_setup{setup(Energy{}, 0_K)};

@@ -10,6 +10,8 @@ Incremental observers derive from `metropolis::Observer<Simulation>` and impleme
 
 The [energy observer](energy.h) is available for any model providing `energy(state)` in addition to the local energy difference. It evaluates the full energy once per analysis session and adds the energy difference of each accepted move. It exposes `total()` and `mean()` (energy per lattice site), writes `energy.csv` in eV, and publishes the energy per site against sweeps. Rejected moves leave the energy unchanged. No full evaluation occurs at ordinary snapshots.
 
+The [acceptance observer](acceptance.h) reports the fraction of accepted proposals since the previous snapshot and since the start of the current analysis session. It uses only the existing counters and does not subscribe to individual moves. Both fractions are undefined before the first attempt (empty optional in the API, `nan` in output). Pause/resume preserves the session baseline; a new analysis plan establishes a new baseline. The observer writes `acceptance.csv` and publishes both fractions against sweeps.
+
 The initial interface assumes symmetric proposals. Asymmetric proposal distributions need a Hastings correction and are not supported.
 
 See [the magnetism study](../../studies/magnetism/README.md) for an example.
