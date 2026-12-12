@@ -1,5 +1,6 @@
 #include "spins.h"
 #include "microstate/xyz.h"
+#include <algorithm>
 #include <iterator>
 #include <memory>
 
@@ -33,19 +34,6 @@ namespace microstate
             else
                 value = rng.direction<Value::size()>().template to<float>();
         }
-    }
-
-    template <spin::IsValue Spin_>
-    auto Spins<Spin_>::magnetization() const -> Magnetization
-    {
-        Magnetization sum{};
-        for (auto const& value : spins_)
-            if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                sum += physics::Factor{static_cast<double>(value)};
-            else
-                sum += Magnetization{value};
-        if (spins_.empty()) return sum;
-        return sum / static_cast<double>(spins_.size());
     }
 
     template <spin::IsValue Spin_>

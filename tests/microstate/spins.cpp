@@ -2,6 +2,7 @@
 #include "microstate/recorder.h"
 #include "simulation/setup.h"
 #include <boost/ut.hpp>
+#include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <limits>
@@ -31,9 +32,9 @@ namespace
 
     static_assert(IsSpinMicrostate<Ising> and IsSpinMicrostate<XY> and IsSpinMicrostate<Heisenberg>);
     static_assert(not IsElementMicrostate<Ising>);
-    static_assert(std::same_as<decltype(std::declval<Ising const&>().magnetization()), physics::Factor>);
-    static_assert(std::same_as<decltype(std::declval<XY const&>().magnetization()), math::Vector<2, physics::Factor>>);
-    static_assert(std::same_as<decltype(std::declval<Heisenberg const&>().magnetization()), math::Vector<3, physics::Factor>>);
+    static_assert(std::same_as<spin::Precise<spin::Ising>, physics::Factor>);
+    static_assert(std::same_as<spin::Precise<spin::XY>, math::Vector<2, physics::Factor>>);
+    static_assert(std::same_as<spin::Precise<spin::Heisenberg>, math::Vector<3, physics::Factor>>);
     static_assert(sizeof(spin::Ising) == 1);
     static_assert(sizeof(spin::XY) == 2 * sizeof(float));
     static_assert(sizeof(spin::Heisenberg) == 3 * sizeof(float));
@@ -56,7 +57,7 @@ namespace
                 ut::expect(value == -1 or value == 1);
             else
             {
-                typename State_::Magnetization precise{value};
+                const auto precise{spin::precise(value)};
                 ut::expect(std::abs(precise.norm_squared().value() - 1.) < 1.e-6);
             }
         }
@@ -97,16 +98,17 @@ namespace
             Ising second{first.shared_geometry()};
             ut::expect(&first.geometry() == &second.geometry());
             ut::expect(first.size() == first.geometry().size());
-            ut::expect(first.magnetization() == 1.);
+            ut::expect(std::ranges::all_of(first.spins(), [](auto value) { return value == 1; }));
             first.fill(-1);
-            ut::expect(first.magnetization() == -1.);
+            ut::expect(std::ranges::all_of(first.spins(), [](auto value) { return value == -1; }));
             first.set_spin(0, 1);
-            ut::expect(std::abs(first.magnetization().value() - (-1. + 2. / first.size())) < 1.e-12);
-            ut::expect(second.magnetization() == 1.);
+            ut::expect(first.spin(0) == 1);
+            ut::expect(std::ranges::all_of(first.spins().subspan(1), [](auto value) { return value == -1; }));
+            ut::expect(std::ranges::all_of(second.spins(), [](auto value) { return value == 1; }));
             XY xy{first.shared_geometry()};
             Heisenberg heisenberg{first.shared_geometry()};
-            ut::expect(xy.magnetization().values() == math::Vector<2>::unit_x());
-            ut::expect(heisenberg.magnetization().values() == math::Vector<3>::unit_z());
+            ut::expect(std::ranges::all_of(xy.spins(), [](auto const& value) { return value == spin::XY::unit_x(); }));
+            ut::expect(std::ranges::all_of(heisenberg.spins(), [](auto const& value) { return value == spin::Heisenberg::unit_z(); }));
         };
 
         "invalid spin values and geometry are rejected"_test = [] {

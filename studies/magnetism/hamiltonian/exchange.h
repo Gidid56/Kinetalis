@@ -27,38 +27,29 @@ namespace studies::magnetism::hamiltonian
         Energy energy_change(State_ const& state, lattice::Index index,
             typename State_::Value trial) const
         {
-            const auto old{precise<State_>(state.spin(index))};
-            const auto difference{precise<State_>(trial) - old};
-            typename State_::Magnetization neighbors{};
+            const auto old{microstate::spin::precise(state.spin(index))};
+            const auto difference{microstate::spin::precise(trial) - old};
+            microstate::spin::Precise<typename State_::Value> neighbors{};
             for (auto neighbor : state.geometry().neighbors(index))
-                neighbors += precise<State_>(state.spin(neighbor));
+                neighbors += microstate::spin::precise(state.spin(neighbor));
             return -coupling_ * dot(difference, neighbors);
         }
 
         Energy energy(microstate::IsSpinMicrostate auto const& state) const
         {
-            using State = std::remove_cvref_t<decltype(state)>;
             physics::Factor sum{};
             for (std::size_t i{}; i < state.size(); ++i)
             {
                 const auto index{static_cast<lattice::Index>(i)};
-                const auto spin{precise<State>(state.spin(index))};
+                const auto spin{microstate::spin::precise(state.spin(index))};
                 for (auto neighbor : state.geometry().neighbors(index))
                     if (neighbor > index)
-                        sum += dot(spin, precise<State>(state.spin(neighbor)));
+                        sum += dot(spin, microstate::spin::precise(state.spin(neighbor)));
             }
             return -coupling_ * sum;
         }
 
     private:
-        template <class State_>
-        static typename State_::Magnetization precise(typename State_::Value const& value)
-        {
-            if constexpr (std::same_as<typename State_::Value, microstate::spin::Ising>)
-                return physics::Factor{static_cast<double>(value)};
-            else return typename State_::Magnetization{value};
-        }
-
         static physics::Factor dot(auto const& a, auto const& b)
         {
             if constexpr (std::same_as<std::remove_cvref_t<decltype(a)>, physics::Factor>)

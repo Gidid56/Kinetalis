@@ -1,6 +1,7 @@
 #include "magnetism/magnetization.h"
 #include "magnetism/model.h"
 #include "metropolis/simulation.h"
+#include "metropolis/energy.h"
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <cmath>
@@ -46,7 +47,19 @@ namespace
     template <class Sim_>
     void check(magnetic::Magnetization<Sim_> const& observer, Sim_ const& sim)
     {
-        const auto expected{sim.microstate().magnetization()};
+        using Value = typename Sim_::Microstate::Value;
+        using Total = typename magnetic::Magnetization<Sim_>::Total;
+        Total sum{};
+        // Independent reference: directly accumulate stored components in double.
+        for (auto const& value : sim.microstate().spins())
+        {
+            if constexpr (std::same_as<Value, spin::Ising>)
+                sum += physics::Factor{static_cast<double>(value)};
+            else
+                for (std::size_t i{}; i < Value::size(); ++i)
+                    sum[i] += physics::Factor{static_cast<double>(value[i].value())};
+        }
+        const auto expected{sum / static_cast<double>(sim.microstate().size())};
         const auto mean{observer.mean()};
         const auto total{observer.total()};
         const auto count{static_cast<double>(sim.microstate().size())};
@@ -64,6 +77,15 @@ namespace
         }
     }
 
+    template <class Sim_>
+    void check_energy(metropolis::Energy<Sim_> const& observer, Sim_ const& sim)
+    {
+        const auto expected{sim.model().energy(sim.microstate())};
+        const auto scale{std::abs(sim.model().hamiltonian().coupling().value())};
+        ut::expect(std::abs((observer.total() - expected).value()) / scale < 1.e-8);
+        ut::expect(std::abs((observer.mean() - expected / static_cast<double>(sim.microstate().size())).value()) / scale < 1.e-10);
+    }
+
     template <spin::IsValue Value_>
     void check_trajectory()
     {
@@ -72,12 +94,14 @@ namespace
         Sim sim{setup<Value_>(true, 0.01_eV, 300_K)};
         typename Sim::AnalysisPlan plan;
         auto& observer = plan.template add<magnetic::Magnetization>().set_resolution({1, 1.0});
+        auto& energy = plan.template add<metropolis::Energy>().set_resolution({1, 1.0});
         plan.template add<simulation::limit::Attempts>().set_limit(300);
         std::size_t snapshots{};
         std::stop_source stop;
         plan.set_snapshot_consumer([&](auto const& source, Sim const& current) {
             if (&source != &observer) return;
             check(observer, current);
+            check_energy(energy, current);
             ++snapshots;
             if (current.attempts() == 100) stop.request_stop();
         });
@@ -85,37 +109,49 @@ namespace
         ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
         ut::expect(sim.attempts() == Step{100});
         check(observer, sim);
+        check_energy(energy, sim);
         ut::expect(sim.run(plan) == simulation::Status::analysed);
         ut::expect(sim.attempts() == Step{300});
         ut::expect(snapshots == std::size_t{301});
         ut::expect(sim.step() > 0u and sim.rejections() > 0u);
         check(observer, sim);
+        check_energy(energy, sim);
 
         // New sessions initialize from the current state, not the original setup.
         typename Sim::AnalysisPlan next;
         auto& fresh = next.template add<magnetic::Magnetization>().set_resolution({3, 1.0});
+        auto& fresh_energy = next.template add<metropolis::Energy>().set_resolution({3, 1.0});
         next.template add<simulation::limit::Attempts>().set_limit(310);
-        next.set_snapshot_consumer([&](auto const&, Sim const& current) { check(fresh, current); });
+        next.set_snapshot_consumer([&](auto const& source, Sim const& current) {
+            if (&source != &fresh) return;
+            check(fresh, current);
+            check_energy(fresh_energy, current);
+        });
         ut::expect(sim.run(next) == simulation::Status::analysed);
         check(fresh, sim);
+        check_energy(fresh_energy, sim);
     }
 
     ut::suite<"magnetism.magnetization"> tests = [] {
-        "incremental magnetization agrees with full scans on every attempted move"_test = [] {
+        "incremental magnetization and energy agree with full scans on every attempted move"_test = [] {
             check_trajectory<spin::Ising>();
             check_trajectory<spin::XY>();
             check_trajectory<spin::Heisenberg>();
         };
 
-        "rejected moves leave magnetization unchanged but publish snapshots"_test = [] {
+        "rejected moves leave magnetization and energy unchanged but publish snapshots"_test = [] {
             using Sim = Simulation<spin::Ising>;
             Sim sim{setup<spin::Ising>(false, 0.01_eV, 0_K)};
             Sim::AnalysisPlan plan;
             auto& observer = plan.add<magnetic::Magnetization>().set_resolution({2, 1.0});
+            auto& energy = plan.add<metropolis::Energy>().set_resolution({2, 1.0});
+            const auto initial_energy{sim.model().energy(sim.microstate())};
             plan.add<simulation::limit::Attempts>().set_limit(5);
             std::vector<Step> attempts;
-            plan.set_snapshot_consumer([&](auto const&, Sim const& current) {
+            plan.set_snapshot_consumer([&](auto const& source, Sim const& current) {
+                if (&source != &observer) return;
                 check(observer, current);
+                ut::expect(energy.total() == initial_energy);
                 ut::expect(observer.mean() == 1.);
                 attempts.push_back(current.attempts());
             });

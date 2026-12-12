@@ -1,4 +1,5 @@
 #include "metropolis/simulation.h"
+#include "metropolis/energy.h"
 #include "microstate/spin/spins.h"
 #include "microstate/recorder.h"
 #include "simulation/limit.h"
@@ -88,7 +89,74 @@ namespace
         }
     };
 
+    struct EnergyModel : TestModel
+    {
+        mutable unsigned full_evaluations{};
+
+        Energy energy(Microstate const& state) const
+        {
+            ++full_evaluations;
+            return physics::quantity::Energy{0.5_eV} * static_cast<double>(state.spin(0));
+        }
+
+        Energy energy_change(Microstate const& state, Proposal) const
+        {
+            return physics::quantity::Energy{-1_eV} * static_cast<double>(state.spin(0));
+        }
+    };
+
     ut::suite<"metropolis.simulation"> tests = [] {
+        "energy observer evaluates once per session and accumulates accepted deltas"_test = [] {
+            using Sim = metropolis::Simulation<EnergyModel>;
+            auto base_setup{setup(Energy{}, 0_K)};
+            Sim::Setup config;
+            config.geometry = base_setup.geometry;
+            config.initialize = base_setup.initialize;
+            config.seed = base_setup.seed;
+            config.model.t = 0_K;
+            Sim sim{config};
+            auto const root{utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_energy_test")};
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
+            } cleanup{root};
+            Sim::AnalysisPlan plan;
+            auto& energy = plan.add<metropolis::Energy>(root).set_resolution({1, 1.0});
+            plan.add<simulation::limit::Attempts>().set_limit(3);
+            std::size_t samples{};
+            plan.set_snapshot_consumer([&](auto const&, Sim const& current) {
+                const auto expected = current.attempts() == 0 ? Energy{0.5_eV} : Energy{-0.5_eV};
+                ut::expect(energy.total() == expected);
+                ut::expect(energy.mean() == expected / static_cast<double>(current.microstate().size()));
+                ++samples;
+            });
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == Step{1});
+            ut::expect(sim.rejections() == Step{2});
+            ut::expect(samples == std::size_t{4});
+            ut::expect(sim.model().full_evaluations == 1u);
+
+            auto input{utility::file::wait_for_read(root / "energy.csv")};
+            std::string header;
+            std::getline(input, header);
+            ut::expect(header == "key:attempt,sweeps,total_energy/eV,energy_per_site/eV");
+            simulation::Observables data;
+            energy.describe(data);
+            ut::expect(data.plots.size() == std::size_t{1});
+            ut::expect(data.plots.front().default_coordinate == simulation::observable::Coordinate::sweeps);
+            ut::expect(std::abs(data.plots.front().curves.front().y.front() +
+                0.5 / static_cast<double>(sim.microstate().size())) < 1.e-12);
+
+            Sim::AnalysisPlan next;
+            auto& fresh = next.add<metropolis::Energy>();
+            next.add<simulation::limit::Attempts>().set_limit(4);
+            ut::expect(sim.run(next) == simulation::Status::analysed);
+            ut::expect(fresh.total() == Energy{-0.5_eV});
+            ut::expect(sim.model().full_evaluations == 2u);
+        };
+
         "accepted event subscribers see the old state and do not receive rejections"_test = [] {
             Simulation sim{setup(0.025_eV, 300_K)};
             Simulation reference{setup(0.025_eV, 300_K)};

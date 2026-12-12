@@ -6,6 +6,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 #include "magnetism/model.h"
 #include "magnetism/magnetization.h"
 #include "metropolis/simulation.h"
+#include "metropolis/energy.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
 
@@ -29,6 +30,7 @@ Simulation sim{setup};
 Simulation::AnalysisPlan plan;
 plan.add<simulation::limit::Attempts>().set_limit(100000);
 plan.add<studies::magnetism::Magnetization>("results").set_resolution({1000, 1.0});
+plan.add<metropolis::Energy>("results").set_resolution({1000, 1.0});
 plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
     .set_resolution({1000, 1.0});
 sim.run(plan);
@@ -36,4 +38,4 @@ sim.run(plan);
 
 The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
 
-The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. Equilibrium averaging, validation, parameter campaigns and spin visualization are separate development steps.
+The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation, parameter campaigns and spin visualization are separate development steps.

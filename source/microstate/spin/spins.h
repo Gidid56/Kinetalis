@@ -2,7 +2,6 @@
 #include "lattice/geometry.h"
 #include "microstate/concepts.h"
 #include "simulation/rng.h"
-#include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
@@ -26,6 +25,21 @@ namespace microstate::spin
     template <class Value_>
     concept IsValue = std::same_as<Value_, Ising> or
         std::same_as<Value_, XY> or std::same_as<Value_, Heisenberg>;
+
+    // Unrestricted double-precision representation for spin algebra.
+    template <IsValue Value_>
+    using Precise = std::conditional_t<std::same_as<Value_, Ising>, physics::Factor,
+        std::conditional_t<std::same_as<Value_, XY>,
+            math::Vector<2, physics::Factor>, math::Vector<3, physics::Factor>>>;
+
+    template <IsValue Value_>
+    constexpr Precise<Value_> precise(Value_ const& value)
+    {
+        if constexpr (std::same_as<Value_, Ising>)
+            return physics::Factor{static_cast<double>(value)};
+        else
+            return Precise<Value_>{value};
+    }
 }
 
 namespace microstate
@@ -36,9 +50,6 @@ namespace microstate
     public:
         using Value = Spin_;
         using Index = lattice::Index;
-        using Magnetization = std::conditional_t<std::same_as<Value, microstate::spin::Ising>, physics::Factor,
-            std::conditional_t<std::same_as<Value, microstate::spin::XY>,
-                math::Vector<2, physics::Factor>, math::Vector<3, physics::Factor>>>;
 
         explicit Spins(lattice::SharedGeometry);
         explicit Spins(lattice::Specification);
@@ -54,8 +65,6 @@ namespace microstate
         void fill(Value value);
         void fill(simulation::RNG& rng);
 
-        // Mean spin per site, accumulated in double precision.
-        Magnetization magnetization() const;
         std::string to_xyz_file(std::size_t precision = 6) const;
 
         auto const& label() const noexcept { return label_; }
@@ -78,8 +87,7 @@ namespace microstate
             }
             else
             {
-                const Magnetization precise{value};
-                const double norm_squared{precise.norm_squared().value()};
+                const double norm_squared{microstate::spin::precise(value).norm_squared().value()};
                 constexpr double tolerance{8.0 * std::numeric_limits<float>::epsilon()};
                 if (not std::isfinite(norm_squared) or std::abs(norm_squared - 1.0) > tolerance)
                     throw std::invalid_argument{"Spin must be finite and of unit length."};

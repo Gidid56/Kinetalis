@@ -8,6 +8,8 @@ For finite nonnegative temperature, nonpositive energy differences are accepted.
 
 Incremental observers derive from `metropolis::Observer<Simulation>` and implement `observe_accepted(state, proposal, delta)`. The engine binds subscribers once per run and calls them only for accepted moves, immediately before execution, while the old state is still available. The supplied delta is the accepted energy difference. Ordinary snapshot scheduling remains attempt-based, including rejected moves.
 
+The [energy observer](energy.h) is available for any model providing `energy(state)` in addition to the local energy difference. It evaluates the full energy once per analysis session and adds the energy difference of each accepted move. It exposes `total()` and `mean()` (energy per lattice site), writes `energy.csv` in eV, and publishes the energy per site against sweeps. Rejected moves leave the energy unchanged. No full evaluation occurs at ordinary snapshots.
+
 The initial interface assumes symmetric proposals. Asymmetric proposal distributions need a Hastings correction and are not supported.
 
 See [the magnetism study](../../studies/magnetism/README.md) for an example.

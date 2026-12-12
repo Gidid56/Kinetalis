@@ -3,7 +3,6 @@
 #include "microstate/spin/spins.h"
 #include "utility/file.h"
 #include "physics/functions.h"
-#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <filesystem>
@@ -20,7 +19,7 @@ namespace studies::magnetism
     public:
         using Microstate = typename Simulation_::Microstate;
         using Value = typename Microstate::Value;
-        using Total = typename Microstate::Magnetization;
+        using Total = microstate::spin::Precise<Value>;
         using Proposal = typename Simulation_::Model::Proposal;
 
         explicit Magnetization(std::filesystem::path const& root = {}) : root_{root} {}
@@ -58,14 +57,6 @@ namespace studies::magnetism
     private:
         std::string_view name() const override { return "magnetization"; }
 
-        static Total precise(Value const& value)
-        {
-            if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                return physics::Factor{static_cast<double>(value)};
-            else
-                return Total{value};
-        }
-
         static math::Vector<3> components(Total const& value)
         {
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
@@ -82,7 +73,7 @@ namespace studies::magnetism
             count_ = state.size();
             total_ = Total{};
             for (auto const& spin : state.spins())
-                total_ += precise(spin);
+                total_ += microstate::spin::precise(spin);
 
             if (not root_.empty())
                 utility::file::write<utility::file::Type::csv>(root_ / name(),
@@ -92,7 +83,7 @@ namespace studies::magnetism
         void observe_accepted(Microstate const& state, Proposal const& proposal,
             physics::quantity::Energy) override
         {
-            total_ += precise(proposal.value) - precise(state.spin(proposal.index));
+            total_ += microstate::spin::precise(proposal.value) - microstate::spin::precise(state.spin(proposal.index));
         }
 
         void snapshot(Simulation_ const& simulation) override

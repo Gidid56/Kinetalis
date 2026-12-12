@@ -65,10 +65,10 @@ state.fill(rng); // uniform random orientation, computed in double
 state.set_spin(0, {1.f, 0.f, 0.f});
 
 math::Vector<3, physics::Factor> first{state.spin(0)};
-auto magnetization = state.magnetization(); // double-precision mean spin
+auto precise = spin::precise(state.spin(0)); // unrestricted double-precision spin
 ~~~
 
-Stored signed fractions carry a signed unit-interval domain. Promote to double-precision `physics::Factor` components before sums and differences, which need not remain in [-1, 1]. Ising spins retain signed-byte storage; magnetization uses double-precision factors. Spins use the geometry's neighbor indices directly; no local environment cache or magnetic Hamiltonian belongs to the microstate. The core library explicitly instantiates all three supported representations.
+Stored signed fractions carry a signed unit-interval domain. Promote to double-precision `physics::Factor` components before sums and differences, which need not remain in [-1, 1]. Ising spins retain signed-byte storage. The `spin::Precise<Value>` alias and `spin::precise(value)` conversion provide unrestricted double-precision factors for calculations. Magnetization is accumulated by the [magnetism observer](../../studies/magnetism/magnetization.h), not by the microstate. Spins use the geometry's neighbor indices directly; no local environment cache or magnetic Hamiltonian belongs to the microstate. The core library explicitly instantiates all three supported representations.
 
 Extended XYZ export and `Recorder::set_format(XYZ{})` work for all spin microstates. Every site is included, with a generic species label `X`, the lattice site ID and the three-component `spin:R:3` property. Ising spins are embedded along z, XY spins in the xy plane. The atomic `save_bulk` option has no effect on spins, and no separate full terminal file is needed.
 
