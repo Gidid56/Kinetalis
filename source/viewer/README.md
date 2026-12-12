@@ -57,13 +57,19 @@ The shared application `kinetalis_viewer` selects a study in `apps/viewer/main.c
 
 ## Molecular visualization
 
-Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The view represents each occupied adsorption site schematically by a single sphere colored by species, independent of its constituent atom count. The default application entry point `run_molecules()` uses the [catalysis study](../../studies/catalysis/README.md)'s demonstration setup and plan. Select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` to open a different study; no application command-line options are required.
+Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The default application entry point `run_molecules()` loads the [catalysis species schematic](../../studies/catalysis/schematics/README.md) directly, without a simulation setup or analysis plan. Select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` for live simulations.
 
-As in the elemental view, sphere diameter defaults to the nearest-neighbor spacing, with debug-only size adjustment and shader-based slab slicing. The species legend identifies the colors; vacancies are hidden by default and can be shown as smaller pickable markers. Double-click inspects the adsorption site, including its current species, formula, atom count, bond count and charge. Selection remains at the same lattice site as reactions change its occupation. Right-click clears selection. XYZ export is available while paused and still expands molecules into their physical constituent atoms.
+Three display modes are available:
 
-One sphere slot is allocated per lattice site, regardless of molecular complexity. Accepted occupation changes update only the affected slots. Size and slicing changes use shader uniforms rather than rebuilding the sphere buffer. Species colors repeat for large tables.
+- **Ball and stick:** reduced atomic spheres and solid cylinders connecting bonded atoms.
+- **Space filling:** full atomic display radii, without bonds.
+- **Species:** one colored sphere per occupied site, with a species legend.
 
-Include `viewer/kmc/molecular.h` for live KMC with `microstate::Molecules`. Its event observer publishes only the new species IDs at accepted event locations through the existing lock-free state buffer. The render thread owns the displayed occupations and never reads the mutable live state during execution. Two-site reactions are not treated as particle transport. Molecular replay and reaction-specific overlays are not implemented.
+Vacancy markers are optional. All constituent atoms and bonds of a molecule share the same picking ID. Double-click inspects the adsorption site, including species, formula, atom count, bond count and charge. Selection remains at the same site as reactions change its occupation. Right-click clears selection. Debug-only size and shared slab controls select complete molecules by their lattice anchors. XYZ export is available while paused.
+
+The initial implementation allocates fixed sphere slots per site, equal to the maximum species atom count (at least one). Unused slots have zero radius. The generic cylinder renderer instances a capped twelve-sided mesh between bond endpoints, with fixed bond-radius proportions and lighting. Its instance buffer is rebuilt after occupation or display changes in ball-and-stick mode; sphere updates remain local to changed sites. Both rendering and picking use the same cylinder geometry.
+
+Include `viewer/kmc/molecular.h` for live KMC with `microstate::Molecules`. Its event observer publishes updated species IDs at accepted event locations. The rendering thread owns the displayed occupations. Two-site reactions are not interpreted as particle transport. Molecular replay and reaction-specific overlays are not implemented.
 
 ## Scientific visualization
 
