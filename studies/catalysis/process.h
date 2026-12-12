@@ -14,7 +14,8 @@ namespace studies::catalysis
 
     namespace process
     {
-        enum class Category { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption };
+        enum class Category { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption,
+            oxygen_desorption, co_diffusion, oxygen_diffusion };
 
         struct COAdsorption
         {
@@ -85,6 +86,43 @@ namespace studies::catalysis
                 for (auto index : event.sites()) state.set_species(index, oxygen);
             }
             std::string settings() const { return "O2 + 2* -> 2O*"; }
+        };
+
+        struct OxygenDesorption : NeighborProcess
+        {
+            static constexpr std::string_view name{"O2 desorption"};
+            static constexpr auto category{Category::oxygen_desorption};
+
+            bool is_candidate(Microstate::Site const& source) const { return source.species() == oxygen; }
+            bool is_candidate(kmc::event::Location const& event, Microstate const& state) const
+            {
+                const auto target{event.sites()[1]};
+                return event.source() < target and state.species(target) == oxygen;
+            }
+            void execute(kmc::event::Location const& event, Microstate& state) const
+            {
+                for (auto index : event.sites()) state.set_species(index, vacant);
+            }
+            std::string settings() const { return "2O* -> O2 + 2*"; }
+        };
+
+        template <SpeciesId species>
+        requires (species == co or species == oxygen)
+        struct Diffusion : NeighborProcess
+        {
+            static constexpr std::string_view name{species == co ? "CO diffusion" : "O diffusion"};
+            static constexpr auto category{species == co ? Category::co_diffusion : Category::oxygen_diffusion};
+
+            bool is_candidate(Microstate::Site const& source) const { return source.species() == species; }
+            bool is_candidate(kmc::event::Location const& event, Microstate const& state) const
+            {
+                return state.species(event.sites()[1]) == vacant;
+            }
+            void execute(kmc::event::Location const& event, Microstate& state) const
+            {
+                state.exchange(event.source(), event.sites()[1]);
+            }
+            std::string settings() const { return species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*"; }
         };
 
         struct Oxidation : NeighborProcess
