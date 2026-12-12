@@ -32,7 +32,9 @@ namespace microstate::format
             return state.to_xyz_file(save_bulk, precision);
         }
 
-        std::string serialize(IsSpinMicrostate auto const& state) const
+        template <class State_>
+        requires (IsSpinMicrostate<State_> or IsMoleculeMicrostate<State_>)
+        std::string serialize(State_ const& state) const
         {
             return state.to_xyz_file(precision);
         }
