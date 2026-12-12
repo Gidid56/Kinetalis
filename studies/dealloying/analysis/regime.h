@@ -20,14 +20,6 @@ namespace studies::dealloying::analysis { class Regime; }
 class studies::dealloying::analysis::Regime : public kmc::Observer<SimulationType>
 {
 public:
-    void describe(simulation::Observables& out) const override
-    {
-        auto conditions = magic_enum::enum_flags_name(reached_conditions_);
-        out.scalar("Dealloying regime", conditions.empty() ? "None" : conditions);
-        phases_.describe(out);
-        surface_.describe(out);
-        event_flux_.describe(out);
-    }
 
     using ModelType = Model;
 
@@ -99,6 +91,16 @@ public:
     auto& phases() const { return phases_; }
     auto& surface() const { return surface_; }
     auto& event_flux() const { return event_flux_; }
+
+    void describe(simulation::Observables& out) const override
+    {
+        auto conditions = magic_enum::enum_flags_name(reached_conditions_);
+        out.scalar("Dealloying regime", conditions.empty() ? "None" : conditions);
+        phases_.describe(out);
+        surface_.describe(out);
+        event_flux_.describe(out);
+    }
+
 
 private:
     std::string_view name() const override { return "regime"; }

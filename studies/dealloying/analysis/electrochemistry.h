@@ -17,11 +17,6 @@ namespace studies::dealloying::analysis { class Electrochemistry; }
 class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<SimulationType>
 {
 public:
-    void describe(simulation::Observables& out) const override
-    {
-        out.series("Net charge transfer", "e", static_cast<double>(last_data_.net_charge_transfer()));
-        out.series("Net current", "A", last_data_.net_current().value());
-    }
 
     using ModelType = Model;
 
@@ -72,6 +67,13 @@ public:
     void observe_processed(kmc::event::Record const&) override;
 
     auto& last_data() const { return last_data_; }
+
+    void describe(simulation::Observables& out) const override
+    {
+        out.series("Net charge transfer", "e", static_cast<double>(last_data_.net_charge_transfer()));
+        out.series("Net current", "A", last_data_.net_current().value());
+    }
+
 
 private:
     std::string_view name() const override { return "electrochemistry"; }
