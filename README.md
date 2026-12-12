@@ -1,14 +1,14 @@
 # Kinetalis
 
-**A C++ framework for exploring the dynamics of atomic systems through kinetic Monte Carlo simulations.**
+**A C++ framework for exploring lattice-based physical systems through Monte Carlo simulations.**
 
-How do materials evolve at the atomic scale? How do elementary processes such as atomic diffusion and dissolution give rise to changes in composition, morphology and microstructure over time?
+How do materials evolve at the atomic scale, and how do interacting particles or spins give rise to collective physical behavior?
 
-Kinetalis provides a computational environment for investigating these questions. Define a crystalline system, specify the elementary processes and their physical rate laws, and simulate how the system evolves in physical time. Explore the evolving atomic structure in an interactive 3D viewer and measure its physical and structural properties.
+Kinetalis provides a computational environment for investigating these questions. Define a crystalline system and its physical model. Use kinetic Monte Carlo to follow diffusion, dissolution and other elementary processes in physical time, or Metropolis Monte Carlo to sample equilibrium configurations of interacting spins. Explore configurations in an interactive 3D viewer and measure their physical and structural properties.
 
 The same model can be used for exploratory simulations on a desktop computer or for large simulation campaigns on computing clusters, enabling systematic parameter studies and statistical analysis across independent realizations.
 
-Kinetalis is designed to accommodate different physical systems without requiring changes to the simulation engine. Its reusable libraries for mathematics, physics, chemistry and crystallography support the development of new models and scientific computing beyond kinetic Monte Carlo.
+Kinetalis is designed to accommodate different physical systems without requiring changes to the simulation algorithms. Its reusable libraries for mathematics, physics, chemistry and crystallography support the development of new models and scientific computing beyond kinetic Monte Carlo.
 
 [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
 
@@ -163,6 +163,10 @@ This is an illustrative configuration with a nominal gold fraction of 25%, a lat
 
 Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates support efficient simulation of large lattice systems. Physical models reuse the scheduler, analysis framework and batch infrastructure; event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
 
+### Equilibrium spin simulations
+
+The [Metropolis engine](source/metropolis/README.md) samples equilibrium configurations using symmetric proposals and local energy differences. The [magnetism study](studies/magnetism/README.md) includes Ising, XY and Heisenberg spins, with exchange, anisotropy, chiral interactions and external magnetic fields. Equilibrium sampling uses attempted moves, including rejections, rather than accepted moves or physical time.
+
 ### From individual events to reproducible ensembles
 
 - **[Interactive visualization](source/viewer/README.md):** inspect atomic environments, switch between elemental and coordination views, follow live observables and replay recorded trajectories in both directions.
@@ -252,7 +256,7 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 | Executable | Purpose | Guide |
 | --- | --- | --- |
 | `kinetalis_batch` | Parallel parameter studies, ensembles and automated analysis | [Batch](apps/batch/README.md) |
-| `kinetalis_viewer` | Interactive simulations and static atomic configurations | [Viewer](apps/viewer/README.md) |
+| `kinetalis_viewer` | Interactive atomic and spin configurations | [Viewer](apps/viewer/README.md) |
 | `kinetalis_benchmark` | Controlled computational performance measurements | [Benchmark](apps/benchmark/README.md) |
 
 ### Interactive viewer
@@ -269,7 +273,7 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
-The viewer uses Magnum/OpenGL, ImGui and ImPlot. It shares the KMC engine and analysis plans with batch simulations; observers expose scientific measurements directly to the generic plotting interface. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
+The viewer uses Magnum/OpenGL, ImGui and ImPlot. It uses the same simulation algorithms and analysis plans as batch simulations; observers expose scientific measurements directly to the generic plotting interface. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests
 
@@ -303,16 +307,17 @@ Every module has its own feature-oriented README with examples, implementation d
 | [Physics](source/physics/README.md) | Physical quantities, unit conversion, formatting, constants and equations |
 | [Chemistry](source/chemistry/README.md) | Elements, atomic data and multicomponent compositions |
 | [Lattice](source/lattice/README.md) | Crystallography, geometric regions and immutable neighbor topology |
-| [Microstate](source/microstate/README.md) | Physical state, site views and atomic environment caches |
+| [Microstate](source/microstate/README.md) | Elemental occupations, spin configurations and local environments |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
-| [KMC](source/kmc/README.md) | Process composition, kinetic models, event selection and analysis sessions |
+| [KMC](source/kmc/README.md) | Process composition, kinetic models and continuous-time event selection |
+| [Metropolis](source/metropolis/README.md) | Equilibrium sampling with symmetric proposals and local energy changes |
 | [Batch](source/batch/README.md) | Parallel campaigns, provenance and ensemble statistics |
 | [Viewer](source/viewer/README.md) | Interactive physical scenes, automatic scientific plots and bounded trajectory replay |
 | [Utility](source/utility/README.md) | CSV, files, timers and shared implementation helpers |
 
 ### Extend the framework
 
-Define local processes and kinetic laws, combine them into a model, supply a lattice generator, and compose an analysis plan. The [KMC guide](source/kmc/README.md), [studies overview](studies/README.md) and [dealloying implementation](studies/dealloying/README.md) provide working examples and the relevant contracts.
+Define local processes and kinetic laws, combine them into a model, supply a lattice generator, and compose an analysis plan. The [KMC guide](source/kmc/README.md), [Metropolis guide](source/metropolis/README.md) and [studies overview](studies/README.md) describe the relevant contracts. The [dealloying](studies/dealloying/README.md) and [magnetism](studies/magnetism/README.md) studies provide concrete implementations.
 
 ### Repository guide
 
