@@ -4,6 +4,7 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <limits>
+#include <type_traits>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -15,6 +16,7 @@ namespace
     namespace magnetic = studies::magnetism;
     using Energy = physics::quantity::Energy;
     using Index = lattice::Index;
+    using Exchange = magnetic::hamiltonian::Exchange;
 
     lattice::Specification specification(bool periodic = true)
     {
@@ -36,13 +38,15 @@ namespace
         state.fill(rng);
         for (auto exchange : {Energy{0.01_eV}, Energy{-0.01_eV}})
         {
-            Model model{exchange, 300_K};
+            Model model{Exchange{exchange}, 300_K};
             for (unsigned i{}; i < 50; ++i)
             {
                 auto const before{model.energy(state)};
                 const auto proposal{model.propose(state, rng)};
                 const auto delta{model.energy_change(state, proposal)};
                 ut::expect(model.energy(state) == before);
+                ut::expect(model.hamiltonian().energy(state) == before);
+                ut::expect(model.hamiltonian().energy_change(state, proposal.index, proposal.value) == delta);
                 model.execute(state, proposal);
                 const auto after{model.energy(state)};
                 ut::expect(std::abs((after - before - delta).value() / exchange.value()) < 1.e-9);
@@ -58,11 +62,11 @@ namespace
         for (bool periodic : {false, true})
         {
             typename Model::Microstate state{specification(periodic)};
-            const Model model{0.01_eV, 300_K};
+            const Model model{Exchange{0.01_eV}, 300_K};
             double bonds{};
             for (auto site : state.geometry().sites())
                 bonds += static_cast<double>(state.geometry().neighbor_count(site.index())) / 2.;
-            ut::expect(std::abs(model.energy(state).value() / model.exchange().value() + bonds) < 1.e-9);
+            ut::expect(std::abs(model.energy(state).value() / model.hamiltonian().coupling().value() + bonds) < 1.e-9);
         }
     }
 
@@ -74,7 +78,7 @@ namespace
         typename Simulation::Setup setup;
         setup.geometry.emplace(specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-        setup.model = Model{0.01_eV, 300_K};
+        setup.model = Model{Exchange{0.01_eV}, 300_K};
         setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG& rng) {
             typename Model::Microstate state{std::move(geometry)};
             state.fill(rng);
@@ -93,7 +97,72 @@ namespace
             ut::expect(sim.microstate().spins()[i] == same.microstate().spins()[i]);
     }
 
+    // Deliberately independent of exchange: a test-only onsite field
+    // demonstrates the contract without adding another production Hamiltonian.
+    struct LocalField
+    {
+        using State = microstate::Spins<spin::Ising>;
+        Energy field{};
+
+        Energy energy(State const& state) const
+        {
+            double sum{};
+            for (auto value : state.spins()) sum += value;
+            return -field * sum;
+        }
+
+        Energy energy_change(State const& state, Index index, spin::Ising trial) const
+        {
+            return -field * static_cast<double>(trial - state.spin(index));
+        }
+    };
+
+    static_assert(magnetic::IsHamiltonianFor<Exchange, microstate::Spins<spin::Ising>>);
+    static_assert(magnetic::IsHamiltonianFor<Exchange, microstate::Spins<spin::XY>>);
+    static_assert(magnetic::IsHamiltonianFor<Exchange, microstate::Spins<spin::Heisenberg>>);
+    static_assert(not magnetic::IsHamiltonianFor<LocalField, microstate::Spins<spin::XY>>);
+    static_assert(std::same_as<magnetic::Model<spin::Ising>, magnetic::Model<spin::Ising, Exchange>>);
+
     ut::suite<"magnetism.model"> tests = [] {
+        "Hamiltonians can be substituted independently of the spin proposal mechanism"_test = [] {
+            using Model = magnetic::Model<spin::Ising, LocalField>;
+            using Simulation = metropolis::Simulation<Model>;
+            static_assert(metropolis::IsModel<Model>);
+            Model model{LocalField{-0.01_eV}, 0_K};
+            Model::Microstate state{specification()};
+            const auto before{model.energy(state)};
+            const Model::Proposal flip{0, -1};
+            const auto delta{model.energy_change(state, flip)};
+            ut::expect(delta == -0.02_eV);
+            ut::expect(model.hamiltonian().field == -0.01_eV);
+            model.execute(state, flip);
+            ut::expect(std::abs((model.energy(state) - before - delta).value() / delta.value()) < 1.e-9);
+
+            Simulation::Setup setup;
+            setup.geometry.emplace(specification());
+            setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+            setup.model = model;
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+                return Model::Microstate{std::move(geometry)};
+            };
+            Simulation sim{setup};
+            const auto initial{sim.model().energy(sim.microstate())};
+            Simulation::AnalysisPlan plan;
+            plan.add<simulation::limit::Attempts>().set_limit(100);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.attempts() == simulation::Step{100});
+            ut::expect(sim.step() > 0u);
+            ut::expect(sim.model().energy(sim.microstate()) < initial);
+        };
+
+        "exchange coupling and model temperature are validated separately"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                Exchange exchange{Energy{std::numeric_limits<double>::infinity()}};
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([] {
+                magnetic::Model<spin::Ising> model{Exchange{}, physics::quantity::AbsoluteTemperature{-1.}};
+            }));
+        };
         "aligned exchange energy counts each graph bond once"_test = [] {
             check_aligned<spin::Ising>();
             check_aligned<spin::XY>();
@@ -101,11 +170,11 @@ namespace
         };
 
         "Ising spin flip has the analytical energy cost"_test = [] {
-            magnetic::Model<spin::Ising> model{0.01_eV, 300_K};
+            magnetic::Model<spin::Ising> model{Exchange{0.01_eV}, 300_K};
             microstate::Spins<spin::Ising> state{specification()};
             const auto neighbors{state.geometry().neighbor_count(0)};
             const auto delta{model.energy_change(state, {0, -1})};
-            ut::expect(std::abs(delta.value() / model.exchange().value() - 2. * neighbors) < 1.e-12);
+            ut::expect(std::abs(delta.value() / model.hamiltonian().coupling().value() - 2. * neighbors) < 1.e-12);
         };
 
         "local exchange energy equals the full energy difference"_test = [] {

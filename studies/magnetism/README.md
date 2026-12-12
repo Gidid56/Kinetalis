@@ -1,6 +1,6 @@
 # Classical magnetism
 
-The nearest-neighbor exchange model uses Ising, XY or Heisenberg spins on shared lattice geometry. The Hamiltonian is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
+The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry with a statically selected Hamiltonian. The default [exchange Hamiltonian](hamiltonian/exchange.h) is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
 
 ~~~cpp
 #include "magnetism/model.h"
@@ -13,7 +13,7 @@ using Model = studies::magnetism::Model<microstate::spin::Ising>;
 using Simulation = metropolis::Simulation<Model>;
 
 Simulation::Setup setup;
-setup.model = Model{0.01_eV, 300_K};
+setup.model = Model{Model::Hamiltonian{0.01_eV}, 300_K};
 setup.geometry.emplace(lattice::Specification{
     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
     .scale = lattice::Parameters::all(1600_pm)
@@ -32,4 +32,4 @@ plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
 sim.run(plan);
 ~~~
 
-The model exposes `energy(state)` for reference measurements and `energy_change(state, proposal)` for local evaluation. Magnetic analysis observers, equilibrium validation, parameter campaigns and spin visualization are separate development steps.
+The model owns its Hamiltonian and temperature and generates symmetric single-site proposals. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods returning `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model delegates its energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. Magnetic analysis observers, equilibrium validation, parameter campaigns and spin visualization are separate development steps.
