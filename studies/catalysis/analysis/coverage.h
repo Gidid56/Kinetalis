@@ -1,6 +1,7 @@
 #pragma once
 #include "catalysis/process.h"
 #include "kmc/observer.h"
+#include "physics/functions.h"
 #include "utility/file.h"
 
 #include <cstddef>
@@ -57,7 +58,7 @@ namespace studies::catalysis::analysis
 
         void snapshot(Simulation_ const& sim) override
         {
-            elapsed_ = sim.time() - start_;
+            elapsed_ = physics::ensure<physics::Domain::non_negative>(sim.time() - start_);
             if (not root_.empty())
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
                     std::format("{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
