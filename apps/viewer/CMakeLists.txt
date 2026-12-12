@@ -5,6 +5,7 @@ target_link_libraries(
     PRIVATE
         Kinetalis::dealloying_viewer
         Kinetalis::magnetism_viewer
+        Kinetalis::catalysis_viewer
 )
 
 kinetalis_target_defaults(kinetalis_viewer)
