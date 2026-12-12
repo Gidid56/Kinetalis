@@ -57,7 +57,7 @@ The shared application `kinetalis_viewer` selects a study in `apps/viewer/main.c
 
 ## Molecular visualization
 
-Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The default application entry point `run_molecules()` loads the [catalysis species schematic](../../studies/catalysis/schematics/README.md) directly, without a simulation setup or analysis plan. Select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` for live simulations.
+Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The application entry point `run_molecules()` loads the [catalysis species schematic](../../studies/catalysis/schematics/README.md) directly, without a simulation setup or analysis plan. The default entry point `run_adsorption()` opens the reversible CO adsorption example; select `run_catalysis()`, `run_magnetism()` or `run_dealloying()` in `apps/viewer/main.cpp` for other live simulations.
 
 Three display modes are available:
 
