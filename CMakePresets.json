@@ -168,8 +168,7 @@
       "displayName": "Windows | Viewer | Release",
       "configurePreset": "windows-viewer-release",
       "targets": [
-        "kinetalis_viewer",
-        "kinetalis_magnetism_viewer"
+        "kinetalis_viewer"
       ]
     },
     {
@@ -177,8 +176,7 @@
       "displayName": "Windows | Viewer | Debug",
       "configurePreset": "windows-viewer-debug",
       "targets": [
-        "kinetalis_viewer",
-        "kinetalis_magnetism_viewer"
+        "kinetalis_viewer"
       ]
     },
     {

@@ -1,6 +1,6 @@
 # Viewer application
 
-The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It currently demonstrates the Ag–Au dealloying model; observer data are presented without study-specific plotting code.
+The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It demonstrates Ag–Au dealloying and classical magnetism; observer data are presented without study-specific plotting code.
 
 ## Build and run
 
@@ -15,15 +15,39 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
+The default launch runs dealloying. Select a magnetic model with an argument:
+
+~~~powershell
+.\kinetalis_viewer.exe ising
+.\kinetalis_viewer.exe xy
+.\kinetalis_viewer.exe heisenberg
+~~~
+
 ## Configure the scene
 
 Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
 
 ~~~cpp
-#include "dealloying/visualization/viewer.h"
+#include "dealloying/viewer.h"
 // Given a configured dealloying setup and analysis-plan factory:
 studies::dealloying::Viewer window;
 window.create(setup, factory);
+return window.run().exec();
+~~~
+
+For magnetic simulations, use the same entry point with study-provided setup and analysis factories:
+
+~~~cpp
+#include "magnetism/viewer.h"
+#include "magnetism/setups/setups.h"
+#include "magnetism/analysis/plans.h"
+
+using namespace physics::unit::literals;
+using namespace studies::magnetism;
+using SpinModel = HeisenbergModel;
+Viewer<SpinModel> window;
+auto setup = setups::random(SpinModel{hamiltonian::Exchange{0.01_eV}, 300_K});
+window.create(setup, analysis::plans::statistics<SpinModel>);
 return window.run().exec();
 ~~~
 

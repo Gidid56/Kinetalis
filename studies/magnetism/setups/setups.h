@@ -1,0 +1,53 @@
+#pragma once
+#include "magnetism/model.h"
+#include "physics/literals.h"
+#include <optional>
+#include <utility>
+
+namespace studies::magnetism::setups
+{
+    using namespace physics::unit::literals;
+
+    // Periodic cubic FCC lattice, also usable with other initial states.
+    inline lattice::Specification fcc(physics::quantity::Length side = 8_nm,
+        physics::quantity::Length lattice_parameter = 400_pm)
+    {
+        using enum math::Axis;
+        return {
+            .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(lattice_parameter),
+            .scale = lattice::Parameters::all(side),
+            .periodic_boundaries = x | y | z
+        };
+    }
+
+    template <class Model_>
+    Setup<Model_> random(Model_ model, lattice::Specification geometry = fcc())
+    {
+        Setup<Model_> setup;
+        setup.name = "random";
+        setup.geometry.emplace(std::move(geometry));
+        setup.model = std::move(model);
+        setup.initialize = [](lattice::SharedGeometry shared, simulation::RNG& rng) {
+            typename Model_::Microstate state{std::move(shared)};
+            state.fill(rng);
+            return state;
+        };
+        return setup;
+    }
+
+    template <class Model_>
+    Setup<Model_> aligned(Model_ model, lattice::Specification geometry = fcc(),
+        std::optional<typename Model_::Value> direction = {})
+    {
+        Setup<Model_> setup;
+        setup.name = "aligned";
+        setup.geometry.emplace(std::move(geometry));
+        setup.model = std::move(model);
+        setup.initialize = [direction](lattice::SharedGeometry shared, simulation::RNG&) {
+            typename Model_::Microstate state{std::move(shared)};
+            if (direction) state.fill(*direction);
+            return state;
+        };
+        return setup;
+    }
+}

@@ -85,6 +85,10 @@ The study focuses on atomistic dissolution and surface diffusion. Internal-pore 
 
 ## Code organization
 
-Study namespaces follow the directory structure under `studies::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics, visualization and postprocess. The root `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
+Study namespaces follow the directory structure under `studies::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics and postprocess. The root `viewer.h` supplies the typed viewer alias, and `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
 
 For geometry and initialization details, see [setups](setups/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).
+
+## Interactive visualization
+
+Include `dealloying/viewer.h` to use the typed `studies::dealloying::Viewer` alias. The viewer uses the generic atomic KMC adapter. Highlight atoms while paused to inspect eligible process locations and transition paths; set `.physical = false` for scientific observables only or `.trajectory_limit = 0` to disable replay. See the [viewer guide](../../source/viewer/README.md).

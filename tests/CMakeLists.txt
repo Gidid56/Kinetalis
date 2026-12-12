@@ -88,7 +88,7 @@ file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS
 )
 list(FILTER public_headers EXCLUDE REGEX "/(pch|literals\\.generated)\\.h$")
 if(NOT KINETALIS_BUILD_VIEWER)
-    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/|/studies/[^/]+/visualization/")
+    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/|/studies/[^/]+/viewer\\.h$")
 elseif(NOT WIN32)
     list(FILTER public_headers EXCLUDE REGEX "/source/viewer/dialog/windows\\.h$")
 endif()

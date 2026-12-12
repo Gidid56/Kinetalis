@@ -7,7 +7,6 @@ on:
       - 'source/**'
       - 'studies/**'
       - 'apps/viewer/**'
-      - 'apps/magnetism_viewer/**'
       - 'apps/CMakeLists.txt'
       - 'resources/shaders/**'
       - 'cmake/**'

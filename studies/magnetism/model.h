@@ -2,6 +2,8 @@
 #include "microstate/spin/spins.h"
 #include "hamiltonian/exchange.h"
 #include "physics/quantities.h"
+#include "metropolis/simulation.h"
+#include "batch/campaign.h"
 #include <cmath>
 #include <concepts>
 #include <stdexcept>
@@ -76,4 +78,13 @@ namespace studies::magnetism
         Hamiltonian hamiltonian_;
         Temperature temperature_;
     };
+
+    using IsingModel = Model<microstate::spin::Ising>;
+    using XYModel = Model<microstate::spin::XY>;
+    using HeisenbergModel = Model<microstate::spin::Heisenberg>;
+
+    template <class Model_> using Setup = simulation::Setup<Model_>;
+    template <class Model_> using Simulation = metropolis::Simulation<Model_>;
+    template <class Model_> using AnalysisPlan = simulation::AnalysisPlan<Simulation<Model_>>;
+    template <class Model_> using Campaign = batch::Campaign<Simulation<Model_>>;
 }
