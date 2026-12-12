@@ -159,7 +159,7 @@ For example, if two replicates contain:
 
 The corresponding mean and median radii are 3 nm and 5 nm, respectively, with a sample standard deviation of approximately 1.414 nm at each step.
 
-In sparse kinetic-statistics datasets, an omitted class in an observed snapshot counts as zero. Missing snapshots and invalid pore extents represent unavailable measurements. Aggregation aligns observations by matching keys.
+In sparse kinetic-statistics datasets, an omitted class in an observed snapshot counts as zero. Missing snapshots and invalid pore extents represent unavailable measurements. Aggregation aligns observations by matching keys. If a value column contains a nonfinite observation (for example, the acceptance fraction before the first attempted move), its mean, median and standard deviation are undefined and reported as `nan`. Other columns remain independent; the sample count still describes the number of contributing rows.
 
 Campaigns with multiple replicates are aggregated automatically after successful execution. Existing results can also be processed separately:
 
