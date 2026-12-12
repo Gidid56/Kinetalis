@@ -47,11 +47,16 @@ namespace
             batch::Runner runner{ root, 1, false };
             const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
-                campaign.name = "seeds";
-                campaign.seed = std::string{seed};
-                campaign.replicate_count = 4;
+                campaign.parameters.name = "seeds";
+                campaign.parameters.seed = std::string{seed};
+                campaign.parameters.replicate_count = 4;
                 for (int i{}; i < 3; ++i)
-                    campaign.setups.push_back(make_batch_setup());
+                {
+                    auto setup = make_batch_setup();
+                    setup.name = "setup, " + std::to_string(i);
+                    campaign.setups.push_back(std::move(setup));
+                }
+                ut::expect(campaign.sample_count() == 12u);
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                     plan.add<kmc::observers::Settings>(path);
@@ -71,6 +76,11 @@ namespace
             ut::expect(std::filesystem::exists(sample / "geometry.txt"));
             ut::expect(std::filesystem::exists(sample / "microstate.txt"));
             ut::expect(not std::filesystem::exists(sample / "lattice.txt"));
+            const auto descriptions{ utility::csv::Table{}.read(root / "seeds" / "setups") };
+            ut::expect(descriptions.size() == 4u);
+            if (descriptions.size() == 4u)
+                for (std::size_t i{}; i < 3; ++i)
+                    ut::expect(descriptions[i + 1][1] == ("setup, " + std::to_string(i)));
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)
@@ -106,8 +116,8 @@ namespace
             batch::Runner runner{ root, 1, false };
             const auto success{ runner.run<TestSimulation>([&] {
                 batch::Campaign<TestSimulation> campaign;
-                campaign.name = "dispatch";
-                campaign.replicate_count = 3;
+                campaign.parameters.name = "dispatch";
+                campaign.parameters.replicate_count = 3;
                 for (int i{}; i < 2; ++i)
                 {
                     auto setup{ make_batch_setup() };
@@ -172,8 +182,8 @@ namespace
                 batch::Runner runner{ root, 1, false };
                 auto const success{ runner.run<TestSimulation>([&] {
                     batch::Campaign<TestSimulation> campaign;
-                    campaign.name = fail ? "failure" : "success";
-                    campaign.replicate_count = 1;
+                    campaign.parameters.name = fail ? "failure" : "success";
+                    campaign.parameters.replicate_count = 1;
                     campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
                         simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
@@ -186,7 +196,7 @@ namespace
                             plan.add<StopWithoutStepping>(false);
                         return plan;
                     };
-                    campaign.postprocessor = [&](std::filesystem::path const&) { postprocessed = true; };
+                    campaign.parameters.postprocessor = [&](std::filesystem::path const&) { postprocessed = true; };
                     return campaign;
                 }) };
                 ut::expect(success == not fail);

@@ -79,8 +79,10 @@ using namespace physics::unit::literals;
 
 const auto successful = runner.run<dealloying::Simulation>([] {
     return dealloying::Campaign{
-        .name = "smoke-test",
-        .replicate_count = 2,
+        .parameters = {
+            .name = "smoke-test",
+            .replicate_count = 2,
+        },
         .setups = {
             dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm)
         },

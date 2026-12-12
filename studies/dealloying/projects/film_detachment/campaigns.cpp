@@ -57,9 +57,11 @@ namespace studies::dealloying::projects::film_detachment
         Campaign make_campaign(std::string name, std::size_t replicates, simulation::Step steps, bool snapshots)
         {
             return Campaign{
-                .name = std::move(name),
-                .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                .replicate_count = replicates,
+                .parameters = {
+                    .name = std::move(name),
+                    .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
+                    .replicate_count = replicates,
+                },
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
                     plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)

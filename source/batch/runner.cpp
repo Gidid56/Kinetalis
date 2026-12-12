@@ -36,30 +36,14 @@ namespace batch
             throw std::invalid_argument{"Batch concurrency must be positive."};
     }
 
-    bool Runner::run_impl(std::function<Execution()> const& factory)
+    bool Runner::run_impl(std::function<bool()> const& operation)
     {
         if (std::exchange(used_, true))
             throw std::logic_error{ "Runner can only be used once." };
 
         try
         {
-            auto const execution = factory();
-            initialize(execution);
-
-            write_init(execution);
-            run_samples(execution);
-            write_final();
-
-            if (counts_[sample::State::failed] != 0)
-            {
-                if (verbose_)
-                    std::print(stderr, "Postprocessing skipped: campaign contains failed samples.\n");
-                return false;
-            }
-
-            postprocess(execution.postprocessor);
-
-            return true;
+            return operation();
         }
         catch (std::exception const& exception)
         {
@@ -69,14 +53,34 @@ namespace batch
         }
     }
 
-    void Runner::initialize(Execution const& execution)
+    bool Runner::execute(CampaignParameters const& parameters, Execution const& execution)
     {
-        setup_count_ = execution.setup_names.size();
-        replicate_count_ = execution.replicate_count;
-        campaign_path_ = file::create_unique_directory(results_path_,
-            execution.name.empty() ? "campaign" : execution.name);
+        initialize(parameters, execution.setup_count);
 
-        generate_seeds(execution.seed);
+        write_init(execution);
+        run_samples(execution);
+        write_final();
+
+        if (counts_[sample::State::failed] != 0)
+        {
+            if (verbose_)
+                std::print(stderr, "Postprocessing skipped: campaign contains failed samples.\n");
+            return false;
+        }
+
+        postprocess(parameters.postprocessor);
+
+        return true;
+    }
+
+    void Runner::initialize(CampaignParameters const& parameters, std::size_t setup_count)
+    {
+        setup_count_ = setup_count;
+        replicate_count_ = parameters.replicate_count;
+        campaign_path_ = file::create_unique_directory(results_path_,
+            parameters.name.empty() ? "campaign" : parameters.name);
+
+        generate_seeds(parameters.seed);
 
         if (verbose_)
             terminal_ = std::make_unique<Terminal>(sample_count(), worker_count());
@@ -126,7 +130,7 @@ namespace batch
                 campaign_info());
 
         write_campaign(execution);
-        write_setups(execution.setup_names);
+        write_setups(execution);
         write_samples();
     }
 
@@ -139,16 +143,16 @@ namespace batch
         file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
 
-    void Runner::write_setups(std::vector<std::string> const& setup_names) const
+    void Runner::write_setups(Execution const& execution) const
     {
         std::string text{ "setup,description\n" };
 
-        for (std::size_t setup_index{}; auto const& name : setup_names)
+        for (std::size_t index{}; index < execution.setup_count; ++index)
             std::format_to(
                 std::back_inserter(text),
                 "{},{}\n",
-                setup_index++,
-                csv::Table::encode_field(name));
+                index,
+                csv::Table::encode_field(execution.setup_name(index)));
 
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }
@@ -254,7 +258,7 @@ namespace batch
         if (not postprocessor)
             return;
 
-        std::invoke(postprocessor, campaign_path_);
+        postprocessor(campaign_path_);
         if (verbose_)
             std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
     }

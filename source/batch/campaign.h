@@ -10,17 +10,22 @@
 
 namespace batch
 {
-    template <class Simulation_>
-    struct Campaign
+    struct CampaignParameters
     {
         std::string name{};
         std::string seed{};
         std::size_t replicate_count{ 1 };
+        Postprocessor postprocessor;
+    };
+
+    template <class Simulation_>
+    struct Campaign
+    {
+        CampaignParameters parameters;
         std::vector<typename Simulation_::Setup> setups;
         simulation::PlanFactory<Simulation_> analysis_plan;
-        Postprocessor postprocessor;
 
-        constexpr std::size_t sample_count() const { return setups.size() * replicate_count; }
+        constexpr std::size_t sample_count() const { return setups.size() * parameters.replicate_count; }
     };
 
     namespace campaign

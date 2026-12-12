@@ -18,9 +18,11 @@ namespace studies::dealloying::projects::nanorod
         {
             const auto diameter{ 2u * chemistry::Atom{chemistry::Element::Au}.display_radius() };
             Campaign campaign{
-                .name = junction ? "nanorod junction size scan" : "nanorod size scan",
-                .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                .replicate_count = 1,
+                .parameters = {
+                    .name = junction ? "nanorod junction size scan" : "nanorod size scan",
+                    .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
+                    .replicate_count = 1,
+                },
                 .analysis_plan = [](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
                     plan.add<kmc::observers::Time>(path);

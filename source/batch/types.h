@@ -9,6 +9,7 @@
 
 namespace batch
 {
+    struct CampaignParameters;
     template <class Simulation_>
     struct Campaign;
 

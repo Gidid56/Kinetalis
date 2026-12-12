@@ -21,9 +21,11 @@ namespace studies::dealloying::projects::nanoparticle
         constexpr std::array<physics::Fraction, 3> compositions{ 0.15, 0.25, 0.35 };
 
         Campaign campaign{
-            .name = "nanoparticle size scan",
-            .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-            .replicate_count = 1,
+            .parameters = {
+                .name = "nanoparticle size scan",
+                .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
+                .replicate_count = 1,
+            },
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan = analysis::plans::basic(path);
                 plan.add<kmc::observers::Time>(path);

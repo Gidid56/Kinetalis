@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -24,32 +25,25 @@ public:
     template <class Simulation_>
     bool run(CampaignFactory<Simulation_> factory)
     {
-        return run_impl([this, &factory] {
-            auto campaign = std::make_shared<Campaign<Simulation_>>(factory());
-
-            Execution execution;
-            execution.name = std::move(campaign->name);
-            execution.seed = std::move(campaign->seed);
-            execution.replicate_count = campaign->replicate_count;
-            execution.setup_names.reserve(campaign->setups.size());
-            for (auto const& setup : campaign->setups)
-                execution.setup_names.push_back(setup.name);
-            execution.postprocessor = std::move(campaign->postprocessor);
-
-            execution.observer_settings = [campaign](std::filesystem::path const& path) {
-                auto plan = campaign->analysis_plan(path);
-                return std::pair{plan.output_resolution(), plan.settings()};
-            };
-
-            execution.run_sample = [this, campaign](std::size_t setup_index,
-                simulation::Seed const& seed, std::filesystem::path const& path) {
-                auto setup = campaign->setups[setup_index];
-                setup.seed = seed;
-                Simulation_ simulation{setup, &geometry_cache_};
-                auto plan = campaign->analysis_plan(path);
-                simulation.run(plan);
-            };
-            return execution;
+        return run_impl([&] {
+            auto const campaign = factory();
+            return execute(campaign.parameters, {
+                .setup_count = campaign.setups.size(),
+                .setup_name = [&](std::size_t index) -> std::string_view {
+                    return campaign.setups[index].name;
+                },
+                .observer_settings = [&](auto const& path) {
+                    auto plan = campaign.analysis_plan(path);
+                    return std::pair{plan.output_resolution(), plan.settings()};
+                },
+                .run_sample = [&](std::size_t index, auto const& seed, auto const& path) {
+                    auto setup = campaign.setups[index];
+                    setup.seed = seed;
+                    Simulation_ simulation{setup, &geometry_cache_};
+                    auto plan = campaign.analysis_plan(path);
+                    simulation.run(plan);
+                }
+            });
         });
     }
 
@@ -57,24 +51,23 @@ public:
     std::size_t worker_count() const;
 
 private:
-    // Run-local, owning callbacks. No typed campaign or simulation survives run().
+    // Borrows the typed campaign for synchronous execution only.
     struct Execution
     {
-        std::string name, seed;
-        std::size_t replicate_count{1};
-        std::vector<std::string> setup_names;
-        Postprocessor postprocessor;
+        std::size_t setup_count;
+        std::function<std::string_view(std::size_t)> setup_name;
         std::function<std::pair<std::string, std::string>(std::filesystem::path const&)> observer_settings;
         std::function<void(std::size_t, simulation::Seed const&, std::filesystem::path const&)> run_sample;
     };
 
-    bool run_impl(std::function<Execution()> const&);
-    void initialize(Execution const&);
+    bool run_impl(std::function<bool()> const&);
+    bool execute(CampaignParameters const&, Execution const&);
+    void initialize(CampaignParameters const&, std::size_t setup_count);
     void generate_seeds(std::string const&);
 
     void write_init(Execution const&) const;
     void write_campaign(Execution const&) const;
-    void write_setups(std::vector<std::string> const&) const;
+    void write_setups(Execution const&) const;
     void write_samples() const;
     void write_final() const;
 
