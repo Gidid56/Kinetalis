@@ -1,5 +1,7 @@
 #pragma once
 #include "catalysis/model.h"
+#include "catalysis/adsorption.h"
+#include "coverage.h"
 #include "kmc/observers/settings.h"
 #include "kmc/observers/time.h"
 #include "microstate/recorder.h"
@@ -15,7 +17,17 @@ namespace studies::catalysis::analysis::plans
         plan.add<kmc::observers::Settings>(path);
         plan.add<kmc::observers::Time>(path);
         plan.add<simulation::Performance>(path);
+        plan.add<Coverage>(path).set_resolution({100, 1.0});
         return plan;
     }
 
+    inline AdsorptionPlan adsorption(std::filesystem::path const& path)
+    {
+        AdsorptionPlan plan;
+        plan.add<kmc::observers::Settings>(path);
+        plan.add<kmc::observers::Time>(path);
+        plan.add<simulation::Performance>(path);
+        plan.add<Coverage>(path).set_resolution({100, 1.0});
+        return plan;
+    }
 }
