@@ -9,6 +9,7 @@ target_sources(
         chemistry/species.cpp
         lattice/geometry.cpp
         microstate/element/elements.cpp
+        microstate/molecule/molecules.cpp
         microstate/spin/spins.cpp
         microstate/xyz.cpp
 
