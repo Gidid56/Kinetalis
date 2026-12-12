@@ -13,4 +13,4 @@ namespace studies::dealloying::kinetics::gtc
                                   std::span<lattice::Position const> occupied_supports,
                                   lattice::Distance nearest_neighbor_distance,
                                   double width = default_distance_width);
-
+}
