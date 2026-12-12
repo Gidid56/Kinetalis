@@ -42,7 +42,7 @@ int run_molecules()
 
     auto state = schematics::species();
     viewer::Viewer window;
-    window.load(state).align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
+    window.load(state);
     return window.exec();
 }
 
@@ -51,7 +51,6 @@ int run_zgb()
     using namespace studies::catalysis;
 
     ZGBViewer viewer{ setups::zgb(.45, 200), analysis::plans::zgb };
-    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
 
@@ -60,7 +59,6 @@ int run_ruo2()
     using namespace studies::catalysis;
 
     RuO2Viewer viewer{ setups::ruo2(), analysis::plans::ruo2 };
-    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
 
@@ -69,7 +67,6 @@ int run_pdo()
     using namespace studies::catalysis;
 
     PdOViewer viewer{ setups::pdo(), analysis::plans::pdo };
-    viewer.align_camera_to(math::Vector<3>{1., 1., 2.}.normalized());
     return viewer.run().exec();
 }
 
