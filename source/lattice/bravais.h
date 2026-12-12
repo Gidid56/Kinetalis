@@ -3,6 +3,7 @@
 #include "types.h"
 
 #include <numbers>
+#include <string_view>
 
 namespace lattice
 {
@@ -25,6 +26,28 @@ namespace lattice
         cF, // Cubic face-centered
     };
     // NOLINTEND(readability-identifier-naming)
+
+    constexpr std::string_view name(Bravais bravais)
+    {
+        switch (bravais)
+        {
+            case Bravais::aP: return "Primitive triclinic";
+            case Bravais::mP: return "Primitive monoclinic";
+            case Bravais::mS: return "Base-centered monoclinic";
+            case Bravais::oP: return "Primitive orthorhombic";
+            case Bravais::oS: return "Base-centered orthorhombic";
+            case Bravais::oI: return "Body-centered orthorhombic";
+            case Bravais::oF: return "Face-centered orthorhombic";
+            case Bravais::tP: return "Primitive tetragonal";
+            case Bravais::tI: return "Body-centered tetragonal";
+            case Bravais::hR: return "Rhombohedral";
+            case Bravais::hP: return "Primitive hexagonal";
+            case Bravais::cP: return "Primitive cubic";
+            case Bravais::cI: return "Body-centered cubic";
+            case Bravais::cF: return "Face-centered cubic";
+        }
+        return "Unknown";
+    }
 
     enum class System
     {
