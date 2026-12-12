@@ -15,9 +15,10 @@ namespace
     struct SecondModel {};
 
     template <class M_>
-    struct TestSimulation : kmc::Simulation
+    struct TestSimulation : simulation::Base
     {
         using Model = M_;
+        using ObserverRegistry = kmc::ObserverRegistry;
     };
 
     using First = TestSimulation<FirstModel>;
@@ -58,7 +59,7 @@ namespace
             FirstPlan plan;
             auto& generic{ plan.add<GenericObserver>() };
             auto& local{ plan.add<LocalObserver>() };
-            auto& limit{ plan.add<control::StepLimit>(10) };
+            auto& limit{ plan.add<control::StepLimit>().set_limit(10) };
             static_assert(std::same_as<decltype(generic), GenericObserver<First>&>);
             static_assert(std::same_as<decltype(limit), control::StepLimit<First>&>);
 

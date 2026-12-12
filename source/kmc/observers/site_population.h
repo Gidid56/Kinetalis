@@ -27,8 +27,7 @@ namespace kmc::observers
     public:
         void describe(simulation::Observables& out) const override
         {
-            auto& plot = out.plot("Surface site populations", simulation::ObservableKind::distribution,
-                "Count", "", "Coordination");
+            auto& plot = out.distribution("Surface site populations", "Count", "", "Coordination");
             for (auto element : elements_)
             {
                 simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
@@ -42,8 +41,7 @@ namespace kmc::observers
             }
             if (last_data_.residence_time.value() > 0.0)
             {
-                auto& weighted = out.plot("Time-weighted surface populations", simulation::ObservableKind::distribution,
-                    "Population fraction", "", "Coordination");
+                auto& weighted = out.distribution("Time-weighted surface populations", "Population fraction", "", "Coordination");
                 for (auto element : elements_)
                 {
                     simulation::ObservableCurve curve{std::string{magic_enum::enum_name(element)}, {}, {}};
@@ -59,7 +57,6 @@ namespace kmc::observers
             }
         }
         explicit SitePopulation(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Microstate = typename Simulation_::Microstate;
         static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
@@ -129,10 +126,8 @@ namespace kmc::observers
                 utility::file::write<utility::file::Type::csv>((root_ / name()) / file, header);
         }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected | Subscription::processed;
-        }
+        bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
 
         void observe_selected(kmc::event::Record const& record) override
         {
@@ -164,8 +159,7 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            if (record.outcome == kmc::event::Outcome::accepted)
-                update(record.sites(), true);
+            update(record.sites(), true);
         }
 
         void snapshot(Simulation_ const& simulation) override

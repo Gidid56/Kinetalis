@@ -158,7 +158,7 @@ namespace studies::dealloying::projects::mechanism
             .setups = std::move(setups),
             .analysis_plan = [](std::filesystem::path const& path) {
                 auto plan{ plans::regime_outcome(path) };
-                plan.get<control::WallTimeLimit>().set_cap(8_h);
+                plan.get<control::WallTimeLimit>().set_limit(8_h);
                 return plan;
             },
             .postprocessor = dealloying::postprocess::summarize_regimes,

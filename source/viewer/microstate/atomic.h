@@ -25,7 +25,7 @@ namespace viewer::atomic
     using Overlay = std::function<void(Microstate const&,
         std::span<lattice::Index const>, std::vector<rendering::Sphere>&)>;
 
-    class AtomicReplay;
+    class Replay;
 
     class View final : public PhysicalView
     {
@@ -42,30 +42,30 @@ namespace viewer::atomic
         void show_controls() override;
         std::vector<VisibilityControl> visibility_controls() override;
         void show_inspection() override;
-        Replay* replay() noexcept override;
+        viewer::Replay* replay() noexcept override;
 
-        AtomicReplay& enable_replay(std::size_t max_records);
+        Replay& enable_replay(std::size_t max_records);
         void display(Microstate const& state) noexcept { displayed_ = &state; }
         void publish_sites(std::span<lattice::Index const>, bool moves_atom, Microstate const&);
 
     private:
-        static std::uint64_t pack(State) noexcept;
-        static State unpack(std::uint64_t) noexcept;
+        static std::uint32_t pack(State) noexcept;
+        static State unpack(std::uint32_t) noexcept;
         static State capture(Microstate::Site const&) noexcept;
         void publish(Microstate::Site const&) noexcept;
-        void update(lattice::Index);
+        void update(lattice::Index, State);
         void update_all();
         void update_overlays();
 
         Microstate const& live_;
         Microstate const* displayed_;
         Overlay overlay_;
-        StateBuffer<std::uint64_t> states_;
+        StateBuffer<std::uint32_t> states_;
         std::unique_ptr<std::atomic_bool[]> highlighted_;
         std::atomic<ObjectId> selected_{}; // Atom tracked by the worker.
         std::optional<ObjectId> inspected_site_; // Render-thread override: inspect a fixed site (0 clears inspection).
         rendering::Spheres spheres_;
-        std::unique_ptr<AtomicReplay> replay_;
+        std::unique_ptr<Replay> replay_;
         ViewMode mode_{ViewMode::coordination};
         Task task_{Task::pause};
         bool show_bulk_{}, overlays_dirty_{true};

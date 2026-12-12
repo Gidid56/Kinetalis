@@ -63,10 +63,10 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             ut::expect(simulation.run_duration() == physics::quantity::Duration{});
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>() };
-            plan.add<control::StepLimit>(20);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(20);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.step() == simulation::Step{20});
             ut::expect(probe.initial == physics::quantity::Duration{});
@@ -88,18 +88,18 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> first;
-            first.add<control::StepLimit>(5);
-            first.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> first;
+            first.add<control::StepLimit>().set_limit(5);
+            first.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(first) == simulation::Status::analysed);
             ut::expect(not first.get<control::RejectionLimit>().stop_requested(simulation));
             const auto start_time{ simulation.time() };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> second;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> second;
             auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
 
-            second.add<control::StepLimit>(14);
-            second.add<control::RejectionLimit>(4096);
+            second.add<control::StepLimit>().set_limit(14);
+            second.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(second) == simulation::Status::analysed);
             ut::expect(not second.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(probe.starts == 1u and probe.completions == 1u);
@@ -116,10 +116,12 @@ namespace
             {
                 bool rejected{};
                 std::string_view name() const override { return "stop-after-rejection"; }
+                bool observes_selected() const override { return true; }
                 void observe_selected(event::Record const& record) override
                 {
                     rejected = record.outcome == event::Outcome::rejected;
                 }
+                bool observes_stopping() const override { return true; }
                 bool stop_requested(TestSimulation const& simulation) const override
                 {
                     return rejected or simulation.step() >= 120;
@@ -141,7 +143,7 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
             auto& stop{ plan.add<StopAfterRejection>() };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -173,7 +175,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             plan.add<kmc::observers::KineticActivity>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
@@ -197,25 +199,21 @@ namespace
         "kinetic statistics request only the necessary observer services"_test = [] {
             using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             using Outcome = event::Outcome;
-            using Subscription = kmc::Subscription;
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> accepted;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> accepted;
             auto const& a{ accepted.add<Statistics>().set_outcomes({ Outcome::accepted }) };
-            ut::expect(not accepted.requires_class_counts());
-            ut::expect(kmc::has_subscription(
-                static_cast<kmc::Observer<TestSimulation> const&>(a).subscriptions(), Subscription::selected));
+            ut::expect(not kmc::requires_class_counts(accepted));
+            ut::expect(static_cast<kmc::Observer<TestSimulation> const&>(a).observes_selected());
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> active;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> active;
             auto const& b{ active.add<Statistics>().set_outcomes({ Outcome::active }) };
-            ut::expect(active.requires_class_counts());
-            ut::expect(not kmc::has_subscription(
-                static_cast<kmc::Observer<TestSimulation> const&>(b).subscriptions(), Subscription::selected));
+            ut::expect(kmc::requires_class_counts(active));
+            ut::expect(not static_cast<kmc::Observer<TestSimulation> const&>(b).observes_selected());
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> all;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> all;
             auto const& c{ all.add<Statistics>() };
-            ut::expect(all.requires_class_counts());
-            ut::expect(kmc::has_subscription(
-                static_cast<kmc::Observer<TestSimulation> const&>(c).subscriptions(), Subscription::selected));
+            ut::expect(kmc::requires_class_counts(all));
+            ut::expect(static_cast<kmc::Observer<TestSimulation> const&>(c).observes_selected());
         };
 
         "occupation-based measurements agree with full scans after every event"_test = [] {
@@ -226,7 +224,8 @@ namespace
                     kmc::observers::Composition<TestSimulation> const& composition)
                     : sim_{ sim }, surface_{ surface }, populations_{ populations }, composition_{ composition } {}
                 std::string_view name() const override { return "verify_local_measurements"; }
-                Subscription subscriptions() const override { return Subscription::processed; }
+                bool observes_snapshots() const override { return false; }
+                bool observes_processed() const override { return true; }
                 void observe_processed(event::Record const&) override
                 {
                     auto const& crystal{ sim_.microstate() };
@@ -277,13 +276,13 @@ namespace
                     };
 
                 TestSimulation simulation{ setup };
-                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+                simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                 auto& surface{ plan.add<kmc::observers::Surface>() };
                 auto& populations{ plan.add<kmc::observers::SitePopulation>() };
                 auto& composition{ plan.add<kmc::observers::Composition>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations, composition) };
-                plan.add<control::StepLimit>(8);
-                plan.add<control::RejectionLimit>(4096);
+                plan.add<control::StepLimit>().set_limit(8);
+                plan.add<control::RejectionLimit>().set_limit(4096);
 
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
                 ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
@@ -305,7 +304,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             plan.add<kmc::observers::Composition>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
@@ -322,7 +321,7 @@ namespace
                 .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
             plan.add<CheckingObserver>(32, setup.model.processes());
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));

@@ -15,6 +15,7 @@ A typed [session](session.h) owns the simulation and its analysis plan. The view
 ## Usage
 
 ~~~cpp
+#include "viewer/viewer.h"
 #include "viewer/kmc/atomic.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
@@ -28,14 +29,14 @@ window.create<Simulation>(setup, analysis::plans::statistics);
 return window.run().exec();
 ~~~
 
-The atomic KMC adapter registers the appropriate default physical visualization. For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. The external static microstate must outlive its scene. For a new simulation algorithm, implement a specialization of `SimulationVisualization<Simulation_>` or pass a binding function that receives the typed session and returns a physical view.
+The atomic KMC adapter registers the appropriate default physical visualization. For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. `create()` returns the viewer for fluent chaining; the binding's state and plan references are for configuration and registered adapters, not unrestricted concurrent access. For a new simulation algorithm, implement a specialization of `SimulationVisualization<Simulation_>` or pass a binding function that receives the concrete simulation and its analysis plan during configuration and returns a physical view.
 
 To customize the atomic KMC view, supply an explicit binding function:
 
 ~~~cpp
 window.create<Simulation>(setup, analysis::plans::statistics,
-    [](auto& session) {
-        return viewer::adapters::connect_atomic(session, {
+    [](auto const& simulation, auto& plan) {
+        return viewer::adapters::connect_atomic(simulation, plan, {
             .trajectory_limit = 500'000
         });
     });
@@ -49,7 +50,7 @@ The atomic view supplies species and coordination color modes, bulk visibility, 
 
 The sphere renderer accepts only graphical position, radius, color and object ID. Local updates are uploaded as a dirty range rather than unconditionally replacing the entire GPU buffer. Picking uses a separate unsigned 32-bit integer framebuffer and shader; zero denotes no selectable object. Mesh draw-count and hardware memory limits still apply. Generic line and wire-arrow rendering is available for overlays and future spin visualization. Solid selectable spin arrows and the spin microstate adapter will be implemented with the spin model.
 
-The [state buffer](synchronization/state_buffer.h) coalesces updates per site. It publishes the latest packed state through lock-free atomics and dirty bits. The rendering thread never reads a live mutable microstate. Paused physical inspection and overlays may access the displayed state after the worker has stopped.
+The [state buffer](synchronization/state_buffer.h) coalesces updates per site. It publishes the latest 32-bit packed state through lock-free atomics and dirty bits. The rendering thread never reads a live mutable microstate. Paused physical inspection and overlays may access the displayed state after the worker has stopped.
 
 ## Scientific visualization
 

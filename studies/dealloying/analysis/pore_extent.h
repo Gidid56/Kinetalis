@@ -38,8 +38,7 @@ public:
 
     void describe(simulation::Observables& out) const override
     {
-        auto& plot = out.plot("Directional pore extent", simulation::ObservableKind::history,
-            "Support distance", "nm");
+        auto& plot = out.history("Directional pore extent", "Support distance", "nm");
         for (std::size_t i{}; i < directions.size(); ++i)
             plot.curves.push_back({std::format("Direction {}", i + 1), {},
                 {last_data_.valid ? last_data_.radii[i].value() / 1e-9 : std::numeric_limits<double>::quiet_NaN()}});
@@ -47,7 +46,6 @@ public:
 
 
 private:
-    Subscription subscriptions() const override { return Subscription::snapshot; }
     std::string_view name() const override { return "pore_extent"; }
 
     void initialize(Simulation const&) override;

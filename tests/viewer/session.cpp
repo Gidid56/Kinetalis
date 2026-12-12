@@ -45,18 +45,18 @@ namespace
 
     ut::suite<"viewer.session"> tests = [] {
         "state transfer coalesces updates and handles partial words"_test = [] {
-            viewer::StateBuffer<std::uint64_t> buffer{65};
+            viewer::StateBuffer<std::uint32_t> buffer{65};
             buffer.publish(0, 1);
             buffer.publish(0, 9);
             buffer.publish(64, 7);
-            std::vector<std::pair<std::size_t, std::uint64_t>> seen;
+            std::vector<std::pair<std::size_t, std::uint32_t>> seen;
             ut::expect(buffer.consume([&](auto i, auto state) { seen.emplace_back(i, state); }));
             ut::expect(seen.size() == std::size_t{2});
-            ut::expect(seen.front().first == std::size_t{0} and seen.front().second == std::uint64_t{9});
-            ut::expect(seen.back().first == std::size_t{64} and seen.back().second == std::uint64_t{7});
+            ut::expect(seen.front().first == std::size_t{0} and seen.front().second == std::uint32_t{9});
+            ut::expect(seen.back().first == std::size_t{64} and seen.back().second == std::uint32_t{7});
             ut::expect(not buffer.consume([](auto, auto) {}));
             buffer.mark(64);
-            ut::expect(buffer.consume([](auto, auto value) { ut::expect(value == std::uint64_t{7}); }));
+            ut::expect(buffer.consume([](auto, auto value) { ut::expect(value == std::uint32_t{7}); }));
         };
 
         "non KMC session publishes actual independent snapshot coordinates"_test = [] {
@@ -64,7 +64,7 @@ namespace
                 simulation::AnalysisPlan<TestSimulation> plan;
                 plan.add<Measurement>("fast").set_resolution({2, 1.0});
                 plan.add<Measurement>("slow").set_resolution({3, 1.0});
-                plan.add<control::StepLimit>(5);
+                plan.add<control::StepLimit>().set_limit(5);
                 return plan;
             }};
             ut::expect(session.algorithm_name().empty());
@@ -84,6 +84,25 @@ namespace
             ut::expect(slow.y == std::vector<double>{0, 6, 10});
             ut::expect(fast.coordinates.back().attempts == simulation::Step{10});
             ut::expect(slow.coordinates[1].step == simulation::Step{3});
+        };
+
+        "viewer bindings configure the session once before execution"_test = [] {
+            viewer::Session<TestSimulation> session{{}, [](auto const&) {
+                simulation::AnalysisPlan<TestSimulation> plan;
+                plan.add<control::StepLimit>().set_limit(2);
+                return plan;
+            }};
+            auto binding = [](TestSimulation const& sim, auto& plan) {
+                plan.template add<Measurement>("bound").set_resolution({1, 1.0});
+                return sim.step();
+            };
+            ut::expect(session.prepare(binding) == simulation::Step{0});
+            ut::expect(ut::throws<std::logic_error>([&] { session.prepare(binding); }));
+            session.run({});
+            viewer::ScientificHistory history;
+            history.consume(session.samples().consume());
+            auto const& curve = history.panels.at({0, "Attempts"}).curves.at("Attempts");
+            ut::expect(curve.y == std::vector<double>{0, 2, 4});
         };
 
         "history defaults to accepted steps and honors available observer coordinates"_test = [] {

@@ -1,41 +1,26 @@
 #pragma once
 #include "types.h"
 #include "simulation/observer.h"
-#include <magic_enum/magic_enum_bitwise.hpp>
 #include <algorithm>
 #include <vector>
 
 namespace kmc
 {
-    // Independent capability; a general observer may implement this directly.
+    class ObserverRegistry;
+
+    // Optional KMC event capability. Selected events precede modification;
+    // processed events are delivered only after accepted state/rate updates.
     class EventObserver
     {
     public:
-        using SimulationBase = kmc::Simulation;
+        using RequiredRegistry = ObserverRegistry;
         virtual ~EventObserver() = default;
         virtual void observe_selected(event::Record const&) {}
         virtual void observe_processed(event::Record const&) {}
-        virtual bool observes_selected() const { return true; }
-        virtual bool observes_processed() const { return true; }
+        virtual bool observes_selected() const { return false; }
+        virtual bool observes_processed() const { return false; }
         virtual bool requires_class_counts() const { return false; }
     };
-
-    enum class Subscription : std::uint8_t
-    {
-        none = 0,
-        selected = 1 << 0,
-        processed = 1 << 1,
-        snapshot = 1 << 2,
-        stopping = 1 << 3,
-        all = 0x0f,
-    };
-
-    MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Subscription);
-
-    constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
-    {
-        return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
-    }
 
     struct Snapshot
     {
@@ -45,25 +30,11 @@ namespace kmc
         friend bool operator==(Snapshot const&, Snapshot const&) = default;
     };
 
-    // Convenience interface for observers that need typed KMC lifecycle hooks.
     template <class Simulation_>
     class Observer : public simulation::Observer<Simulation_>, public EventObserver
     {
     public:
-        using SimulationBase = kmc::Simulation;
-        using simulation::Observer<Simulation_>::Observer;
-        using Subscription = kmc::Subscription;
         using Snapshot = kmc::Snapshot;
-        static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
-        { return kmc::has_subscription(flags, flag); }
-
-        virtual Subscription subscriptions() const { return Subscription::all; }
-
-        bool observes_snapshots() const final { return has_subscription(subscriptions(), Subscription::snapshot); }
-        bool observes_stopping() const final { return has_subscription(subscriptions(), Subscription::stopping); }
-        bool observes_selected() const final { return has_subscription(subscriptions(), Subscription::selected); }
-        bool observes_processed() const final { return has_subscription(subscriptions(), Subscription::processed); }
-
     };
 
     // Selected statically by KMC simulations, populated outside the run loop.
@@ -72,7 +43,6 @@ namespace kmc
     protected:
         void clear() noexcept
         {
-            events_.clear();
             selected_.clear();
             processed_.clear();
         }
@@ -81,7 +51,6 @@ namespace kmc
         {
             if (auto* events = dynamic_cast<EventObserver*>(&observer))
             {
-                events_.push_back(events);
                 if (events->observes_selected()) selected_.push_back(events);
                 if (events->observes_processed()) processed_.push_back(events);
             }
@@ -98,14 +67,16 @@ namespace kmc
             for (auto* observer : processed_) observer->observe_processed(record);
         }
 
-        bool requires_class_counts() const
-        {
-            return std::ranges::any_of(events_, [](auto const* observer) {
-                return observer->requires_class_counts();
-            });
-        }
-
     private:
-        std::vector<EventObserver*> events_, selected_, processed_;
+        std::vector<EventObserver*> selected_, processed_;
     };
+
+    // A configuration query does not require constructing event dispatch lists.
+    inline bool requires_class_counts(auto const& plan)
+    {
+        return std::ranges::any_of(plan, [](auto const& observer) {
+            auto const* events = dynamic_cast<EventObserver const*>(observer.get());
+            return events and events->requires_class_counts();
+        });
+    }
 }

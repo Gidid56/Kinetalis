@@ -2,6 +2,7 @@
 #include "atomic.h"
 #include "atomic_record.h"
 #include "viewer/trajectory/history.h"
+#include "viewer/trajectory/replay.h"
 #include <chrono>
 #include <thread>
 #include <cmath>
@@ -10,10 +11,10 @@
 
 namespace viewer::atomic
 {
-    class AtomicReplay final : public Replay
+    class Replay final : public viewer::Replay
     {
     public:
-        AtomicReplay(Microstate const& live, View& view, std::size_t limit)
+        Replay(Microstate const& live, View& view, std::size_t limit)
             : live_{live}, view_{view}, history_{limit} {}
 
         void before(std::span<lattice::Index const> sites, bool moves_atom)

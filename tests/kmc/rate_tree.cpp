@@ -16,8 +16,8 @@
 
 #include "kmc/rate_tree.h"
 
-static_assert(kmc::rate_tree::baseLevel <= kmc::rate_tree::maxHeight);
-static_assert(kmc::rate_tree::allocationBlockLevels > 0);
+static_assert(kmc::rate_tree::base_level <= kmc::rate_tree::max_height);
+static_assert(kmc::rate_tree::allocation_block_levels > 0);
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -28,7 +28,7 @@ namespace
     using kmc::rate_tree::BlockUpdate;
     using kmc::rate_tree::Index;
 
-    constexpr auto block_size{ std::size_t{ 1 } << kmc::rate_tree::baseLevel };
+    constexpr auto block_size{ std::size_t{ 1 } << kmc::rate_tree::base_level };
 
     // Independent reference: store the block rates and reduce a complete binary tree
     // bottom-up. This preserves the production tree's summation order without using
@@ -80,9 +80,9 @@ namespace
         "memory accounting includes allocated branches only"_test = [] {
             using namespace kmc::rate_tree;
             auto small{ make_entry(block_size) };
-            ut::expect(small->memory_bytes() == sizeof(Entry<baseLevel>));
+            ut::expect(small->memory_bytes() == sizeof(Entry<base_level>));
 
-            constexpr auto pointer_level{ baseLevel + allocationBlockLevels };
+            constexpr auto pointer_level{ base_level + allocation_block_levels };
             auto large{ make_entry(std::size_t{1} << pointer_level) };
             ut::expect(large->memory_bytes() ==
                 sizeof(Entry<pointer_level>) + 2 * sizeof(Branch<pointer_level - 1>));

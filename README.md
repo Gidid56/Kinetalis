@@ -147,14 +147,14 @@ using Model = dealloying::Model;
 auto setup = dealloying::setups::thin_film(
     0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
 
-kmc::RejectionTreeSimulation<Model> simulation{ setup };
+kmc::Simulation<Model> simulation{ setup };
 dealloying::AnalysisPlan plan;
 
 plan.add<kmc::observers::Time>("results");
 plan.add<kmc::observers::Surface>("results");
-plan.add<kmc::observers::CompositionProfile>("results", math::Axis::z)
+plan.add<kmc::observers::CompositionProfile>("results").set_axis(math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
-plan.add<control::StepLimit>(10000);
+plan.add<control::StepLimit>().set_limit(10000);
 
 simulation.run(plan);
 ~~~
@@ -230,10 +230,10 @@ using namespace physics::unit::literals;
 using namespace studies::dealloying;
 
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
-kmc::RejectionTreeSimulation<Model> simulation{setup};
+kmc::Simulation<Model> simulation{setup};
 
 auto plan = analysis::plans::statistics("results");
-plan.add<control::StepLimit>(1000);
+plan.add<control::StepLimit>().set_limit(1000);
 simulation.run(plan);
 ~~~
 

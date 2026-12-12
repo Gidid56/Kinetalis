@@ -201,9 +201,9 @@ namespace
                 << "disabled diffusion remains disabled in copied model";
             static_assert(TwoHopKinetics::invalidation_hops == 2);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TwoHopModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TwoHopModel>> plan;
             auto& observer{ plan.add<FirstAcceptedObserver>() };
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             auto const status{ simulation.run(plan) };
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
 
@@ -246,10 +246,10 @@ namespace
         "two-hop incremental updates match full reconstruction"_test = [] {
             auto setup{ make_setup<TwoHopKinetics>() };
             TwoHopSimulation simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TwoHopModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TwoHopModel>> plan;
             auto& checker{ plan.add<CheckingObserverT<TwoHopSimulation>>(
                 40, setup.model.processes()) };
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             const auto status{ simulation.run(plan) };
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed);
@@ -342,7 +342,7 @@ namespace
             TestSimulation simulation{ setup };
             expect_reference_state(simulation, setup.model.processes(), 0);
             ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(), 0.0));
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
             ut::expect(ut::eq(simulation.step(), simulation::Step{}));
             static_assert(std::same_as<decltype(simulation.rejection_fraction()), physics::Fraction>);
@@ -357,9 +357,9 @@ namespace
             for (auto const count : simulation.class_counts())
                 ut::expect(ut::eq(count, std::size_t{}));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plain;
-            plain.add<control::StepLimit>(15);
-            plain.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plain;
+            plain.add<control::StepLimit>().set_limit(15);
+            plain.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(plain) == simulation::Status::analysed);
             ut::expect(not plain.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(simulation.step(), simulation::Step{ 15 }));
@@ -370,18 +370,18 @@ namespace
             auto const keys_before{ logical_slot_keys(simulation) };
             auto const rate_before{ simulation.rate_tree().rate_sum() };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> counting;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> counting;
             counting.add<StopWithoutStepping>(true);
-            ut::expect(counting.requires_class_counts());
+            ut::expect(kmc::requires_class_counts(counting));
             ut::expect(simulation.run(counting) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
             ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> no_counting;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> no_counting;
             no_counting.add<StopWithoutStepping>(false);
-            ut::expect(not no_counting.requires_class_counts());
+            ut::expect(not kmc::requires_class_counts(no_counting));
             ut::expect(simulation.run(no_counting) == simulation::Status::analysed);
             ut::expect(not simulation.class_counts_enabled());
             for (auto const count : simulation.class_counts())
@@ -389,7 +389,7 @@ namespace
             ut::expect(logical_slot_keys(simulation) == keys_before);
             ut::expect(simulation.rate_tree().rate_sum() == rate_before);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> counting_again;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> counting_again;
             counting_again.add<StopWithoutStepping>(true);
             ut::expect(simulation.run(counting_again) == simulation::Status::analysed);
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
@@ -406,9 +406,9 @@ namespace
         "reconstruction matches every accepted event and validates rejected selections"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& checker{ plan.add<CheckingObserver>(120, setup.model.processes()) };
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             auto const status{ simulation.run(plan) };
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(status == simulation::Status::analysed) << "stopped at target step";
@@ -428,23 +428,23 @@ namespace
 
         "source and location classification preserve the trajectory for exact rates"_test = [] {
             using LocationModel = Model<Atomic, LocationKinetics, TestProcesses>;
-            RejectionTreeSimulation<LocationModel> reference{ make_setup<LocationKinetics>() };
+            kmc::Simulation<LocationModel> reference{ make_setup<LocationKinetics>() };
             using ExactModel = UncachedModel<ExactKinetics>;
-            using ExactSimulation = RejectionTreeSimulation<ExactModel>;
+            using ExactSimulation = kmc::Simulation<ExactModel>;
             ExactSimulation optimized{ make_setup<ExactKinetics, ExactModel>() };
             static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
             static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0);
-            static_assert(RejectionTreeSimulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
-            static_assert(RejectionTreeSimulation<LocationModel>::site_rate_cache_bytes_per_site == sizeof(Rate));
+            static_assert(kmc::Simulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
+            static_assert(kmc::Simulation<LocationModel>::site_rate_cache_bytes_per_site == sizeof(Rate));
             expect_same_state(reference, optimized);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<LocationModel>> reference_plan;
-            reference_plan.template add<control::StepLimit>(40);
-            reference_plan.template add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<LocationModel>> reference_plan;
+            reference_plan.template add<control::StepLimit>().set_limit(40);
+            reference_plan.template add<control::RejectionLimit>().set_limit(4096);
             reference_plan.template add<TrackClassCounts>();
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ExactModel>> optimized_plan;
-            optimized_plan.add<control::StepLimit>(40);
-            optimized_plan.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<ExactModel>> optimized_plan;
+            optimized_plan.add<control::StepLimit>().set_limit(40);
+            optimized_plan.add<control::RejectionLimit>().set_limit(4096);
             optimized_plan.add<TrackClassCounts>();
 
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
@@ -458,8 +458,8 @@ namespace
             auto compare = []<class Kinetics_>() {
                 using CachedModel = Model<Atomic, Kinetics_, TestProcesses>;
                 using NoCacheModel = UncachedModel<Kinetics_>;
-                using CachedSimulation = RejectionTreeSimulation<CachedModel>;
-                using UncachedSimulation = RejectionTreeSimulation<NoCacheModel>;
+                using CachedSimulation = kmc::Simulation<CachedModel>;
+                using UncachedSimulation = kmc::Simulation<NoCacheModel>;
                 static_assert(CachedModel::cache_site_rates);
                 static_assert(not NoCacheModel::cache_site_rates);
                 static_assert(CachedSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
@@ -479,14 +479,14 @@ namespace
 
                 for (simulation::Step target : { simulation::Step{1}, simulation::Step{20}, simulation::Step{120} })
                 {
-                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CachedModel>> cached_plan;
-                    cached_plan.template add<control::StepLimit>(target);
-                    cached_plan.template add<control::RejectionLimit>(4096);
+                    simulation::AnalysisPlan<kmc::Simulation<CachedModel>> cached_plan;
+                    cached_plan.template add<control::StepLimit>().set_limit(target);
+                    cached_plan.template add<control::RejectionLimit>().set_limit(4096);
                     cached_plan.template add<TrackClassCounts>();
 
-                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<NoCacheModel>> uncached_plan;
-                    uncached_plan.template add<control::StepLimit>(target);
-                    uncached_plan.template add<control::RejectionLimit>(4096);
+                    simulation::AnalysisPlan<kmc::Simulation<NoCacheModel>> uncached_plan;
+                    uncached_plan.template add<control::StepLimit>().set_limit(target);
+                    uncached_plan.template add<control::RejectionLimit>().set_limit(4096);
                     uncached_plan.template add<TrackClassCounts>();
 
                     ut::expect(cached.run(cached_plan) == simulation::Status::analysed);
@@ -507,7 +507,7 @@ namespace
                 using SlotKey = std::uint8_t;
             };
             using CompactModel = Model<Atomic, CompactKinetics, TestProcesses>;
-            using CompactSimulation = RejectionTreeSimulation<CompactModel>;
+            using CompactSimulation = kmc::Simulation<CompactModel>;
             static_assert(std::same_as<CompactSimulation::SlotKey, std::uint8_t>);
             static_assert(CompactSimulation::slot_storage_bytes_per_site == 4);
             static_assert(CompactSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
@@ -518,14 +518,14 @@ namespace
             CompactSimulation compact{ make_setup<CompactKinetics>(), &cache };
             expect_same_state(reference, compact);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> reference_plan;
-            reference_plan.add<control::StepLimit>(120);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> reference_plan;
+            reference_plan.add<control::StepLimit>().set_limit(120);
             reference_plan.add<TrackClassCounts>();
-            reference_plan.add<control::RejectionLimit>(4096);
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CompactModel>> compact_plan;
-            compact_plan.template add<control::StepLimit>(120);
+            reference_plan.add<control::RejectionLimit>().set_limit(4096);
+            simulation::AnalysisPlan<kmc::Simulation<CompactModel>> compact_plan;
+            compact_plan.template add<control::StepLimit>().set_limit(120);
             compact_plan.template add<TrackClassCounts>();
-            compact_plan.template add<control::RejectionLimit>(4096);
+            compact_plan.template add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(compact.run(compact_plan) == simulation::Status::analysed);
@@ -594,7 +594,7 @@ namespace
             };
             using OverflowModel = Model<Atomic, OverflowKinetics, TestProcesses>;
             ut::expect(ut::throws<std::overflow_error>([] {
-                RejectionTreeSimulation<OverflowModel> simulation{ make_setup<OverflowKinetics>() };
+                kmc::Simulation<OverflowModel> simulation{ make_setup<OverflowKinetics>() };
             }));
         };
 
@@ -612,10 +612,10 @@ namespace
             expect_same_state(independent, another);
 
             auto run = [&](TestSimulation& simulation) {
-                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                plan.add<control::StepLimit>(20);
+                simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
+                plan.add<control::StepLimit>().set_limit(20);
                 plan.add<TrackClassCounts>();
-                plan.add<control::RejectionLimit>(4096);
+                plan.add<control::RejectionLimit>().set_limit(4096);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
                 ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
                 ut::expect(simulation.step() == simulation::Step{ 20 });
@@ -638,10 +638,10 @@ namespace
             expect_same_state(full, compact);
 
             auto run = [](TestSimulation& simulation) {
-                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-                plan.add<control::StepLimit>(40);
+                simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
+                plan.add<control::StepLimit>().set_limit(40);
                 plan.add<TrackClassCounts>();
-                plan.add<control::RejectionLimit>(4096);
+                plan.add<control::RejectionLimit>().set_limit(4096);
                 ut::expect(simulation.run(plan) == simulation::Status::analysed);
                 ut::expect(simulation.step() == simulation::Step{40});
             };
@@ -653,28 +653,28 @@ namespace
         "split and uninterrupted runs yield exactly the same final state"_test = [] {
             auto setup{ make_setup() };
             TestSimulation uninterrupted{ setup }, resumed{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> one_pass;
-            one_pass.add<control::StepLimit>(40);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> one_pass;
+            one_pass.add<control::StepLimit>().set_limit(40);
             one_pass.add<TrackClassCounts>();
-            one_pass.add<control::RejectionLimit>(4096);
+            one_pass.add<control::RejectionLimit>().set_limit(4096);
             auto const full_status{ uninterrupted.run(one_pass) };
             ut::expect(not one_pass.get<control::RejectionLimit>().stop_requested(uninterrupted));
             ut::expect(full_status == simulation::Status::analysed);
             ut::expect(ut::eq(uninterrupted.step(), simulation::Step{ 40 }));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> first_phase;
-            first_phase.add<control::StepLimit>(15);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> first_phase;
+            first_phase.add<control::StepLimit>().set_limit(15);
             first_phase.add<TrackClassCounts>();
-            first_phase.add<control::RejectionLimit>(4096);
+            first_phase.add<control::RejectionLimit>().set_limit(4096);
             auto const first_status{ resumed.run(first_phase) };
             ut::expect(not first_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(first_status == simulation::Status::analysed);
             ut::expect(ut::eq(resumed.step(), simulation::Step{ 15 }));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> second_phase;
-            second_phase.add<control::StepLimit>(40);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> second_phase;
+            second_phase.add<control::StepLimit>().set_limit(40);
             second_phase.add<TrackClassCounts>();
-            second_phase.add<control::RejectionLimit>(4096);
+            second_phase.add<control::RejectionLimit>().set_limit(4096);
             auto const second_status{ resumed.run(second_phase) };
             ut::expect(not second_phase.get<control::RejectionLimit>().stop_requested(resumed));
             ut::expect(second_status == simulation::Status::analysed);

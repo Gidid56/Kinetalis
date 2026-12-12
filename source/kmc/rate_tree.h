@@ -22,9 +22,9 @@ namespace kmc::rate_tree
         Rate rate;
     };
 
-    inline constexpr std::size_t baseLevel{ 4 };
-    inline constexpr std::size_t allocationBlockLevels{ 8 };
-    inline constexpr std::size_t maxHeight{ 32 };
+    inline constexpr std::size_t base_level{ 4 };
+    inline constexpr std::size_t allocation_block_levels{ 8 };
+    inline constexpr std::size_t max_height{ 32 };
 
     // Restrict a rounded residual to the half-open interval [0,total).
     // A positive residual at the upper endpoint is a rounding artifact.
@@ -86,14 +86,14 @@ namespace kmc::rate_tree
         using Child = Branch<level - 1>;
         using Branches = std::array<Child, 2>;
 
-        static constexpr bool usePtr{ (level - baseLevel) % allocationBlockLevels == 0 };
+        static constexpr bool use_ptr{ (level - base_level) % allocation_block_levels == 0 };
 
         void construct(std::size_t required_size)
         {
             if (required_size == 0)
                 return;
 
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 if (not branches_)
                     branches_ = std::make_unique<Branches>();
 
@@ -108,9 +108,9 @@ namespace kmc::rate_tree
         // are already included in the containing object's sizeof.
         std::size_t dynamic_memory_bytes() const noexcept
         {
-            if constexpr (level < baseLevel + allocationBlockLevels)
+            if constexpr (level < base_level + allocation_block_levels)
                 return 0;
-            else if constexpr (usePtr)
+            else if constexpr (use_ptr)
             {
                 if (not branches_)
                     return 0;
@@ -162,7 +162,7 @@ namespace kmc::rate_tree
 
         auto& branch(Index index)
         {
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 return (*branches_)[index];
             else
                 return branches_[index];
@@ -170,18 +170,18 @@ namespace kmc::rate_tree
 
         auto const& branch(Index index) const
         {
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 return (*branches_)[index];
             else
                 return branches_[index];
         }
 
     private:
-        std::conditional_t<usePtr, std::unique_ptr<Branches>, Branches> branches_{};
+        std::conditional_t<use_ptr, std::unique_ptr<Branches>, Branches> branches_{};
     };
 
     template <>
-    class Branch<baseLevel> : public branch::Base<baseLevel>
+    class Branch<base_level> : public branch::Base<base_level>
     {
     public:
         void construct(std::size_t) { }
@@ -246,13 +246,13 @@ namespace kmc::rate_tree
         Branch<level> branch;
     };
 
-    template <std::size_t level = baseLevel>
+    template <std::size_t level = base_level>
     std::unique_ptr<Interface> make_entry(std::size_t required_size)
     {
         if (required_size <= Branch<level>::span)
             return std::make_unique<Entry<level>>(required_size);
 
-        if constexpr (level < maxHeight)
+        if constexpr (level < max_height)
             return make_entry<level + 1>(required_size);
         else
             throw std::length_error{ "rate tree exceeds maximum size" };

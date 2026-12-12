@@ -151,7 +151,7 @@ namespace
     };
 
     using ProbeModel = Model<Atomic, ProbeKinetics, Probes>;
-    using ProbeSimulation = RejectionTreeSimulation<ProbeModel>;
+    using ProbeSimulation = kmc::Simulation<ProbeModel>;
     static_assert(ProbeSimulation::slot_storage_bytes_per_site == Probes::slot_count * sizeof(RateClassKey));
     static_assert(ProbeSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
 
@@ -189,6 +189,7 @@ namespace
             {
             lattice_ = &simulation.microstate();
             }
+            bool observes_selected() const override { return true; }
             void observe_selected(event::Record const& record) override
             {
             const auto key{ static_cast<std::size_t>(record.class_key) };
@@ -228,11 +229,12 @@ namespace
             {
             std::string_view name() const override { return "stop-and-count"; }
             bool requires_class_counts() const override { return true; }
+            bool observes_stopping() const override { return true; }
             bool stop_requested(ProbeSimulation const&) const override { return true; }
             };
             void enable_class_counts(ProbeSimulation& simulation)
             {
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<ProbeModel>> plan;
             plan.add<StopAndCount>();
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.class_counts_enabled());
@@ -380,7 +382,7 @@ namespace
             for (auto const& site : empty.microstate().sites())
                 ut::expect(not empty.source_eligible(site.index()));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<ProbeModel>> plan;
             ut::expect(empty.run(plan) == simulation::Status::exhausted);
         };
 
@@ -412,7 +414,7 @@ namespace
             ut::expect(simulation.kinetics().kinetic_classes().at(2).rate == Rate{});
             ut::expect(simulation.rate_tree().rate_sum() == Rate{});
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<ProbeModel>> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
         };
 
@@ -449,7 +451,7 @@ namespace
             ut::expect(ut::eq(simulation.rate_tree().rate_sum().value(),
                 7.0 * static_cast<double>(site_count)));
 
-            constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+            constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
             for (std::size_t index{}; index < site_count; index += block_size)
                 ut::expect(ut::eq(
                     simulation.rate_tree().block_rate(static_cast<lattice::Index>(index)).value(),
@@ -460,10 +462,10 @@ namespace
             ProbeSimulation simulation{ make_probe_setup() };
             auto const initial_keys{ logical_slot_keys(simulation) };
             auto const initial_classes{ simulation.kinetics().kinetic_classes() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<ProbeModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<ProbeModel>> plan;
             auto& selected{ plan.add<SelectedSlots>() };
-            plan.add<control::StepLimit>(320);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(320);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));

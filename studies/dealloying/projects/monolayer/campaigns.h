@@ -46,7 +46,7 @@ namespace studies::dealloying::projects::monolayer
 
     using Model = kmc::Model<kinetics::LinearBondBreaking::Microstate, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
     using Setup = simulation::Setup<Model>;
-    using Simulation = kmc::RejectionTreeSimulation<Model>;
+    using Simulation = kmc::Simulation<Model>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Campaign = batch::Campaign<Simulation>;
 

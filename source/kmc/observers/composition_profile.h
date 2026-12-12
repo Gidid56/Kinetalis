@@ -24,8 +24,7 @@ namespace kmc::observers
         void describe(simulation::Observables& out) const override
         {
             using namespace physics::unit::literals;
-            auto& plot = out.plot("Composition profile", simulation::ObservableKind::profile,
-                "Site fraction", "", std::string{magic_enum::enum_flags_name(axis_)}, "nm");
+            auto& plot = out.profile("Composition profile", "Site fraction", "", std::string{magic_enum::enum_flags_name(axis_)}, "nm");
             auto add = [&](Element element, std::string label) {
                 simulation::ObservableCurve curve{std::move(label), {}, {}};
                 for (auto const& layer : layers_)
@@ -40,7 +39,6 @@ namespace kmc::observers
                 if (element != Element::none)
                     add(element, std::string{magic_enum::enum_name(element)});
         }
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Microstate = typename Simulation_::Microstate;
 
         using Element = chemistry::Element;
@@ -59,11 +57,14 @@ namespace kmc::observers
             }
         };
 
-        explicit CompositionProfile(std::filesystem::path const& root = {},
-            math::Axis axis = math::Axis::z) : axis_{ axis }, root_{ root }
+        explicit CompositionProfile(std::filesystem::path const& root = {}) : root_{ root } {}
+
+        auto& set_axis(math::Axis axis)
         {
             if (axis != math::Axis::x and axis != math::Axis::y and axis != math::Axis::z)
                 throw std::invalid_argument{ "Composition profile requires a Cartesian axis." };
+            axis_ = axis;
+            return *this;
         }
 
         auto& set_elements(std::vector<Element> elements)
@@ -75,10 +76,8 @@ namespace kmc::observers
         auto const& layers() const noexcept { return layers_; }
         bool uses_direct_indexing() const noexcept { return direct_; }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected | Subscription::processed;
-        }
+        bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
 
         void initialize(Simulation_ const& sim) override
         {
@@ -108,13 +107,10 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            if (record.outcome == kmc::event::Outcome::accepted)
+            for (auto index : record.sites())
             {
-                for (auto index : record.sites())
-                {
-                    auto site{ crystal_->site(index) };
-                    ++layers_[layer_index(site.position()[axis_])].populations[site.element()];
-                }
+                auto site{ crystal_->site(index) };
+                ++layers_[layer_index(site.position()[axis_])].populations[site.element()];
             }
         }
 
@@ -235,7 +231,7 @@ namespace kmc::observers
 
         Microstate const* crystal_{};
         std::vector<Element> elements_;
-        math::Axis axis_;
+        math::Axis axis_{math::Axis::z};
         std::vector<Layer> layers_;
         Position origin_{};
         physics::Quantity<physics::dimension::Wavenumber> inverse_spacing_{};

@@ -1,8 +1,9 @@
 #pragma once
 #include "core.h"
-#include "controller.h"
+#include "types.h"
 #include "lattice/geometry.h"
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace viewer
@@ -29,5 +30,12 @@ namespace viewer
         virtual std::vector<VisibilityControl> visibility_controls() { return {}; }
         virtual void show_inspection() {}
         virtual Replay* replay() noexcept { return nullptr; }
+    };
+
+    // A simulation may provide observables without a physical scene.
+    template <class Simulation_>
+    struct SimulationVisualization
+    {
+        static std::unique_ptr<PhysicalView> connect(Simulation_ const&, auto&) { return {}; }
     };
 }

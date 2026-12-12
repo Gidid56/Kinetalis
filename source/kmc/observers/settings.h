@@ -12,10 +12,9 @@ namespace kmc::observers
     {
     public:
         explicit Settings(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
 
     private:
-        kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
+        bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "settings"; }
 
         void initialize(Simulation_ const& kmc) override

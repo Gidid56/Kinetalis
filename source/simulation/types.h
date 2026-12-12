@@ -17,9 +17,7 @@ namespace simulation
 
     enum class Status
     {
-        created,
         paused,
-        running,
         exhausted,
         analysed,
     };

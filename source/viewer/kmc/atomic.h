@@ -1,5 +1,5 @@
 #pragma once
-#include "viewer/viewer.h"
+#include "viewer/physical.h"
 #include "viewer/microstate/atomic.h"
 #include "viewer/microstate/atomic_replay.h"
 #include "kmc/simulation.h"
@@ -24,15 +24,13 @@ namespace viewer::adapters
     {
     public:
         AtomicKMCObserver(atomic::View& view, atomic::Microstate const& state,
-            atomic::AtomicReplay* replay, std::vector<::kmc::ProcessId> moving)
+            atomic::Replay* replay, std::vector<::kmc::ProcessId> moving)
             : view_{view}, state_{state}, replay_{replay}, moving_{std::move(moving)} {}
 
         std::string_view name() const override { return "viewer_atomic"; }
-        ::kmc::Subscription subscriptions() const override
-        {
-            return replay_ ? ::kmc::Subscription::selected | ::kmc::Subscription::processed :
-                ::kmc::Subscription::processed;
-        }
+        bool observes_snapshots() const override { return false; }
+        bool observes_selected() const override { return replay_ != nullptr; }
+        bool observes_processed() const override { return true; }
 
         void observe_selected(::kmc::event::Record const& record) override
         {
@@ -42,7 +40,6 @@ namespace viewer::adapters
 
         void observe_processed(::kmc::event::Record const& record) override
         {
-            if (record.outcome != ::kmc::event::Outcome::accepted) return;
             if (replay_) replay_->after();
             view_.publish_sites(record.sites(), moves(record.process), state_);
         }
@@ -51,15 +48,15 @@ namespace viewer::adapters
         bool moves(::kmc::ProcessId id) const { return std::ranges::contains(moving_, id); }
         atomic::View& view_;
         atomic::Microstate const& state_;
-        atomic::AtomicReplay* replay_;
+        atomic::Replay* replay_;
         std::vector<::kmc::ProcessId> moving_;
     };
 
     template <class Simulation_>
-    std::unique_ptr<PhysicalView> connect_atomic(Session<Simulation_>& session, AtomicOptions options = {})
+    std::unique_ptr<PhysicalView> connect_atomic(Simulation_ const& sim,
+        simulation::AnalysisPlan<Simulation_>& plan, AtomicOptions options = {})
     {
         static_assert(std::same_as<typename Simulation_::Microstate, atomic::Microstate>);
-        auto const& sim = session.simulation();
         auto const& state = sim.microstate();
         auto view = std::make_unique<atomic::View>(state, std::move(options.overlay));
         auto* replay = options.trajectory_limit ? &view->enable_replay(options.trajectory_limit) : nullptr;
@@ -68,7 +65,7 @@ namespace viewer::adapters
             sim.model().processes().for_each([&](auto const&, ::kmc::SlotId, ::kmc::ProcessId id) {
                 if (options.moves_atom(sim.process_name(id))) moving.push_back(id);
             });
-        session.plan().template add<AtomicKMCObserver>( *view, state, replay, std::move(moving));
+        plan.template add<AtomicKMCObserver>(*view, state, replay, std::move(moving));
         return view;
     }
 }
@@ -76,12 +73,13 @@ namespace viewer::adapters
 namespace viewer
 {
     template <class Model_>
-    struct SimulationVisualization<::kmc::RejectionTreeSimulation<Model_>>
+    struct SimulationVisualization<::kmc::Simulation<Model_>>
     {
-        static std::unique_ptr<PhysicalView> connect(Session<::kmc::RejectionTreeSimulation<Model_>>& session)
+        using Simulation = ::kmc::Simulation<Model_>;
+        static std::unique_ptr<PhysicalView> connect(Simulation const& sim, typename Simulation::AnalysisPlan& plan)
         {
             if constexpr (std::same_as<typename Model_::Microstate, atomic::Microstate>)
-                return adapters::connect_atomic(session);
+                return adapters::connect_atomic(sim, plan);
             else return {};
         }
     };

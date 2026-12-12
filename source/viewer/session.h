@@ -1,13 +1,16 @@
 #pragma once
 #include "simulation/analysis_plan.h"
 #include "simulation/setup.h"
+#include "physics/format.h"
 #include "synchronization/sample_buffer.h"
 #include <stop_token>
 #include <unordered_map>
 #include <format>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string_view>
+#include <utility>
 
 namespace viewer
 {
@@ -43,8 +46,16 @@ namespace viewer
             else return {};
         }
 
-        Simulation const& simulation() const noexcept { return simulation_; }
-        Plan& plan() noexcept { return plan_; }
+        // The binding receives the state and plan only during configuration.
+        // References retained by adapters must obey the worker lifecycle.
+        template <class Bind_>
+        auto prepare(Bind_&& bind)
+        {
+            if (prepared_) throw std::logic_error{"Viewer session already prepared."};
+            auto physical = std::invoke(std::forward<Bind_>(bind), std::as_const(simulation_), plan_);
+            prepare();
+            return physical;
+        }
 
         void prepare()
         {
@@ -53,22 +64,23 @@ namespace viewer
             // Keep each scientific observer's configured resolution.
             plan_.template add<ProgressObserver>(*this)
                 .set_resolution({100, 1.05});
-            std::size_t index{};
-            for (auto const& observer : plan_)
-                sources_.emplace(observer.get(), index++);
             plan_.set_snapshot_consumer([this](Observer const& observer, Simulation const& sim) {
                 simulation::Observables data;
                 observer.describe(data);
                 if (not data.empty())
-                    samples_.publish(ScientificSample{sources_.at(&observer),
+                {
+                    const auto source = sources_.try_emplace(&observer, sources_.size()).first->second;
+                    samples_.publish(ScientificSample{source,
                         std::string{observer.name()}, simulation::SampleCoordinates::capture(sim),
                         std::move(data)});
+                }
             });
             publish_progress(simulation_);
         }
 
         void run(std::stop_token token) override
         {
+            if (not prepared_) throw std::logic_error{"Viewer session not prepared."};
             try { simulation_.run(plan_, token); }
             catch (...) { failed_ = true; throw; }
             publish_progress(simulation_);
@@ -85,7 +97,6 @@ namespace viewer
         public:
             explicit ProgressObserver(Session& session) : session_{session} {}
             std::string_view name() const override { return "viewer_progress"; }
-            bool observes_stopping() const override { return false; }
             void snapshot(Simulation const& sim) override { session_.publish_progress(sim); }
             void finalize(Simulation const& sim) override { session_.publish_progress(sim); }
         private:

@@ -1,7 +1,6 @@
 #pragma once
 #include <chrono>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include "types.h"
 #include "rng.h"
@@ -9,9 +8,7 @@
 
 #include "utility/timer.h"
 
-#include <atomic>
 #include <stop_token>
-#include "physics/format.h"
 
 namespace simulation
 {
@@ -41,16 +38,6 @@ public:
         return physics::from_chrono(timer_.duration());
     }
 
-    Duration tracked_duration() const
-    {
-        return physics::from_chrono(tracked_.duration());
-    }
-
-    double tracked_fraction() const
-    {
-        return static_cast<double>(tracked_.duration().count()) / timer_.duration().count();
-    }
-
     // A step is an accepted transition; attempts include rejected transitions.
     Step step() const noexcept { return step_; }
     Step attempts() const noexcept { return step_ + rejections_; }
@@ -70,7 +57,6 @@ public:
             self.prepare_run(plan);
 
         plan.observe_started(self);
-        self.status_ = Status::running;
         utility::TimerGuard guard{ self.timer_ };
 
         while (not plan.stop_requested(self))
@@ -79,7 +65,7 @@ public:
             {
                 self.timer_.stop();
                 plan.observe_paused(self);
-                return self.status_ = Status::paused;
+                return Status::paused;
             }
 
             // False indicates exhaustion, without a new attempted transition.
@@ -87,7 +73,7 @@ public:
             {
                 self.timer_.stop();
                 plan.observe_completed(self);
-                return self.status_ = Status::exhausted;
+                return Status::exhausted;
             }
 
             plan.observe_step(self, self.step());
@@ -95,7 +81,7 @@ public:
 
         self.timer_.stop();
         plan.observe_completed(self);
-        return self.status_ = Status::analysed;
+        return Status::analysed;
     }
 
     RNG const& rng() const noexcept { return rng_; }
@@ -120,18 +106,6 @@ protected:
     }
 
     Step step_{}, rejections_{}, consecutive_rejections_{};
-    std::atomic<Status> status_{};
-
-    utility::Timer timer_{}, tracked_{};
+    utility::Timer timer_;
 };
 
-template <>
-struct std::formatter<utility::Timer> : public std::formatter<simulation::Duration>
-{
-    auto format(utility::Timer const& timer, std::format_context& context) const
-    {
-        const auto elapsed{ physics::from_chrono(timer.duration()) };
-
-        return std::formatter<simulation::Duration>::format(elapsed, context);
-    }
-};

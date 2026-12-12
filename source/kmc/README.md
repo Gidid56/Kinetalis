@@ -24,11 +24,11 @@ namespace dealloying = studies::dealloying;
 auto setup = dealloying::setups::internal_cavity(
     0.10, 0.85_V, 300_K, 5_nm);
 
-kmc::RejectionTreeSimulation<dealloying::Model> simulation{ setup };
+kmc::Simulation<dealloying::Model> simulation{ setup };
 
 dealloying::AnalysisPlan plan;
 plan.add<kmc::observers::Time>("results");
-plan.add<control::StepLimit>(100);
+plan.add<control::StepLimit>().set_limit(100);
 
 auto status = simulation.run(plan);
 ~~~
@@ -165,20 +165,20 @@ An analysis plan composes observers independently of the kinetic model. It may r
 #include "kmc/observers/surface.h"
 #include "dealloying/analysis/event_flux.h"
 
-simulation::AnalysisPlan<kmc::RejectionTreeSimulation<dealloying::Model>> plan;
+simulation::AnalysisPlan<kmc::Simulation<dealloying::Model>> plan;
 
 plan.add<kmc::observers::Surface>("results")
     .set_resolution({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");
-plan.add<control::StepLimit>(10000);
-plan.add<control::WallTimeLimit>(10_min);
-plan.add<control::RejectionLimit>(4096);
+plan.add<control::StepLimit>().set_limit(10000);
+plan.add<control::WallTimeLimit>().set_limit(10_min);
+plan.add<control::RejectionLimit>().set_limit(4096);
 ~~~
 
 `StepLimit` and `WallTimeLimit` subscribe only to stopping checks; the wall-time criterion measures computational runtime. The run timer starts after observer initialization and class-population preparation, immediately before the KMC loop, and stops before pause/completion callbacks. The timed interval includes regular observer updates and snapshots inside the loop. `RejectionLimit` stops the session after the specified number of consecutive rejected attempts. An accepted selection resets the count; pausing and resuming the same session preserves it. A new plan starts a new count.
 
-The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Observers subscribe to the callbacks they need: selection, accepted processing, snapshots or stopping checks. Class population tracking is enabled only when requested.
+The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Snapshots are enabled by default. Observers explicitly opt in to selection, accepted processing and stopping checks by overriding `observes_selected()`, `observes_processed()` and `observes_stopping()`. Selection includes rejected attempts; processing is delivered only for accepted events after state and rate updates. Class population tracking is enabled only when requested.
 
 **Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](control.h) · [observer catalogue](observers/README.md).
 

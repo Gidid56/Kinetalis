@@ -43,21 +43,38 @@ namespace simulation
             scalars.emplace_back(label, std::move(value));
         }
 
+    private:
         ObservablePlot& plot(std::string_view name, ObservableKind kind,
             std::string_view y_label, std::string_view y_unit = {},
-            std::string_view x_label = {}, std::string_view x_unit = {},
-            bool log_x = false, bool log_y = false,
-            SampleCoordinate default_coordinate = SampleCoordinate::steps)
+            std::string_view x_label = {}, std::string_view x_unit = {})
         {
             return plots.emplace_back(ObservablePlot{
                 std::string{name}, kind, std::string{x_label}, std::string{x_unit},
-                std::string{y_label}, std::string{y_unit}, log_x, log_y, {}, default_coordinate });
+                std::string{y_label}, std::string{y_unit}, false, false, {}, SampleCoordinate::steps });
+        }
+
+    public:
+        ObservablePlot& history(std::string_view name, std::string_view y_label, std::string_view y_unit = {})
+        {
+            return plot(name, ObservableKind::history, y_label, y_unit);
+        }
+
+        ObservablePlot& profile(std::string_view name, std::string_view y_label, std::string_view y_unit,
+            std::string_view x_label, std::string_view x_unit = {})
+        {
+            return plot(name, ObservableKind::profile, y_label, y_unit, x_label, x_unit);
+        }
+
+        ObservablePlot& distribution(std::string_view name, std::string_view y_label, std::string_view y_unit,
+            std::string_view x_label, std::string_view x_unit = {})
+        {
+            return plot(name, ObservableKind::distribution, y_label, y_unit, x_label, x_unit);
         }
 
         void series(std::string_view name, std::string_view unit, double value,
             SampleCoordinate default_coordinate = SampleCoordinate::steps)
         {
-            auto& p = plot(name, ObservableKind::history, name, unit);
+            auto& p = history(name, name, unit);
             p.default_coordinate = default_coordinate;
             p.curves.push_back({std::string{name}, {}, {value}});
         }

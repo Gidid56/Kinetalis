@@ -224,15 +224,17 @@ View::View(Microstate const& live, Overlay overlay)
       highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()}
 {
     for (auto site : live.sites()) publish(site);
-    update_all();
+    states_.consume([this](std::size_t index, std::uint32_t value) {
+        update(static_cast<lattice::Index>(index), unpack(value));
+    });
 }
 
 View::~View() = default;
 
-Replay* View::replay() noexcept { return replay_.get(); }
-AtomicReplay& View::enable_replay(std::size_t limit)
+viewer::Replay* View::replay() noexcept { return replay_.get(); }
+viewer::atomic::Replay& View::enable_replay(std::size_t limit)
 {
-    if (not replay_) replay_ = std::make_unique<AtomicReplay>(live_, *this, limit);
+    if (not replay_) replay_ = std::make_unique<viewer::atomic::Replay>(live_, *this, limit);
     return *replay_;
 }
 
@@ -241,14 +243,14 @@ State View::capture(Microstate::Site const& site) noexcept
     return {site.element(), site.coordination(), static_cast<Coordination>(site.max_neighbors())};
 }
 
-std::uint64_t View::pack(State state) noexcept
+std::uint32_t View::pack(State state) noexcept
 {
-    return static_cast<std::uint64_t>(state.element) |
-        (static_cast<std::uint64_t>(state.coordination) << 8) |
-        (static_cast<std::uint64_t>(state.max_neighbors) << 16);
+    return static_cast<std::uint32_t>(state.element) |
+        (static_cast<std::uint32_t>(state.coordination) << 8) |
+        (static_cast<std::uint32_t>(state.max_neighbors) << 16);
 }
 
-State View::unpack(std::uint64_t value) noexcept
+State View::unpack(std::uint32_t value) noexcept
 {
     return {static_cast<chemistry::Element>(value & 0xff),
         static_cast<Coordination>((value >> 8) & 0xff),
@@ -279,9 +281,8 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
     }
 }
 
-void View::update(lattice::Index index)
+void View::update(lattice::Index index, State state)
 {
-    const auto state = unpack(states_.state(index));
     const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
     auto color = site_color(state, mode_, index);
     if (highlighted) color *= 1.5f;
@@ -293,7 +294,7 @@ void View::update(lattice::Index index)
 
 void View::update_all()
 {
-    for (std::size_t i{}; i < states_.size(); ++i) update(static_cast<lattice::Index>(i));
+    for (std::size_t i{}; i < states_.size(); ++i) update(static_cast<lattice::Index>(i), unpack(states_.state(i)));
 }
 
 void View::update_overlays()
@@ -320,7 +321,9 @@ void View::synchronize(Task task)
         task_ = task;
         overlays_dirty_ = true;
     }
-    if (states_.consume([this](std::size_t index, std::uint64_t) { update(static_cast<lattice::Index>(index)); }))
+    if (states_.consume([this](std::size_t index, std::uint32_t value) {
+        update(static_cast<lattice::Index>(index), unpack(value));
+    }))
         if (task_ == Task::pause) overlays_dirty_ = true;
     if (overlays_dirty_) update_overlays();
 }
@@ -381,23 +384,25 @@ void View::show_export_controls(Task task)
     else
         ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (available - button_width) / 2));
     ImGui::BeginDisabled(task != Task::pause);
-#ifdef _WIN32
     if (ImGui::Button(button_label))
     {
-        const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
-        if (auto path = dialog::show_save_file_dialog_windows(L"Export microstate", L"microstate", L"xyz", filters, 1))
+        try
         {
-            try { utility::file::write<utility::file::Type::xyz>(std::filesystem::path{*path}, displayed_->to_xyz_file(show_bulk_)); export_error_.clear(); }
-            catch (std::exception const& e) { export_error_ = e.what(); }
-        }
-    }
+#ifdef _WIN32
+            const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
+            auto selected = dialog::show_save_file_dialog_windows(L"Export microstate", L"microstate", L"xyz", filters, 1);
+            const auto path = selected ? std::filesystem::path{*selected} : std::filesystem::path{};
 #else
-    if (ImGui::Button(button_label))
-    {
-        try { utility::file::write<utility::file::Type::xyz>("microstate", displayed_->to_xyz_file(show_bulk_)); export_error_.clear(); }
+            const std::filesystem::path path{"microstate"};
+#endif
+            if (not path.empty())
+            {
+                utility::file::write<utility::file::Type::xyz>(path, displayed_->to_xyz_file(show_bulk_));
+                export_error_.clear();
+            }
+        }
         catch (std::exception const& e) { export_error_ = e.what(); }
     }
-#endif
     ImGui::EndDisabled();
 #ifndef _WIN32
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))

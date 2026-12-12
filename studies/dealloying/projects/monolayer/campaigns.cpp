@@ -55,7 +55,7 @@ namespace studies::dealloying::projects::monolayer
                     plan.add<kmc::observers::RateClasses>(path);
                     plan.add<kmc::observers::Time>(path);
                     plan.add<simulation::observers::Performance>(path);
-                    plan.add<control::StepLimit>(1'000'000);
+                    plan.add<control::StepLimit>().set_limit(1'000'000);
                     plan.set_resolution({1000,1.5});
                     plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({10000,2.0});
                     return plan;

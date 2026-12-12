@@ -19,7 +19,6 @@ namespace kmc::observers
             out.series("Broken bonds", "", static_cast<double>(bonds_));
         }
         explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Microstate = typename Simulation_::Microstate;
         static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
@@ -34,10 +33,8 @@ namespace kmc::observers
                 std::string{ "key:step,time/s" } + ",surface_sites,broken_bonds\n");
         }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected | Subscription::processed;
-        }
+        bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
 
         void observe_selected(kmc::event::Record const& record) override
         {
@@ -47,8 +44,7 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            if (record.outcome == kmc::event::Outcome::accepted)
-                update(record.sites(), true);
+            update(record.sites(), true);
         }
 
         void snapshot(Simulation_ const& simulation) override

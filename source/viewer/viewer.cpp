@@ -26,7 +26,6 @@ Viewer::Viewer(const Arguments& arguments)
               .setTitle("Kinetalis")
               .setSize({ 1440, 1080 }),
           GLConfiguration{}.addFlags(GLConfiguration::Flag::QuietLog)
-          //.setSampleCount(16)
       },
       index_buffer_{ defaultFramebuffer.viewport() }
 {

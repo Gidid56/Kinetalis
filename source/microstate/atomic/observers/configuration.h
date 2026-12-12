@@ -19,7 +19,6 @@ namespace microstate::atomic::observers
         }
 
     private:
-        bool observes_stopping() const override { return false; }
         std::string_view name() const override { return "microstate"; }
         std::string settings() const override { return std::format("save_bulk = {}", save_bulk_); }
 

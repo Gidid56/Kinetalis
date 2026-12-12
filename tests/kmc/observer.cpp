@@ -20,8 +20,8 @@ namespace
     using namespace kmc;
     using namespace test::simulation_fixture;
 
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>&>().back()), simulation::Observer<TestSimulation>&>);
-    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> const&>().back()), simulation::Observer<TestSimulation> const&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::Simulation<TestModel>>&>().back()), simulation::Observer<TestSimulation>&>);
+    static_assert(std::same_as<decltype(std::declval<simulation::AnalysisPlan<kmc::Simulation<TestModel>> const&>().back()), simulation::Observer<TestSimulation> const&>);
 
     ut::suite<"kmc.observer"> tests = [] {
         "invalid snapshot resolutions are rejected before execution"_test = [] {
@@ -41,9 +41,9 @@ namespace
             TestSimulation first{ setup };
             TestSimulation second{ setup };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            plan.add<control::StepLimit>(1);
-            plan.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
+            plan.add<control::StepLimit>().set_limit(1);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(not plan.stop_requested(first));
             ut::expect(not plan.stop_requested(second));
@@ -57,9 +57,10 @@ namespace
 
         "wall time limit uses runtime rather than physical simulation time"_test = [] {
             TestSimulation simulation{ make_setup() };
-            control::WallTimeLimit<TestSimulation> limit{ 0_s };
+            control::WallTimeLimit<TestSimulation> limit;
+            limit.set_limit(0_s);
             ut::expect(limit.stop_requested(simulation));
-            limit.set_cap(1_h);
+            limit.set_limit(1_h);
             ut::expect(not limit.stop_requested(simulation));
             ut::expect(not limit.observes_snapshots() and limit.observes_stopping());
         };
@@ -77,8 +78,8 @@ namespace
             };
 
             TestSimulation simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& limit{ plan.add<control::RejectionLimit>(3) };
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
+            auto& limit{ plan.add<control::RejectionLimit>().set_limit(3) };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(limit.stop_requested(simulation));
             ut::expect(simulation.step() == simulation::Step{0});
@@ -88,7 +89,7 @@ namespace
             ut::expect(simulation.consecutive_rejections() == simulation::Step{3});
 
             simulation::AnalysisPlan<TestSimulation> next;
-            next.add<control::RejectionLimit>(2);
+            next.add<control::RejectionLimit>().set_limit(2);
             ut::expect(simulation.run(next) == simulation::Status::analysed);
             ut::expect(simulation.attempts() == simulation::Step{5});
             ut::expect(simulation.consecutive_rejections() == simulation::Step{5});
@@ -121,6 +122,7 @@ namespace
                 explicit Probe(std::stop_source& stop) : stop_{ stop } { }
                 std::string_view name() const override { return "lifecycle-probe"; }
                 void initialize(TestSimulation const&) override { ++starts; }
+                bool observes_processed() const override { return true; }
                 void observe_processed(event::Record const&) override
                 {
                     if (++processed == 3)
@@ -133,11 +135,11 @@ namespace
 
             TestSimulation simulation{ make_setup() }, other{ make_setup() };
             std::stop_source stop;
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& probe{ plan.add<Probe>(stop) };
-            plan.add<control::StepLimit>(8);
-            plan.add<control::RejectionLimit>(4096);
-            using Status = simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>::Status;
+            plan.add<control::StepLimit>().set_limit(8);
+            plan.add<control::RejectionLimit>().set_limit(4096);
+            using Status = simulation::AnalysisPlan<kmc::Simulation<TestModel>>::Status;
             ut::expect(plan.status() == Status::created);
             ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
@@ -146,7 +148,7 @@ namespace
             ut::expect(probe.starts == 1u and probe.completions == 0u);
             ut::expect(ut::throws<std::logic_error>([&] { other.run(plan); }));
             ut::expect(other.step() == simulation::Step{});
-            ut::expect(ut::throws<std::logic_error>([&] { plan.add<control::StepLimit>(9); }));
+            ut::expect(ut::throws<std::logic_error>([&] { plan.add<control::StepLimit>().set_limit(9); }));
             ut::expect(ut::throws<std::logic_error>([&] { plan.set_resolution({ 1, 1.0 }); }));
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
@@ -162,15 +164,15 @@ namespace
             TestSimulation simulation{ make_setup() };
             std::stop_source stop;
             stop.request_stop();
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> paused;
-            paused.add<control::StepLimit>(10);
-            paused.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> paused;
+            paused.add<control::StepLimit>().set_limit(10);
+            paused.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(paused, stop.get_token()) == simulation::Status::paused);
             ut::expect(not paused.get<control::RejectionLimit>().stop_requested(simulation));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> intervening;
-            intervening.add<control::StepLimit>(2);
-            intervening.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> intervening;
+            intervening.add<control::StepLimit>().set_limit(2);
+            intervening.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(intervening) == simulation::Status::analysed);
             ut::expect(not intervening.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(paused); }));
@@ -182,9 +184,9 @@ namespace
             setup.model.processes().get<SiteRule>().enabled = false;
             setup.model.processes().get<ClusterRule>().enabled = false;
             TestSimulation simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
-            ut::expect(plan.status() == simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>>::Status::completed);
+            ut::expect(plan.status() == simulation::AnalysisPlan<kmc::Simulation<TestModel>>::Status::completed);
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
         };
 
@@ -192,14 +194,14 @@ namespace
             struct Probe final : kmc::Observer<TestSimulation>
             {
                 explicit Probe(bool active, Resolution resolution)
-                    : kmc::Observer<TestSimulation>{ resolution }, active_{ active } { }
+                    : active_{ active } { this->set_resolution(resolution); }
 
                 std::string_view name() const override { return "dispatch-probe"; }
             private:
-                Subscription subscriptions() const override
-                {
-                    return active_ ? Subscription::all : Subscription::none;
-                }
+                bool observes_snapshots() const override { return active_; }
+                bool observes_stopping() const override { return active_; }
+                bool observes_selected() const override { return active_; }
+                bool observes_processed() const override { return active_; }
 
             public:
                 // If the disabled observer is polled, it would terminate the run.
@@ -219,15 +221,15 @@ namespace
             };
 
             TestSimulation simulation{ make_setup() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& disabled{ plan.add<Probe>(true, simulation::Observer<TestSimulation>::Resolution{ 1, 1.0 }) };
             auto& fast{ plan.add<Probe>(false, simulation::Observer<TestSimulation>::Resolution{ 2, 1.0 }) };
             auto& slow{ plan.add<Probe>(true, simulation::Observer<TestSimulation>::Resolution{ 3, 1.0 }) };
             // Settings changed after registration must be reflected at run entry.
             disabled.active_ = false;
             fast.active_ = true;
-            plan.add<control::StepLimit>(5);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(5);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));

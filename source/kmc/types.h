@@ -29,13 +29,12 @@ namespace kmc
 
     class Kinetics;
     template <class Microstate_, class Kinetics_, class Processes_> class Model;
-    class Simulation;
 
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 
     template <class Model_>
-    class RejectionTreeSimulation;
+    class Simulation;
 
     template <class Simulation_> class Observer;
 

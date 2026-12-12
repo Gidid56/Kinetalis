@@ -132,9 +132,6 @@ void Phases::observe_selected(kmc::event::Record const& record)
 
 void Phases::observe_processed(kmc::event::Record const& record)
 {
-    if (record.outcome != kmc::event::Outcome::accepted)
-        return;
-
     for (auto index : record.sites())
         pristine_[index] = false;
     update(record, true);

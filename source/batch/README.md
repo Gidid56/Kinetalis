@@ -46,7 +46,7 @@ auto make_campaign = [] {
         },
         .analysis_plan = [](std::filesystem::path const& path) {
             auto plan = dealloying::analysis::plans::basic(path);
-            plan.add<control::StepLimit>(1000);
+            plan.add<control::StepLimit>().set_limit(1000);
             return plan;
         },
     };

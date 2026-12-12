@@ -45,12 +45,12 @@ namespace
     ut::suite<"kmc.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             TestSimulation simulation{ make_setup() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
-            auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}, math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
-            auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}, math::Axis::y) };
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
+            auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
+            auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
             auto& z{ plan.add<kmc::observers::CompositionProfile>() };
-            plan.add<control::StepLimit>(100);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(100);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             simulation.run(plan);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.step() > 0u);
@@ -77,10 +77,10 @@ namespace
             setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
 
             TestSimulation simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& profile{ plan.add<kmc::observers::CompositionProfile>() };
-            plan.add<control::StepLimit>(100);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(100);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             simulation.run(plan);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.step() == simulation::Step{ 100 });
@@ -90,7 +90,8 @@ namespace
 
         "non-Cartesian profile directions are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                kmc::observers::CompositionProfile<TestSimulation> profile{ {}, math::Axis::x | math::Axis::y };
+                kmc::observers::CompositionProfile<TestSimulation> profile;
+                profile.set_axis(math::Axis::x | math::Axis::y);
             }));
         };
     };

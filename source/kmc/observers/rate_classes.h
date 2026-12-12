@@ -18,13 +18,12 @@ namespace kmc::observers
     {
     public:
         explicit RateClasses(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Model = typename Simulation_::Model;
 
         using Descriptor = typename Model::Kinetics::Descriptor;
 
     private:
-        kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
+        bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "rates"; }
 
         void finalize(Simulation_ const& simulation) override

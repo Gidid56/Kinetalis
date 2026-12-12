@@ -82,11 +82,9 @@ public:
     }
 
     bool stop_requested(Simulation const&) const override { return has_reached(stop_conditions_); }
-    Subscription subscriptions() const override
-    {
-        return Subscription::snapshot | Subscription::selected |
-               Subscription::processed | Subscription::stopping;
-    }
+    bool observes_selected() const override { return true; }
+    bool observes_processed() const override { return true; }
+    bool observes_stopping() const override { return stop_conditions_ != Condition::none; }
 
     auto& phases() const { return phases_; }
     auto& surface() const { return surface_; }

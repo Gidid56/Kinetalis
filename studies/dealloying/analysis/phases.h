@@ -51,10 +51,8 @@ public:
     void initialize(Simulation const&) override;
     void snapshot(Simulation const&) override;
 
-    Subscription subscriptions() const override
-    {
-        return Subscription::snapshot | Subscription::selected | Subscription::processed;
-    }
+    bool observes_selected() const override { return true; }
+    bool observes_processed() const override { return true; }
 
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
@@ -69,11 +67,12 @@ public:
 
     void describe(simulation::Observables& out) const override
     {
-        auto& fractions = out.plot("Phase fractions", simulation::ObservableKind::history, "Fraction");
+        auto& fractions = out.history("Phase fractions", "Fraction");
         for (auto phase : active_phases)
             fractions.curves.push_back({std::string{magic_enum::enum_name(phase)}, {}, {fraction(phase).value()}});
-        auto& lengths = out.plot("Phase correlation lengths", simulation::ObservableKind::history,
-            "Correlation length", "nm", {}, {}, true, true);
+        auto& lengths = out.history("Phase correlation lengths", "Correlation length", "nm");
+        lengths.log_x = true;
+        lengths.log_y = true;
         for (auto phase : active_phases)
             lengths.curves.push_back({std::string{magic_enum::enum_name(phase)}, {},
                 {correlation_length(phase).value() / 1e-9}});

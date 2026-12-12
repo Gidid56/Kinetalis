@@ -98,7 +98,7 @@ namespace
                 auto setup{ gas ? monolayer::gas(0.25, 4_nm, orientation) :
                     monolayer::alloy(0.25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-                kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
+                kmc::Simulation<monolayer::Model> sim{setup};
                 auto const& crystal{sim.microstate()};
                 auto const gold{count(crystal, Au)};
                 auto const silver{count(crystal, Ag)};
@@ -114,9 +114,9 @@ namespace
                 }
                 ut::expect(mobile_gold > 0u);
 
-                simulation::AnalysisPlan<kmc::RejectionTreeSimulation<monolayer::Model>> plan;
-                plan.add<control::StepLimit>(100);
-                plan.add<control::RejectionLimit>(4096);
+                simulation::AnalysisPlan<kmc::Simulation<monolayer::Model>> plan;
+                plan.add<control::StepLimit>().set_limit(100);
+                plan.add<control::RejectionLimit>().set_limit(4096);
                 sim.run(plan);
                 ut::expect(not plan.get<control::RejectionLimit>().stop_requested(sim));
                 ut::expect(sim.step() > 0u);

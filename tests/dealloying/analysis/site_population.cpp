@@ -31,15 +31,15 @@ namespace
                     crystal.set_element(site.index(), site.element());
                 return crystal;
             };
-            RejectionTreeSimulation<CompositionModel> simulation{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<CompositionModel>> plan;
+            kmc::Simulation<CompositionModel> simulation{ setup };
+            simulation::AnalysisPlan<kmc::Simulation<CompositionModel>> plan;
             auto& site_population{ plan.add<kmc::observers::SitePopulation>() };
-            plan.add<control::StepLimit>(25);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(25);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            std::map<kmc::observers::SitePopulation<kmc::RejectionTreeSimulation<CompositionModel>>::SiteKey, std::size_t> expected_sites;
+            std::map<kmc::observers::SitePopulation<kmc::Simulation<CompositionModel>>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];

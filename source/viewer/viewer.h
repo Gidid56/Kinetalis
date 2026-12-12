@@ -9,16 +9,6 @@
 #include "session.h"
 #include "controller.h"
 
-namespace viewer
-{
-    // Unregistered simulation types can still be inspected through scientific plots.
-    template <class Simulation_>
-    struct SimulationVisualization
-    {
-        static std::unique_ptr<PhysicalView> connect(Session<Simulation_>&) { return {}; }
-    };
-}
-
 class viewer::Viewer : public Magnum::Platform::Application
 {
     static int argc;
@@ -29,32 +19,32 @@ public:
     ~Viewer();
 
     template <class Simulation_, class Bind_>
-    Simulation_ const& create(typename Simulation_::Setup const& setup,
+    Viewer& create(typename Simulation_::Setup const& setup,
         std::type_identity_t<simulation::PlanFactory<Simulation_>> factory, Bind_&& bind)
     {
         reset_scene();
         auto session = std::make_unique<Session<Simulation_>>(setup, factory);
-        auto physical = std::invoke(std::forward<Bind_>(bind), *session);
-        session->prepare();
-        auto const& simulation = session->simulation();
+        auto physical = session->prepare(std::forward<Bind_>(bind));
         install(std::move(session), std::move(physical));
-        return simulation;
+        return *this;
     }
 
     template <class Simulation_>
-    Simulation_ const& create(typename Simulation_::Setup const& setup,
+    Viewer& create(typename Simulation_::Setup const& setup,
         std::type_identity_t<simulation::PlanFactory<Simulation_>> factory)
     {
         return create<Simulation_>(setup, std::move(factory),
-            [](auto& session) { return SimulationVisualization<Simulation_>::connect(session); });
+            [](auto const& simulation, auto& plan) {
+                return SimulationVisualization<Simulation_>::connect(simulation, plan);
+            });
     }
 
     Viewer& load(std::unique_ptr<PhysicalView>);
     template <class Microstate_>
-    requires requires(Microstate_ const& state) { MicrostateVisualization<Microstate_>::create(state); }
-    Viewer& load(Microstate_ const& state)
+    requires requires(Microstate_ const& state) { MicrostateVisualization<std::remove_cv_t<Microstate_>>::create(state); }
+    Viewer& load(Microstate_& state)
     {
-        return load(MicrostateVisualization<Microstate_>::create(state));
+        return load(MicrostateVisualization<std::remove_cv_t<Microstate_>>::create(state));
     }
 
     Viewer& set_task(Task task) { controller_.set_task(task); return *this; }

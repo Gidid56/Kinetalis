@@ -20,7 +20,7 @@ namespace studies::dealloying
     };
 
     using Setup = simulation::Setup<Model>;
-    using Simulation = kmc::RejectionTreeSimulation<Model>;
+    using Simulation = kmc::Simulation<Model>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Campaign = batch::Campaign<Simulation>;
 }

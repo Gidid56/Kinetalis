@@ -3,6 +3,7 @@
 #include "dealloying/schematics/schematics.h"
 #include "dealloying/projects/mechanism/plans.h"
 #include "dealloying/visualization/transition_paths.h"
+#include "viewer/viewer.h"
 #include "viewer/kmc/atomic.h"
 
 using viewer::Viewer;
@@ -15,8 +16,8 @@ int run_viewer()
     auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
     viewer.create<Simulation>(setup,
         projects::mechanism::plans::regime_outcome,
-        [&](auto& session) {
-            return viewer::adapters::connect_atomic(session, {
+        [&](auto const& simulation, auto& plan) {
+            return viewer::adapters::connect_atomic(simulation, plan, {
                 .overlay = visualization::transition_paths(setup.model.processes().get<process::Diffusion>()),
                 .moves_atom = [](std::string_view name) { return name == process::Diffusion::name; }
             });

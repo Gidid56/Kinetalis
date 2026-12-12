@@ -62,10 +62,10 @@ namespace studies::dealloying::projects::film_detachment
                 .replicate_count = replicates,
                 .analysis_plan = [=](std::filesystem::path const& path) {
                     auto plan{ analysis::plans::basic(path) };
-                    plan.add<kmc::observers::CompositionProfile>(path, math::Axis::z)
+                    plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)
                          .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                     plan.add<analysis::Electrochemistry>(path);
-                    plan.add<control::StepLimit>(steps);
+                    plan.add<control::StepLimit>().set_limit(steps);
                     plan.set_resolution({1000,1.5});
                     if (snapshots)
                         plan.add<microstate::atomic::observers::Configuration>(path).set_save_bulk(true).set_resolution({1000,1.5});

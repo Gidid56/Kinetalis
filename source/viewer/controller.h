@@ -1,4 +1,5 @@
 #pragma once
+#include "types.h"
 #include "session.h"
 #include "trajectory/replay.h"
 #include <atomic>
@@ -10,8 +11,6 @@
 
 namespace viewer
 {
-    enum class Task { none, run, pause, replay };
-
     class Controller
     {
     public:

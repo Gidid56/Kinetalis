@@ -23,7 +23,6 @@ namespace kmc::observers
     {
     public:
         explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Model = typename Simulation_::Model;
 
         using Outcome = kmc::event::Outcome;
@@ -67,8 +66,8 @@ namespace kmc::observers
                 auto title = std::string{magic_enum::enum_name(outcome)} + " kinetic populations";
                 if constexpr (requires(Descriptor const& d) { d.element; d.coordination; })
                 {
-                    auto& plot = out.plot(title, simulation::ObservableKind::distribution,
-                        "Count", "", "Coordination", "", false, true);
+                    auto& plot = out.distribution(title, "Count", "", "Coordination");
+                    plot.log_y = true;
                     std::map<std::string, std::map<unsigned, double>> groups;
                     unsigned maximum{};
                     for (auto const& [descriptor, count] : data)
@@ -91,8 +90,8 @@ namespace kmc::observers
                 }
                 else
                 {
-                    auto& plot = out.plot(title, simulation::ObservableKind::distribution,
-                        "Count", "", "Kinetic class", "", false, true);
+                    auto& plot = out.distribution(title, "Count", "", "Kinetic class");
+                    plot.log_y = true;
                     simulation::ObservableCurve curve{"Population", {}, {}};
                     auto const& counts = counts_[outcome];
                     for (std::size_t i{1}; i < counts.size(); ++i)
@@ -149,12 +148,9 @@ namespace kmc::observers
             }
         }
 
-        Subscription subscriptions() const override
+        bool observes_selected() const override
         {
-            auto flags{ Subscription::snapshot };
-            if (enabled_[Outcome::accepted] or enabled_[Outcome::rejected])
-                flags |= Subscription::selected;
-            return flags;
+            return enabled_[Outcome::accepted] or enabled_[Outcome::rejected];
         }
 
         void observe_selected(kmc::event::Record const& record) override

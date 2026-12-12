@@ -1,5 +1,4 @@
 #include "utility/enums.h"
-#include "kmc/observer.h"
 
 #include <boost/ut.hpp>
 #include <format>
@@ -10,7 +9,7 @@ using namespace boost::ut::literals;
 
 namespace
 {
-    using Subscription = kmc::Subscription;
+    enum class IndexFlags : std::uint8_t { none = 0, first = 1, second = 2, all = 3 };
 
     enum class TestFlags : std::uint8_t
     {
@@ -20,8 +19,8 @@ namespace
     };
     MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(TestFlags);
 
-    static_assert(magic_enum::enum_contains(Subscription::none));
-    static_assert(magic_enum::enum_contains(Subscription::all));
+    static_assert(magic_enum::enum_contains(IndexFlags::none));
+    static_assert(magic_enum::enum_contains(IndexFlags::all));
     static_assert(magic_enum::enum_contains<TestFlags, magic_enum::as_flags<>>(TestFlags::high));
 
     ut::suite<"utility.enums"> enum_tests = [] {
@@ -43,12 +42,12 @@ namespace
         };
 
         "named zero and composite values remain indexable"_test = [] {
-            enums::array<Subscription, int> subscriptions{};
-            subscriptions[Subscription::all] = 2;
-            ut::expect(subscriptions.at(Subscription::all) == 2);
-            ut::expect(std::format("{}", Subscription::none) == "none");
-            subscriptions[Subscription::none] = 1;
-            ut::expect(subscriptions.at(Subscription::none) == 1);
+            enums::array<IndexFlags, int> values{};
+            values[IndexFlags::all] = 2;
+            ut::expect(values.at(IndexFlags::all) == 2);
+            ut::expect(std::format("{}", IndexFlags::none) == "none");
+            values[IndexFlags::none] = 1;
+            ut::expect(values.at(IndexFlags::none) == 1);
         };
     };
 }

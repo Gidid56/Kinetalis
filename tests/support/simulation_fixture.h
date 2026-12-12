@@ -198,9 +198,9 @@ namespace test::simulation_fixture
     };
 
     using TestModel = kmc::Model<Atomic, TestKinetics, TestProcesses>;
-    using TestSimulation = RejectionTreeSimulation<TestModel>;
+    using TestSimulation = kmc::Simulation<TestModel>;
     using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
-    using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
+    using TwoHopSimulation = kmc::Simulation<TwoHopModel>;
 
     template <class Kinetics_>
     struct UncachedModel : kmc::Model<Atomic, Kinetics_, TestProcesses>
@@ -241,7 +241,7 @@ namespace test::simulation_fixture
     {
         auto const& lattice{ simulation.microstate() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         std::vector<Rate> block_sums((lattice.sites().size() + block_size - 1) / block_size);
         std::vector<std::size_t> expected_counts(classes.size());
 
@@ -345,12 +345,12 @@ namespace test::simulation_fixture
     {
     public:
         explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
-            : simulation::Observer<Simulation_>{ typename simulation::Observer<Simulation_>::Resolution{ 1, 1.0 } }, target_{ target },
-              last_step_{ initial_step }, processes_{ processes }
-        { }
+            : target_{ target }, last_step_{ initial_step }, processes_{ processes }
+        { this->set_resolution({1, 1.0}); }
 
         std::string_view name() const override { return "kmc-integration-test"; }
         bool requires_class_counts() const override { return true; }
+        bool observes_stopping() const override { return true; }
         bool stop_requested(Simulation_ const&) const override { return last_step_ >= target_; }
 
         void initialize(Simulation_ const& simulation) override
@@ -359,6 +359,7 @@ namespace test::simulation_fixture
             expect_reference_state(simulation, processes_, simulation.step());
         }
 
+        bool observes_selected() const override { return true; }
         void observe_selected(event::Record const& record) override
         {
             ++selections_;
@@ -394,6 +395,7 @@ namespace test::simulation_fixture
                 ++rejections_;
         }
 
+        bool observes_processed() const override { return true; }
         void observe_processed(event::Record const& record) override
         {
             ut::expect(record.outcome == event::Outcome::accepted);
@@ -444,7 +446,7 @@ namespace test::simulation_fixture
     struct TrackClassCounts final : kmc::Observer<Simulation_>
     {
         bool requires_class_counts() const override { return true; }
-        kmc::Subscription subscriptions() const override { return kmc::Subscription::none; }
+        bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "track-class-counts"; }
     };
 
@@ -454,6 +456,7 @@ namespace test::simulation_fixture
         explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }
 
         bool requires_class_counts() const override { return track_counts_; }
+        bool observes_stopping() const override { return true; }
         bool stop_requested(Simulation_ const&) const override { return true; }
         std::string_view name() const override { return "stop-without-stepping"; }
 
@@ -466,8 +469,10 @@ namespace test::simulation_fixture
     {
     public:
         std::string_view name() const override { return "first-accepted-event"; }
+        bool observes_stopping() const override { return true; }
         bool stop_requested(Simulation_ const&) const override { return accepted_; }
 
+        bool observes_processed() const override { return true; }
         void observe_processed(event::Record const& record) override
         {
             accepted_ = true;

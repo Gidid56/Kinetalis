@@ -16,13 +16,11 @@ namespace kmc::observers
     public:
         void describe(simulation::Observables& out) const override
         {
-            auto& plot = out.plot("Composition", simulation::ObservableKind::history,
-                "Occupied-site fraction");
+            auto& plot = out.history("Composition", "Occupied-site fraction");
             for (auto element : elements_)
                 plot.curves.push_back({std::string{magic_enum::enum_name(element)}, {}, {fraction(element)}});
         }
         explicit Composition(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Microstate = typename Simulation_::Microstate;
         static_assert(microstate::IsAtomicMicrostate<Microstate>);
 
@@ -47,10 +45,8 @@ namespace kmc::observers
     private:
         std::string_view name() const override { return "composition"; }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected | Subscription::processed;
-        }
+        bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
 
         void initialize(Simulation_ const& simulation) override
         {
@@ -79,9 +75,8 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            if (record.outcome == kmc::event::Outcome::accepted)
-                for (auto index : record.sites())
-                    ++counts_[crystal_->element(index)];
+            for (auto index : record.sites())
+                ++counts_[crystal_->element(index)];
         }
 
         void snapshot(Simulation_ const& simulation) override

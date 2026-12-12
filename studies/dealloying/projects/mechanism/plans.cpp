@@ -18,7 +18,7 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         AnalysisPlan plan = analysis::plans::basic(path);
 
-        plan.add<control::WallTimeLimit>(24_h);
+        plan.add<control::WallTimeLimit>().set_limit(24_h);
 
         using enum analysis::Regime::Condition;
 

@@ -31,7 +31,7 @@ namespace
                 crystal.set_element(crystal.center_site().index(), Element::none);
                 return crystal;
             };
-            RejectionTreeSimulation<Model> simulation{ setup };
+            kmc::Simulation<Model> simulation{ setup };
             // Test-only mutation; the modified state is never stepped.
             auto& lattice{ const_cast<Atomic&>(simulation.microstate()) };
             auto seed{ lattice.center_site() };
@@ -86,7 +86,7 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([&] { observer.initialize(simulation); }));
             lattice.set_element(seed.index(), Element::none);
             setup.geometry->periodic_boundaries = math::Axis::none;
-            RejectionTreeSimulation<Model> nonperiodic{ setup };
+            kmc::Simulation<Model> nonperiodic{ setup };
             ut::expect(ut::throws<std::invalid_argument>([&] { observer.initialize(nonperiodic); }));
         };
     };

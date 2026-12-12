@@ -52,7 +52,7 @@ namespace
                 for (int i{}; i < 3; ++i)
                     campaign.setups.push_back(make_batch_setup());
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+                    simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                     plan.add<kmc::observers::Settings>(path);
                     plan.add<kmc::observers::Time>(path);
                     plan.add<StopWithoutStepping>(false);
@@ -117,7 +117,7 @@ namespace
                     campaign.setups.push_back(std::move(setup));
                 }
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
-                    simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+                    simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                     plan.add<kmc::observers::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
@@ -159,7 +159,7 @@ namespace
                     campaign.replicate_count = 1;
                     campaign.setups.push_back(make_batch_setup());
                     campaign.analysis_plan = [fail](std::filesystem::path const& path) {
-                        simulation::AnalysisPlan<kmc::RejectionTreeSimulation<TestModel>> plan;
+                        simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
                         if (fail and path.filename() == "0")
                         {
                             utility::file::write<utility::file::Type::txt>(path / "partial", "partial data");

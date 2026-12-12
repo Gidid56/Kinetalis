@@ -9,6 +9,9 @@ namespace viewer
     class Viewer;
     class GUI;
     class PhysicalView;
+    class Replay;
+
+    enum class Task { none, run, pause, replay };
 
     template <class Microstate_> struct MicrostateVisualization;
     template <class Simulation_> struct SimulationVisualization;

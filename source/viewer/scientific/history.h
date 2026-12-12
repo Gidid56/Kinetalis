@@ -68,23 +68,24 @@ namespace viewer
                     Key key{sample.source, plot.name};
                     auto [it, inserted] = panels.try_emplace(key);
                     auto& panel = it->second;
+                    const auto kind = plot.kind;
+                    auto curves = std::move(plot.curves);
                     if (inserted)
                     {
                         order.push_back(key);
-                        panel.descriptor = plot;
-                        panel.descriptor.curves.clear();
                         panel.axis = coordinate(sample.coordinates, plot.default_coordinate).has_value()
                             ? plot.default_coordinate : Coordinate::steps;
                         panel.log_x = plot.log_x;
                         panel.log_y = plot.log_y;
+                        panel.descriptor = std::move(plot);
                     }
 
-                    if (plot.kind != simulation::ObservableKind::history)
+                    if (kind != simulation::ObservableKind::history)
                         panel.curves.clear();
-                    for (auto& curve : plot.curves)
+                    for (auto& curve : curves)
                     {
                         auto& dest = panel.curves[curve.label];
-                        if (plot.kind == simulation::ObservableKind::history)
+                        if (kind == simulation::ObservableKind::history)
                         {
                             if (curve.y.size() != 1) continue;
                             if (dest.y.size() >= limit_)

@@ -30,11 +30,6 @@ public:
 
     Observer() = default;
 
-    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
-    {
-        validate(resolution);
-    }
-
     static void validate(Resolution const& resolution)
     {
         if (resolution.min_snapshot_step == 0)
@@ -55,7 +50,7 @@ public:
 
     // Lifecycle callbacks do not require a subscription.
     virtual bool observes_snapshots() const { return true; }
-    virtual bool observes_stopping() const { return true; }
+    virtual bool observes_stopping() const { return false; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
 
@@ -74,13 +69,12 @@ public:
     virtual void finalize(Simulation const&) {}
     virtual bool stop_requested(Simulation const&) const { return false; }
 
-    void observe_step(Simulation const& simulation, Step step)
+    bool observe_step(Simulation const& simulation, Step step)
     {
-        if (step >= next_snapshot_step_)
-        {
-            capture_snapshot(simulation, step);
-            advance_schedule();
-        }
+        if (step < next_snapshot_step_) return false;
+        const bool captured = capture_snapshot(simulation, step);
+        advance_schedule();
+        return captured;
     }
 
 private:
@@ -112,18 +106,17 @@ private:
         initialize(simulation);
     }
 
-    void capture_snapshot(Simulation const& simulation, Step step)
+    bool capture_snapshot(Simulation const& simulation, Step step)
     {
         if (last_snapshot_step_ == step)
-            return;
+            return false;
         snapshot(simulation);
         last_snapshot_step_ = step;
         ++snapshot_index_;
-        if (snapshot_consumer_)
-            snapshot_consumer_(*this, simulation);
+        return true;
     }
 
-    SnapshotConsumer snapshot_consumer_;
+
     std::optional<Step> last_snapshot_step_;
     std::size_t snapshot_index_{};
 

@@ -60,10 +60,7 @@ public:
 
     explicit Electrochemistry(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    Subscription subscriptions() const override
-    {
-        return Subscription::snapshot | Subscription::processed;
-    }
+    bool observes_processed() const override { return true; }
     void observe_processed(kmc::event::Record const&) override;
 
     auto& last_data() const { return last_data_; }

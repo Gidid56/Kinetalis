@@ -12,13 +12,13 @@
 namespace kmc
 {
     template <class Model_>
-    RejectionTreeSimulation<Model_>::RejectionTreeSimulation(simulation::Setup<Model_> const& setup, lattice::GeometryCache* cache)
-        : Simulation{ setup.seed },
+    Simulation<Model_>::Simulation(Setup const& setup, lattice::GeometryCache* cache)
+        : simulation::Base{ setup.seed },
           microstate_{ setup.create_microstate(rng_, cache) },
           model_{ setup.model }
     {
         const auto site_count{ microstate_.geometry().sites().size() };
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         rate_tree_ = rate_tree::make_entry(site_count);
         source_eligible_.resize(site_count);
         site_update_queued_.resize(site_count);
@@ -31,7 +31,7 @@ namespace kmc
     }
 
     template <class Model_>
-    bool RejectionTreeSimulation<Model_>::iterate(AnalysisPlan& analysis_plan)
+    bool Simulation<Model_>::iterate(AnalysisPlan& analysis_plan)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
         total_rate.validate();
@@ -70,19 +70,19 @@ namespace kmc
     }
 
     template <class Model_>
-    typename RejectionTreeSimulation<Model_>::Selection
-    RejectionTreeSimulation<Model_>::select_event_slot(Rate total_rate)
+    typename Simulation<Model_>::Selection
+    Simulation<Model_>::select_event_slot(Rate total_rate)
     {
         Rate selected_rate{ total_rate * rng_.probability() };
         const auto block{ rate_tree_->index(selected_rate) };
-        constexpr auto block_size{ std::size_t{1} << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{1} << rate_tree::base_level };
         if (block >= source_eligible_.size())
             throw std::logic_error{ "Selected block is outside the microstate." };
         const auto count{ std::min(block_size, source_eligible_.size() - block) };
         const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
             selected_rate, count, [&](std::size_t i) { return site_rate(static_cast<lattice::Index>(block + i)); })) };
 
-        const auto slot{ rate_tree::select_interval(selected_rate, Model_::slots_per_site,
+        const auto slot{ rate_tree::select_interval(selected_rate, Model::slots_per_site,
             [&](std::size_t i) {
                 return model_.kinetics().kinetic_classes()[slot_storage_.key(site_index, i)].rate;
             }) };
@@ -90,14 +90,14 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::update_affected_rates(event::Record const& record)
+    void Simulation<Model_>::update_affected_rates(event::Record const& record)
     {
         affected_sites_.clear();
         block_updates_.clear();
         changed_class_keys_.clear();
 
         for (auto site : record.sites())
-            collect_affected_sites<Model_::Kinetics::invalidation_hops>(site);
+            collect_affected_sites<Model::Kinetics::invalidation_hops>(site);
 
         for (auto site : affected_sites_)
             update_site_rate(site);
@@ -106,14 +106,14 @@ namespace kmc
         for (auto& update : block_updates_)
         {
             update.rate = block_rate(update.index);
-            block_update_queued_[update.index >> rate_tree::baseLevel] = false;
+            block_update_queued_[update.index >> rate_tree::base_level] = false;
         }
         rate_tree_->update_rates(block_updates_);
     }
 
     template <class Model_>
     template <std::size_t remaining_hops>
-    void RejectionTreeSimulation<Model_>::collect_affected_sites(lattice::Index index)
+    void Simulation<Model_>::collect_affected_sites(lattice::Index index)
     {
         if constexpr (remaining_hops > 0)
             for (auto neighbor : microstate_.geometry().neighbors(index))
@@ -131,7 +131,7 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::update_site_rate(lattice::Index index)
+    void Simulation<Model_>::update_site_rate(lattice::Index index)
     {
         const auto old_rate{ site_rate(index) };
         update_site_classes(index);
@@ -139,9 +139,9 @@ namespace kmc
 
         if (new_rate != old_rate)
         {
-            constexpr lattice::Index block_mask{ (lattice::Index{ 1 } << rate_tree::baseLevel) - 1 };
+            constexpr lattice::Index block_mask{ (lattice::Index{ 1 } << rate_tree::base_level) - 1 };
             auto const block_start{ index & ~block_mask };
-            auto const block{ block_start >> rate_tree::baseLevel };
+            auto const block{ block_start >> rate_tree::base_level };
 
             if (not block_update_queued_[block])
             {
@@ -153,7 +153,7 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::update_site_classes(lattice::Index index)
+    void Simulation<Model_>::update_site_classes(lattice::Index index)
     {
         auto const site{ microstate_.site(index) };
 
@@ -170,7 +170,7 @@ namespace kmc
 
     template <class Model_>
     template <class Process_, class Site_>
-    void RejectionTreeSimulation<Model_>::update_process_slots(
+    void Simulation<Model_>::update_process_slots(
         Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index, bool eligible)
     {
         if (not eligible and not source_eligible_[index])
@@ -196,7 +196,7 @@ namespace kmc
 
     template <class Model_>
     template <class Process_, class Site_>
-    RateClassKey RejectionTreeSimulation<Model_>::classify_process_slot(
+    RateClassKey Simulation<Model_>::classify_process_slot(
         Process_ const& process, ProcessId id, Site_ const& source, SlotId slot, RateClassKey& source_key)
     {
         if (not kmc::has_slot(process, source, slot))
@@ -209,7 +209,7 @@ namespace kmc
 
         auto& kinetics{ model_.kinetics() };
         // Source classification is shared by all eligible slots of this process.
-        if constexpr (Model_::Kinetics::classification == Classification::source)
+        if constexpr (Model::Kinetics::classification == Classification::source)
         {
             if (source_key == RateClassKey{})
                 source_key = register_descriptor(id, kinetics.classify(process, source));
@@ -220,7 +220,7 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::update_class_count(RateClassKey old_key, RateClassKey new_key)
+    void Simulation<Model_>::update_class_count(RateClassKey old_key, RateClassKey new_key)
     {
         if (old_key == new_key)
             return;
@@ -241,7 +241,7 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::configure_class_counts(bool enabled)
+    void Simulation<Model_>::configure_class_counts(bool enabled)
     {
         if (class_counts_enabled_ == enabled)
             return;
@@ -249,14 +249,14 @@ namespace kmc
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
         if (enabled)
             for (lattice::Index index{}; index < source_eligible_.size(); ++index)
-                for (SlotId slot{}; slot < Model_::slots_per_site; ++slot)
+                for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
                     if (auto const key{ slot_storage_.key(index, slot) }; key != RateClassKey{})
                         ++class_counts_[key];
         class_counts_enabled_ = enabled;
     }
 
     template <class Model_>
-    Rate RejectionTreeSimulation<Model_>::site_rate(lattice::Index index) const
+    Rate Simulation<Model_>::site_rate(lattice::Index index) const
     {
         if (not source_eligible_[index])
             return {};
@@ -264,9 +264,9 @@ namespace kmc
     }
 
     template <class Model_>
-    Rate RejectionTreeSimulation<Model_>::block_rate(lattice::Index index) const
+    Rate Simulation<Model_>::block_rate(lattice::Index index) const
     {
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
 
         const auto start{ index & ~(block_size - 1) };
         const auto count{ std::min(block_size, source_eligible_.size() - start) };
@@ -278,7 +278,7 @@ namespace kmc
 
     template <class Model_>
     template <class Descriptor_>
-    RateClassKey RejectionTreeSimulation<Model_>::register_descriptor(
+    RateClassKey Simulation<Model_>::register_descriptor(
         ProcessId id, Descriptor_ const& descriptor)
     {
         auto& kinetics{ model_.kinetics() };
@@ -298,7 +298,7 @@ namespace kmc
     }
 
     template <class Model_>
-    void RejectionTreeSimulation<Model_>::update_all_rates()
+    void Simulation<Model_>::update_all_rates()
     {
         auto& kinetics{ model_.kinetics() };
         kinetics.refresh_rates();
@@ -316,7 +316,7 @@ namespace kmc
         }
         std::fill(block_update_queued_.begin(), block_update_queued_.end(), false);
 
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         for (std::size_t index{}; index < source_eligible_.size(); index += block_size)
         {
             const auto block_index{ static_cast<rate_tree::Index>(index) };

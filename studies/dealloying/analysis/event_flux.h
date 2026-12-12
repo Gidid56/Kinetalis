@@ -25,10 +25,7 @@ public:
 
     explicit EventFlux(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    Subscription subscriptions() const override
-    {
-        return Subscription::snapshot | Subscription::selected;
-    }
+    bool observes_selected() const override { return true; }
 
     void observe_selected(kmc::event::Record const&) override;
 
@@ -41,8 +38,9 @@ public:
 
     void describe(simulation::Observables& out) const override
     {
-        auto& plot = out.plot("Event fluxes", simulation::ObservableKind::history,
-            "Rate", "Hz", {}, {}, true, true);
+        auto& plot = out.history("Event fluxes", "Rate", "Hz");
+        plot.log_x = true;
+        plot.log_y = true;
         for (auto event : magic_enum::enum_values<Event>())
             plot.curves.push_back({std::string{magic_enum::enum_name(event)}, {},
                 {data_[event].value ? data_[event].value->value() : std::numeric_limits<double>::quiet_NaN()}});

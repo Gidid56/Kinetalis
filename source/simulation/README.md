@@ -99,7 +99,7 @@ Physical time describes stochastic evolution under the KMC scheduler; computatio
 
 The common `Base::run()` function manages the analysis session, pause/resume, stopping criteria and computational timing. It uses C++23 explicit-object static dispatch to call the concrete algorithm's `iterate(plan)` function. An optional `prepare_run(plan)` hook configures algorithm-specific observation requirements before execution.
 
-`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal accepted states once each. Finalization always sees the terminal simulation state, including a rejection-only tail. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria include `control::StepLimit`, `control::AttemptLimit`, `control::RejectionLimit` and `control::WallTimeLimit`.
+`simulation::AnalysisPlan<Simulation_>` owns heterogeneous observers through `simulation::Observer<Simulation_>`. All callbacks receive the concrete simulation type, without a separate dispatch table. Snapshot scheduling uses accepted steps. The observer owns metadata, snapshot scheduling and snapshot numbering. The plan alone owns the optional snapshot consumer. Snapshot observation defaults to enabled; stopping checks are opt-in. The plan calls `initialize`, `snapshot` and `finalize` directly. All observers initialize before initial snapshots; snapshot subscribers capture the initial and terminal accepted states once each. Finalization always sees the terminal simulation state, including a rejection-only tail. The concrete algorithm selects its observer registry statically; specialized capabilities such as KMC event observation are registered before execution. Generic stopping criteria include `control::StepLimit`, `control::AttemptLimit`, `control::RejectionLimit` and `control::WallTimeLimit`.
 
 The simulation tracks consecutive rejections in addition to accepted steps and total attempts. `RejectionLimit` stops after a session-relative consecutive rejection streak: a new plan excludes earlier attempts, while pausing and resuming preserves the streak.
 
@@ -109,11 +109,11 @@ Register a reusable observer template without repeating the simulation type:
 
 ~~~cpp
 simulation::AnalysisPlan<Simulation_> plan;
-auto& limit = plan.add<control::StepLimit>(1000);
+auto& limit = plan.add<control::StepLimit>().set_limit(1000);
 auto& same_limit = plan.get<control::StepLimit>();
 ~~~
 
-The explicitly instantiated form `plan.add<control::StepLimit<Simulation_>>(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
+Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<control::StepLimit<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
 
 ## Scientific observables
 

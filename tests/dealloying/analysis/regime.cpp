@@ -18,7 +18,7 @@ namespace
     using namespace kmc;
     namespace dealloying = studies::dealloying;
     using Model = dealloying::Model;
-    using TestSimulation = RejectionTreeSimulation<Model>;
+    using TestSimulation = kmc::Simulation<Model>;
 
     auto make_setup()
     {
@@ -64,21 +64,21 @@ namespace
             const auto normalized{ occupied_fraction / (1 - occupied_fraction) * inventory };
             ut::expect(normalized > expected);
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& regime{ plan.add<Regime>() };
             regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, (expected + normalized) / 2);
-            plan.add<control::StepLimit>(0);
+            plan.add<control::StepLimit>().set_limit(0);
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not regime.has_reached(Condition::passivated));
             ut::expect(simulation.step() == simulation::Step{0});
 
             TestSimulation reference{ setup };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> reference_plan;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> reference_plan;
             auto& reference_regime{ reference_plan.add<Regime>() };
             reference_regime.set_marker_conditions(Condition::passivated)
                 .set_threshold(Condition::passivated, expected * 0.99);
-            reference_plan.add<control::StepLimit>(0);
+            reference_plan.add<control::StepLimit>().set_limit(0);
             ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
             ut::expect(reference_regime.has_reached(Condition::passivated));
         };
@@ -97,13 +97,13 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{ root };
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& regime{ plan.add<Regime>(root / "regime") };
             auto& reference{ plan.add<kmc::observers::Surface>(root / "reference") };
-            plan.add<control::StepLimit>(40);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(40);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
-            ut::expect(not plan.requires_class_counts());
+            ut::expect(not kmc::requires_class_counts(plan));
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
@@ -129,6 +129,7 @@ namespace
                         previous.push_back(site.element());
                     unchanged.assign(previous.size(), true);
                 }
+                bool observes_processed() const override { return true; }
                 void observe_processed(event::Record const& record) override
                 {
                     if (record.outcome != event::Outcome::accepted)
@@ -145,11 +146,11 @@ namespace
                 std::vector<chemistry::Element> previous;
                 std::vector<bool> unchanged;
             };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& phases{ plan.add<Phases>() };
             auto& history{ plan.add<ReferenceHistory>() };
-            plan.add<control::StepLimit>(40);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(40);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(simulation.step() == simulation::Step{40});
@@ -186,13 +187,13 @@ namespace
 
         "event flux resolves physical categories from process identities"_test = [] {
             TestSimulation simulation{ make_setup() };
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
             flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<control::StepLimit>(40);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::StepLimit>().set_limit(40);
+            plan.add<control::RejectionLimit>().set_limit(4096);
 
-            ut::expect(plan.requires_class_counts());
+            ut::expect(kmc::requires_class_counts(plan));
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             auto const& data{ flux.last_data() };
@@ -203,23 +204,23 @@ namespace
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = studies::dealloying::analysis::Regime;
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> plain;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> plain;
             auto& plain_regime{ plain.add<Regime>() };
-            ut::expect(not plain.requires_class_counts());
+            ut::expect(not kmc::requires_class_counts(plain));
             plain_regime.set_marker_conditions(Regime::Condition::porous);
-            ut::expect(not plain.requires_class_counts());
+            ut::expect(not kmc::requires_class_counts(plain));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> marker_only;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> marker_only;
             marker_only.add<Regime>().set_marker_conditions(Regime::Condition::arrested);
-            ut::expect(marker_only.requires_class_counts());
+            ut::expect(kmc::requires_class_counts(marker_only));
 
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<Model>> stopping;
+            simulation::AnalysisPlan<kmc::Simulation<Model>> stopping;
             auto& regime{ stopping.add<Regime>() };
             regime.set_stop_conditions(Regime::Condition::arrested)
                 .set_threshold(Regime::Condition::arrested, 0.0);
-            stopping.add<control::StepLimit>(5);
-            stopping.add<control::RejectionLimit>(4096);
-            ut::expect(stopping.requires_class_counts());
+            stopping.add<control::StepLimit>().set_limit(5);
+            stopping.add<control::RejectionLimit>().set_limit(4096);
+            ut::expect(kmc::requires_class_counts(stopping));
 
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };

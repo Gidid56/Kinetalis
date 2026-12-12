@@ -24,7 +24,6 @@ namespace kmc::observers
     {
     public:
         explicit GroupedKineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Model = typename Simulation_::Model;
 
         using Descriptor = typename Model::Kinetics::Descriptor;
@@ -54,8 +53,7 @@ namespace kmc::observers
 
         void describe(simulation::Observables& out) const override
         {
-            auto& plot = out.plot("Time-weighted activity", simulation::ObservableKind::distribution,
-                "Activity fraction", "", "Coordination");
+            auto& plot = out.distribution("Time-weighted activity", "Activity fraction", "", "Coordination");
             std::map<std::string, simulation::ObservableCurve> curves;
             if (last_data_.residence_time.value() > 0.0)
                 for (auto const& [key, value] : last_data_.groups)
@@ -81,10 +79,8 @@ namespace kmc::observers
         std::string_view name() const override { return "grouped_kinetic_activity"; }
         bool requires_class_counts() const override { return true; }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected | Subscription::processed;
-        }
+        bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
 
         static Group group_of(typename Model::Kinetics::Descriptor const& descriptor)
         {

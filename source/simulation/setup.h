@@ -12,11 +12,13 @@
 template <class Model_>
 struct simulation::Setup
 {
+    using Model = Model_;
+    using Microstate = typename Model::Microstate;
+
     std::string name{};
-    using Microstate = typename Model_::Microstate;
     std::optional<lattice::Specification> geometry;
     std::function<Microstate(lattice::SharedGeometry, simulation::RNG&)> initialize;
-    Model_ model{};
+    Model model{};
     std::optional<simulation::Seed> seed;
 
     Microstate create_microstate(simulation::RNG& rng, lattice::GeometryCache* cache = nullptr) const

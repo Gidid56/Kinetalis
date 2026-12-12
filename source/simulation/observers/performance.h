@@ -12,7 +12,6 @@ namespace simulation::observers
         explicit Performance(std::filesystem::path const& root = {}) : root_{ root } {}
 
     private:
-        bool observes_stopping() const override { return false; }
         std::string_view name() const override { return "performance"; }
         void initialize(Simulation_ const&) override
         {

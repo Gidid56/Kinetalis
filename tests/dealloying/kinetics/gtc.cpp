@@ -46,11 +46,11 @@ namespace
 
     using Atomic = microstate::Atomic<>;
     using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
-    using GtcSimulation = kmc::RejectionTreeSimulation<GtcModel>;
+    using GtcSimulation = kmc::Simulation<GtcModel>;
     static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
     static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
-    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
-    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site ==
+    static_assert(kmc::Simulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
+    static_assert(kmc::Simulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site ==
         (studies::dealloying::Model::cache_site_rates ? sizeof(Rate) : 0));
 
     simulation::Setup<GtcModel> gtc_setup()
@@ -83,7 +83,7 @@ namespace
             auto const& kinetics{model.kinetics()};
             auto const& classes{kinetics.kinetic_classes()};
             auto const& processes{model.processes()};
-            constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::baseLevel};
+            constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::base_level};
             std::vector<Rate> blocks((lattice.sites().size()+block_size-1)/block_size);
             std::vector<std::size_t> counts(classes.size());
             for (auto site:lattice.sites())
@@ -158,6 +158,7 @@ namespace
 
         std::string_view name() const override { return "gtc-full-reference"; }
         bool requires_class_counts() const override { return true; }
+        bool observes_stopping() const override { return true; }
         bool stop_requested(GtcSimulation const& simulation) const override
         {
             return simulation.step()>=target_;
@@ -475,9 +476,9 @@ namespace
 
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(12);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
             ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
             ut::expect(simulation.step()==12u);
@@ -485,9 +486,9 @@ namespace
 
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            simulation::AnalysisPlan<kmc::RejectionTreeSimulation<GtcModel>> plan;
+            simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
             plan.add<GtcReferenceObserver>(8);
-            plan.add<control::RejectionLimit>(4096);
+            plan.add<control::RejectionLimit>().set_limit(4096);
             auto& grouped{plan.add<kmc::observers::GroupedKineticActivity>()};
             auto& detailed{plan.add<kmc::observers::KineticActivity>()};
             grouped.set_resolution({1,1.0});

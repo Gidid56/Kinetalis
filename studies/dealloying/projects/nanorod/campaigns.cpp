@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::nanorod
                     plan.add<kmc::observers::Time>(path);
                     plan.add<kmc::observers::Surface>(path);
                     plan.add<microstate::atomic::observers::Configuration>(path).set_resolution({1000,2.0});
-                    plan.add<control::WallTimeLimit>(1_min);
+                    plan.add<control::WallTimeLimit>().set_limit(1_min);
                     return plan;
                 },
             };

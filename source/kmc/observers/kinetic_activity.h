@@ -23,7 +23,6 @@ namespace kmc::observers
     {
     public:
         explicit KineticActivity(std::filesystem::path const& root = {}) : root_{ root } {}
-        using typename kmc::Observer<Simulation_>::Subscription;
         using Model = typename Simulation_::Model;
 
         using Descriptor = typename Model::Kinetics::Descriptor;
@@ -46,8 +45,7 @@ namespace kmc::observers
 
         void describe(simulation::Observables& out) const override
         {
-            auto& plot = out.plot("Kinetic activity by class", simulation::ObservableKind::distribution,
-                "Activity fraction", "", "Kinetic class");
+            auto& plot = out.distribution("Kinetic activity by class", "Activity fraction", "", "Kinetic class");
             simulation::ObservableCurve selected{"Attempt-weighted", {}, {}};
             simulation::ObservableCurve weighted{"Time-weighted", {}, {}};
             if (last_data_.samples and last_data_.residence_time.value() > 0.0)
@@ -93,10 +91,7 @@ namespace kmc::observers
                 (root_ / name()) / "time_weighted_activity", class_header_ + '\n');
         }
 
-        Subscription subscriptions() const override
-        {
-            return Subscription::snapshot | Subscription::selected;
-        }
+        bool observes_selected() const override { return true; }
 
         void observe_selected(kmc::event::Record const&) override
         {

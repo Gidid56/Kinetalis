@@ -53,11 +53,11 @@ namespace
         lattice::GeometryCache cache;
         auto const geometry{ cache.get(*setup.geometry) };
         lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
-        kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
+        kmc::Simulation<studies::dealloying::Model> simulation{ setup, &cache };
         auto const lattice_sites{ simulation.microstate().sites().size() };
 
         studies::dealloying::AnalysisPlan plan;
-        plan.add<control::StepLimit>(steps);
+        plan.add<control::StepLimit>().set_limit(steps);
 
         auto const run_start{ Clock::now() };
         auto const status{ simulation.run(plan) };

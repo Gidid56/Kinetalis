@@ -18,10 +18,10 @@ using namespace physics::unit::literals;
 using namespace studies::dealloying;
 
 auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
-kmc::RejectionTreeSimulation<Model> simulation{ setup };
+kmc::Simulation<Model> simulation{ setup };
 
 auto plan = analysis::plans::statistics("results");
-plan.add<control::StepLimit>(1000);
+plan.add<control::StepLimit>().set_limit(1000);
 simulation.run(plan);
 ~~~
 

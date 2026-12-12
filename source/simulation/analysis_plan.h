@@ -17,8 +17,8 @@ namespace simulation
 {
     template <class Observer_, class Simulation_>
     concept IsObserverFor = std::derived_from<Observer_, Observer<Simulation_>> and
-        (not requires { typename Observer_::SimulationBase; } or
-            std::derived_from<Simulation_, typename Observer_::SimulationBase>);
+        (not requires { typename Observer_::RequiredRegistry; } or
+            std::same_as<typename Simulation_::ObserverRegistry, typename Observer_::RequiredRegistry>);
 }
 
 template <class Simulation_>
@@ -46,8 +46,6 @@ public:
     {
         require_created();
         snapshot_consumer_ = std::move(consumer);
-        for (auto& observer : observers_)
-            observer->snapshot_consumer_ = snapshot_consumer_;
     }
 
     // Optional observer settings may change subscriptions after add().
@@ -69,13 +67,19 @@ public:
     void observe_step(Simulation const& simulation, Step step)
     {
         for (auto* observer : snapshots_)
-            observer->observe_step(simulation, step);
+            if (observer->observe_step(simulation, step) and snapshot_consumer_)
+                snapshot_consumer_(*observer, simulation);
     }
 
     void observe_completed(Simulation const&);
 
     [[nodiscard]] bool stop_requested(Simulation const& simulation) const
     {
+        // Queries on a configured but not yet started plan use current settings.
+        if (status_ == Status::created)
+            return std::ranges::any_of(observers_, [&](auto const& observer) {
+                return observer->observes_stopping() and observer->stop_requested(simulation);
+            });
         return std::ranges::any_of(stopping_, [&](auto const* observer) {
             return observer->stop_requested(simulation);
         });
@@ -95,9 +99,7 @@ public:
         auto observer = std::make_unique<Observer_>(std::forward<Arguments_>(arguments)...);
 
         auto& result = *observer;
-        result.snapshot_consumer_ = snapshot_consumer_;
         observers_.push_back(std::move(observer));
-        register_subscriptions(result);
         return result;
     }
 
@@ -263,7 +265,8 @@ void simulation::AnalysisPlan<Simulation_>::observe_completed(Simulation const& 
     // Publish the terminal accepted state once, then finalize even if a
     // rejection-only tail advanced the physical clock without a new step.
     for (auto* observer : snapshots_)
-        observer->capture_snapshot(simulation, simulation.step());
+        if (observer->capture_snapshot(simulation, simulation.step()) and snapshot_consumer_)
+            snapshot_consumer_(*observer, simulation);
 
     for (auto const& observer : observers_)
         observer->finalize(simulation);
