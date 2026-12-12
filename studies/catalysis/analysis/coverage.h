@@ -17,6 +17,9 @@ namespace studies::catalysis::analysis
     template <class Simulation_>
     class Coverage final : public kmc::Observer<Simulation_>
     {
+        using Kinetics = typename Simulation_::Model::Kinetics;
+        static constexpr bool nominal_time{requires { Kinetics::arbitrary_time; }};
+
     public:
         explicit Coverage(std::filesystem::path const& path = {}) : root_{path} {}
 
@@ -33,10 +36,19 @@ namespace studies::catalysis::analysis
             counts_.fill(0);
             start_ = sim.time();
             elapsed_ = {};
-            select_activity_unit(sim.rate_tree().rate_sum() / physics::constant::N_A);
+            if constexpr (not nominal_time)
+                select_activity_unit(sim.rate_tree().rate_sum() / physics::constant::N_A);
             if (not root_.empty())
-                utility::file::write<utility::file::Type::csv>(root_ / name(),
-                    "key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,O2_adsorption,O2_desorption,CO_diffusion,O_diffusion,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat,O2_adsorption/kat,O2_desorption/kat,CO2_dissociation,CO2_dissociation/kat\n");
+            {
+                std::string header{"key:step,time/s,CO,O,vacant,CO_adsorption,CO_desorption,CO2_production,O2_adsorption,O2_desorption,CO_diffusion,O_diffusion,CO_adsorption/kat,CO_desorption/kat,CO2_production/kat,O2_adsorption/kat,O2_desorption/kat,CO2_dissociation,CO2_dissociation/kat\n"};
+                if constexpr (nominal_time)
+                {
+                    header.replace(header.find("time/s"), 6, "time/au");
+                    for (std::size_t pos{}; (pos = header.find("/kat", pos)) != std::string::npos;)
+                        header.replace(pos, 4, "/impingement");
+                }
+                utility::file::write<utility::file::Type::csv>(root_ / name(), header);
+            }
         }
 
         void observe_processed(kmc::event::Record const& event) override
@@ -73,10 +85,10 @@ namespace studies::catalysis::analysis
                         co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
                         count(process::Category::oxygen_adsorption), count(process::Category::oxygen_desorption),
                         count(process::Category::co_diffusion), count(process::Category::oxygen_diffusion),
-                        activity_rate(adsorbed()).value(), activity_rate(desorbed()).value(), activity_rate(produced()).value(),
-                        activity_rate(count(process::Category::oxygen_adsorption)).value(),
-                        activity_rate(count(process::Category::oxygen_desorption)).value(),
-                        count(process::Category::co2_adsorption), activity_rate(count(process::Category::co2_adsorption)).value()));
+                        reported_activity(adsorbed()), reported_activity(desorbed()), reported_activity(produced()),
+                        reported_activity(count(process::Category::oxygen_adsorption)),
+                        reported_activity(count(process::Category::oxygen_desorption)),
+                        count(process::Category::co2_adsorption), reported_activity(count(process::Category::co2_adsorption))));
         }
 
         void describe(simulation::Observables& out) const override
@@ -87,7 +99,8 @@ namespace studies::catalysis::analysis
             coverage.curves.push_back({"CO", {}, {co_fraction()}});
             if (has_oxygen_) coverage.curves.push_back({"O", {}, {oxygen_fraction()}});
             coverage.curves.push_back({"Vacant", {}, {vacancy_fraction()}});
-            auto& activity{out.history("Mean activity", "Activity", activity_unit_)};
+            auto& activity{nominal_time ? out.history("Mean activity", "Events per reactant impingement")
+                : out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
             constexpr auto categories{Simulation_::Model::Processes::categories()};
             for (auto category : categories)
@@ -122,9 +135,18 @@ namespace studies::catalysis::analysis
         }
 
     private:
+        double reported_activity(simulation::Step count) const noexcept
+        {
+            if constexpr (nominal_time)
+                return sites_ and elapsed_.value() > 0. ? static_cast<double>(count) / sites_ / elapsed_.value()
+                    : std::numeric_limits<double>::quiet_NaN();
+            else return activity_rate(count).value();
+        }
+
         double display_activity(simulation::Step count) const noexcept
         {
-            return (activity_rate(count) / activity_scale_).value();
+            if constexpr (nominal_time) return reported_activity(count);
+            else return (activity_rate(count) / activity_scale_).value();
         }
 
         void select_activity_unit(physics::quantity::CatalyticActivity reference)
