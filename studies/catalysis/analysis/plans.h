@@ -2,6 +2,7 @@
 #include "catalysis/model.h"
 #include "catalysis/adsorption.h"
 #include "catalysis/lateral.h"
+#include "catalysis/benchmarks.h"
 #include "coverage.h"
 #include "kmc/observers/settings.h"
 #include "kmc/observers/time.h"
@@ -28,4 +29,7 @@ namespace studies::catalysis::analysis::plans
     inline AdsorptionPlan adsorption(std::filesystem::path const& path) { return statistics<AdsorptionSimulation>(path); }
     inline LateralPlan lateral(std::filesystem::path const& path) { return statistics<LateralSimulation>(path); }
     inline ReactivePlan reactive(std::filesystem::path const& path) { return statistics<ReactiveSimulation>(path); }
+    inline auto zgb(std::filesystem::path const& path) { return statistics<ZGBSimulation>(path); }
+    inline auto ruo2(std::filesystem::path const& path) { return statistics<RuO2Simulation>(path); }
+    inline auto pdo(std::filesystem::path const& path) { return statistics<PdOSimulation>(path); }
 }
