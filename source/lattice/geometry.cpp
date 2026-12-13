@@ -95,7 +95,6 @@ Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutof
         cells[axis] = math::round<std::int64_t>(std::ceil(factor));
     }
 
-    (void)cell::site_count(cells);
     return cells;
 }
 

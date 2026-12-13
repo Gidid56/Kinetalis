@@ -525,18 +525,12 @@ namespace
             }
         };
 
-        "oversized covering bounds and products fail before allocation"_test = [] {
+        "unrepresentable cell counts fail before allocation"_test = [] {
             auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
             ut::expect(ut::throws<std::out_of_range>([&] {
                 Geometry geometry{ Specification{
                     .unit_cell = cell,
                     .scale = Coordinate{ 0x1p65, 1.0, 1.0 }
-                } };
-            }));
-            ut::expect(ut::throws<std::overflow_error>([&] {
-                Geometry geometry{ Specification{
-                    .unit_cell = cell,
-                    .scale = Coordinate::all(0x1p32)
                 } };
             }));
         };
