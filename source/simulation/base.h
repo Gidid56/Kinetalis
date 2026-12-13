@@ -25,6 +25,8 @@ public:
         return physics::from_chrono(timer_.duration());
     }
 
+    static constexpr bool supports_rejection{ true };
+
     // A step is an accepted transition; attempts include rejected transitions.
     Step step() const noexcept { return step_; }
     Step sampling_step() const noexcept { return step(); }
