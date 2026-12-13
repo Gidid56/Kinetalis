@@ -1,4 +1,6 @@
 #pragma once
+#include <array>
+#include <optional>
 #include <format>
 #include <ranges>
 #include <stdexcept>
@@ -34,6 +36,7 @@ public:
     bool has_positions() const noexcept { return topology_.is_implicit() or specification_.retain_positions; }
     bool has_basis_indices() const noexcept { return topology_.is_implicit() or specification_.retain_basis_indices; }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
+    std::size_t stored_coordinate_count() const noexcept { return packed_coordinates_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
     auto positions() const
@@ -65,6 +68,8 @@ public:
             throw std::logic_error{ "Geometry does not retain site basis indices." };
         if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
         if (topology_.is_implicit()) return computational_basis_[index % computational_basis_.size()].original;
+        if (not packed_coordinates_.empty())
+            return static_cast<Index>(packed_coordinates_[index] % unit_cell().size());
         return basis_indices_.at(index);
     }
     auto const& topology() const noexcept { return topology_; }
@@ -107,7 +112,14 @@ private:
     std::vector<ComputationalSite> computational_basis_;
     Index implicit_center_{};
 
+    // Explicit geometry retains an original-cell address only when needed.
+    // Cartesian positions are temporary construction data.
+    Coordinate enumeration_center_{};
+    std::array<std::size_t, 3> enumeration_counts_{};
+    std::optional<CoordinateBasis> rotation_;
+    std::optional<Index> explicit_center_;
     Positions positions_;
+    std::vector<std::uint64_t> packed_coordinates_;
     std::vector<BasisIndex> basis_indices_;
     Topology topology_;
 };

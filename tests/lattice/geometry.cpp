@@ -177,6 +177,9 @@ namespace
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
         ut::expect(implicit_geometry.stored_position_count() == 0u);
         ut::expect(implicit_geometry.stored_basis_count() == 0u);
+        ut::expect(implicit_geometry.stored_coordinate_count() == 0u);
+        ut::expect(implicit_geometry.topology().degree_histogram() ==
+            explicit_geometry.topology().degree_histogram());
         ut::expect(implicit_geometry.topology().indices().empty());
         ut::expect(implicit_geometry.size() == explicit_geometry.size());
         if (implicit_geometry.size() != explicit_geometry.size()) return;
@@ -320,7 +323,8 @@ namespace
             auto const& neighbors{ geometry.topology().indices() };
             ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
             // The supported standard libraries reserve the requested capacity.
-            ut::expect(ut::eq(geometry.stored_position_count(), sites.size()));
+            ut::expect(geometry.stored_position_count() == 0u);
+            ut::expect(geometry.stored_coordinate_count() == sites.size());
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
             ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
             ut::expect(ut::throws<std::out_of_range>([&] {
@@ -565,6 +569,9 @@ namespace
                     ut::expect((geometry == full) == (positions and basis));
                     ut::expect(geometry->has_positions() == positions);
                     ut::expect(geometry->has_basis_indices() == basis);
+                    ut::expect(geometry->stored_position_count() == 0u);
+                    ut::expect(geometry->stored_coordinate_count() == (positions ? geometry->size() : 0u));
+                    ut::expect(geometry->stored_basis_count() == (basis and not positions ? geometry->size() : 0u));
                     ut::expect(geometry->size() == full->size());
                     ut::expect(geometry->sites().size() == full->size());
                     ut::expect(geometry->topology().indices() == full->topology().indices());

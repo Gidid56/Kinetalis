@@ -33,10 +33,8 @@ Geometry::Geometry(Specification specification)
     sort_sites_by_hilbert();
     construct_topology();
 
-    if (not has_positions())
-        Positions{}.swap(positions_);
-    if (not has_basis_indices())
-        std::vector<BasisIndex>{}.swap(basis_indices_);
+    if (has_positions() and not positions_.empty()) explicit_center_ = center_index();
+    Positions{}.swap(positions_);
 }
 
 // Enumerate only one oriented computational cell. The lattice phase is
@@ -272,7 +270,16 @@ Position Geometry::position(Index index) const
             Coordinate{c[0], c[1], c[2]}) + computational_basis_[index % implicit.basis].displacement;
     }
     if (not has_positions()) throw std::logic_error{"Geometry does not retain site positions."};
-    return positions_.at(index);
+    auto cell{packed_coordinates_.at(index)};
+    const auto b{cell % unit_cell().size()};
+    cell /= unit_cell().size();
+    const auto z{cell % enumeration_counts_[2]};
+    cell /= enumeration_counts_[2];
+    const auto y{cell % enumeration_counts_[1]};
+    const auto x{cell / enumeration_counts_[1]};
+    const auto position{unit_cell().position(
+        unit_cell().sites()[b] + enumeration_center_ + Coordinate{x, y, z})};
+    return rotation_ ? shape_.center() + rotation_->dot(position.to<Displacement>()) : position;
 }
 
 // Enumerate unit-cell sites covering the box and retain those inside its shape.
@@ -304,8 +311,11 @@ void Geometry::construct_sites()
 
     constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
     capacity = std::min(capacity, max_sites);
+    enumeration_center_ = center;
+    enumeration_counts_ = {counts.x(), counts.y(), counts.z()};
     positions_.reserve(capacity);
-    basis_indices_.reserve(capacity);
+    if (specification_.retain_positions) packed_coordinates_.reserve(capacity);
+    else if (specification_.retain_basis_indices) basis_indices_.reserve(capacity);
 
     for (std::size_t x{}; x < counts.x(); ++x)
         for (std::size_t y{}; y < counts.y(); ++y)
@@ -320,7 +330,11 @@ void Geometry::construct_sites()
                         if (positions_.size() == max_sites)
                             throw std::overflow_error{ "Increase lattice::Index size." };
                         positions_.push_back(position);
-                        basis_indices_.push_back(static_cast<BasisIndex>(w));
+                        if (specification_.retain_positions)
+                            packed_coordinates_.push_back(static_cast<std::uint64_t>(w) + unit_cell().size() *
+                                (z + counts.z() * (y + counts.y() * x)));
+                        else if (specification_.retain_basis_indices)
+                            basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }
 }
@@ -331,6 +345,7 @@ void Geometry::rotate_up()
         return;
 
     auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
+    rotation_ = transform;
 
     for (auto& position : positions_)
         position = shape_.center() + transform.dot(position.to<Displacement>());
@@ -415,15 +430,21 @@ void Geometry::sort_sites_by_hilbert()
 
     Positions sorted_positions;
     std::vector<BasisIndex> sorted_basis_indices;
+    std::vector<std::uint64_t> sorted_coordinates;
     sorted_positions.reserve(positions_.size());
-    sorted_basis_indices.reserve(positions_.size());
+    sorted_basis_indices.reserve(basis_indices_.size());
+    sorted_coordinates.reserve(packed_coordinates_.size());
     for (auto const& entry : order)
     {
         sorted_positions.push_back(positions_[entry.second]);
-        sorted_basis_indices.push_back(basis_indices_[entry.second]);
+        if (not packed_coordinates_.empty())
+            sorted_coordinates.push_back(packed_coordinates_[entry.second]);
+        if (not basis_indices_.empty())
+            sorted_basis_indices.push_back(basis_indices_[entry.second]);
     }
     positions_ = std::move(sorted_positions);
     basis_indices_ = std::move(sorted_basis_indices);
+    packed_coordinates_ = std::move(sorted_coordinates);
 }
 
 std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) const
@@ -578,6 +599,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
 Index Geometry::center_index() const
 {
     if (topology_.is_implicit()) return implicit_center_;
+    if (explicit_center_) return *explicit_center_;
     if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
 
@@ -596,6 +618,34 @@ Site Geometry::center_site() const
 
 Position Site::position() const { return geometry_->position(index_); }
 Index Site::basis_index() const { return geometry_->basis_index(index_); }
+
+std::map<std::size_t, std::size_t> Topology::degree_histogram() const
+{
+    std::map<std::size_t, std::size_t> counts;
+    if (uniform_degree_)
+    {
+        counts[static_cast<std::size_t>(*uniform_degree_)] = size();
+        return counts;
+    }
+    if (implicit_)
+    {
+        auto const& data{*implicit_};
+        auto population = [&](std::size_t axis, std::size_t cls) {
+            const auto n{data.cells[axis]}, r{data.reach[axis]};
+            return n > 2 * r and cls == r ? n - 2 * r : std::size_t{1};
+        };
+        std::size_t table{};
+        for (std::size_t z{}; z < data.classes[2]; ++z)
+            for (std::size_t y{}; y < data.classes[1]; ++y)
+                for (std::size_t x{}; x < data.classes[0]; ++x)
+                    for (std::size_t b{}; b < data.basis; ++b)
+                        counts[data.stencils[table++].size()] +=
+                            population(0, x) * population(1, y) * population(2, z);
+    }
+    else
+        for (Index i{}; i < size(); ++i) ++counts[degree(i)];
+    return counts;
+}
 
 std::format_context::iterator std::formatter<lattice::Geometry>::format(
     lattice::Geometry const& geometry, std::format_context& context) const
@@ -621,13 +671,7 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         magic_enum::enum_name(geometry.representation()), geometry.has_positions(), geometry.has_basis_indices(),
         geometry.shape().center(), geometry.shape().parameters(), geometry.shape().vectors()) };
 
-    std::map<std::size_t, std::size_t> degrees;
-    if (auto degree = geometry.topology().uniform_degree())
-        degrees[*degree] = geometry.size();
-    else
-        for (auto const& site : geometry.sites())
-            ++degrees[geometry.neighbor_count(site.index())];
-    for (auto const& [degree, count] : degrees)
+    for (auto const& [degree, count] : geometry.topology().degree_histogram())
         out = std::format_to(out, "{} neighbors/site: {} sites\n", degree, count);
 
     return out;

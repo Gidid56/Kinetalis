@@ -1,6 +1,7 @@
 #pragma once
 #include "neighbor_range.h"
 #include <array>
+#include <map>
 #include <algorithm>
 #include <optional>
 #include <span>
@@ -49,6 +50,7 @@ public:
         return offsets_.at(index);
     }
     Neighbors const& indices() const noexcept { return neighbors_; }
+    std::map<std::size_t, std::size_t> degree_histogram() const;
 
 private:
     friend class Geometry;

@@ -40,7 +40,12 @@ The realized shape may differ from the requested dimensions.
 
 For topology-only workloads, set `Specification::retain_positions` and/or
 `Specification::retain_basis_indices` to `false` before construction. Both default
-to `true` and are part of the cache key. The constructor uses these arrays to build the topology and releases the optional allocations according to the specification. Topology-only geometries support `size()`, site iteration and neighbor access. Position queries, center-site selection and index-based displacement require retained positions; basis queries require retained basis indices. Unavailable data access throws `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability and select retention according to the initializer, kinetics and observers.
+to `true` and are part of the cache key. The explicit constructor builds Cartesian positions temporarily for spatial search and
+Hilbert ordering. It releases them after construction. When positions are requested,
+each site retains an eight-byte original-cell address encoding the three cell
+coordinates and basis index; Cartesian positions are reconstructed on demand. If
+only basis indices are requested, it retains a byte per site instead. The implicit
+backend does not require either array. Topology-only geometries support `size()`, site iteration and neighbor access. Position queries, center-site selection and index-based displacement require retained positions; basis queries require retained basis indices. Unavailable data access throws `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability and select retention according to the initializer, kinetics and observers.
 
 ~~~cpp
 #include "lattice/geometry.h"
@@ -77,9 +82,21 @@ provide positions and basis indices regardless of retention flags. Raw adjacency
 offsets are unavailable in the implicit backend. Changing representation changes
 site and neighbor order and therefore may change seeded trajectories.
 
-Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The position and byte-sized basis-index arrays share the same site ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
+Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The explicit address or byte-sized basis array shares the adjacency ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
 
 A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor search uses spatial bins and temporary periodic images. Contiguous 32-bit neighbor indices represent the graph, with implicit 64-bit offsets for uniform degree and explicit 64-bit offsets for variable degree. This supports arbitrary coordination and more than $2^{32}$ stored neighbor references. The combined count of physical sites and temporary images must fit within the 32-bit index capacity.
+
+### Data requirements
+
+Models and observer types may declare a static `geometry_data` member of type
+`GeometryData`. The analysis plan combines the observer requirements, and
+`Setup::prepare_geometry(plan)` combines them with model and initializer
+requirements. Batch execution prepares the setup before retrieving shared geometry;
+the viewer additionally requests physical visualization data. For direct simulation
+use, call `prepare_geometry` before construction if automatic retention is desired.
+Unknown components conservatively request all data. Explicit retention flags remain
+available for direct construction, while implicit geometry provides reconstructed
+positions and basis identities independently of these flags.
 
 ### Numerical boundaries
 
