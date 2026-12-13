@@ -1,5 +1,6 @@
 #pragma once
 #include "kinetics.h"
+#include "gas.h"
 #include "kmc/model.h"
 #include "kmc/simulation.h"
 #include "simulation/setup.h"
@@ -31,7 +32,7 @@ namespace studies::catalysis
             area_.validate<physics::Domain::positive>();
         }
 
-        static constexpr auto molecular_mass{28.0101 * physics::constant::atomic_mass};
+        static constexpr auto molecular_mass{co_mass};
 
         auto pressure() const noexcept { return pressure_; }
         auto delta_g() const noexcept { return delta_g_; }

@@ -172,8 +172,8 @@ namespace studies::catalysis
             const auto area{pdo ? physics::quantity::Area{624_pm * 312_pm}
                 : physics::quantity::Area{643_pm * 312_pm}};
             const auto gas{conditions_.reference ? *conditions_.reference : ideal_gas_reference(t)};
-            const auto flux = [&](physics::quantity::Pressure pressure, double mass_u, auto active_area) -> kmc::Rate {
-                return impingement_rate(pressure, active_area, mass_u * physics::constant::atomic_mass, t);
+            const auto flux = [&](physics::quantity::Pressure pressure, physics::quantity::Mass mass, auto active_area) -> kmc::Rate {
+                return impingement_rate(pressure, active_area, mass, t);
             };
             const auto energy = [](int hundredths) -> Energy { return hundredths * 0.01_eV; };
             const auto i{d.first}, j{d.second};
@@ -184,17 +184,17 @@ namespace studies::catalysis
             switch (d.category)
             {
                 case co_adsorption:
-                    return flux(conditions_.co_pressure, 28.0101, co_area);
+                    return flux(conditions_.co_pressure, co_mass, co_area);
                 case co_desorption:
                     // Evaluate at the reference pressure so the physical
                     // desorption rate is independent of gas pressure.
-                    return flux(1_bar, 28.0101, co_area) *
+                    return flux(1_bar, co_mass, co_area) *
                         boltzmann_factor(gas.co - energy(binding(co, i) + d.correction), t);
                 case oxygen_adsorption:
-                    return flux(conditions_.oxygen_pressure, 31.9988, oxygen_area) *
+                    return flux(conditions_.oxygen_pressure, oxygen_mass, oxygen_area) *
                         boltzmann_factor(oxygen_barrier, t);
                 case oxygen_desorption:
-                    return flux(1_bar, 31.9988, oxygen_area) *
+                    return flux(1_bar, oxygen_mass, oxygen_area) *
                         boltzmann_factor(gas.oxygen + oxygen_barrier -
                             energy(binding(oxygen, i) + binding(oxygen, j) + d.correction), t);
                 case oxidation:
