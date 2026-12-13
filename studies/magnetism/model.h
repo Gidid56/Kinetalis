@@ -55,34 +55,10 @@ namespace studies::magnetism
 
         explicit Model(Temperature temperature = 300_K, Hamiltonian hamiltonian = Hamiltonian{})
             : hamiltonian_{std::move(hamiltonian)}, temperature_{temperature}
-        {
-            if (not physics::isfinite(temperature_) or temperature_ < Temperature{})
-                throw std::invalid_argument{"Temperature must be finite and nonnegative."};
-        }
+        {}
 
-        Hamiltonian const& hamiltonian() const noexcept { return hamiltonian_; }
+        auto& hamiltonian(this auto& self) noexcept { return self.hamiltonian_; }
         Temperature temperature() const noexcept { return temperature_; }
-
-        Model& set_energy_parameters(EnergyParameter parameters)
-            requires requires(Hamiltonian& h) { h.set_energy_parameters(parameters); }
-        {
-            hamiltonian_.set_energy_parameters(parameters);
-            return *this;
-        }
-
-        Model& set_anisotropy_axis(MagneticField::Direction axis)
-            requires requires(Hamiltonian& h) { h.set_anisotropy_axis(axis); }
-        {
-            hamiltonian_.set_anisotropy_axis(axis);
-            return *this;
-        }
-
-        Model& set_magnetic_moment(physics::quantity::MagneticMoment moment)
-            requires requires(Hamiltonian& h) { h.set_magnetic_moment(moment); }
-        {
-            hamiltonian_.set_magnetic_moment(moment);
-            return *this;
-        }
 
         MagneticField const& magnetic_field() const noexcept
             requires IsFieldHamiltonianFor<Hamiltonian, Microstate>

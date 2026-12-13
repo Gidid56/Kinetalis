@@ -99,38 +99,31 @@ namespace kmc
         template <class Function_>
         void for_each(Function_&& function) const
         {
-            std::size_t offset{};
-            ProcessId id{};
-            std::apply(
-                [&](auto const&... processes) {
-                    ((std::invoke(function, processes, std::exchange(offset,
-                        offset + std::remove_cvref_t<decltype(processes)>::slot_count), ++id)), ...);
-                },
-                processes_);
+            [&]<std::size_t... indices>(std::index_sequence<indices...>) {
+                (std::invoke(function, std::get<indices>(processes_), offsets_[indices],
+                    static_cast<ProcessId>(indices + 1)), ...);
+            }(std::index_sequence_for<Processes_...>{});
+        }
+
+        // Dispatch both processes and their stored records using the same layout.
+        template <class Function_>
+        static void visit_slot(SlotId slot, Function_&& function)
+        {
+            assert(slot < slot_count);
+            [[maybe_unused]] const bool found = [&]<std::size_t... indices>(std::index_sequence<indices...>) {
+                return ((slot >= offsets_[indices] and slot < offsets_[indices + 1] ?
+                    (std::invoke(function, std::integral_constant<std::size_t, indices>{},
+                        slot - offsets_[indices], static_cast<ProcessId>(indices + 1)), true) : false) or ...);
+            }(std::index_sequence_for<Processes_...>{});
+            assert(found);
         }
 
         template <class Function_>
         void visit(SlotId slot, Function_&& function) const
         {
-            std::size_t offset{};
-            ProcessId id{};
-            const bool found{ std::apply(
-                [&](auto const&... processes) {
-                    return (([&] {
-                        constexpr auto count{ std::remove_cvref_t<decltype(processes)>::slot_count };
-                        const auto first{ std::exchange(offset, offset + count) };
-                        ++id;
-                        if (slot < first or slot - first >= count)
-                            return false;
-
-                        std::invoke(function, processes, slot - first, id);
-                        return true;
-                    }()) or ...);
-                },
-                processes_) };
-
-            if (not found)
-                throw std::out_of_range{ "Event slot outside process layout." };
+            visit_slot(slot, [&](auto index, SlotId local, ProcessId id) {
+                std::invoke(function, std::get<decltype(index)::value>(processes_), local, id);
+            });
         }
 
         event::Record make_record(SlotId slot, lattice::Index source,
@@ -174,6 +167,13 @@ namespace kmc
         }
 
     private:
+        static constexpr auto offsets_ = [] {
+            std::array<SlotId, sizeof...(Processes_) + 1> offsets{};
+            std::size_t index{};
+            ((offsets[index + 1] = offsets[index] + Processes_::slot_count, ++index), ...);
+            return offsets;
+        }();
+
         std::tuple<Processes_...> processes_{};
     };
 }

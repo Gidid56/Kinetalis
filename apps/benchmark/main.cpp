@@ -224,7 +224,8 @@ int main()
         namespace m = studies::magnetism;
         using Model = m::Model<microstate::spin::Heisenberg, m::hamiltonian::Classical>;
         Model model{50_K};
-        model.set_energy_parameters(m::energy_parameter::chiral).set_magnetic_field(1_T);
+        model.hamiltonian().set_energy_parameters(m::energy_parameter::chiral);
+        model.set_magnetic_field(1_T);
         benchmark("heisenberg", m::setups::random(model, m::setups::fcc(20_nm)),
             m::analysis::plans::statistics<Model>);
 

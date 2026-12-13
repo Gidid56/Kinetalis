@@ -66,10 +66,10 @@ public:
     }
     // Class populations modified by the most recent accepted event.
     // Keys may repeat; consumers should process the final population once.
-    bool source_eligible(lattice::Index index) const { return source_eligible_.at(index); }
-    bool site_update_queued(lattice::Index index) const { return site_update_queued_.at(index); }
-    bool block_update_queued(lattice::Index index) const { return block_update_queued_.at(index >> rate_tree::base_level); }
-    auto const& changed_class_keys() const noexcept { return changed_class_keys_; }
+    bool source_eligible(lattice::Index index) const { assert(index < source_eligible_.size()); return source_eligible_[index]; }
+    bool site_update_queued(lattice::Index index) const { assert(index < updates_.site_queued.size()); return updates_.site_queued[index]; }
+    bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return updates_.block_queued[index >> rate_tree::base_level]; }
+    auto const& changed_class_keys() const noexcept { return updates_.classes; }
 
 private:
     friend class simulation::Base;
@@ -132,12 +132,39 @@ private:
     Model model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     SlotStorage<Model> slot_storage_;
-    std::vector<RateClassKey> changed_class_keys_;
-    std::vector<rate_tree::BlockUpdate> block_updates_;
-    std::vector<lattice::Index> affected_sites_;
+    struct RateUpdates
+    {
+        std::vector<RateClassKey> classes;
+        std::vector<rate_tree::BlockUpdate> blocks;
+        std::vector<lattice::Index> sites;
+        std::vector<bool> site_queued;
+        std::vector<bool> block_queued;
+
+        void clear()
+        {
+            classes.clear();
+            blocks.clear();
+            sites.clear();
+        }
+
+        void queue_site(lattice::Index index)
+        {
+            site_queued[index] = true;
+            sites.push_back(index);
+        }
+
+        void queue_block(lattice::Index index)
+        {
+            constexpr auto mask{(lattice::Index{1} << rate_tree::base_level) - 1};
+            const auto block{index >> rate_tree::base_level};
+            if (block_queued[block]) return;
+            block_queued[block] = true;
+            blocks.push_back({index & ~mask, {}});
+        }
+    };
+
+    RateUpdates updates_;
     std::vector<bool> source_eligible_;
-    std::vector<bool> site_update_queued_;
-    std::vector<bool> block_update_queued_;
 };
 
 #include "simulation_impl.hpp"

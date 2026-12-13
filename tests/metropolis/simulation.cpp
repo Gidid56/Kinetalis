@@ -371,10 +371,10 @@ namespace
         };
 
         "nonfinite energies and invalid temperature are rejected"_test = [] {
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 Simulation sim{setup(Energy{}, Temperature{-1.})};
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
+            ut::expect(ut::throws<std::domain_error>([] {
                 Simulation sim{setup(Energy{}, Temperature{std::numeric_limits<double>::quiet_NaN()})};
             }));
             Simulation sim{setup(Energy{std::numeric_limits<double>::infinity()}, 300_K)};

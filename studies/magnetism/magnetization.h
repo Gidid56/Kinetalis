@@ -60,7 +60,7 @@ namespace studies::magnetism
 
         static math::Vector<3> components(Total const& value)
         {
-            return microstate::spin::cartesian<Value>(value).values();
+            return microstate::spin::cartesian(value).values();
         }
 
         void initialize(Simulation_ const& simulation) override

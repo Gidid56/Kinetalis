@@ -44,15 +44,19 @@ namespace microstate::spin
 
     // Embed scalar Ising and planar XY spin algebra in Cartesian space.
     // Also applies to accumulated spin totals, which need not be normalized.
-    template <IsValue Value_>
-    constexpr math::Vector<3, physics::Factor> cartesian(Precise<Value_> const& value)
+    constexpr math::Vector<3, physics::Factor> cartesian(physics::Factor value)
     {
-        if constexpr (std::same_as<Value_, Ising>)
-            return {physics::Factor{}, physics::Factor{}, value};
-        else if constexpr (std::same_as<Value_, XY>)
-            return {value.x(), value.y(), physics::Factor{}};
-        else
-            return value;
+        return {physics::Factor{}, physics::Factor{}, value};
+    }
+
+    constexpr math::Vector<3, physics::Factor> cartesian(math::Vector<2, physics::Factor> const& value)
+    {
+        return {value.x(), value.y(), physics::Factor{}};
+    }
+
+    constexpr math::Vector<3, physics::Factor> cartesian(math::Vector<3, physics::Factor> const& value)
+    {
+        return value;
     }
 }
 

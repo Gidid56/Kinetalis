@@ -276,9 +276,6 @@ namespace
                 ut::expect(ut::eq(visited, std::size_t{ 1 }));
             }
 
-            ut::expect(ut::throws<std::out_of_range>([&] {
-                processes.visit(Probes::slot_count, [](auto const&, SlotId, ProcessId) {});
-            }));
         };
 
         "location uses site indices and single-site processes use defaults"_test = [] {

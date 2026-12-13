@@ -31,8 +31,7 @@ namespace metropolis
               model_{setup.model}
         {
             const auto t{temperature()};
-            if (not physics::isfinite(t) or t < decltype(t){})
-                throw std::invalid_argument{"Metropolis requires a finite, nonnegative temperature."};
+            t.template validate<physics::Domain::non_negative>();
             thermal_energy_ = physics::equations::kinetics::thermal_energy(t);
         }
 

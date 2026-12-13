@@ -118,7 +118,7 @@ namespace studies::magnetism::hamiltonian
         template <microstate::spin::IsValue Value_>
         static Direction direction(Value_ const& spin)
         {
-            return microstate::spin::cartesian<Value_>(microstate::spin::precise(spin));
+            return microstate::spin::cartesian(microstate::spin::precise(spin));
         }
 
         static Direction bond_direction(lattice::Geometry const& geometry,

@@ -13,39 +13,39 @@
 namespace kmc
 {
     template <class Key_, std::size_t slots>
-    struct IndependentSlots
+    class IndependentSlots
     {
+    public:
         static constexpr auto slot_count{ slots };
-        std::array<Key_, slot_count> keys{};
-
-        Key_ key(SlotId slot) const noexcept { return keys[slot]; }
-        void set(SlotId slot, Key_ key) noexcept { keys[slot] = key; }
+        Key_ key(SlotId slot) const noexcept { return keys_[slot]; }
+        void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
             Rate total{};
-            for (auto key : keys)
+            for (auto key : keys_)
                 if (key != Key_{})
                     total += classes[key].rate;
             return total;
         }
+
+    private:
+        std::array<Key_, slot_count> keys_{};
     };
 
     // All eligible slots share one class. The mask identifies those slots.
     // Build a fresh record when reclassifying a process.
     template <class Key_, std::size_t slots>
-    struct SharedSlots
+    class SharedSlots
     {
+    public:
         static constexpr auto slot_count{ slots };
         static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key_>::digits) };
         static constexpr auto words{ (slot_count + bits - 1) / bits };
 
-        Key_ class_key{};
-        std::array<Key_, words> masks{};
-
         Key_ key(SlotId slot) const noexcept
         {
-            return (masks[slot / bits] & bit(slot)) != 0 ? class_key : Key_{};
+            return (masks_[slot / bits] & bit(slot)) != 0 ? class_key_ : Key_{};
         }
 
         void set(SlotId slot, Key_ key) noexcept
@@ -53,24 +53,27 @@ namespace kmc
             if (key == Key_{})
                 return;
 
-            assert(class_key == Key_{} or class_key == key);
-            class_key = key;
-            masks[slot / bits] |= bit(slot);
+            assert(class_key_ == Key_{} or class_key_ == key);
+            class_key_ = key;
+            masks_[slot / bits] |= bit(slot);
         }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
-            if (class_key == Key_{})
+            if (class_key_ == Key_{})
                 return {};
 
             std::size_t count{};
-            for (auto mask : masks)
+            for (auto mask : masks_)
                 count += static_cast<std::size_t>(std::popcount(mask));
 
-            return classes[class_key].rate * count;
+            return classes[class_key_].rate * count;
         }
 
     private:
+        Key_ class_key_{};
+        std::array<Key_, words> masks_{};
+
         static constexpr Key_ bit(SlotId slot) noexcept
         {
             return static_cast<Key_>(Key_{ 1 } << (slot % bits));
@@ -143,19 +146,9 @@ namespace kmc
         RateClassKey key(lattice::Index index, SlotId slot) const noexcept
         {
             RateClassKey result{};
-            auto read = [&](auto const& storage) {
-                using SiteRecord = typename std::remove_cvref_t<decltype(storage.sites)>::value_type;
-                if (slot < SiteRecord::slot_count)
-                {
-                    result = storage.sites[index].key(slot);
-                    return true;
-                }
-                slot -= SiteRecord::slot_count;
-                return false;
-            };
-            [[maybe_unused]] const bool found{ std::apply(
-                [&](auto const&... storage) { return (read(storage) or ...); }, processes_) };
-            assert(found);
+            Processes<ProcessesPack_...>::visit_slot(slot, [&](auto process, SlotId local, ProcessId) {
+                result = std::get<decltype(process)::value>(processes_).sites[index].key(local);
+            });
             return result;
         }
 
