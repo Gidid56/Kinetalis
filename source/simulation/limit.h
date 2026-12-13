@@ -15,7 +15,6 @@ template <class Simulation_>
 class simulation::limit::Steps : public simulation::Observer<Simulation_>
 {
 public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
     bool observes_stopping() const override { return true; }
 
@@ -33,7 +32,6 @@ template <class Simulation_>
 class simulation::limit::Attempts : public simulation::Observer<Simulation_>
 {
 public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
     bool observes_stopping() const override { return true; }
 
@@ -56,7 +54,6 @@ template <class Simulation_>
 class simulation::limit::Rejections : public simulation::Observer<Simulation_>
 {
 public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
     auto& set_limit(simulation::Step limit) { limit_ = limit; return *this; }
     bool observes_stopping() const override { return true; }
 
@@ -87,7 +84,6 @@ template <class Simulation_>
 class simulation::limit::Runtime : public simulation::Observer<Simulation_>
 {
 public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
     // Limit computational runtime, not the physical simulation time.
     auto& set_limit(physics::quantity::Duration limit) { limit_ = limit; return *this; }
     bool observes_stopping() const override { return true; }

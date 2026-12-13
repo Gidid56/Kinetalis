@@ -37,9 +37,9 @@ namespace
         auto const& state{sim.microstate()};
         ut::expect(state.geometry().representation() == representation);
         ut::expect(state.geometry().stored_position_count() == 0u);
-        ut::expect(state.geometry().stored_coordinate_count() == 0u);
-        if (representation == lattice::Representation::explicit_)
-            ut::expect(state.geometry().has_basis_indices() == basis_required);
+        ut::expect(not state.geometry().has_positions());
+        ut::expect(state.geometry().has_basis_indices() == basis_required);
+        ut::expect(state.geometry().stored_basis_count() == (basis_required ? state.size() : 0u));
         ut::expect(state.size() == sites);
         for (auto site : state.sites()) ut::expect(site.max_neighbors() == degree);
         sim.run(plan);

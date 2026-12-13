@@ -95,7 +95,6 @@ namespace viewer
         class ProgressObserver final : public Observer
         {
         public:
-            static constexpr auto geometry_data{lattice::geometry::Data::none};
             explicit ProgressObserver(Session& session) : session_{session} {}
             std::string_view name() const override { return "viewer_progress"; }
             void snapshot(Simulation const& sim) override { session_.publish_progress(sim); }
@@ -125,8 +124,8 @@ namespace viewer
         {
             auto result{setup};
             // Physical adapters are attached after the simulation is created.
-            if constexpr (requires { result.prepare_geometry(plan, lattice::geometry::Data::all); })
-                result.prepare_geometry(plan, lattice::geometry::Data::all);
+            if constexpr (requires { result.prepare_geometry(plan, lattice::geometry::Data::positions); })
+                result.prepare_geometry(plan, lattice::geometry::Data::positions);
             return result;
         }
 

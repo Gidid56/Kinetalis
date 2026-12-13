@@ -44,13 +44,15 @@ namespace
 
     ut::suite<"kmc.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
-            TestSimulation simulation{ make_setup() };
+            auto setup{make_setup()};
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
             auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
             auto& z{ plan.add<kmc::observers::CompositionProfile>() };
             plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
+            setup.prepare_geometry(plan);
+            TestSimulation simulation{setup};
             simulation.run(plan);
             ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step() > 0u);
@@ -76,11 +78,12 @@ namespace
             // This test concerns layer indexing, not the kinetic rejection rule.
             setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
 
-            TestSimulation simulation{ setup };
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             auto& profile{ plan.add<kmc::observers::CompositionProfile>() };
             plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
+            setup.prepare_geometry(plan);
+            TestSimulation simulation{setup};
             simulation.run(plan);
             ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step() == simulation::Step{ 100 });

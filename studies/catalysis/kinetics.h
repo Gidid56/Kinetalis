@@ -66,7 +66,6 @@ namespace studies::catalysis
         process::Category::oxygen_diffusion>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         using Descriptor = process::Category;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{kmc::Classification::location};

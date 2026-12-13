@@ -18,7 +18,6 @@ namespace studies::magnetism
     class Magnetization final : public metropolis::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         using Microstate = typename Simulation_::Microstate;
         using Value = typename Microstate::Value;
         using Total = microstate::spin::Precise<Value>;

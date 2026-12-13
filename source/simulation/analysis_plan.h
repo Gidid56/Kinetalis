@@ -34,7 +34,10 @@ public:
     Status status() const noexcept { return status_; }
     lattice::geometry::Data geometry_data() const noexcept
     {
-        return unknown_geometry_data_ ? lattice::geometry::Data::all : declared_data_;
+        auto data{lattice::geometry::Data::none};
+        for (auto const& observer : observers_)
+            data = data | observer->geometry_requirements_;
+        return data;
     }
 
     void set_resolution(typename Observer::Resolution const& resolution)
@@ -105,11 +108,9 @@ public:
         auto observer = std::make_unique<Observer_>(std::forward<Arguments_>(arguments)...);
 
         auto& result = *observer;
+        auto& base{static_cast<Observer&>(*observer)};
+        base.geometry_requirements_ = base.geometry_requirements_ | lattice::geometry::data_of<Observer_>;
         observers_.push_back(std::move(observer));
-        if constexpr (requires { Observer_::geometry_data; })
-            declared_data_ = declared_data_ | lattice::geometry::data_of<Observer_>;
-        else
-            unknown_geometry_data_ = true;
         return result;
     }
 
@@ -197,8 +198,6 @@ private:
             throw std::logic_error{ "Cannot configure an analysis plan after it starts." };
     }
 
-    lattice::geometry::Data declared_data_{lattice::geometry::Data::none};
-    bool unknown_geometry_data_{};
     Status status_{ Status::created };
     Simulation const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
@@ -215,8 +214,8 @@ void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& s
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
 
-    if constexpr (requires { simulation.microstate().geometry().has_data(declared_data_); })
-        if (not simulation.microstate().geometry().has_data(declared_data_))
+    if constexpr (requires { simulation.microstate().geometry().has_data(geometry_data()); })
+        if (not simulation.microstate().geometry().has_data(geometry_data()))
             throw std::logic_error{"Analysis plan requires unavailable geometry data. Prepare the setup before constructing the simulation."};
 
     if (status_ == Status::active)

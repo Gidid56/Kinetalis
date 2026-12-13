@@ -6,7 +6,7 @@ class lattice::Site
 {
 public:
     Index index() const noexcept { return index_; }
-    Position position() const;
+    Position const& position() const;
     Index basis_index() const;
 
 private:

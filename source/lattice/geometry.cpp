@@ -16,7 +16,7 @@ using namespace lattice;
 
 Geometry::Geometry(Specification specification, geometry::Data data)
     : specification_{ std::move(specification) },
-      data_{ (data & geometry::Data::positions) != geometry::Data::none ? geometry::Data::all : data },
+      data_{ data },
       shape_{ unit_cell().oriented_periodic_supercell(orientation()) }
 {
     neighbor_cutoff().validate<physics::Domain::positive>();
@@ -34,30 +34,9 @@ Geometry::Geometry(Specification specification, geometry::Data data)
     sort_sites_by_hilbert();
     construct_topology();
 
-    if (has_positions() and not positions_.empty()) explicit_center_ = center_index();
-    Positions{}.swap(positions_);
-}
-
-Position Geometry::position(Index index) const
-{
-    if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
-    if (topology_.is_implicit())
-    {
-        auto const c{computational_coordinates(index)};
-        return computational_origin_ + computational_vectors_.transpose_dot(
-            Coordinate{c[0], c[1], c[2]}) + computational_basis_[computational_basis_index(index)].displacement;
-    }
-    if (not has_positions()) throw std::logic_error{"Geometry does not retain site positions."};
-    auto cell{packed_coordinates_.at(index)};
-    const auto b{cell % unit_cell().size()};
-    cell /= unit_cell().size();
-    const auto z{cell % enumeration_counts_[2]};
-    cell /= enumeration_counts_[2];
-    const auto y{cell % enumeration_counts_[1]};
-    const auto x{cell / enumeration_counts_[1]};
-    const auto position{unit_cell().position(
-        unit_cell().sites()[b] + enumeration_center_ + Coordinate{x, y, z})};
-    return rotation_ ? shape_.center() + rotation_->dot(position.to<Displacement>()) : position;
+    if (has_positions() and not positions_.empty())
+        center_ = center_index();
+    if (not has_positions()) Positions{}.swap(positions_);
 }
 
 void Topology::reserve_stencil_ids()
@@ -146,6 +125,11 @@ bool Geometry::construct_implicit()
             }
 
     const auto transform{shape_.reciprocal_basis().normalized_rows().values()};
+    struct ComputationalSite
+    {
+        DisplacementVector displacement;
+        BasisIndex original;
+    };
     std::vector<ComputationalSite> basis;
     std::size_t work{};
     for (std::size_t b{}; b < unit_cell().size(); ++b)
@@ -299,38 +283,57 @@ bool Geometry::construct_implicit()
         }
     }
 
-    // The closest site to the center is found independently in each
-    // orthogonal direction for every computational basis site.
-    std::optional<decltype(DisplacementVector{}.norm_squared())> best;
-    Index center{};
-    for (std::size_t b{}; b < basis.size(); ++b)
+    if (has_positions())
     {
-        std::array<std::size_t, 3> c{};
-        DisplacementVector delta{basis[b].displacement};
-        for (std::size_t axis{}; axis < 3; ++axis)
+        // The closest site to the center is found independently in each
+        // orthogonal direction for every computational basis site.
+        std::optional<decltype(DisplacementVector{}.norm_squared())> best;
+        Index center{};
+        for (std::size_t b{}; b < basis.size(); ++b)
         {
-            const auto target{static_cast<double>(cells[axis]) / 2. -
-                (delta[axis] / tile.parameters()[axis]).value()};
-            c[axis] = static_cast<std::size_t>(std::clamp(std::round(target), 0.,
-                static_cast<double>(cells[axis] - 1)));
-            delta[axis] += (static_cast<double>(c[axis]) -
-                static_cast<double>(cells[axis]) / 2.) * tile.parameters()[axis];
+            std::array<std::size_t, 3> c{};
+            DisplacementVector delta{basis[b].displacement};
+            for (std::size_t axis{}; axis < 3; ++axis)
+            {
+                const auto target{static_cast<double>(cells[axis]) / 2. -
+                    (delta[axis] / tile.parameters()[axis]).value()};
+                c[axis] = static_cast<std::size_t>(std::clamp(std::round(target), 0.,
+                    static_cast<double>(cells[axis] - 1)));
+                delta[axis] += (static_cast<double>(c[axis]) -
+                    static_cast<double>(cells[axis]) / 2.) * tile.parameters()[axis];
+            }
+            const auto distance{delta.norm_squared()};
+            if (not best or distance < *best)
+            {
+                best = distance;
+                center = static_cast<Index>(address(c, b));
+            }
         }
-        const auto distance{delta.norm_squared()};
-        if (not best or distance < *best)
-        {
-            best = distance;
-            center = static_cast<Index>(address(c, b));
-        }
+        center_ = center;
     }
 
-    basis_divisor_.set(static_cast<Index>(basis.size()));
-    x_divisor_.set(static_cast<Index>(cells[0]));
-    y_divisor_.set(static_cast<Index>(cells[1]));
-    computational_vectors_ = vectors;
-    computational_origin_ = shape_.center() + transform.dot(origin.to<Displacement>());
-    computational_basis_ = std::move(basis);
-    implicit_center_ = center;
+    const bool retain_positions{has_positions()}, retain_basis{has_basis_indices()};
+    if (retain_positions) positions_.reserve(topology.site_count_);
+    if (retain_basis) basis_indices_.reserve(topology.site_count_);
+    if (retain_positions or retain_basis)
+    {
+        const auto rotated_origin{shape_.center() + transform.dot(origin.to<Displacement>())};
+        for (std::size_t z{}; z < cells[2]; ++z)
+            for (std::size_t y{}; y < cells[1]; ++y)
+                for (std::size_t x{}; x < cells[0]; ++x)
+                {
+                    if (retain_positions)
+                    {
+                        const auto cell_origin{rotated_origin + vectors.transpose_dot(Coordinate{x, y, z})};
+                        for (auto const& site : basis)
+                            positions_.push_back(cell_origin + site.displacement);
+                    }
+                    if (retain_basis)
+                        for (auto const& site : basis)
+                            basis_indices_.push_back(site.original);
+                }
+    }
+
     shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
     topology_ = std::move(topology);
     return true;
@@ -365,11 +368,8 @@ void Geometry::construct_sites()
 
     constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
     capacity = std::min(capacity, max_sites);
-    enumeration_center_ = center;
-    enumeration_counts_ = {counts.x(), counts.y(), counts.z()};
     positions_.reserve(capacity);
-    if (has_positions()) packed_coordinates_.reserve(capacity);
-    else if (has_basis_indices()) basis_indices_.reserve(capacity);
+    if (has_basis_indices()) basis_indices_.reserve(capacity);
 
     for (std::size_t x{}; x < counts.x(); ++x)
         for (std::size_t y{}; y < counts.y(); ++y)
@@ -384,10 +384,7 @@ void Geometry::construct_sites()
                         if (positions_.size() == max_sites)
                             throw std::overflow_error{ "Increase lattice::Index size." };
                         positions_.push_back(position);
-                        if (has_positions())
-                            packed_coordinates_.push_back(static_cast<std::uint64_t>(w) + unit_cell().size() *
-                                (z + counts.z() * (y + counts.y() * x)));
-                        else if (has_basis_indices())
+                        if (has_basis_indices())
                             basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }
@@ -399,7 +396,6 @@ void Geometry::rotate_up()
         return;
 
     auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
-    rotation_ = transform;
 
     for (auto& position : positions_)
         position = shape_.center() + transform.dot(position.to<Displacement>());
@@ -484,21 +480,16 @@ void Geometry::sort_sites_by_hilbert()
 
     Positions sorted_positions;
     std::vector<BasisIndex> sorted_basis_indices;
-    std::vector<std::uint64_t> sorted_coordinates;
     sorted_positions.reserve(positions_.size());
     sorted_basis_indices.reserve(basis_indices_.size());
-    sorted_coordinates.reserve(packed_coordinates_.size());
     for (auto const& entry : order)
     {
         sorted_positions.push_back(positions_[entry.second]);
-        if (not packed_coordinates_.empty())
-            sorted_coordinates.push_back(packed_coordinates_[entry.second]);
         if (not basis_indices_.empty())
             sorted_basis_indices.push_back(basis_indices_[entry.second]);
     }
     positions_ = std::move(sorted_positions);
     basis_indices_ = std::move(sorted_basis_indices);
-    packed_coordinates_ = std::move(sorted_coordinates);
 }
 
 std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) const
@@ -652,8 +643,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
 
 Index Geometry::center_index() const
 {
-    if (topology_.is_implicit()) return implicit_center_;
-    if (explicit_center_) return *explicit_center_;
+    if (center_) return *center_;
     if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
 
@@ -670,7 +660,7 @@ Site Geometry::center_site() const
     return site(center_index());
 }
 
-Position Site::position() const { return geometry_->position(index_); }
+Position const& Site::position() const { return geometry_->position(index_); }
 Index Site::basis_index() const { return geometry_->basis_index(index_); }
 
 std::map<std::size_t, std::size_t> Topology::degree_histogram() const

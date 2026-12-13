@@ -22,7 +22,6 @@ namespace metropolis
     class Energy final : public metropolis::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         using Quantity = physics::quantity::Energy;
         using Microstate = typename Simulation_::Microstate;
         using Proposal = typename Simulation_::Model::Proposal;

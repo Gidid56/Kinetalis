@@ -392,12 +392,14 @@ namespace
                 std::filesystem::path path;
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{root};
-            Simulation sim{setup(1_eV, 0_K)};
+            auto config{setup(1_eV, 0_K)};
             Plan plan;
             plan.add<microstate::Recorder>(root).set_format(microstate::format::XYZ{})
                 .set_resolution({1, 1.0});
             plan.add<simulation::Performance>(root).set_resolution({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(2);
+            config.prepare_geometry(plan);
+            Simulation sim{config};
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(std::filesystem::exists(root / "microstate" / "000000 attempt_0.xyz"));
             ut::expect(std::filesystem::exists(root / "microstate" / "000001 attempt_1.xyz"));

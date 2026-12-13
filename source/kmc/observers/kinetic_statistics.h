@@ -23,7 +23,6 @@ namespace kmc::observers
     class KineticStatistics : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
         using Model = typename Simulation_::Model;
 

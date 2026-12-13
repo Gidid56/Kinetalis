@@ -17,7 +17,6 @@ namespace studies::dealloying
         using BaseModel::BaseModel;
 
         static constexpr bool cache_site_rates{ true };
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
     };
 
     using Setup = simulation::Setup<Model>;

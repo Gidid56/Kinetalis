@@ -17,6 +17,7 @@ class studies::dealloying::analysis::PoreExtent : public kmc::Observer<Simulatio
 public:
 
     using Model = dealloying::Model;
+    static constexpr auto geometry_data{lattice::geometry::Data::positions};
 
     explicit PoreExtent(std::filesystem::path const& root = {}) : root_{ root } {}
 

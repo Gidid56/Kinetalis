@@ -40,13 +40,14 @@ The realized shape may differ from the requested dimensions.
 
 Geometry-data requirements are derived from the model, initializer and observers rather
 than being part of the specification. For direct geometry construction, the optional
-second argument is `geometry::Data` (default `all`). The explicit constructor builds
-Cartesian positions temporarily for spatial search and Hilbert ordering. When
-positions are requested, each site retains an eight-byte original-cell address
-encoding the cell coordinates and basis index. If only basis indices are requested,
-it retains a byte per site instead. The implicit backend requires neither array.
-Unavailable explicit data access throws `std::logic_error`. Use `has_positions()`
-and `has_basis_indices()` to check availability.
+second argument is `geometry::Data` (default `all` for direct geometry construction).
+Simulations retain no site data unless a consumer declares a requirement. Both
+topology representations independently retain requested Cartesian positions and
+original basis indices in separate arrays. Positions occupy 24 bytes per site
+with double precision, and basis indices occupy one byte per site. The explicit
+constructor uses temporary positions for spatial search and Hilbert ordering,
+then releases them if not requested. Access to unretained data throws
+`std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability.
 
 ~~~cpp
 #include "lattice/geometry.h"
@@ -80,13 +81,14 @@ The linear index encodes cell coordinates and computational basis index; neighbo
 ranges generate addresses from precomputed boundary-class offsets. Each site stores
 only its stencil identifier (one byte for up to 256 tables, two bytes otherwise).
 Neighbor access selects this table directly without decoding cell coordinates or
-classifying boundaries. Boundary classes and cell shifts are temporary construction data; geometric coordinate decoding belongs to `Geometry`, while `Topology` retains only connectivity and its degree statistics. No per-site position, basis or adjacency arrays are constructed. `position()` returns a value and
-`positions()` is a lazy range in either representation. Implicit geometry can
-provide positions and basis indices regardless of consumer requirements. Raw adjacency
+classifying boundaries. Boundary classes and cell shifts are temporary construction data.
+No per-site adjacency arrays are constructed. Requested positions and basis indices
+are generated during construction and accessed directly from their arrays.
+`position()` and `positions()` return constant references. Raw adjacency
 offsets are unavailable in the implicit backend. Changing representation changes
 site and neighbor order and therefore may change seeded trajectories.
 
-Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The explicit address or byte-sized basis array shares the adjacency ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
+Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The optional position and basis arrays share the adjacency ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
 
 A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor search uses spatial bins and temporary periodic images. Contiguous 32-bit neighbor indices represent the graph, with implicit 64-bit offsets for uniform degree and explicit 64-bit offsets for variable degree. This supports arbitrary coordination and more than $2^{32}$ stored neighbor references. The combined count of physical sites and temporary images must fit within the 32-bit index capacity.
 
@@ -98,12 +100,11 @@ Models and observer types may declare a static `geometry_data` member of type
 requirements. Batch execution prepares the setup before constructing shared geometry;
 the viewer additionally requests physical visualization data. For direct simulation
 use, call `prepare_geometry` before construction if automatic retention is desired.
-Unknown components conservatively request all data. The explicit backend retains only
-requested data; implicit geometry reconstructs positions and basis identities regardless
-of requirements. `Geometry::data()` reports the available data flags and
+Undeclared requirements default to `geometry::Data::none`. Configurable recorders
+derive their requirements from the selected output format. Both backends retain
+only requested data. `Geometry::data()` reports the available data flags and
 `Geometry::has_data(required)` checks whether all requested flags are available.
-Analysis plans validate explicitly declared observer requirements, while undeclared
-requirements affect automatic retention only.
+Analysis plans validate the combined observer requirements before execution.
 
 ### Numerical boundaries
 

@@ -8,6 +8,7 @@ namespace studies::dealloying::projects::monolayer
 {
     struct Dissolution : process::Dissolution
     {
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
         Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
@@ -24,6 +25,7 @@ namespace studies::dealloying::projects::monolayer
 
     struct Diffusion : process::Diffusion
     {
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
         Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const

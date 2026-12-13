@@ -1,6 +1,7 @@
 #pragma once
 #include "simulation/observer.h"
 #include "microstate/concepts.h"
+#include "lattice/geometry.h"
 #include "utility/file.h"
 #include <concepts>
 #include <cstddef>
@@ -18,6 +19,7 @@ namespace microstate::format
     struct XYZ
     {
         static constexpr auto file_type{utility::file::Type::xyz};
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
 
         bool save_bulk{};
         std::size_t precision{6};
@@ -85,6 +87,7 @@ namespace microstate
                         utility::file::write<Format_::file_type>(path, *output);
             };
             settings_ = std::move(settings);
+            this->geometry_requirements_ = lattice::geometry::data_of<Format_>;
             return *this;
         }
 

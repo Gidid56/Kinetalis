@@ -100,7 +100,7 @@ namespace
     static_assert(std::same_as<FirstPlan::Observer, simulation::Observer<First>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
-        "observer geometry data is combined with conservative defaults"_test = [] {
+        "observer geometry data is opt-in"_test = [] {
             using lattice::geometry::Data;
             FirstPlan plan;
             ut::expect(plan.geometry_data() == Data::none);
@@ -111,9 +111,9 @@ namespace
 
             FirstPlan unknown;
             unknown.add<GenericObserver>();
-            ut::expect(unknown.geometry_data() == Data::all);
+            ut::expect(unknown.geometry_data() == Data::none);
             unknown.add<PositionObserver>();
-            ut::expect(unknown.geometry_data() == Data::all);
+            ut::expect(unknown.geometry_data() == Data::positions);
         };
 
 

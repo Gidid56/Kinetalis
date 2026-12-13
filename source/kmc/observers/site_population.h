@@ -26,7 +26,6 @@ namespace kmc::observers
     class SitePopulation : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         void describe(simulation::Observables& out) const override
         {
             auto& plot = out.distribution("Surface site populations", "Count", "", "Coordination");

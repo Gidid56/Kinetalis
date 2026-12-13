@@ -58,7 +58,6 @@ namespace studies::catalysis::analysis
         }
 
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         explicit Coverage(std::filesystem::path const& path = {}) : root_{path} {}
 
         std::string_view name() const override { return "coverage"; }

@@ -38,6 +38,7 @@ namespace
             simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
             simulation::RNG rng{ seed };
             setup.geometry->representation = lattice::Representation::explicit_;
+            setup.prepare_geometry(lattice::geometry::Data::positions);
             auto const full{ setup.create_microstate(rng) };
             ut::expect(full.center_site().element() == none);
             ut::expect(count(full, none) == std::size_t{1});

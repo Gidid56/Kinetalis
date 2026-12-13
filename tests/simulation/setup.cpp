@@ -77,7 +77,7 @@ namespace
 
             simulation::AnalysisPlan<TestSimulation> plan;
             plan.add<UnknownObserver>();
-            ut::expect(plan.geometry_data() == Data::all);
+            ut::expect(plan.geometry_data() == Data::none);
             plan.validate_session(sim);
 
             plan.add<PositionObserver>();
@@ -123,6 +123,7 @@ namespace
         "shared geometry must match specification and required data"_test = [] {
             auto setup{make_setup()};
             setup.geometry->representation = lattice::Representation::explicit_;
+            setup.initializer_geometry_data = lattice::geometry::Data::positions;
             auto geometry{setup.create_geometry()};
             simulation::RNG rng{setup.seed};
             auto changed{setup};

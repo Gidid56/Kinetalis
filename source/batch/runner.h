@@ -67,7 +67,7 @@ private:
     sample::Counts counts_{};
 
     std::size_t next_sample_{};
-    lattice::geometry::Data observer_data_{lattice::geometry::Data::all};
+    lattice::geometry::Data observer_data_{lattice::geometry::Data::none};
     lattice::SharedGeometry dispatch_geometry_;
     std::mutex dispatch_mutex_, counts_mutex_;
 };

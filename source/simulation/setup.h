@@ -22,12 +22,9 @@ struct simulation::Setup
     Model model{};
     std::optional<simulation::Seed> seed;
 
-    // A type-erased initializer cannot expose static requirements. Its
-    // creator declares these explicitly; unknown initializers retain all data.
-    lattice::geometry::Data initializer_geometry_data{lattice::geometry::Data::all};
-    // Until a plan is selected, direct simulation construction must permit
-    // observers whose requirements are not yet known.
-    lattice::geometry::Data analysis_geometry_data{lattice::geometry::Data::all};
+    // The initializer factory declares any required site data.
+    lattice::geometry::Data initializer_geometry_data{lattice::geometry::Data::none};
+    lattice::geometry::Data analysis_geometry_data{lattice::geometry::Data::none};
 
     lattice::geometry::Data required_geometry_data() const
     {

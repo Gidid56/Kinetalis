@@ -227,7 +227,7 @@ namespace
                 ut::expect(setup.required_geometry_data() == lattice::geometry::Data::none);
                 Simulation sim{setup};
                 ut::expect(sim.microstate().geometry().representation() == representation);
-                ut::expect(sim.microstate().geometry().stored_coordinate_count() == 0u);
+                ut::expect(sim.microstate().geometry().stored_position_count() == 0u);
                 ut::expect(sim.microstate().geometry().stored_basis_count() == 0u);
                 sim.run(plan);
                 ut::expect(sim.attempts() == simulation::Step{100});

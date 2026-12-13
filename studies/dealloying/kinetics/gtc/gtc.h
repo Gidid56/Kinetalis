@@ -19,6 +19,7 @@ namespace studies::dealloying::kinetics::gtc
     {
     public:
         using SlotKey = kmc::RateClassKey;
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
         static constexpr auto classification{ kmc::Classification::location };
         static constexpr std::size_t invalidation_hops{2};
 

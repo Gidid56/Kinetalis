@@ -12,7 +12,6 @@ namespace kmc::observers
     class Settings : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
         explicit Settings(std::filesystem::path const& root = {}) : root_{ root } {}
 
     private:

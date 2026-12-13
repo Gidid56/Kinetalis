@@ -265,6 +265,8 @@ namespace
                 // Guarantee eight eligible dissolution events independently of
                 // the general integration fixture's initial occupation pattern.
                 if (not diffusion)
+                    setup.initializer_geometry_data = lattice::geometry::Data::positions;
+                if (not diffusion)
                     setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                         Elements crystal{ std::move(geometry) };
                         crystal.fill(chemistry::Element::none);

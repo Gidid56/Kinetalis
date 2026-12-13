@@ -11,9 +11,9 @@
 
 namespace lattice::geometry
 {
-    // Unknown extension types retain all geometry data.
+    // Consumers opt in to site data; connectivity is always available.
     template <class T_>
-    inline constexpr Data data_of = Data::all;
+    inline constexpr Data data_of = Data::none;
 
     template <class T_>
     requires requires { T_::geometry_data; }
@@ -44,20 +44,18 @@ public:
     {
         return topology_.is_implicit() ? Representation::implicit : Representation::explicit_;
     }
-    geometry::Data data() const noexcept { return topology_.is_implicit() ? geometry::Data::all : data_; }
+    geometry::Data data() const noexcept { return data_; }
     bool has_data(geometry::Data required) const noexcept { return (data() & required) == required; }
     bool has_positions() const noexcept { return has_data(geometry::Data::positions); }
     bool has_basis_indices() const noexcept { return has_data(geometry::Data::basis_indices); }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
-    std::size_t stored_coordinate_count() const noexcept { return packed_coordinates_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
-    auto positions() const
+    Positions const& positions() const
     {
         if (not has_positions())
             throw std::logic_error{ "Geometry does not retain site positions." };
-        return std::views::iota(Index{}, static_cast<Index>(size())) |
-            std::views::transform([this](Index index) { return position(index); });
+        return positions_;
     }
     Site site(Index index) const
     {
@@ -74,15 +72,16 @@ public:
             });
     }
 
-    Position position(Index index) const;
+    Position const& position(Index index) const
+    {
+        if (not has_positions())
+            throw std::logic_error{ "Geometry does not retain site positions." };
+        return positions_.at(index);
+    }
     Index basis_index(Index index) const
     {
         if (not has_basis_indices())
             throw std::logic_error{ "Geometry does not retain site basis indices." };
-        if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
-        if (topology_.is_implicit()) return computational_basis_[computational_basis_index(index)].original;
-        if (not packed_coordinates_.empty())
-            return static_cast<Index>(packed_coordinates_[index] % unit_cell().size());
         return basis_indices_.at(index);
     }
     auto const& topology() const noexcept { return topology_; }
@@ -116,59 +115,8 @@ private:
     geometry::Data const data_;
     shape::Parallelepiped shape_;
 
-    struct ComputationalSite
-    {
-        DisplacementVector displacement;
-        BasisIndex original;
-    };
-    // Exact division of a 32-bit site address by a construction-time
-    // constant. The reciprocal estimate is at most one below the quotient.
-    struct Divisor
-    {
-        Index value{1};
-        std::uint64_t reciprocal{std::uint64_t{1} << 32};
-
-        void set(Index d) noexcept
-        {
-            value = d;
-            reciprocal = (std::uint64_t{1} << 32) / d;
-        }
-
-        Index divide(Index n) const noexcept
-        {
-            const auto q{static_cast<Index>((std::uint64_t{n} * reciprocal) >> 32)};
-            return q + static_cast<Index>(n - q * value >= value);
-        }
-    };
-
-    Divisor basis_divisor_, x_divisor_, y_divisor_;
-
-    Index computational_basis_index(Index index) const noexcept
-    {
-        return index - basis_divisor_.divide(index) * basis_divisor_.value;
-    }
-
-    std::array<std::size_t, 3> computational_coordinates(Index index) const noexcept
-    {
-        const auto cell{basis_divisor_.divide(index)};
-        const auto yz{x_divisor_.divide(cell)};
-        const auto z{y_divisor_.divide(yz)};
-        return {cell - yz * x_divisor_.value, yz - z * y_divisor_.value, z};
-    }
-
-    Basis computational_vectors_{};
-    Position computational_origin_{};
-    std::vector<ComputationalSite> computational_basis_;
-    Index implicit_center_{};
-
-    // Explicit geometry retains an original-cell address only when needed.
-    // Cartesian positions are temporary construction data.
-    Coordinate enumeration_center_{};
-    std::array<std::size_t, 3> enumeration_counts_{};
-    std::optional<CoordinateBasis> rotation_;
-    std::optional<Index> explicit_center_;
+    std::optional<Index> center_;
     Positions positions_;
-    std::vector<std::uint64_t> packed_coordinates_;
     std::vector<BasisIndex> basis_indices_;
     Topology topology_;
 };

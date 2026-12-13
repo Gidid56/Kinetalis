@@ -32,7 +32,7 @@ namespace
 
     struct UnknownData {};
     struct PositionData { static constexpr auto geometry_data{geometry::Data::positions}; };
-    static_assert(geometry::data_of<UnknownData> == geometry::Data::all);
+    static_assert(geometry::data_of<UnknownData> == geometry::Data::none);
     static_assert(geometry::data_of<PositionData> == geometry::Data::positions);
 
     static_assert(std::same_as<Index, std::uint32_t>);
@@ -182,15 +182,14 @@ namespace
         specification.representation = Representation::explicit_;
         Geometry explicit_geometry{specification};
         specification.representation = Representation::implicit;
-        Geometry implicit_geometry{specification, geometry::Data::none};
+        Geometry implicit_geometry{specification, geometry::Data::all};
 
         ut::expect(implicit_geometry.representation() == Representation::implicit);
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
         ut::expect(implicit_geometry.data() == geometry::Data::all);
         ut::expect(implicit_geometry.has_data(geometry::Data::all));
-        ut::expect(implicit_geometry.stored_position_count() == 0u);
-        ut::expect(implicit_geometry.stored_basis_count() == 0u);
-        ut::expect(implicit_geometry.stored_coordinate_count() == 0u);
+        ut::expect(implicit_geometry.stored_position_count() == implicit_geometry.size());
+        ut::expect(implicit_geometry.stored_basis_count() == implicit_geometry.size());
         ut::expect(implicit_geometry.topology().degree_histogram() ==
             explicit_geometry.topology().degree_histogram());
         ut::expect(implicit_geometry.topology().indices().empty());
@@ -284,9 +283,9 @@ namespace
             }, geometry::Data::none};
             ut::expect(geometry.size() == std::size_t{4'000'000});
             ut::expect(geometry.topology().stencil_id_storage_bytes() == geometry.size());
-            ut::expect(geometry.stored_coordinate_count() == 0u);
             ut::expect(geometry.stored_basis_count() == 0u);
             ut::expect(geometry.stored_position_count() == 0u);
+            ut::expect(geometry.data() == geometry::Data::none);
             ut::expect(geometry.topology().indices().empty());
             for (Index index : {Index{0}, Index{1'999'999}, Index{3'999'999}})
             {
@@ -352,8 +351,8 @@ namespace
             auto const& neighbors{ geometry.topology().indices() };
             ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
             // The supported standard libraries reserve the requested capacity.
-            ut::expect(geometry.stored_position_count() == 0u);
-            ut::expect(geometry.stored_coordinate_count() == sites.size());
+            ut::expect(geometry.stored_position_count() == sites.size());
+            ut::expect(geometry.stored_basis_count() == sites.size());
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
             ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
             ut::expect(ut::throws<std::out_of_range>([&] {
@@ -589,48 +588,51 @@ namespace
                 .periodic_boundaries = x | y | z,
                 .representation = Representation::explicit_
             };
-            auto const full{std::make_shared<Geometry const>(specification)};
-            for (bool positions : { false, true })
-                for (bool basis : { false, true })
-                {
-                    const auto data{(positions ? geometry::Data::positions : geometry::Data::none) |
-                        (basis ? geometry::Data::basis_indices : geometry::Data::none)};
-                    auto const geometry{std::make_shared<Geometry const>(specification, data)};
-                    ut::expect(geometry->has_data(data));
-                    ut::expect(geometry->has_data(geometry::Data::none));
-                    ut::expect(geometry->has_data(geometry::Data::all) == positions);
-                    ut::expect(geometry->data() == (positions ? geometry::Data::all : data));
-                    ut::expect(geometry->has_positions() == positions);
-                    ut::expect(geometry->has_basis_indices() == (positions or basis));
-                    ut::expect(geometry->stored_position_count() == 0u);
-                    ut::expect(geometry->stored_coordinate_count() == (positions ? geometry->size() : 0u));
-                    ut::expect(geometry->stored_basis_count() == (basis and not positions ? geometry->size() : 0u));
-                    ut::expect(geometry->size() == full->size());
-                    ut::expect(geometry->sites().size() == full->size());
-                    ut::expect(geometry->topology().indices() == full->topology().indices());
-
-                    for (auto site : geometry->sites())
+            for (auto representation : {Representation::explicit_, Representation::implicit})
+            {
+                specification.representation = representation;
+                auto const full{std::make_shared<Geometry const>(specification)};
+                for (bool positions : { false, true })
+                    for (bool basis : { false, true })
                     {
-                        ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
-                            full->neighbors(site.index())));
+                        const auto data{(positions ? geometry::Data::positions : geometry::Data::none) |
+                            (basis ? geometry::Data::basis_indices : geometry::Data::none)};
+                        auto const geometry{std::make_shared<Geometry const>(specification, data)};
+                        ut::expect(geometry->has_data(data));
+                        ut::expect(geometry->has_data(geometry::Data::none));
+                        ut::expect(geometry->has_data(geometry::Data::all) == (positions and basis));
+                        ut::expect(geometry->data() == data);
+                        ut::expect(geometry->has_positions() == positions);
+                        ut::expect(geometry->has_basis_indices() == basis);
+                        ut::expect(geometry->stored_position_count() == (positions ? geometry->size() : 0u));
+                        ut::expect(geometry->stored_basis_count() == (basis ? geometry->size() : 0u));
+                        ut::expect(geometry->size() == full->size());
+                        ut::expect(geometry->sites().size() == full->size());
+                        ut::expect(geometry->topology().indices() == full->topology().indices());
+
+                        for (auto site : geometry->sites())
+                        {
+                            ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
+                                full->neighbors(site.index())));
+                            if (positions)
+                                ut::expect(site.position() == full->position(site.index()));
+                            if (basis)
+                                ut::expect(site.basis_index() == full->basis_index(site.index()));
+                        }
+
                         if (positions)
-                            ut::expect(site.position() == full->position(site.index()));
-                        if (positions or basis)
-                            ut::expect(site.basis_index() == full->basis_index(site.index()));
+                            ut::expect(geometry->center_site().index() == full->center_site().index());
+                        else
+                        {
+                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->positions(); }));
+                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).position(); }));
+                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
+                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
+                        }
+                        if (not basis)
+                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
                     }
-
-                    if (positions)
-                        ut::expect(geometry->center_site().index() == full->center_site().index());
-                    else
-                    {
-                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->positions(); }));
-                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).position(); }));
-                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
-                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
-                    }
-                    if (not positions and not basis)
-                        ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
-                }
+            }
         };
 
         "nonuniform topology can discard all site data"_test = [] {

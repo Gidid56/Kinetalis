@@ -7,6 +7,7 @@
 #include <functional>
 #include "base.h"
 #include "math/functions.h"
+#include "lattice/types.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,6 +77,10 @@ public:
         advance_schedule();
         return captured;
     }
+
+protected:
+    // Configurable consumers may update their requirements before execution.
+    lattice::geometry::Data geometry_requirements_{lattice::geometry::Data::none};
 
 private:
     void advance_schedule()
