@@ -31,9 +31,9 @@ namespace
         "cell addresses and signed offsets preserve addressing and wrapping"_test = [] {
             const Cell counts{3, 2, 4};
             std::size_t next{};
-            for (auto cell_address : counts.cartesian_range())
-                for (std::size_t basis_index{}; basis_index < 2; ++basis_index)
-                    ut::expect(cell::address(cell_address, counts, 2, basis_index) == next++);
+            for (auto cell : counts.cartesian_range())
+                for (std::size_t basis{}; basis < 2; ++basis)
+                    ut::expect(cell::address(cell, counts, 2, basis) == next++);
             ut::expect(next == cell::site_count(counts, 2));
             const Cell origin{};
             const CellOffset shift{-1, 0, 0};
@@ -91,15 +91,15 @@ namespace
             ut::expect(ut::eq(first.sites().size(), second.sites().size()));
             for (std::size_t i{}; i < first.sites().size(); ++i)
             {
-                auto const& a{ first.sites()[i] };
-                auto const& b{ second.sites()[i] };
-                ut::expect(a.position() == b.position()) << "position and index reproducibility";
-                ut::expect(ut::eq(a.index(), b.index()));
-                ut::expect(ut::eq(a.basis_index(), b.basis_index()));
+                auto const& first_site{ first.sites()[i] };
+                auto const& second_site{ second.sites()[i] };
+                ut::expect(first_site.position() == second_site.position()) << "position and index reproducibility";
+                ut::expect(ut::eq(first_site.index(), second_site.index()));
+                ut::expect(ut::eq(first_site.basis_index(), second_site.basis_index()));
                 std::vector<Index> left, right;
-                for (auto n : first.neighbors(a.index()))
+                for (auto n : first.neighbors(first_site.index()))
                     left.push_back(n);
-                for (auto n : second.neighbors(b.index()))
+                for (auto n : second.neighbors(second_site.index()))
                     right.push_back(n);
                 ut::expect(left == right) << "neighbor ordering reproducibility";
             }

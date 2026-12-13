@@ -10,7 +10,7 @@ using namespace lattice;
 
 namespace
 {
-    struct Bond { CellOffset offset; std::size_t basis_index; };
+    struct Bond { CellOffset offset; std::size_t basis; };
 
     auto neighbor_shifts(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,
         Cell const& cells, math::Axis periodic, Distance cutoff)
@@ -49,8 +49,8 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     constexpr auto missing{std::numeric_limits<Index>::max()};
     const auto basis_count{basis.size()};
 
-    auto site_index = [&](Cell const& cell_address, std::size_t basis_index) {
-        const auto address{cell::address(cell_address, cells, basis_count, basis_index)};
+    auto site_index = [&](Cell const& cell, std::size_t basis_index) {
+        const auto address{cell::address(cell, cells, basis_count, basis_index)};
         return mapping.empty() ? address : mapping[address];
     };
 
@@ -60,7 +60,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
         for (auto const& bond : bonds[basis_index])
             if (auto target{cell::neighbor(source, bond.offset, cells, periodic)})
             {
-                const auto target_index{site_index(*target, bond.basis_index)};
+                const auto target_index{site_index(*target, bond.basis)};
                 if (target_index != missing and target_index != source_index)
                     offsets.push_back(target_index - source_index);
             }
@@ -108,10 +108,10 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     stencil_ids_ = utility::CompactIndices{stencils_.empty() ? 0 : stencils_.size() - 1};
     stencil_ids_.reserve(site_count);
     std::vector<std::size_t> populations(stencils_.size());
-    for (auto cell_address : cells.cartesian_range())
+    for (auto cell : cells.cartesian_range())
     {
-        const Cell cell_class{axis_classes[0].ids[cell_address[0]],
-            axis_classes[1].ids[cell_address[1]], axis_classes[2].ids[cell_address[2]]};
+        const Cell cell_class{axis_classes[0].ids[cell[0]],
+            axis_classes[1].ids[cell[1]], axis_classes[2].ids[cell[2]]};
         for (std::size_t basis_index{}; basis_index < basis_count; ++basis_index)
         {
             const auto stencil_id{class_stencil_ids[cell::address(cell_class, class_counts, basis_count, basis_index)]};

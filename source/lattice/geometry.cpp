@@ -40,17 +40,17 @@ namespace
         std::vector<Index> originals;
         for (std::size_t basis_index{}; basis_index < unit_cell.size(); ++basis_index)
         {
-            auto const& basis_coordinate{unit_cell.sites()[basis_index]};
+            auto const& coordinate{unit_cell.sites()[basis_index]};
             CellOffset lower_shift{}, upper_shift{};
             for (std::size_t axis{}; axis < 3; ++axis)
             {
-                lower_shift[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - basis_coordinate[axis]));
-                upper_shift[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - basis_coordinate[axis]));
+                lower_shift[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - coordinate[axis]));
+                upper_shift[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - coordinate[axis]));
             }
             for (auto shift : (upper_shift + 1).cartesian_range<false>(lower_shift))
             {
                 const auto fraction{tile.reciprocal_basis().dot(
-                    unit_cell.vectors().transpose_dot(basis_coordinate + shift.to<double>() - origin_coordinate)).values()};
+                    unit_cell.vectors().transpose_dot(coordinate + shift.to<double>() - origin_coordinate)).values()};
                 if (not tile.contains(fraction)) continue;
                 basis.push_back(fraction);
                 if (retain_basis_indices) originals.push_back(basis_index);
@@ -115,24 +115,24 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
     }
 
     const auto origin{shape_.position(Coordinate{})};
-    Index next_index{};
+    Index next{};
     if (not complete or has_positions() or has_basis_indices())
-        for (auto cell_address : cells.cartesian_range())
+        for (auto cell : cells.cartesian_range())
         {
-            const auto coordinate{cell_address.to<double>()};
+            const auto coordinate{cell.to<double>()};
             for (std::size_t basis_index{}; basis_index < basis.size(); ++basis_index)
             {
                 if (not complete)
                 {
                     if (not shape_.contains((coordinate + basis[basis_index]) / factors)) continue;
-                    mapping[cell::address(cell_address, cells, basis.size(), basis_index)] = next_index++;
+                    mapping[cell::address(cell, cells, basis.size(), basis_index)] = next++;
                 }
                 if (has_positions())
                     positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[basis_index]));
                 if (has_basis_indices()) basis_indices_.push_back(originals[basis_index]);
             }
         }
-    return {std::move(mapping), complete ? candidates : next_index};
+    return {std::move(mapping), complete ? candidates : next};
 }
 
 void Geometry::align()

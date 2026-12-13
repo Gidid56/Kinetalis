@@ -10,9 +10,9 @@ namespace lattice::cell
         return basis_count * counts.product();
     }
 
-    constexpr std::size_t address(Cell const& cell_address, Cell const& counts, std::size_t basis_count, std::size_t basis_index)
+    constexpr std::size_t address(Cell const& cell, Cell const& counts, std::size_t basis_count, std::size_t basis)
     {
-        return basis_index + basis_count * (cell_address.x() + counts.x() * (cell_address.y() + counts.y() * cell_address.z()));
+        return basis + basis_count * (cell.x() + counts.x() * (cell.y() + counts.y() * cell.z()));
     }
 
     constexpr std::optional<Cell> neighbor(Cell const& source, CellOffset const& offset,
