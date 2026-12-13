@@ -126,8 +126,9 @@ namespace
         {
             auto const& site{ sites[i] };
             ut::expect(ut::eq(site.index(), static_cast<Index>(i))) << "site index";
-            ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Topology::Offset>(offset)))
-                << "contiguous neighbor offsets";
+            if (not lattice.topology().is_implicit())
+                ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Topology::Offset>(offset)))
+                    << "contiguous neighbor offsets";
             offset += lattice.neighbor_count(site.index());
 
             std::vector<Index> actual;
@@ -155,12 +156,126 @@ namespace
                 ut::expect(ut::eq(expected.size(), expected_bulk_coordination))
                     << "periodic bulk coordination";
         }
-        ut::expect(ut::eq(offset, neighbors.size())) << "neighbor storage length";
-        ut::expect(lattice.topology().offset(static_cast<Index>(sites.size())) == offset)
-            << "terminal offset";
+        if (not lattice.topology().is_implicit())
+        {
+            ut::expect(ut::eq(offset, neighbors.size())) << "neighbor storage length";
+            ut::expect(lattice.topology().offset(static_cast<Index>(sites.size())) == offset)
+                << "terminal offset";
+        }
+    }
+
+    void check_implicit(Specification specification)
+    {
+        specification.representation = Representation::explicit_storage;
+        Geometry explicit_geometry{specification};
+        specification.representation = Representation::implicit;
+        specification.retain_positions = false;
+        specification.retain_basis_indices = false;
+        Geometry implicit_geometry{specification};
+
+        ut::expect(implicit_geometry.representation() == Representation::implicit);
+        ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
+        ut::expect(implicit_geometry.stored_position_count() == 0u);
+        ut::expect(implicit_geometry.stored_basis_count() == 0u);
+        ut::expect(implicit_geometry.topology().indices().empty());
+        ut::expect(implicit_geometry.size() == explicit_geometry.size());
+        if (implicit_geometry.size() != explicit_geometry.size()) return;
+        // Match sites by spatial identity, not by backend-specific indices.
+        std::vector<Index> mapping;
+        mapping.reserve(implicit_geometry.size());
+        auto explicit_sites{explicit_geometry.sites()};
+        for (auto site : implicit_geometry.sites())
+        {
+            auto found{std::ranges::find_if(explicit_sites, [&](Site other) {
+                return (site.position() - other.position()).norm() < 1_fm;
+            })};
+            ut::expect(found != explicit_sites.end()) << "same crystallographic site";
+            if (found == explicit_sites.end()) return;
+            const auto other{*found};
+            ut::expect(site.basis_index() == other.basis_index());
+            mapping.push_back(other.index());
+        }
+        auto unique{mapping};
+        std::ranges::sort(unique);
+        ut::expect(std::ranges::adjacent_find(unique) == unique.end());
+        for (auto site : implicit_geometry.sites())
+        {
+            std::vector<Index> actual, expected;
+            for (auto neighbor : implicit_geometry.neighbors(site.index()))
+                actual.push_back(mapping.at(neighbor));
+            for (auto neighbor : explicit_geometry.neighbors(mapping[site.index()]))
+                expected.push_back(neighbor);
+            std::ranges::sort(actual);
+            std::ranges::sort(expected);
+            ut::expect(actual == expected) << "identical neighborhood";
+        }
+        const auto center{implicit_geometry.shape().center()};
+        ut::expect(physics::is_close(
+            (implicit_geometry.center_site().position() - center).norm(),
+            (explicit_geometry.center_site().position() - center).norm(), 1_fm, 1e-12));
     }
 
     ut::suite<"lattice.geometry"> geometry_tests = [] {
+        "implicit topology matches explicit geometry for regular and oriented cells"_test = [] {
+            using enum math::Axis;
+            for (auto periodic : {math::Axis::none, x | y, x | y | z})
+            {
+                check_implicit(Specification{
+                    .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                    .scale = Coordinate{4., 5., 4.}, .periodic_boundaries = periodic
+                });
+                check_implicit(Specification{
+                    .unit_cell = UnitCell::conventional<Bravais::cI>(400_pm),
+                    .scale = Coordinate{4., 4., 4.}, .periodic_boundaries = periodic
+                });
+                check_implicit(Specification{
+                    .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                    .orientation = Indices{1, 1, 1},
+                    .scale = Coordinate{3., 3., 3.}, .periodic_boundaries = periodic
+                });
+            }
+        };
+
+        "implicit geometry supports longer stencils and thin open axes"_test = [] {
+            using enum math::Axis;
+            check_implicit(Specification{
+                .unit_cell = UnitCell::conventional<Bravais::cP>(400_pm),
+                .scale = Coordinate{6., 6., 1.}, .periodic_boundaries = x | y,
+                .neighbor_cutoff = 800_pm
+            });
+        };
+
+        "automatic geometry falls back without rounding fractional repetitions"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cP>(400_pm),
+                .scale = Coordinate{3.5, 4., 4.},
+                .representation = Representation::automatic
+            };
+            Geometry geometry{specification};
+            ut::expect(geometry.representation() == Representation::explicit_storage);
+            specification.representation = Representation::implicit;
+            ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
+        };
+
+        "large implicit fcc geometry requires no per-site allocation"_test = [] {
+            using enum math::Axis;
+            Geometry geometry{Specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate::all(1000.), .periodic_boundaries = x | y | z,
+                .retain_positions = false, .retain_basis_indices = false,
+                .representation = Representation::implicit
+            }};
+            ut::expect(geometry.size() == std::size_t{4'000'000'000ull});
+            ut::expect(geometry.stored_position_count() == 0u);
+            ut::expect(geometry.topology().indices().empty());
+            for (Index index : {Index{0}, Index{1'999'999'999}, Index{3'999'999'999u}})
+            {
+                ut::expect(geometry.neighbor_count(index) == 12u);
+                for (auto neighbor : geometry.neighbors(index))
+                    ut::expect(neighbor < geometry.size() and neighbor != index);
+            }
+        };
+
         "fcc nonperiodic neighbors match independent geometric search"_test = [] {
             auto lattice{ make_geometry<Bravais::cF>() };
             ut::expect(ut::eq(lattice.sites().size(), std::size_t{ 256 }))

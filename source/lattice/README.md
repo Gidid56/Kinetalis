@@ -25,7 +25,7 @@ for (auto const& site : geometry.sites())
 
 - [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` defines an ordered coordinate basis; each site's `basis_index()` identifies its basis coordinate.
 - [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
-- [Geometry](geometry.h) and [topology](topology.h): Hilbert-ordered sites, cell-based neighbor search, compressed adjacency lists and periodic displacement.
+- [Geometry](geometry.h) and [topology](topology.h): explicit Hilbert-ordered adjacency or implicit linear indexing with cell-derived offset stencils, and periodic displacement.
 
 See the [geometry tests](../../tests/lattice/) for regression checks.
 
@@ -63,7 +63,21 @@ and stores weak references. Geometry lifetime follows shared ownership. Specific
 
 ### Site storage and topology
 
-Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The position and byte-sized basis-index arrays share the same site ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` exposes the retained position array.
+Select `Specification::representation` as `Representation::implicit` to require the
+implicit backend, `Representation::automatic` to use it with explicit fallback,
+or `Representation::explicit_storage` to preserve Hilbert ordering and stored adjacency.
+Explicit storage is the default during backend integration. Implicit geometry supports
+rectangular, commensurate computational cells, including oriented cubic supercells.
+It derives the basis from the original unit cell and preserves original basis identities.
+The linear index encodes cell coordinates and computational basis index; neighbor
+ranges generate addresses from precomputed boundary-class offsets. No per-site position,
+basis or adjacency arrays are constructed. `position()` returns a value and
+`positions()` is a lazy range in either representation. Implicit geometry can
+provide positions and basis indices regardless of retention flags. Raw adjacency
+offsets are unavailable in the implicit backend. Changing representation changes
+site and neighbor order and therefore may change seeded trajectories.
+
+Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The position and byte-sized basis-index arrays share the same site ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
 
 A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor search uses spatial bins and temporary periodic images. Contiguous 32-bit neighbor indices represent the graph, with implicit 64-bit offsets for uniform degree and explicit 64-bit offsets for variable degree. This supports arbitrary coordination and more than $2^{32}$ stored neighbor references. The combined count of physical sites and temporary images must fit within the 32-bit index capacity.
 

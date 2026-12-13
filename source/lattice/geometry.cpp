@@ -85,7 +85,8 @@ bool Geometry::construct_implicit()
     {
         if (shape_.parameters()[axis] <= 2 * cutoff)
             throw std::domain_error{"Periodic dimensions must exceed twice the neighbor cutoff."};
-        periodic[static_cast<std::size_t>(axis)] = true;
+        for (std::size_t i{}; i < 3; ++i)
+            if (static_cast<unsigned>(axis) == (1u << i)) periodic[i] = true;
     }
 
     const auto origin{shape_.position(Coordinate{})};
