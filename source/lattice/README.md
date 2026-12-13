@@ -47,8 +47,10 @@ original basis indices in separate arrays. Positions occupy 24 bytes per site
 with double precision. Basis indices use the smallest unsigned integer width
 that accommodates the original unit-cell basis (normally one byte per site).
 Construction
-only generates these arrays when requested. Access to unretained data throws
-`std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability.
+only generates these arrays when requested. Site access requires a valid index
+and the requested data to have been retained. These preconditions are asserted
+in debug builds, without runtime checks in release builds. Use `has_positions()`
+and `has_basis_indices()` to check availability.
 
 ~~~cpp
 #include "lattice/geometry.h"
@@ -93,8 +95,8 @@ No Hilbert ordering or per-site spatial neighbor search is needed.
 
 Requested Cartesian positions and original basis indices share the same site
 order. `position()` and `positions()` return constant references; `sites()`
-provides indexed site iteration. Raw adjacency offsets are unavailable in the
-shared-stencil backend. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
+provides indexed site iteration. Raw adjacency offsets require the explicit
+backend; this precondition is asserted in debug builds. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
 The representable signed addressing range limits the total number of sites;
 there is no separate fixed limit on the basis size or stencil-table count.
 

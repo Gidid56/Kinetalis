@@ -9,7 +9,6 @@
 #include <functional>
 
 #include <numeric>
-#include <optional>
 #include <vector>
 
 class lattice::UnitCell : public shape::Parallelepiped
@@ -236,7 +235,8 @@ namespace lattice
             throw std::logic_error{ "Cannot determine the neighbor distance of an empty unit cell." };
 
         constexpr auto shifts{ Coordinate{ -1, 0, 1 }.cartesian_product() };
-        std::optional<Distance> min_distance;
+        // A translation by any primitive basis vector is a valid neighbor.
+        auto min_distance{parameters_.min()};
 
         for (auto& left : sites_)
             for (auto& right : sites_)
@@ -249,14 +249,11 @@ namespace lattice
                         right - left + shift) };
                     const auto distance{ displacement.norm() };
 
-                    if (not min_distance or distance < *min_distance)
+                    if (distance < min_distance)
                         min_distance = distance;
                 }
 
-        if (not min_distance)
-            throw std::logic_error{ "Cannot determine a neighbor distance." };
-
-        return *min_distance;
+        return min_distance;
     }
 }
 

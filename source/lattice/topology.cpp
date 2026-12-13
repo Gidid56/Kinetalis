@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <utility>
+#include <stdexcept>
 
 using namespace lattice;
 
@@ -94,8 +95,7 @@ void Topology::store_adjacency(Cell const& cells,
         }
     });
     if (uniform_degree_) std::vector<Offset>{}.swap(offsets_);
-    if (neighbors_.capacity() - neighbors_.size() > neighbors_.size() / 8)
-        neighbors_.shrink_to_fit();
+    neighbors_.shrink_to_fit();
 }
 
 void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,

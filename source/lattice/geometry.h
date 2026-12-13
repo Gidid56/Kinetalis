@@ -1,7 +1,7 @@
 #pragma once
 #include <format>
 #include <ranges>
-#include <stdexcept>
+#include <cassert>
 #include <string_view>
 #include "site.h"
 #include "topology.h"
@@ -50,14 +50,12 @@ public:
 
     Positions const& positions() const
     {
-        if (not has_positions())
-            throw std::logic_error{ "Geometry does not retain site positions." };
+        assert(has_positions());
         return positions_;
     }
     Site site(Index index) const
     {
-        if (index >= size())
-            throw std::out_of_range{ "Invalid geometry site index." };
+        assert(index < size());
         return Site{ *this, index };
     }
 
@@ -71,15 +69,13 @@ public:
 
     Position const& position(Index index) const
     {
-        if (not has_positions())
-            throw std::logic_error{ "Geometry does not retain site positions." };
-        return positions_.at(index);
+        assert(index < positions_.size());
+        return positions_[index];
     }
     Index basis_index(Index index) const
     {
-        if (not has_basis_indices())
-            throw std::logic_error{ "Geometry does not retain site basis indices." };
-        return static_cast<Index>(basis_indices_.at(index));
+        assert(index < basis_indices_.size());
+        return static_cast<Index>(basis_indices_[index]);
     }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }

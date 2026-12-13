@@ -364,12 +364,7 @@ namespace
             ut::expect(geometry.stored_basis_count() == sites.size());
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
             ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
-            ut::expect(ut::throws<std::out_of_range>([&] {
-                (void)geometry.topology().neighbors(static_cast<Index>(sites.size()));
-            }));
-            ut::expect(ut::throws<std::out_of_range>([&] {
-                (void)geometry.topology().offset(static_cast<Index>(sites.size() + 1));
-            }));
+            ut::expect(geometry.topology().offset(sites.size()) == neighbors.size());
             check_neighbor_graph(geometry, 12);
         };
 
@@ -633,15 +628,7 @@ namespace
 
                         if (positions)
                             ut::expect(geometry->center_site().index() == full->center_site().index());
-                        else
-                        {
-                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->positions(); }));
-                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).position(); }));
-                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
-                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
-                        }
-                        if (not basis)
-                            ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
+
                     }
             }
         };

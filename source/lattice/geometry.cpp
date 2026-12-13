@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <ranges>
+#include <stdexcept>
 #include <utility>
 
 using namespace lattice;
@@ -18,8 +19,6 @@ namespace
     {
         if (unit_cell.size() == 0)
             throw std::domain_error{"Empty unit-cell basis."};
-        if (unit_cell.size() > static_cast<std::size_t>(cell::max_sites))
-            throw std::overflow_error{"Lattice site count exceeds the addressable range."};
 
         // Enumerate a single oriented cell using the phase of the entire domain.
         const auto origin{domain.position(Coordinate{})};
@@ -87,8 +86,6 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     {
         const bool periodic{(periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
         auto& factor{factors[axis]};
-        if (not std::isfinite(factor))
-            throw std::out_of_range{"Unit-cell repetition count exceeds supported range."};
         const auto rounded{std::round(factor)};
         const bool integral{rounded >= 1 and std::abs(factor - rounded) <= tolerance * std::max(1., rounded)};
         if (periodic and (not rectangular or not integral or shape_.parameters()[axis] <= 2 * cutoff))
@@ -158,8 +155,7 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
 
 Site Geometry::center_site() const
 {
-    if (not has_positions())
-        throw std::logic_error{"Geometry does not retain site positions."};
+    assert(has_positions());
     if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
 

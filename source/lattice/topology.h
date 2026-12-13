@@ -6,7 +6,7 @@
 #include <optional>
 #include <ranges>
 #include <span>
-#include <stdexcept>
+#include <cassert>
 
 namespace lattice
 {
@@ -46,8 +46,7 @@ namespace lattice
         };
 
         Iterator begin() const noexcept { return {offsets_.data(), source_}; }
-        Iterator end() const noexcept { return {offsets_.empty() ? offsets_.data() :
-            offsets_.data() + offsets_.size(), source_}; }
+        Iterator end() const noexcept { return {offsets_.data() + offsets_.size(), source_}; }
     };
 }
 
@@ -71,8 +70,7 @@ public:
 
     NeighborRange neighbors(Index index) const
     {
-        if (index >= size())
-            throw std::out_of_range{ "Invalid topology site index." };
+        assert(index < size());
         if (is_implicit())
             return {index, stencils_[stencil_ids_[index]]};
         if (uniform_degree_)
@@ -86,20 +84,15 @@ public:
 
     std::size_t degree(Index index) const
     {
-        if (index >= size()) throw std::out_of_range{"Invalid topology site index."};
+        assert(index < size());
         if (uniform_degree_) return *uniform_degree_;
         return neighbors(index).size();
     }
     // The terminal offset (index == size()) is valid as well.
     Offset offset(Index index) const
     {
-        if (is_implicit())
-            throw std::logic_error{"Implicit topology has no stored adjacency offsets."};
-        if (index > size())
-            throw std::out_of_range{ "Invalid topology offset index." };
-        if (uniform_degree_)
-            return static_cast<Offset>(index) * *uniform_degree_;
-        return offsets_.at(index);
+        assert(not is_implicit() and index <= size());
+        return uniform_degree_ ? index * *uniform_degree_ : offsets_[index];
     }
     Neighbors const& indices() const noexcept { return neighbors_; }
     std::map<std::size_t, std::size_t> degree_histogram() const;
