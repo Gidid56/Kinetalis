@@ -25,7 +25,7 @@ namespace
         return Geometry{ Specification{
             .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
             .scale = dimensions,
-            .representation = Representation::explicit_storage
+            .representation = Representation::explicit_
         } };
     }
 

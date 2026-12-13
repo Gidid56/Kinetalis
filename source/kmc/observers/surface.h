@@ -14,7 +14,7 @@ namespace kmc::observers
     class Surface : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         void describe(simulation::Observables& out) const override
         {
             out.series("Surface sites", "", static_cast<double>(sites_));

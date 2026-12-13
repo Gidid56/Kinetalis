@@ -53,7 +53,7 @@ namespace studies::magnetism::hamiltonian
     class Exchange
     {
     public:
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         using Energy = physics::quantity::Energy;
 
         explicit Exchange(EnergyParameter parameters = {}) { set_energy_parameters(parameters); }

@@ -24,18 +24,18 @@ struct simulation::Setup
 
     // A type-erased initializer cannot expose static requirements. Its
     // creator declares these explicitly; unknown initializers retain all data.
-    lattice::GeometryData initializer_geometry_data{lattice::GeometryData::all};
+    lattice::geometry::Data initializer_geometry_data{lattice::geometry::Data::all};
     // Until a plan is selected, direct simulation construction must permit
     // observers whose requirements are not yet known.
-    lattice::GeometryData analysis_geometry_data{lattice::GeometryData::all};
+    lattice::geometry::Data analysis_geometry_data{lattice::geometry::Data::all};
 
-    lattice::GeometryData required_geometry_data() const
+    lattice::geometry::Data required_geometry_data() const
     {
         return lattice::geometry_data_of<Model>() | initializer_geometry_data | analysis_geometry_data;
     }
 
-    void prepare_geometry(lattice::GeometryData observers,
-        lattice::GeometryData application = lattice::GeometryData::none)
+    void prepare_geometry(lattice::geometry::Data observers,
+        lattice::geometry::Data application = lattice::geometry::Data::none)
     {
         if (not geometry) throw std::logic_error{"Setup requires a geometry specification."};
         analysis_geometry_data = observers | application;
@@ -43,7 +43,7 @@ struct simulation::Setup
 
     template <class Plan_>
     void prepare_geometry(Plan_ const& plan,
-        lattice::GeometryData application = lattice::GeometryData::none)
+        lattice::geometry::Data application = lattice::geometry::Data::none)
     {
         prepare_geometry(plan.geometry_data(), application);
     }
@@ -67,8 +67,8 @@ struct simulation::Setup
             if (not (shared->specification() == *geometry))
                 throw std::invalid_argument{"Shared geometry does not match the setup specification."};
             const auto data{required_geometry_data()};
-            if ((lattice::requires_data(data, lattice::GeometryData::positions) and not shared->has_positions()) or
-                (lattice::requires_data(data, lattice::GeometryData::basis_indices) and not shared->has_basis_indices()))
+            if (((data & lattice::geometry::Data::positions) != lattice::geometry::Data::none and not shared->has_positions()) or
+                ((data & lattice::geometry::Data::basis_indices) != lattice::geometry::Data::none and not shared->has_basis_indices()))
                 throw std::invalid_argument{"Shared geometry does not provide the required site data."};
         }
 

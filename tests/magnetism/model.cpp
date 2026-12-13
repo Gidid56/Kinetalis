@@ -211,20 +211,20 @@ namespace
         "exchange sampling works without stored geometry data"_test = [] {
             using Model = magnetic::Model<spin::Ising>;
             using Simulation = magnetic::Simulation<Model>;
-            static_assert(Model::geometry_data == lattice::GeometryData::none);
+            static_assert(Model::geometry_data == lattice::geometry::Data::none);
             static_assert(magnetic::Model<spin::Heisenberg, Classical>::geometry_data ==
-                lattice::GeometryData::positions);
+                lattice::geometry::Data::positions);
             const Model model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
-            for (auto representation : {lattice::Representation::explicit_storage, lattice::Representation::implicit})
+            for (auto representation : {lattice::Representation::explicit_, lattice::Representation::implicit})
             {
                 auto setup{magnetic::setups::random(model, specification())};
                 setup.geometry->representation = representation;
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
                 auto plan{magnetic::analysis::plans::statistics<Model>({})};
                 plan.add<simulation::limit::Attempts>().set_limit(100);
-                ut::expect(plan.geometry_data() == lattice::GeometryData::none);
+                ut::expect(plan.geometry_data() == lattice::geometry::Data::none);
                 setup.prepare_geometry(plan);
-                ut::expect(setup.required_geometry_data() == lattice::GeometryData::none);
+                ut::expect(setup.required_geometry_data() == lattice::geometry::Data::none);
                 Simulation sim{setup};
                 ut::expect(sim.microstate().geometry().representation() == representation);
                 ut::expect(sim.microstate().geometry().stored_coordinate_count() == 0u);

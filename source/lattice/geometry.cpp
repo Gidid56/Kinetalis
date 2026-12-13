@@ -14,14 +14,15 @@
 
 using namespace lattice;
 
-Geometry::Geometry(Specification specification, GeometryData data)
-    : specification_{ std::move(specification) }, data_{available_data(data)},
+Geometry::Geometry(Specification specification, geometry::Data data)
+    : specification_{ std::move(specification) },
+      data_{ (data & geometry::Data::positions) != geometry::Data::none ? geometry::Data::all : data },
       shape_{ unit_cell().oriented_periodic_supercell(orientation()) }
 {
     neighbor_cutoff().validate<physics::Domain::positive>();
     std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
 
-    if (specification_.representation != Representation::explicit_storage)
+    if (specification_.representation != Representation::explicit_)
     {
         if (construct_implicit()) return;
         if (specification_.representation == Representation::implicit)

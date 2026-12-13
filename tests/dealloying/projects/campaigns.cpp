@@ -37,13 +37,13 @@ namespace
             auto setup{ studies::dealloying::setups::internal_cavity(0.10, 5_nm) };
             simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
             simulation::RNG rng{ seed };
-            setup.geometry->representation = lattice::Representation::explicit_storage;
+            setup.geometry->representation = lattice::Representation::explicit_;
             auto const full{ setup.create_microstate(rng) };
             ut::expect(full.center_site().element() == none);
             ut::expect(count(full, none) == std::size_t{1});
 
-            setup.initializer_geometry_data = lattice::GeometryData::none;
-            setup.prepare_geometry(lattice::GeometryData::none);
+            setup.initializer_geometry_data = lattice::geometry::Data::none;
+            setup.prepare_geometry(lattice::geometry::Data::none);
             simulation::RNG compact_rng{ seed };
             auto const compact{ setup.create_microstate(compact_rng) };
             ut::expect(compact.element(0) == none);

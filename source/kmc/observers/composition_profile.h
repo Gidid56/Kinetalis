@@ -21,7 +21,7 @@ namespace kmc::observers
     class CompositionProfile : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::GeometryData::positions};
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
         void describe(simulation::Observables& out) const override
         {
             using namespace physics::unit::literals;

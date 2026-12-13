@@ -26,7 +26,7 @@ namespace studies::magnetism::setups
         Setup<Model_> setup;
         setup.name = "random";
         setup.geometry.emplace(std::move(geometry));
-        setup.initializer_geometry_data = lattice::GeometryData::none;
+        setup.initializer_geometry_data = lattice::geometry::Data::none;
         setup.model = std::move(model);
         setup.initialize = [](lattice::SharedGeometry shared, simulation::RNG& rng) {
             typename Model_::Microstate state{std::move(shared)};
@@ -43,7 +43,7 @@ namespace studies::magnetism::setups
         Setup<Model_> setup;
         setup.name = "aligned";
         setup.geometry.emplace(std::move(geometry));
-        setup.initializer_geometry_data = lattice::GeometryData::none;
+        setup.initializer_geometry_data = lattice::geometry::Data::none;
         setup.model = std::move(model);
         setup.initialize = [direction](lattice::SharedGeometry shared, simulation::RNG&) {
             typename Model_::Microstate state{std::move(shared)};

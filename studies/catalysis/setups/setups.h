@@ -31,7 +31,7 @@ namespace studies::catalysis::setups
         template <class Model_, class Validate_>
         simulation::Setup<Model_> make_setup(std::string name, lattice::Specification geometry,
             typename Model_::Kinetics kinetics, std::vector<chemistry::Species> species,
-            Validate_ validate_geometry, lattice::GeometryData initializer_data = lattice::GeometryData::none)
+            Validate_ validate_geometry, lattice::geometry::Data initializer_data = lattice::geometry::Data::none)
         {
             auto definitions{std::make_shared<Microstate::SpeciesTable const>(std::move(species))};
             auto initialize = [definitions, label = name, validate_geometry = std::move(validate_geometry)](
@@ -146,7 +146,7 @@ namespace studies::catalysis::setups
                     if (type > 1 or same != 2 or other != (pdo ? 4u : 2u))
                         throw std::logic_error{"Unexpected oxide adsorption topology."};
                 }
-            }, lattice::GeometryData::basis_indices);
+            }, lattice::geometry::Data::basis_indices);
     }
 
     inline auto ruo2(OxideConditions conditions = OxideConditions{.temperature = 450_K},

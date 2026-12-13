@@ -12,7 +12,7 @@ namespace kmc::observers
     class Time : public kmc::Observer<Simulation_>
     {
     public:
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         explicit Time(std::filesystem::path const& root = {}) : root_{ root } {}
 
     private:

@@ -64,32 +64,20 @@ namespace lattice
     struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
-    enum class Representation { automatic, explicit_storage, implicit };
-    enum class GeometryData : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
-
-    constexpr GeometryData operator|(GeometryData a, GeometryData b) noexcept
+    enum class Representation { automatic, explicit_, implicit };
+    namespace geometry
     {
-        return static_cast<GeometryData>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
-    }
-
-    constexpr bool requires_data(GeometryData data, GeometryData flag) noexcept
-    {
-        return (static_cast<unsigned>(data) & static_cast<unsigned>(flag)) != 0;
-    }
-
-    // A packed position address also encodes the original basis index.
-    constexpr GeometryData available_data(GeometryData data) noexcept
-    {
-        return requires_data(data, GeometryData::positions) ? GeometryData::all : data;
+        enum class Data : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
+        MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Data);
     }
 
     // Unknown extension types are conservative for automatic retention.
     template <class T_>
-    constexpr GeometryData geometry_data_of(GeometryData fallback = GeometryData::all)
+    constexpr geometry::Data geometry_data_of(geometry::Data fallback = geometry::Data::all)
     {
         if constexpr (requires { T_::geometry_data; })
         {
-            static_assert(std::same_as<std::remove_cv_t<decltype(T_::geometry_data)>, GeometryData>);
+            static_assert(std::same_as<std::remove_cv_t<decltype(T_::geometry_data)>, geometry::Data>);
             return T_::geometry_data;
         }
         else return fallback;

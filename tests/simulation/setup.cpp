@@ -87,7 +87,7 @@ namespace
 
         "shared geometry must match specification and required data"_test = [] {
             auto setup{make_setup()};
-            setup.geometry->representation = lattice::Representation::explicit_storage;
+            setup.geometry->representation = lattice::Representation::explicit_;
             auto geometry{setup.create_geometry()};
             simulation::RNG rng{setup.seed};
             auto changed{setup};
@@ -95,7 +95,7 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 (void)changed.create_microstate(rng, geometry);
             }));
-            auto compact{std::make_shared<lattice::Geometry const>(*setup.geometry, lattice::GeometryData::none)};
+            auto compact{std::make_shared<lattice::Geometry const>(*setup.geometry, lattice::geometry::Data::none)};
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 (void)setup.create_microstate(rng, compact);
             }));

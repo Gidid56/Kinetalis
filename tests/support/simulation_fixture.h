@@ -37,7 +37,7 @@ namespace test::simulation_fixture
 
     struct SiteRule
     {
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         static constexpr std::string_view name{ "site_rule" };
         static constexpr Category category{ Category::dissolution };
         static constexpr std::size_t slot_count{ 1 };
@@ -76,7 +76,7 @@ namespace test::simulation_fixture
 
     struct ClusterRule
     {
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         static constexpr std::string_view name{ "cluster_rule" };
         static constexpr Category category{ Category::diffusion };
         static constexpr std::size_t slot_count{ max_coordination };
@@ -129,7 +129,7 @@ namespace test::simulation_fixture
     class TestKinetics : public kmc::Kinetics
     {
     public:
-        static constexpr auto geometry_data{lattice::GeometryData::none};
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
         struct Descriptor
         {
             Category event{};

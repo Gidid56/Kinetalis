@@ -21,6 +21,13 @@ using namespace physics::unit::literals;
 
 namespace
 {
+    static_assert((lattice::geometry::Data::positions | lattice::geometry::Data::basis_indices) ==
+        lattice::geometry::Data::all);
+    static_assert((lattice::geometry::Data::all & lattice::geometry::Data::positions) ==
+        lattice::geometry::Data::positions);
+    static_assert((lattice::geometry::Data::positions & lattice::geometry::Data::basis_indices) ==
+        lattice::geometry::Data::none);
+
     using namespace lattice;
 
     static_assert(std::same_as<Index, std::uint32_t>);
@@ -89,7 +96,7 @@ namespace
             .orientation = orientation,
             .scale = dimensions,
             .periodic_boundaries = periodic,
-            .representation = Representation::explicit_storage
+            .representation = Representation::explicit_
         } };
     }
 
@@ -167,10 +174,10 @@ namespace
 
     void check_implicit(Specification specification)
     {
-        specification.representation = Representation::explicit_storage;
+        specification.representation = Representation::explicit_;
         Geometry explicit_geometry{specification};
         specification.representation = Representation::implicit;
-        Geometry implicit_geometry{specification, GeometryData::none};
+        Geometry implicit_geometry{specification, geometry::Data::none};
 
         ut::expect(implicit_geometry.representation() == Representation::implicit);
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
@@ -256,7 +263,7 @@ namespace
                 .representation = Representation::automatic
             };
             Geometry geometry{specification};
-            ut::expect(geometry.representation() == Representation::explicit_storage);
+            ut::expect(geometry.representation() == Representation::explicit_);
             specification.representation = Representation::implicit;
             ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
         };
@@ -267,7 +274,7 @@ namespace
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Coordinate::all(100.), .periodic_boundaries = x | y | z,
                 .representation = Representation::implicit
-            }, GeometryData::none};
+            }, geometry::Data::none};
             ut::expect(geometry.size() == std::size_t{4'000'000});
             ut::expect(geometry.topology().stencil_id_storage_bytes() == geometry.size());
             ut::expect(geometry.stored_coordinate_count() == 0u);
@@ -289,7 +296,7 @@ namespace
                 .neighbor_cutoff = 800_pm,
                 .representation = Representation::implicit
             };
-            Geometry geometry{specification, GeometryData::none};
+            Geometry geometry{specification, geometry::Data::none};
             ut::expect(geometry.topology().stencil_id_storage_bytes() == 2 * geometry.size());
             check_implicit(specification);
         };
@@ -359,7 +366,7 @@ namespace
                 .scale = Parameters::all(1600_pm),
                 .periodic_boundaries = x | y | z,
                 .neighbor_cutoff = 600_pm,
-                .representation = Representation::explicit_storage
+                .representation = Representation::explicit_
             } };
             ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
             for (auto const& site : geometry.sites())
@@ -369,7 +376,7 @@ namespace
                 .unit_cell = cell,
                 .scale = Parameters::all(800_pm),
                 .neighbor_cutoff = 100_pm,
-                .representation = Representation::explicit_storage
+                .representation = Representation::explicit_
             } };
             ut::expect(not isolated.sites().empty());
             ut::expect(isolated.topology().size() == isolated.sites().size());
@@ -573,14 +580,14 @@ namespace
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm),
                 .periodic_boundaries = x | y | z,
-                .representation = Representation::explicit_storage
+                .representation = Representation::explicit_
             };
             auto const full{std::make_shared<Geometry const>(specification)};
             for (bool positions : { false, true })
                 for (bool basis : { false, true })
                 {
-                    const auto data{(positions ? GeometryData::positions : GeometryData::none) |
-                        (basis ? GeometryData::basis_indices : GeometryData::none)};
+                    const auto data{(positions ? geometry::Data::positions : geometry::Data::none) |
+                        (basis ? geometry::Data::basis_indices : geometry::Data::none)};
                     auto const geometry{std::make_shared<Geometry const>(specification, data)};
                     ut::expect(geometry->has_positions() == positions);
                     ut::expect(geometry->has_basis_indices() == (positions or basis));
@@ -619,10 +626,10 @@ namespace
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm),
-                .representation = Representation::explicit_storage
+                .representation = Representation::explicit_
             };
             Geometry full{ specification };
-            Geometry compact{specification, GeometryData::none};
+            Geometry compact{specification, geometry::Data::none};
             ut::expect(not compact.topology().uniform_degree().has_value());
             ut::expect(compact.size() == full.size());
             ut::expect(compact.topology().indices() == full.topology().indices());

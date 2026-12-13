@@ -40,7 +40,7 @@ The realized shape may differ from the requested dimensions.
 
 Geometry-data requirements are derived from the model, initializer and observers rather
 than being part of the specification. For direct geometry construction, the optional
-second argument is `GeometryData` (default `all`). The explicit constructor builds
+second argument is `geometry::Data` (default `all`). The explicit constructor builds
 Cartesian positions temporarily for spatial search and Hilbert ordering. When
 positions are requested, each site retains an eight-byte original-cell address
 encoding the cell coordinates and basis index. If only basis indices are requested,
@@ -72,7 +72,7 @@ after the last replicate is assigned.
 
 Select `Specification::representation` as `Representation::implicit` to require the
 implicit backend, `Representation::automatic` to use it with explicit fallback,
-or `Representation::explicit_storage` to preserve Hilbert ordering and stored adjacency.
+or `Representation::explicit_` to preserve Hilbert ordering and stored adjacency.
 Automatic representation selection is the default. Implicit geometry supports
 rectangular, commensurate computational cells, including oriented cubic supercells.
 It derives the basis from the original unit cell and preserves original basis identities.
@@ -93,7 +93,7 @@ A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor 
 ### Data requirements
 
 Models and observer types may declare a static `geometry_data` member of type
-`GeometryData`. The analysis plan combines the observer requirements, and
+`geometry::Data`. The analysis plan combines the observer requirements, and
 `Setup::prepare_geometry(plan)` combines them with model and initializer
 requirements. Batch execution prepares the setup before constructing shared geometry;
 the viewer additionally requests physical visualization data. For direct simulation
