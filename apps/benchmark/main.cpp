@@ -33,7 +33,6 @@ namespace
     constexpr simulation::Step warmup_steps{1'000};
     constexpr std::size_t measured_runs{3};
     constexpr simulation::Seed seed{1, 2, 3, 4, 5, 6, 7, 8};
-    lattice::Representation representation{lattice::Representation::automatic};
 
     enum class Workload { minimal, analysis };
     constexpr std::string_view name(Workload workload)
@@ -163,7 +162,6 @@ namespace
         using Simulation = typename Plan::Simulation;
         constexpr bool attempt_based{simulation::sampling_step_name<Simulation>() == "attempt"};
         setup.seed = seed;
-        setup.geometry->representation = representation;
         std::println("\n=== {} | {} | {} {}s/run ===", label, Simulation::algorithm_name, target,
             attempt_based ? "attempt" : "accepted step");
         std::println("  Geometry representation: {}", magic_enum::enum_name(setup.geometry->representation));
@@ -209,19 +207,10 @@ namespace
     }
 }
 
-int main(int argc, char** argv)
+int main()
 {
     try
     {
-        if (argc > 2) throw std::invalid_argument{"Usage: benchmark [automatic|explicit|implicit]"};
-        if (argc == 2)
-        {
-            const std::string_view mode{argv[1]};
-            if (mode == "explicit") representation = lattice::Representation::explicit_storage;
-            else if (mode == "implicit") representation = lattice::Representation::implicit;
-            else if (mode != "automatic")
-                throw std::invalid_argument{"Usage: benchmark [automatic|explicit|implicit]"};
-        }
         std::println("Kinetalis headless benchmarks\n{}", kinetalis::build_info());
         std::println("  {} measured runs; {} warm-up steps/attempts per profile; fixed seed 1..8",
             measured_runs, warmup_steps);

@@ -63,4 +63,4 @@ See [historical reference measurements](RESULTS.md) for earlier dealloying resul
 
 ## Comparing lattice representations
 
-Pass `explicit`, `implicit`, or `automatic` as the executable's optional argument (default: automatic). Forced implicit construction rejects unsupported geometries. Compare timings and memory for the same workload; different site orderings do not generally produce identical seeded trajectories across representations. Geometry data requirements are resolved before timing construction.
+Select the representation in the benchmark's setup specifications. The default follows `lattice::Specification`; forced implicit construction rejects unsupported geometries. Compare timings and memory for the same workload; different site orderings do not generally produce identical seeded trajectories across representations. Geometry data requirements are resolved before timing construction.
