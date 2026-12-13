@@ -14,8 +14,8 @@
 
 using namespace lattice;
 
-Geometry::Geometry(Specification specification)
-    : specification_{ std::move(specification) },
+Geometry::Geometry(Specification specification, GeometryData data)
+    : specification_{ std::move(specification) }, data_{available_data(data)},
       shape_{ unit_cell().oriented_periodic_supercell(orientation()) }
 {
     neighbor_cutoff().validate<physics::Domain::positive>();
@@ -92,8 +92,8 @@ void Geometry::construct_sites()
     enumeration_center_ = center;
     enumeration_counts_ = {counts.x(), counts.y(), counts.z()};
     positions_.reserve(capacity);
-    if (specification_.retain_positions) packed_coordinates_.reserve(capacity);
-    else if (specification_.retain_basis_indices) basis_indices_.reserve(capacity);
+    if (has_positions()) packed_coordinates_.reserve(capacity);
+    else if (has_basis_indices()) basis_indices_.reserve(capacity);
 
     for (std::size_t x{}; x < counts.x(); ++x)
         for (std::size_t y{}; y < counts.y(); ++y)
@@ -108,10 +108,10 @@ void Geometry::construct_sites()
                         if (positions_.size() == max_sites)
                             throw std::overflow_error{ "Increase lattice::Index size." };
                         positions_.push_back(position);
-                        if (specification_.retain_positions)
+                        if (has_positions())
                             packed_coordinates_.push_back(static_cast<std::uint64_t>(w) + unit_cell().size() *
                                 (z + counts.z() * (y + counts.y() * x)));
-                        else if (specification_.retain_basis_indices)
+                        else if (has_basis_indices())
                             basis_indices_.push_back(static_cast<BasisIndex>(w));
                     }
                 }

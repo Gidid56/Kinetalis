@@ -224,7 +224,7 @@ namespace
                 plan.add<simulation::limit::Attempts>().set_limit(100);
                 ut::expect(plan.geometry_data() == lattice::GeometryData::none);
                 setup.prepare_geometry(plan);
-                ut::expect(not setup.geometry->retain_positions and not setup.geometry->retain_basis_indices);
+                ut::expect(setup.required_geometry_data() == lattice::GeometryData::none);
                 Simulation sim{setup};
                 ut::expect(sim.microstate().geometry().representation() == representation);
                 ut::expect(sim.microstate().geometry().stored_coordinate_count() == 0u);

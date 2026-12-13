@@ -65,7 +65,8 @@ namespace lattice
     struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
-    using GeometryCache = utility::SharedCache<Geometry, Specification>;
+    struct GeometryRequest;
+    using GeometryCache = utility::SharedCache<Geometry, GeometryRequest>;
     enum class Representation { automatic, explicit_storage, implicit };
     enum class GeometryData : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
 
@@ -77,6 +78,12 @@ namespace lattice
     constexpr bool requires_data(GeometryData data, GeometryData flag) noexcept
     {
         return (static_cast<unsigned>(data) & static_cast<unsigned>(flag)) != 0;
+    }
+
+    // A packed position address also encodes the original basis index.
+    constexpr GeometryData available_data(GeometryData data) noexcept
+    {
+        return requires_data(data, GeometryData::positions) ? GeometryData::all : data;
     }
 
     // Unknown extension types are conservative for automatic retention.

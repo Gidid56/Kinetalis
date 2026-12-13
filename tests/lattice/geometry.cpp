@@ -88,7 +88,8 @@ namespace
             .unit_cell = UnitCell::conventional<bravais>(400_pm),
             .orientation = orientation,
             .scale = dimensions,
-            .periodic_boundaries = periodic
+            .periodic_boundaries = periodic,
+            .representation = Representation::explicit_storage
         } };
     }
 
@@ -169,9 +170,7 @@ namespace
         specification.representation = Representation::explicit_storage;
         Geometry explicit_geometry{specification};
         specification.representation = Representation::implicit;
-        specification.retain_positions = false;
-        specification.retain_basis_indices = false;
-        Geometry implicit_geometry{specification};
+        Geometry implicit_geometry{specification, GeometryData::none};
 
         ut::expect(implicit_geometry.representation() == Representation::implicit);
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
@@ -265,9 +264,8 @@ namespace
             Geometry geometry{Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Coordinate::all(1000.), .periodic_boundaries = x | y | z,
-                .retain_positions = false, .retain_basis_indices = false,
                 .representation = Representation::implicit
-            }};
+            }, GeometryData::none};
             ut::expect(geometry.size() == std::size_t{4'000'000'000ull});
             ut::expect(geometry.stored_position_count() == 0u);
             ut::expect(geometry.topology().indices().empty());
@@ -343,7 +341,8 @@ namespace
                 .unit_cell = cell,
                 .scale = Parameters::all(1600_pm),
                 .periodic_boundaries = x | y | z,
-                .neighbor_cutoff = 600_pm
+                .neighbor_cutoff = 600_pm,
+                .representation = Representation::explicit_storage
             } };
             ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
             for (auto const& site : geometry.sites())
@@ -352,7 +351,8 @@ namespace
             Geometry isolated{ Specification{
                 .unit_cell = cell,
                 .scale = Parameters::all(800_pm),
-                .neighbor_cutoff = 100_pm
+                .neighbor_cutoff = 100_pm,
+                .representation = Representation::explicit_storage
             } };
             ut::expect(not isolated.sites().empty());
             ut::expect(isolated.topology().size() == isolated.sites().size());
@@ -555,20 +555,21 @@ namespace
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm),
-                .periodic_boundaries = x | y | z
+                .periodic_boundaries = x | y | z,
+                .representation = Representation::explicit_storage
             };
             GeometryCache cache;
             auto const full{ cache.get(specification) };
             for (bool positions : { false, true })
                 for (bool basis : { false, true })
                 {
-                    specification.retain_positions = positions;
-                    specification.retain_basis_indices = basis;
-                    auto const geometry{ cache.get(specification) };
-                    ut::expect(cache.get(specification) == geometry);
-                    ut::expect((geometry == full) == (positions and basis));
+                    const auto data{(positions ? GeometryData::positions : GeometryData::none) |
+                        (basis ? GeometryData::basis_indices : GeometryData::none)};
+                    auto const geometry{cache.get({specification, data})};
+                    ut::expect(cache.get({specification, data}) == geometry);
+                    ut::expect((geometry == full) == positions);
                     ut::expect(geometry->has_positions() == positions);
-                    ut::expect(geometry->has_basis_indices() == basis);
+                    ut::expect(geometry->has_basis_indices() == (positions or basis));
                     ut::expect(geometry->stored_position_count() == 0u);
                     ut::expect(geometry->stored_coordinate_count() == (positions ? geometry->size() : 0u));
                     ut::expect(geometry->stored_basis_count() == (basis and not positions ? geometry->size() : 0u));
@@ -582,7 +583,7 @@ namespace
                             full->neighbors(site.index())));
                         if (positions)
                             ut::expect(site.position() == full->position(site.index()));
-                        if (basis)
+                        if (positions or basis)
                             ut::expect(site.basis_index() == full->basis_index(site.index()));
                     }
 
@@ -595,7 +596,7 @@ namespace
                         ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->center_site(); }));
                         ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->displacement(Index{}, Index{1}); }));
                     }
-                    if (not basis)
+                    if (not positions and not basis)
                         ut::expect(ut::throws<std::logic_error>([&] { (void)geometry->site(0).basis_index(); }));
                 }
         };
@@ -603,12 +604,11 @@ namespace
         "nonuniform topology can discard all site data"_test = [] {
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                .scale = Parameters::all(1600_pm)
+                .scale = Parameters::all(1600_pm),
+                .representation = Representation::explicit_storage
             };
             Geometry full{ specification };
-            specification.retain_positions = false;
-            specification.retain_basis_indices = false;
-            Geometry compact{ specification };
+            Geometry compact{specification, GeometryData::none};
             ut::expect(not compact.topology().uniform_degree().has_value());
             ut::expect(compact.size() == full.size());
             ut::expect(compact.topology().indices() == full.topology().indices());

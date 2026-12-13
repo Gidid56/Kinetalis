@@ -38,14 +38,15 @@ physical dimensions or explicit supercell scale factors. The constructor builds 
 aligns and orders them, and constructs topology. `Geometry` is immutable and accessed through stable object identities and shared references; its construction specification and realized geometry are read-only. Copy and move operations are disabled.
 The realized shape may differ from the requested dimensions.
 
-For topology-only workloads, set `Specification::retain_positions` and/or
-`Specification::retain_basis_indices` to `false` before construction. Both default
-to `true` and are part of the cache key. The explicit constructor builds Cartesian positions temporarily for spatial search and
-Hilbert ordering. It releases them after construction. When positions are requested,
-each site retains an eight-byte original-cell address encoding the three cell
-coordinates and basis index; Cartesian positions are reconstructed on demand. If
-only basis indices are requested, it retains a byte per site instead. The implicit
-backend does not require either array. Topology-only geometries support `size()`, site iteration and neighbor access. Position queries, center-site selection and index-based displacement require retained positions; basis queries require retained basis indices. Unavailable data access throws `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability and select retention according to the initializer, kinetics and observers.
+Geometry-data requirements are derived from the model, initializer and observers rather
+than being part of the specification. For direct geometry construction, the optional
+second argument is `GeometryData` (default `all`). The explicit constructor builds
+Cartesian positions temporarily for spatial search and Hilbert ordering. When
+positions are requested, each site retains an eight-byte original-cell address
+encoding the cell coordinates and basis index. If only basis indices are requested,
+it retains a byte per site instead. The implicit backend requires neither array.
+Unavailable explicit data access throws `std::logic_error`. Use `has_positions()`
+and `has_basis_indices()` to check availability.
 
 ~~~cpp
 #include "lattice/geometry.h"
@@ -62,7 +63,7 @@ auto second = cache.get(specification); // same immutable geometry
 ~~~
 
 The cache compares specifications exactly, serializes lookup/construction with a mutex,
-and stores weak references. Geometry lifetime follows shared ownership. Specifications use exact value equality, including the resolved cutoff and retention options. For direct construction, use `std::make_shared<lattice::Geometry const>(specification)`.
+and stores weak references. Geometry lifetime follows shared ownership. Cache requests compare both the physical specification and the required data. For direct construction, use `std::make_shared<lattice::Geometry const>(specification)`.
 
 ## Construction and numerical conventions
 
@@ -71,14 +72,14 @@ and stores weak references. Geometry lifetime follows shared ownership. Specific
 Select `Specification::representation` as `Representation::implicit` to require the
 implicit backend, `Representation::automatic` to use it with explicit fallback,
 or `Representation::explicit_storage` to preserve Hilbert ordering and stored adjacency.
-Explicit storage is the default during backend integration. Implicit geometry supports
+Automatic representation selection is the default. Implicit geometry supports
 rectangular, commensurate computational cells, including oriented cubic supercells.
 It derives the basis from the original unit cell and preserves original basis identities.
 The linear index encodes cell coordinates and computational basis index; neighbor
 ranges generate addresses from precomputed boundary-class offsets. No per-site position,
 basis or adjacency arrays are constructed. `position()` returns a value and
 `positions()` is a lazy range in either representation. Implicit geometry can
-provide positions and basis indices regardless of retention flags. Raw adjacency
+provide positions and basis indices regardless of consumer requirements. Raw adjacency
 offsets are unavailable in the implicit backend. Changing representation changes
 site and neighbor order and therefore may change seeded trajectories.
 
@@ -94,9 +95,9 @@ Models and observer types may declare a static `geometry_data` member of type
 requirements. Batch execution prepares the setup before retrieving shared geometry;
 the viewer additionally requests physical visualization data. For direct simulation
 use, call `prepare_geometry` before construction if automatic retention is desired.
-Unknown components conservatively request all data. Explicit retention flags remain
-available for direct construction, while implicit geometry provides reconstructed
-positions and basis identities independently of these flags.
+Unknown components conservatively request all data. The explicit backend retains only
+requested data; implicit geometry reconstructs positions and basis identities regardless
+of requirements.
 
 ### Numerical boundaries
 

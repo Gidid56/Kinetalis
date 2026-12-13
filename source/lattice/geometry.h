@@ -12,7 +12,9 @@
 class lattice::Geometry
 {
 public:
-    explicit Geometry(Specification);
+    explicit Geometry(Specification, GeometryData = GeometryData::all);
+    explicit Geometry(GeometryRequest const& request)
+        : Geometry(request.specification, request.data) {}
 
     Geometry(Geometry const&) = delete;
     Geometry(Geometry&&) = delete;
@@ -33,8 +35,8 @@ public:
     {
         return topology_.is_implicit() ? Representation::implicit : Representation::explicit_storage;
     }
-    bool has_positions() const noexcept { return topology_.is_implicit() or specification_.retain_positions; }
-    bool has_basis_indices() const noexcept { return topology_.is_implicit() or specification_.retain_basis_indices; }
+    bool has_positions() const noexcept { return topology_.is_implicit() or requires_data(data_, GeometryData::positions); }
+    bool has_basis_indices() const noexcept { return topology_.is_implicit() or requires_data(data_, GeometryData::basis_indices); }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
     std::size_t stored_coordinate_count() const noexcept { return packed_coordinates_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
@@ -100,6 +102,7 @@ private:
     std::vector<ImageSite> periodic_images(Distance cutoff) const;
 
     Specification const specification_;
+    GeometryData const data_;
     shape::Parallelepiped shape_;
 
     struct ComputationalSite

@@ -24,15 +24,20 @@ struct simulation::Setup
     // A type-erased initializer cannot expose static requirements. Its
     // creator declares these explicitly; unknown initializers retain all data.
     lattice::GeometryData initializer_geometry_data{lattice::GeometryData::all};
+    // Until a plan is selected, direct simulation construction must permit
+    // observers whose requirements are not yet known.
+    lattice::GeometryData analysis_geometry_data{lattice::GeometryData::all};
+
+    lattice::GeometryData required_geometry_data() const
+    {
+        return lattice::geometry_data_of<Model>() | initializer_geometry_data | analysis_geometry_data;
+    }
 
     void prepare_geometry(lattice::GeometryData observers,
         lattice::GeometryData application = lattice::GeometryData::none)
     {
         if (not geometry) throw std::logic_error{"Setup requires a geometry specification."};
-        const auto data{lattice::geometry_data_of<Model>() | initializer_geometry_data |
-            observers | application};
-        geometry->retain_positions = lattice::requires_data(data, lattice::GeometryData::positions);
-        geometry->retain_basis_indices = lattice::requires_data(data, lattice::GeometryData::basis_indices);
+        analysis_geometry_data = observers | application;
     }
 
     template <class Plan_>
@@ -46,7 +51,9 @@ struct simulation::Setup
     {
         if (not geometry or not initialize)
             throw std::logic_error{ "Setup requires a geometry and a microstate initializer." };
-        auto shared{ cache ? cache->get(*geometry) : std::make_shared<lattice::Geometry const>(*geometry) };
+        const auto data{required_geometry_data()};
+        auto shared{cache ? cache->get({*geometry, data}) :
+            std::make_shared<lattice::Geometry const>(*geometry, data)};
         auto state{ initialize(shared, rng) };
         if (&state.geometry() != shared.get())
             throw std::logic_error{ "Initialization must use the supplied geometry." };
