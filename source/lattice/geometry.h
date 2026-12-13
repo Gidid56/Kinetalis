@@ -1,6 +1,4 @@
 #pragma once
-#include <array>
-#include <optional>
 #include <format>
 #include <ranges>
 #include <stdexcept>
@@ -96,26 +94,14 @@ public:
     }
 
 private:
-    bool construct_implicit();
+    void construct(shape::Parallelepiped const& tile);
     Distance effective_cutoff() const;
-    void construct_sites();
-    void rotate_up();
-    void sort_sites_by_hilbert();
-    void construct_topology();
     Index center_index() const;
-    struct ImageSite
-    {
-        Position position;
-        Index source_index;
-    };
-
-    std::vector<ImageSite> periodic_images(Distance cutoff) const;
 
     Specification const specification_;
     geometry::Data const data_;
     shape::Parallelepiped shape_;
 
-    std::optional<Index> center_;
     Positions positions_;
     std::vector<BasisIndex> basis_indices_;
     Topology topology_;

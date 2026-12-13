@@ -25,7 +25,7 @@ for (auto const& site : geometry.sites())
 
 - [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` defines an ordered coordinate basis; each site's `basis_index()` identifies its basis coordinate.
 - [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
-- [Geometry](geometry.h) and [topology](topology.h): explicit Hilbert-ordered adjacency or implicit linear indexing with cell-derived offset stencils, and periodic displacement.
+- [Geometry](geometry.h) and [topology](topology.h): linear cell indexing with explicit adjacency or shared offset stencils, and periodic displacement.
 
 See the [geometry tests](../../tests/lattice/) for regression checks.
 
@@ -44,9 +44,8 @@ second argument is `geometry::Data` (default `all` for direct geometry construct
 Simulations retain no site data unless a consumer declares a requirement. Both
 topology representations independently retain requested Cartesian positions and
 original basis indices in separate arrays. Positions occupy 24 bytes per site
-with double precision, and basis indices occupy one byte per site. The explicit
-constructor uses temporary positions for spatial search and Hilbert ordering,
-then releases them if not requested. Access to unretained data throws
+with double precision, and basis indices occupy one byte per site. Construction
+only generates these arrays when requested. Access to unretained data throws
 `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability.
 
 ~~~cpp
@@ -71,26 +70,31 @@ after the last replicate is assigned.
 
 ### Site storage and topology
 
-Select `Specification::representation` as `Representation::implicit` to require the
-implicit backend, `Representation::automatic` to use it with explicit fallback,
-or `Representation::explicit_` to preserve Hilbert ordering and stored adjacency.
-Automatic representation selection is the default. Implicit geometry supports
-rectangular, commensurate computational cells, including oriented cubic supercells.
-It derives the basis from the original unit cell and preserves original basis identities.
-The linear index encodes cell coordinates and computational basis index; neighbor
-ranges generate addresses from precomputed boundary-class offsets. Each site stores
-only its stencil identifier (one byte for up to 256 tables, two bytes otherwise).
-Neighbor access selects this table directly without decoding cell coordinates or
-classifying boundaries. Boundary classes and cell shifts are temporary construction data.
-No per-site adjacency arrays are constructed. Requested positions and basis indices
-are generated during construction and accessed directly from their arrays.
-`position()` and `positions()` return constant references. Raw adjacency
-offsets are unavailable in the implicit backend. Changing representation changes
-site and neighbor order and therefore may change seeded trajectories.
+Geometry enumerates one computational cell, using the lattice phase of the full
+domain. Its basis sites and relative neighbor cell shifts are reused across the
+entire lattice. Complete cells have linear indices, with the basis index varying
+fastest, followed by x, y and z. Fractional open boundaries use a temporary
+address map to omit sites outside the domain. Periodic axes must have integer
+cell repetitions and exceed twice the cutoff; periodic domains must be rectangular.
+Nontrivial Miller rotations use cubic unit cells, and rectangular boxes align
+with the Cartesian axes.
 
-Nontrivial Miller rotations use cubic unit cells. Rectangular boxes align with the Cartesian axes. Geometry supports up to 256 basis coordinates per unit cell. The optional position and basis arrays share the adjacency ordering, with identity given by the site index. `Site` is a read-only view returned by value; `sites()` provides lazy indexed iteration and `positions()` provides indexed position iteration.
+`Specification::representation` selects connectivity storage only. The default,
+`Representation::automatic`, uses shared neighbor-offset stencils for complete
+cells when the table fits the 16-bit stencil identifier, otherwise explicit
+adjacency. `Representation::implicit` requires the shared-stencil backend;
+`Representation::explicit_` selects explicit adjacency. The site and neighbor
+order is identical for a complete domain in both representations. Shared
+stencils store one identifier per site (one byte for up to 256 tables, two
+otherwise); neighbor access uses this identifier directly. Explicit adjacency
+stores 32-bit neighbor indices and 64-bit offsets for nonuniform degrees.
+No Hilbert ordering or per-site spatial neighbor search is needed.
 
-A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor search uses spatial bins and temporary periodic images. Contiguous 32-bit neighbor indices represent the graph, with implicit 64-bit offsets for uniform degree and explicit 64-bit offsets for variable degree. This supports arbitrary coordination and more than $2^{32}$ stored neighbor references. The combined count of physical sites and temporary images must fit within the 32-bit index capacity.
+Requested Cartesian positions and original basis indices share the same site
+order. `position()` and `positions()` return constant references; `sites()`
+provides indexed site iteration. Raw adjacency offsets are unavailable in the
+shared-stencil backend. Geometry supports up to 256 original basis coordinates
+and fewer than 2^32 sites.
 
 ### Data requirements
 
@@ -108,7 +112,7 @@ Analysis plans validate the combined observer requirements before execution.
 
 ### Numerical boundaries
 
-Periodic images, spatial bins and distance filtering use a common neighbor cutoff expanded by a box-scale roundoff allowance. Shape containment uses fractional coordinates, nominal half-open axial intervals [0, 1) with a local roundoff allowance, and squared-radius comparisons with a dimensionless allowance for curved surfaces.
+Local neighbor shifts use a common neighbor cutoff expanded by a box-scale roundoff allowance. Shape containment uses fractional coordinates, nominal half-open axial intervals [0, 1) with a local roundoff allowance, and squared-radius comparisons with a dimensionless allowance for curved surfaces.
 
 Invalid specifications throw during construction. Bravais basis construction, shape transformations and unit-cell queries support constant evaluation; a temporary unit cell can allocate and release its basis vector in a constant expression. Constructing the full geometry and topology remains a runtime operation.
 

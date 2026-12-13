@@ -197,34 +197,14 @@ namespace
         ut::expect(bytes == implicit_geometry.size() or bytes == 2 * implicit_geometry.size());
         ut::expect(implicit_geometry.size() == explicit_geometry.size());
         if (implicit_geometry.size() != explicit_geometry.size()) return;
-        // Match sites by spatial identity, not by backend-specific indices.
-        std::vector<Index> mapping;
-        mapping.reserve(implicit_geometry.size());
-        auto explicit_sites{explicit_geometry.sites()};
+        // Representation affects storage only, not site or neighbor order.
         for (auto site : implicit_geometry.sites())
         {
-            auto found{std::ranges::find_if(explicit_sites, [&](Site other) {
-                return (site.position() - other.position()).norm() < 1_fm;
-            })};
-            ut::expect(found != explicit_sites.end()) << "same crystallographic site";
-            if (found == explicit_sites.end()) return;
-            const auto other{*found};
+            auto const other{explicit_geometry.site(site.index())};
+            ut::expect(site.position() == other.position());
             ut::expect(site.basis_index() == other.basis_index());
-            mapping.push_back(other.index());
-        }
-        auto unique{mapping};
-        std::ranges::sort(unique);
-        ut::expect(std::ranges::adjacent_find(unique) == unique.end());
-        for (auto site : implicit_geometry.sites())
-        {
-            std::vector<Index> actual, expected;
-            for (auto neighbor : implicit_geometry.neighbors(site.index()))
-                actual.push_back(mapping.at(neighbor));
-            for (auto neighbor : explicit_geometry.neighbors(mapping[site.index()]))
-                expected.push_back(neighbor);
-            std::ranges::sort(actual);
-            std::ranges::sort(expected);
-            ut::expect(actual == expected) << "identical neighborhood";
+            ut::expect(std::ranges::equal(implicit_geometry.neighbors(site.index()),
+                explicit_geometry.neighbors(site.index())));
         }
         const auto center{implicit_geometry.shape().center()};
         ut::expect(physics::is_close(
@@ -262,16 +242,28 @@ namespace
             });
         };
 
-        "automatic geometry falls back without rounding fractional repetitions"_test = [] {
+        "fractional open cells preserve site positions and periodic neighbors"_test = [] {
+            using enum math::Axis;
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cP>(400_pm),
                 .scale = Coordinate{3.5, 4., 4.},
-                .representation = Representation::automatic
+                .periodic_boundaries = y | z
             };
             Geometry geometry{specification};
             ut::expect(geometry.representation() == Representation::explicit_);
+            for (auto site : geometry.sites())
+                ut::expect(geometry.shape().contains(site.position()));
+            check_neighbor_graph(geometry);
             specification.representation = Representation::implicit;
             ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
+
+            // A fractional period cannot be wrapped by an integer cell translation.
+            specification.periodic_boundaries = x | y | z;
+            for (auto representation : {Representation::automatic, Representation::explicit_, Representation::implicit})
+            {
+                specification.representation = representation;
+                ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
+            }
         };
 
         "large implicit fcc geometry stores one stencil byte per site"_test = [] {

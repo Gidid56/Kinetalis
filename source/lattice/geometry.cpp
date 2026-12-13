@@ -1,42 +1,45 @@
 #include "geometry.h"
-#include "cells.h"
-#include <cstdint>
-#include <optional>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
-#include <map>
 #include <ranges>
-#include <stdexcept>
 #include <utility>
 
 using namespace lattice;
 
-Geometry::Geometry(Specification specification, geometry::Data data)
-    : specification_{ std::move(specification) },
-      data_{ data },
-      shape_{ unit_cell().oriented_periodic_supercell(orientation()) }
+namespace
 {
-    neighbor_cutoff().validate<physics::Domain::positive>();
-    std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
+    constexpr auto tolerance{4 * math::default_relative_tolerance<double>()};
+    constexpr auto max_sites{std::size_t{std::numeric_limits<Index>::max()} - 1};
+    using Cell = std::array<std::size_t, 3>;
+    using Shift = std::array<std::int64_t, 3>;
 
-    if (specification_.representation != Representation::explicit_)
+    void for_cells(Cell const& counts, auto&& visit)
     {
-        if (construct_implicit()) return;
-        if (specification_.representation == Representation::implicit)
-            throw std::domain_error{"Geometry is not supported by the implicit representation."};
+        for (std::size_t z{}; z < counts[2]; ++z)
+            for (std::size_t y{}; y < counts[1]; ++y)
+                for (std::size_t x{}; x < counts[0]; ++x)
+                    visit(Cell{x, y, z});
     }
 
-    construct_sites();
-    rotate_up();
-    sort_sites_by_hilbert();
-    construct_topology();
+    std::size_t multiply_sites(std::size_t a, std::size_t b)
+    {
+        if (b != 0 and a > max_sites / b)
+            throw std::overflow_error{"Increase lattice::Index size."};
+        return a * b;
+    }
+}
 
-    if (has_positions() and not positions_.empty())
-        center_ = center_index();
-    if (not has_positions()) Positions{}.swap(positions_);
+Geometry::Geometry(Specification specification, geometry::Data data)
+    : specification_{std::move(specification)}, data_{data},
+      shape_{unit_cell().oriented_periodic_supercell(orientation())}
+{
+    neighbor_cutoff().validate<physics::Domain::positive>();
+    auto const tile{shape_};
+    std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
+    construct(tile);
 }
 
 void Topology::reserve_stencil_ids()
@@ -57,576 +60,262 @@ void Topology::append_stencil_ids(std::size_t first, std::size_t count)
             stencil_ids16_.push_back(static_cast<std::uint16_t>(first + b));
 }
 
-// Enumerate only one oriented computational cell. The lattice phase is
-// identical to the explicit constructor's original-cell enumeration.
-bool Geometry::construct_implicit()
+// Both representations use the same cell, basis, site order and neighbor shifts.
+void Geometry::construct(shape::Parallelepiped const& tile)
 {
-    constexpr auto tolerance{4 * math::default_relative_tolerance<double>()};
-    constexpr std::size_t max_sites{std::numeric_limits<Index>::max() - 1ull};
-    constexpr std::size_t max_work{2'000'000};
-    constexpr std::size_t max_tables{65'536};
-
-    if (unit_cell().size() == 0 or unit_cell().size() > std::size_t{std::numeric_limits<BasisIndex>::max()} + 1)
-        return false;
-
-    auto tile{unit_cell().oriented_periodic_supercell(orientation())};
-    // The existing periodic constructor requires rectangular domains.
-    // Nonorthogonal open domains continue to use the explicit backend.
-    if (not tile.is_rectangular() or not shape_.is_rectangular()) return false;
-
-    Topology topology;
-    std::array<std::size_t, 3> cells{}, reach{}, classes{};
-    auto const factors{(shape_.parameters() / tile.parameters()).values()};
-    std::size_t count{1};
-    for (std::size_t axis{}; axis < 3; ++axis)
-    {
-        const auto rounded{std::round(factors[axis])};
-        if (not std::isfinite(rounded) or rounded < 1 or rounded > max_sites)
-            return false;
-        if (std::abs(factors[axis] - rounded) > tolerance * std::max(1., rounded))
-            return false;
-        const auto n{static_cast<std::size_t>(rounded)};
-        if (count > max_sites / n) throw std::overflow_error{"Increase lattice::Index size."};
-        count *= n;
-        cells[axis] = n;
-
-        // A computational cell must translate the original lattice exactly.
-        const auto translation{unit_cell().reciprocal_basis().dot(tile.vectors()[axis]).values()};
-        for (auto component : translation)
-            if (std::abs(component - std::round(component)) > tolerance * std::max(1., std::abs(component)))
-                return false;
-    }
+    if (unit_cell().size() == 0)
+        throw std::domain_error{"Empty unit-cell basis."};
+    if (unit_cell().size() > std::size_t{std::numeric_limits<BasisIndex>::max()} + 1)
+        throw std::length_error{"Unit-cell basis exceeds BasisIndex capacity."};
 
     const auto cutoff{effective_cutoff()};
+    auto factors{(shape_.parameters() / tile.parameters()).values()};
+    const bool rectangular{tile.is_rectangular()};
+    Cell cells{}, reach{}, classes{};
     std::array<bool, 3> periodic{};
-    for (auto axis : enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
+    bool complete{true};
+    std::size_t cell_count{1};
+    for (std::size_t axis{}; axis < 3; ++axis)
     {
-        if (shape_.parameters()[axis] <= 2 * cutoff)
-            throw std::domain_error{"Periodic dimensions must exceed twice the neighbor cutoff."};
-        for (std::size_t i{}; i < 3; ++i)
-            if (static_cast<unsigned>(axis) == (1u << i)) periodic[i] = true;
+        periodic[axis] = (periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none;
+        auto& factor{factors[axis]};
+        if (not std::isfinite(factor) or factor > static_cast<double>(std::numeric_limits<std::int64_t>::max()) / 2)
+            throw std::out_of_range{"Unit-cell repetition count exceeds supported range."};
+        const auto rounded{std::round(factor)};
+        const bool integral{rounded >= 1 and std::abs(factor - rounded) <= tolerance * std::max(1., rounded)};
+        if (periodic[axis] and (not rectangular or not integral or shape_.parameters()[axis] <= 2 * cutoff))
+            throw std::domain_error{"Periodic axes require a rectangular, commensurate domain exceeding twice the neighbor cutoff."};
+        if (integral) factor = rounded;
+        else complete = false;
+        const auto n{std::ceil(factor)};
+        if (n > max_sites) throw std::overflow_error{"Increase lattice::Index size."};
+        cells[axis] = static_cast<std::size_t>(n);
+        cell_count = multiply_sites(cell_count, cells[axis]);
     }
 
+    // Enumerate a single oriented cell using the phase of the entire domain.
     const auto origin{shape_.position(Coordinate{})};
     const auto phase{unit_cell().position(-0.5 * unit_cell().multiples_to_cover(shape_))};
     const auto first{unit_cell().reciprocal_basis().dot(origin - phase).values()};
-    std::array<double, 3> lower{first[0], first[1], first[2]}, upper{lower};
-    for (int x : {0, 1})
-        for (int y : {0, 1})
-            for (int z : {0, 1})
-            {
-                const auto c{first + unit_cell().reciprocal_basis().dot(
-                    tile.vectors().transpose_dot(Coordinate{x, y, z})).values()};
-                for (std::size_t axis{}; axis < 3; ++axis)
-                {
-                    lower[axis] = std::min(lower[axis], c[axis]);
-                    upper[axis] = std::max(upper[axis], c[axis]);
-                }
-            }
-
-    const auto transform{shape_.reciprocal_basis().normalized_rows().values()};
-    struct ComputationalSite
+    Coordinate lower{first}, upper{first};
+    for (auto const& vector : tile.vectors())
     {
-        DisplacementVector displacement;
-        BasisIndex original;
-    };
-    std::vector<ComputationalSite> basis;
-    std::size_t work{};
-    for (std::size_t b{}; b < unit_cell().size(); ++b)
-    {
-        const auto& p{unit_cell().sites()[b]};
-        std::array<std::int64_t, 3> lo{}, hi{};
+        const auto translation{unit_cell().reciprocal_basis().dot(vector).values()};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
-            // These bounds describe the first cell, not the full lattice.
-            const auto l{std::floor(lower[axis] - p[axis])}, h{std::ceil(upper[axis] - p[axis])};
-            if (not std::isfinite(l) or not std::isfinite(h) or std::abs(l) > 1.e12 or
-                std::abs(h) > 1.e12 or h - l > max_work) return false;
-            lo[axis] = static_cast<std::int64_t>(l);
-            hi[axis] = static_cast<std::int64_t>(h);
+            const auto v{translation[axis]};
+            if (std::abs(v - std::round(v)) > tolerance * std::max(1., std::abs(v)))
+                throw std::domain_error{"Computational cell must translate the original lattice."};
+            lower[axis] += std::min(0., v);
+            upper[axis] += std::max(0., v);
+        }
+    }
+
+    struct BasisSite { Coordinate fraction; DisplacementVector displacement; BasisIndex original; };
+    std::vector<BasisSite> basis;
+    for (std::size_t b{}; b < unit_cell().size(); ++b)
+    {
+        auto const& p{unit_cell().sites()[b]};
+        Shift lo{}, hi{};
+        for (std::size_t axis{}; axis < 3; ++axis)
+        {
+            lo[axis] = math::round<std::int64_t>(std::floor(lower[axis] - p[axis]));
+            hi[axis] = math::round<std::int64_t>(std::ceil(upper[axis] - p[axis]));
         }
         for (auto x{lo[0]}; x <= hi[0]; ++x)
             for (auto y{lo[1]}; y <= hi[1]; ++y)
                 for (auto z{lo[2]}; z <= hi[2]; ++z)
                 {
-                    if (++work > max_work) return false;
-                    const auto displacement{unit_cell().vectors().transpose_dot(
-                        p + Coordinate{x, y, z} - first)};
-                    const auto c{tile.reciprocal_basis().dot(displacement).values()};
-                    if (tile.contains(c))
-                        basis.push_back({transform.dot(displacement), static_cast<BasisIndex>(b)});
+                    const auto delta{unit_cell().vectors().transpose_dot(p + Coordinate{x, y, z} - first)};
+                    const auto fraction{tile.reciprocal_basis().dot(delta).values()};
+                    if (tile.contains(fraction))
+                        basis.push_back({fraction, delta, static_cast<BasisIndex>(b)});
                 }
     }
-    if (basis.empty()) return false;
     const auto expected{(tile.volume() / unit_cell().volume()).value() * unit_cell().size()};
-    if (std::abs(expected - static_cast<double>(basis.size())) > tolerance * std::max(1., expected))
-        return false;
-    if (count > max_sites / basis.size()) throw std::overflow_error{"Increase lattice::Index size."};
+    if (basis.empty() or std::abs(expected - static_cast<double>(basis.size())) > tolerance * std::max(1., expected))
+        throw std::domain_error{"Incomplete computational-cell basis."};
+    const auto candidates{multiply_sites(cell_count, basis.size())};
+    auto address = [&](Cell const& c, std::size_t b) {
+        return b + basis.size() * (c[0] + cells[0] * (c[1] + cells[1] * c[2]));
+    };
 
-    const auto vectors{CoordinateBasis::identity() * tile.parameters()};
-    topology.site_count_ = count * basis.size();
+    // Optional site data and a temporary address map for truncated open cells.
+    constexpr auto missing{std::numeric_limits<Index>::max()};
+    std::vector<Index> mapping;
+    if (not complete) mapping.resize(candidates, missing);
+    if (has_positions()) positions_.reserve(candidates);
+    if (has_basis_indices()) basis_indices_.reserve(candidates);
+    const auto transform{rectangular ? shape_.reciprocal_basis().normalized_rows().values() : CoordinateBasis::identity()};
+    if (complete) topology_.site_count_ = candidates;
+    if (not complete or has_positions() or has_basis_indices())
+        for_cells(cells, [&](Cell const& c) {
+            const Coordinate coordinate{c[0], c[1], c[2]};
+            for (std::size_t b{}; b < basis.size(); ++b)
+            {
+                auto const& site{basis[b]};
+                if (not complete)
+                {
+                    if (not shape_.contains((coordinate + site.fraction) / factors)) continue;
+                    mapping[address(c, b)] = static_cast<Index>(topology_.site_count_++);
+                }
+                if (has_positions())
+                {
+                    const auto position{origin + tile.vectors().transpose_dot(coordinate) + site.displacement};
+                    positions_.push_back(rectangular
+                        ? shape_.center() + transform.dot((position - shape_.center())) : position);
+                }
+                if (has_basis_indices()) basis_indices_.push_back(site.original);
+            }
+        });
+    if (rectangular) shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
 
-    // Search local cell shifts only. Bound the search and fall back for very
-    // large computational cells or unusually long neighbor cutoffs.
-    struct Shift { std::array<std::int64_t, 3> cell; std::size_t basis; };
-    std::vector<std::vector<Shift>> shifts(basis.size());
-    std::array<std::int64_t, 3> radius{};
+    // Determine all local neighbor shifts once per computational basis site.
+    struct Bond { Shift cell; std::size_t basis; };
+    std::vector<std::vector<Bond>> bonds(basis.size());
+    Shift radius{};
     for (std::size_t axis{}; axis < 3; ++axis)
     {
-        const auto r{std::ceil((cutoff / tile.parameters()[axis]).value())};
-        if (not std::isfinite(r) or r > 64) return false;
-        radius[axis] = static_cast<std::int64_t>(r);
+        const auto r{std::ceil((cutoff * tile.reciprocal_basis()[axis].norm()).value())};
+        const auto limit{periodic[axis] ? r : std::min(r, static_cast<double>(cells[axis] - 1))};
+        radius[axis] = math::round<std::int64_t>(limit);
     }
     const auto cutoff_squared{math::square(cutoff)};
-    work = 0;
     for (std::size_t a{}; a < basis.size(); ++a)
         for (std::size_t b{}; b < basis.size(); ++b)
             for (auto x{-radius[0]}; x <= radius[0]; ++x)
                 for (auto y{-radius[1]}; y <= radius[1]; ++y)
                     for (auto z{-radius[2]}; z <= radius[2]; ++z)
                     {
-                        if (++work > max_work) return false;
                         if (a == b and x == 0 and y == 0 and z == 0) continue;
                         const auto delta{basis[b].displacement - basis[a].displacement +
-                            vectors.transpose_dot(Coordinate{x, y, z})};
+                            tile.vectors().transpose_dot(Coordinate{x, y, z})};
                         if (delta.norm_squared() > cutoff_squared) continue;
-                        shifts[a].push_back({{x, y, z}, b});
+                        bonds[a].push_back({{x, y, z}, b});
+                        const auto& shift{bonds[a].back().cell};
                         for (std::size_t axis{}; axis < 3; ++axis)
-                            reach[axis] = std::max(reach[axis],
-                                static_cast<std::size_t>(std::abs(shifts[a].back().cell[axis])));
+                            reach[axis] = std::max(reach[axis], static_cast<std::size_t>(std::abs(shift[axis])));
                     }
 
+    auto index = [&](Cell const& c, std::size_t b) {
+        const auto i{address(c, b)};
+        return complete ? static_cast<Index>(i) : mapping[i];
+    };
+    auto visit_neighbors = [&](Cell const& source, std::size_t b, auto&& visit) {
+        const auto i{index(source, b)};
+        for (auto const& bond : bonds[b])
+        {
+            Cell target{};
+            bool valid{true};
+            for (std::size_t axis{}; axis < 3; ++axis)
+            {
+                const auto n{static_cast<std::int64_t>(cells[axis])};
+                auto c{static_cast<std::int64_t>(source[axis]) + bond.cell[axis]};
+                if (c < 0 or c >= n)
+                {
+                    if (not periodic[axis]) { valid = false; break; }
+                    c = (c % n + n) % n;
+                }
+                target[axis] = static_cast<std::size_t>(c);
+            }
+            if (not valid) continue;
+            const auto j{index(target, bond.basis)};
+            if (j != missing and j != i) visit(j);
+        }
+    };
+
+    // Boundary classes are sufficient to determine offsets in complete cells.
     std::size_t tables{basis.size()};
+    constexpr std::size_t max_tables{65'536};
+    bool compressed{complete and specification_.representation != Representation::explicit_};
     for (std::size_t axis{}; axis < 3; ++axis)
     {
         classes[axis] = std::min(cells[axis], 2 * reach[axis] + 1);
-        if (tables > max_tables / classes[axis]) return false;
-        tables *= classes[axis];
+        if (tables > max_tables / classes[axis]) compressed = false;
+        if (compressed) tables *= classes[axis];
     }
-    topology.stencils_.resize(tables);
-    auto address = [&](std::array<std::size_t, 3> const& c, std::size_t b) {
-        return static_cast<std::int64_t>(b + basis.size() *
-            (c[0] + cells[0] * (c[1] + cells[1] * c[2])));
-    };
+    if (specification_.representation == Representation::implicit and not compressed)
+        throw std::domain_error{"Implicit topology requires complete cells and at most 65536 offset tables."};
 
-    auto boundary_class = [&](std::size_t axis, std::size_t coordinate) {
-        const auto n{cells[axis]}, r{reach[axis]};
-        if (n <= 2 * r or coordinate < r) return coordinate;
-        if (coordinate >= n - r) return r + 1 + coordinate - (n - r);
-        return r;
-    };
-    auto representative = [&](std::size_t axis, std::size_t cls) {
-        const auto n{cells[axis]}, r{reach[axis]};
-        if (n <= 2 * r or cls <= r) return cls;
-        return n - r + cls - (r + 1);
-    };
-    auto population = [&](std::size_t axis, std::size_t cls) {
-        const auto n{cells[axis]}, r{reach[axis]};
-        return n > 2 * r and cls == r ? n - 2 * r : std::size_t{1};
-    };
-
-    work = 0;
-    std::size_t table{};
-    for (std::size_t z{}; z < classes[2]; ++z)
-        for (std::size_t y{}; y < classes[1]; ++y)
-            for (std::size_t x{}; x < classes[0]; ++x)
-                for (std::size_t b{}; b < basis.size(); ++b)
-                {
-                    const std::array<std::size_t, 3> source{
-                        representative(0, x), representative(1, y),
-                        representative(2, z)};
-                    const auto i{address(source, b)};
-                    auto& offsets{topology.stencils_[table++]};
-                    for (auto const& shift : shifts[b])
-                    {
-                        if (++work > max_work) return false;
-                        auto target{source};
-                        bool valid{true};
-                        for (std::size_t axis{}; axis < 3; ++axis)
-                        {
-                            auto coordinate{static_cast<std::int64_t>(source[axis]) + shift.cell[axis]};
-                            const auto n{static_cast<std::int64_t>(cells[axis])};
-                            if (coordinate < 0 or coordinate >= n)
-                            {
-                                if (not periodic[axis]) { valid = false; break; }
-                                coordinate = (coordinate % n + n) % n;
-                            }
-                            target[axis] = static_cast<std::size_t>(coordinate);
-                        }
-                        if (valid)
-                        {
-                            const auto offset{address(target, shift.basis) - i};
-                            if (offset != 0) offsets.push_back(static_cast<Index>(offset));
-                        }
-                    }
-                    topology.stencil_degree_histogram_[offsets.size()] +=
-                        population(0, x) * population(1, y) * population(2, z);
-                }
-    if (topology.stencil_degree_histogram_.size() == 1)
+    if (compressed)
     {
-        topology.uniform_degree_ = topology.stencil_degree_histogram_.begin()->first;
-        topology.stencil_degree_histogram_.clear();
+        auto boundary_class = [&](std::size_t a, std::size_t c) {
+            const auto n{cells[a]}, r{reach[a]};
+            if (n <= 2 * r or c < r) return c;
+            return c >= n - r ? r + 1 + c - (n - r) : r;
+        };
+        auto representative = [&](std::size_t a, std::size_t c) {
+            const auto n{cells[a]}, r{reach[a]};
+            return n <= 2 * r or c <= r ? c : n - r + c - (r + 1);
+        };
+        auto population = [&](std::size_t a, std::size_t c) {
+            const auto n{cells[a]}, r{reach[a]};
+            return n > 2 * r and c == r ? n - 2 * r : std::size_t{1};
+        };
+        topology_.stencils_.resize(tables);
+        std::size_t table{};
+        for_cells(classes, [&](Cell const& c) {
+            const Cell source{representative(0, c[0]), representative(1, c[1]), representative(2, c[2])};
+            for (std::size_t b{}; b < basis.size(); ++b)
+            {
+                auto& offsets{topology_.stencils_[table++]};
+                const auto i{index(source, b)};
+                visit_neighbors(source, b, [&](Index j) { offsets.push_back(j - i); });
+                topology_.stencil_degree_histogram_[offsets.size()] +=
+                    population(0, c[0]) * population(1, c[1]) * population(2, c[2]);
+            }
+        });
+        if (topology_.stencil_degree_histogram_.size() == 1)
+        {
+            topology_.uniform_degree_ = topology_.stencil_degree_histogram_.begin()->first;
+            topology_.stencil_degree_histogram_.clear();
+        }
+        else topology_.uniform_degree_.reset();
+
+        topology_.reserve_stencil_ids();
+        for_cells(cells, [&](Cell const& c) {
+            const auto cls{boundary_class(0, c[0]) + classes[0] *
+                (boundary_class(1, c[1]) + classes[1] * boundary_class(2, c[2]))};
+            topology_.append_stencil_ids(basis.size() * cls, basis.size());
+        });
     }
     else
-        topology.uniform_degree_.reset();
-
-    // Assign shared tables in linear site order, without storing boundary classes.
-    topology.reserve_stencil_ids();
-    for (std::size_t z{}; z < cells[2]; ++z)
     {
-        const auto z_class{classes[1] * boundary_class(2, z)};
-        for (std::size_t y{}; y < cells[1]; ++y)
-        {
-            const auto row{classes[0] * (boundary_class(1, y) + z_class)};
-            for (std::size_t x{}; x < cells[0]; ++x)
-                topology.append_stencil_ids(basis.size() * (boundary_class(0, x) + row), basis.size());
-        }
-    }
-
-    if (has_positions())
-    {
-        // The closest site to the center is found independently in each
-        // orthogonal direction for every computational basis site.
-        std::optional<decltype(DisplacementVector{}.norm_squared())> best;
-        Index center{};
-        for (std::size_t b{}; b < basis.size(); ++b)
-        {
-            std::array<std::size_t, 3> c{};
-            DisplacementVector delta{basis[b].displacement};
-            for (std::size_t axis{}; axis < 3; ++axis)
+        // Explicit adjacency uses the same shifts, including partially filled cells.
+        std::size_t degree{};
+        for (auto const& local : bonds) degree = std::max(degree, local.size());
+        if (degree != 0 and topology_.size() > topology_.neighbors_.max_size() / degree)
+            throw std::length_error{"Neighbor storage is too large."};
+        topology_.neighbors_.reserve(topology_.size() * degree);
+        for_cells(cells, [&](Cell const& c) {
+            for (std::size_t b{}; b < basis.size(); ++b)
             {
-                const auto target{static_cast<double>(cells[axis]) / 2. -
-                    (delta[axis] / tile.parameters()[axis]).value()};
-                c[axis] = static_cast<std::size_t>(std::clamp(std::round(target), 0.,
-                    static_cast<double>(cells[axis] - 1)));
-                delta[axis] += (static_cast<double>(c[axis]) -
-                    static_cast<double>(cells[axis]) / 2.) * tile.parameters()[axis];
-            }
-            const auto distance{delta.norm_squared()};
-            if (not best or distance < *best)
-            {
-                best = distance;
-                center = static_cast<Index>(address(c, b));
-            }
-        }
-        center_ = center;
-    }
-
-    const bool retain_positions{has_positions()}, retain_basis{has_basis_indices()};
-    if (retain_positions) positions_.reserve(topology.site_count_);
-    if (retain_basis) basis_indices_.reserve(topology.site_count_);
-    if (retain_positions or retain_basis)
-    {
-        const auto rotated_origin{shape_.center() + transform.dot(origin.to<Displacement>())};
-        for (std::size_t z{}; z < cells[2]; ++z)
-            for (std::size_t y{}; y < cells[1]; ++y)
-                for (std::size_t x{}; x < cells[0]; ++x)
+                const auto i{index(c, b)};
+                if (i == missing) continue;
+                const auto first{topology_.neighbors_.size()};
+                visit_neighbors(c, b, [&](Index j) { topology_.neighbors_.push_back(j); });
+                const auto n{topology_.neighbors_.size() - first};
+                if (i == 0) topology_.uniform_degree_ = n;
+                if (topology_.uniform_degree_ and n != *topology_.uniform_degree_)
                 {
-                    if (retain_positions)
-                    {
-                        const auto cell_origin{rotated_origin + vectors.transpose_dot(Coordinate{x, y, z})};
-                        for (auto const& site : basis)
-                            positions_.push_back(cell_origin + site.displacement);
-                    }
-                    if (retain_basis)
-                        for (auto const& site : basis)
-                            basis_indices_.push_back(site.original);
+                    topology_.offsets_.reserve(topology_.size() + 1);
+                    for (std::size_t j{}; j <= i; ++j)
+                        topology_.offsets_.push_back(j * *topology_.uniform_degree_);
+                    topology_.uniform_degree_.reset();
                 }
-    }
-
-    shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
-    topology_ = std::move(topology);
-    return true;
-}
-
-// Enumerate unit-cell sites covering the box and retain those inside its shape.
-void Geometry::construct_sites()
-{
-    Coordinate const dim{ unit_cell().multiples_to_cover(shape_) };
-    Coordinate const center{ -0.5 * dim };
-
-    if (unit_cell().sites().size() > std::size_t{ std::numeric_limits<BasisIndex>::max() } + 1)
-        throw std::length_error{ "Unit-cell basis exceeds BasisIndex capacity." };
-
-    // The covering bounds are integer-valued but calculated in floating point.
-    const auto counts{ dim.transform([](double value) {
-        const auto bound{ math::round<std::size_t>(value) };
-        if (bound == std::numeric_limits<std::size_t>::max())
-            throw std::overflow_error{ "Unit-cell enumeration bound is too large." };
-        return bound + 1;
-    }) };
-
-    // The enclosing cuboid can contain more candidates than the actual shape.
-    // Check its product without treating it as the number of retained sites.
-    auto capacity{ unit_cell().sites().size() };
-    for (auto count : counts)
-    {
-        if (capacity > std::numeric_limits<std::size_t>::max() / count)
-            throw std::overflow_error{ "Unit-cell enumeration size is too large." };
-        capacity *= count;
-    }
-
-    constexpr auto max_sites{ std::size_t{ std::numeric_limits<Index>::max() } - 1 };
-    capacity = std::min(capacity, max_sites);
-    positions_.reserve(capacity);
-    if (has_basis_indices()) basis_indices_.reserve(capacity);
-
-    for (std::size_t x{}; x < counts.x(); ++x)
-        for (std::size_t y{}; y < counts.y(); ++y)
-            for (std::size_t z{}; z < counts.z(); ++z)
-                for (auto&& [w, site] : unit_cell().sites() | std::views::enumerate)
-                {
-                    auto position{ unit_cell().position(
-                        site + center + Coordinate{ x, y, z }) };
-
-                    if (shape_.contains(position))
-                    {
-                        if (positions_.size() == max_sites)
-                            throw std::overflow_error{ "Increase lattice::Index size." };
-                        positions_.push_back(position);
-                        if (has_basis_indices())
-                            basis_indices_.push_back(static_cast<BasisIndex>(w));
-                    }
-                }
-}
-
-void Geometry::rotate_up()
-{
-    if (not shape_.is_rectangular())
-        return;
-
-    auto transform{ shape_.reciprocal_basis().normalized_rows().values() };
-
-    for (auto& position : positions_)
-        position = shape_.center() + transform.dot(position.to<Displacement>());
-
-    shape_.set_vectors(math::Matrix<3>::identity() * shape_.parameters());
-}
-
-// Order sites along a 3D Hilbert curve to improve locality of neighborhood updates.
-void Geometry::sort_sites_by_hilbert()
-{
-    if (positions_.empty())
-        return;
-
-    std::array<double, 3> lower{}, upper{};
-    for (std::size_t axis{}; axis < 3; ++axis)
-        lower[axis] = upper[axis] = positions_.front()[axis].value();
-
-    for (auto const& position : positions_)
-        for (std::size_t axis{}; axis < 3; ++axis)
-        {
-            const auto value{ position[axis].value() };
-            lower[axis] = std::min(lower[axis], value);
-            upper[axis] = std::max(upper[axis], value);
-        }
-
-    // A common quantization scale avoids stretching shorter dimensions.
-    constexpr std::uint64_t max_coordinate{ (1ull << 21) - 1 };
-    const auto extent{ std::max({ upper[0] - lower[0], upper[1] - lower[1], upper[2] - lower[2] }) };
-    const auto scale{ extent > 0 ? static_cast<double>(max_coordinate) / extent : 0.0 };
-
-    auto hilbert_key = [&](Position const& position) {
-        std::array<std::uint64_t, 3> xyz{};
-        for (std::size_t axis{}; axis < 3; ++axis)
-        {
-            const auto value{ (position[axis].value() - lower[axis]) * scale };
-            xyz[axis] = static_cast<std::uint64_t>(
-                std::clamp(value, 0.0, static_cast<double>(max_coordinate)));
-        }
-
-        // Convert quantized coordinates to Hilbert-transposed axes (Skilling).
-        constexpr auto highest_bit{ 1ull << 20 };
-        for (auto bit{ highest_bit }; bit > 1; bit >>= 1)
-        {
-            const auto mask{ bit - 1 };
-            for (auto& coordinate : xyz)
-            {
-                if (coordinate & bit)
-                    xyz[0] ^= mask;
-                else
-                {
-                    const auto exchange{ (xyz[0] ^ coordinate) & mask };
-                    xyz[0] ^= exchange;
-                    coordinate ^= exchange;
-                }
+                if (not topology_.uniform_degree_) topology_.offsets_.push_back(topology_.neighbors_.size());
             }
-        }
-
-        xyz[1] ^= xyz[0];
-        xyz[2] ^= xyz[1];
-
-        std::uint64_t correction{};
-        for (auto bit{ highest_bit }; bit > 1; bit >>= 1)
-            if (xyz[2] & bit)
-                correction ^= bit - 1;
-        for (auto& coordinate : xyz)
-            coordinate ^= correction;
-
-        // Interleave the transformed bits into a 63-bit Hilbert key.
-        std::uint64_t key{};
-        for (int bit{ 20 }; bit >= 0; --bit)
-            for (auto coordinate : xyz)
-                key = (key << 1) | ((coordinate >> bit) & 1ull);
-        return key;
-    };
-
-    std::vector<std::pair<std::uint64_t, Index>> order;
-    order.reserve(positions_.size());
-    for (Index index{}; index < positions_.size(); ++index)
-        order.emplace_back(hilbert_key(positions_[index]), index);
-    // Preserve deterministic ordering when quantization produces identical Hilbert keys.
-    std::ranges::sort(order);
-
-    Positions sorted_positions;
-    std::vector<BasisIndex> sorted_basis_indices;
-    sorted_positions.reserve(positions_.size());
-    sorted_basis_indices.reserve(basis_indices_.size());
-    for (auto const& entry : order)
-    {
-        sorted_positions.push_back(positions_[entry.second]);
-        if (not basis_indices_.empty())
-            sorted_basis_indices.push_back(basis_indices_[entry.second]);
+        });
+        if (topology_.neighbors_.capacity() - topology_.neighbors_.size() > topology_.neighbors_.size() / 8)
+            topology_.neighbors_.shrink_to_fit();
     }
-    positions_ = std::move(sorted_positions);
-    basis_indices_ = std::move(sorted_basis_indices);
-}
-
-std::vector<Geometry::ImageSite> Geometry::periodic_images(Distance cutoff) const
-{
-    if (periodic_boundaries() != math::Axis::none and not shape_.is_rectangular())
-        throw std::domain_error{ std::format(
-            "Periodic boundaries currently require a rectangular lattice shape."
-            "\nShape: {}.",
-            shape_) };
-
-    std::vector<ImageSite> images;
-    for (auto axis :
-        enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
-    {
-        if (shape_.parameters()[axis] <= 2 * cutoff)
-            throw std::domain_error{ "Periodic dimensions must exceed twice the neighbor cutoff." };
-
-        const auto margin{ shape_.parameters()[axis] / 2u - cutoff };
-        auto near_boundary = [&](Position const& position) {
-            return physics::abs(position[axis] - shape_.center()[axis]) >= margin;
-        };
-
-        const auto previous_count{ images.size() };
-        const auto additional{ static_cast<std::size_t>(std::ranges::count_if(positions_, near_boundary)) +
-            static_cast<std::size_t>(std::ranges::count_if(images, near_boundary, &ImageSite::position)) };
-
-        if (positions_.size() + previous_count + additional >= std::numeric_limits<Index>::max())
-            throw std::overflow_error{ "Increase lattice::Index size." };
-
-        images.reserve(previous_count + additional);
-        auto append = [&](Position const& position, Index source_index) {
-            if (near_boundary(position))
-            {
-                const auto coordinate{ position[axis] - shape_.center()[axis] };
-                images.push_back({
-                    position + (-math::binary_sign(coordinate.value()) * shape_.vectors()[axis]),
-                    source_index });
-            }
-        };
-
-        for (Index index{}; index < positions_.size(); ++index)
-            append(positions_[index], index);
-        for (std::size_t i{}; i < previous_count; ++i)
-            append(images[i].position, images[i].source_index);
-    }
-    return images;
 }
 
 Distance Geometry::effective_cutoff() const
 {
-    // Match the tolerance used by the explicit geometric search.
-    const auto scale{ std::max({ shape_.parameters().max(), neighbor_cutoff(),
-        shape_.center().to<Displacement>().norm().as<Distance>() }) };
-    return neighbor_cutoff() + scale * Ratio{4 * math::default_relative_tolerance<double>()};
-}
-
-void Geometry::construct_topology()
-{
-    auto const site_count{ positions_.size() };
-    const auto cutoff{effective_cutoff()};
-
-    Topology topology;
-    topology.site_count_ = site_count;
-
-    {
-        auto const images{ periodic_images(cutoff) };
-        auto const image_positions{ images | std::views::transform(&ImageSite::position) };
-        Cells const cells{ positions_, image_positions, cutoff };
-        auto const distance_squared{ math::square(cutoff) };
-
-        // Keep the original traversal order, including temporary images.
-        auto for_each_neighbor = [&](Index index, auto&& visit) {
-            auto const& source{ positions_[index] };
-            auto const cell{ cells.indices(source) };
-
-            for (Indices const& shift : Cells::index_shifts)
-                for (Index const temporary_index : cells.sites(cell + shift))
-                {
-                    const bool is_image{ temporary_index >= site_count };
-                    const auto neighbor_index{ is_image
-                        ? images[temporary_index - site_count].source_index : temporary_index };
-
-                    if (index == neighbor_index)
-                        continue;
-
-                    auto const& neighbor_position{ is_image
-                        ? images[temporary_index - site_count].position : positions_[temporary_index] };
-                    if (distance_squared < (source - neighbor_position).norm_squared())
-                        continue;
-
-                    visit(neighbor_index);
-                }
-        };
-
-        if (site_count != 0)
-        {
-            // A bulk-like representative estimates the coordination without a
-            // second full neighbor search. Uniform periodic lattices are exact.
-            const auto representative{ periodic_boundaries() == (math::Axis::x | math::Axis::y | math::Axis::z)
-                ? Index{} : center_index() };
-            std::size_t degree{};
-            for_each_neighbor(representative, [&](Index) { ++degree; });
-
-            if (degree > topology.neighbors_.max_size() / site_count)
-                throw std::length_error{ "Neighbor storage is too large." };
-            topology.neighbors_.reserve(site_count * degree);
-            topology.uniform_degree_ = static_cast<Topology::Offset>(degree);
-        }
-
-        for (Index index{}; index < site_count; ++index)
-        {
-            const auto first{ topology.neighbors_.size() };
-            for_each_neighbor(index, [&](Index neighbor) {
-                topology.neighbors_.emplace_back(neighbor);
-            });
-
-            // Only allocate explicit offsets on the first degree mismatch.
-            // Every previously visited site has the representative degree.
-            const auto degree{ topology.neighbors_.size() - first };
-            if (topology.uniform_degree_ and degree != *topology.uniform_degree_)
-            {
-                topology.offsets_.reserve(site_count + 1);
-                for (std::size_t i{}; i <= index; ++i)
-                    topology.offsets_.push_back(static_cast<Topology::Offset>(i) *
-                        *topology.uniform_degree_);
-                topology.uniform_degree_.reset();
-            }
-
-            if (not topology.uniform_degree_)
-                topology.offsets_.push_back(topology.neighbors_.size());
-        }
-    }
-
-    // Avoid copying the entire adjacency array to recover a small surplus.
-    if (topology.neighbors_.capacity() - topology.neighbors_.size() > topology.neighbors_.size() / 8)
-        topology.neighbors_.shrink_to_fit();
-    topology_ = std::move(topology);
+    const auto scale{std::max({shape_.parameters().max(), neighbor_cutoff(),
+        shape_.center().to<Displacement>().norm().as<Distance>()})};
+    return neighbor_cutoff() + scale * Ratio{tolerance};
 }
 
 DisplacementVector Geometry::displacement(Position const& from, Position const& to) const
@@ -643,7 +332,6 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
 
 Index Geometry::center_index() const
 {
-    if (center_) return *center_;
     if (positions_.empty())
         throw std::logic_error{ "An empty lattice has no center site." };
 

@@ -6,8 +6,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <numeric>
-#include <random>
 #include <ranges>
 #include <set>
 #include <vector>
@@ -30,7 +28,7 @@ namespace
     }
 
     ut::suite<"lattice.ordering"> ordering_tests = [] {
-        "hilbert ordering preserves every fcc position exactly once"_test = [] {
+        "linear cell ordering preserves every fcc position exactly once"_test = [] {
             auto lattice{ make_fcc() };
             constexpr int half_cells{ 8 };
             std::set<std::array<int, 3>> expected;
@@ -61,7 +59,7 @@ namespace
             ut::expect(actual == expected) << "complete fcc position set";
         };
 
-        "hilbert ordering is deterministic across repeated constructions"_test = [] {
+        "linear cell ordering is deterministic across repeated constructions"_test = [] {
             auto first{ make_fcc() };
             auto second{ make_fcc() };
             ut::expect(ut::eq(first.sites().size(), second.sites().size()));
@@ -81,27 +79,22 @@ namespace
             }
         };
 
-        "hilbert keeps neighboring sites closer than a shuffled index order"_test = [] {
-            for (auto dimensions : { Parameters::all(1600_pm),
-                     Parameters{ 1600_pm, 2400_pm, 800_pm } })
+        "complete cells use a common site order in both representations"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate{4., 6., 2.},
+                .representation = Representation::explicit_
+            };
+            Geometry explicit_geometry{specification};
+            specification.representation = Representation::implicit;
+            Geometry implicit_geometry{specification};
+            ut::expect(explicit_geometry.size() == implicit_geometry.size());
+            ut::expect(explicit_geometry.positions() == implicit_geometry.positions());
+            for (auto site : explicit_geometry.sites())
             {
-                auto lattice{ make_fcc(dimensions) };
-                std::vector<Index> randomized(lattice.sites().size());
-                std::iota(randomized.begin(), randomized.end(), Index{});
-                std::mt19937 generator{ 0x5A17u };
-                std::ranges::shuffle(randomized, generator);
-
-                std::uint64_t hilbert_distance{}, shuffled_distance{};
-                for (auto const& site : lattice.sites())
-                    for (auto neighbor : lattice.neighbors(site.index()))
-                    {
-                        auto const i{ site.index() }, j{ neighbor };
-                        hilbert_distance += i > j ? i - j : j - i;
-                        auto const ri{ randomized[i] }, rj{ randomized[j] };
-                        shuffled_distance += ri > rj ? ri - rj : rj - ri;
-                    }
-                ut::expect(ut::that % hilbert_distance < shuffled_distance)
-                    << "Hilbert ordering retains spatial locality";
+                ut::expect(site.basis_index() == implicit_geometry.basis_index(site.index()));
+                ut::expect(std::ranges::equal(explicit_geometry.neighbors(site.index()),
+                    implicit_geometry.neighbors(site.index())));
             }
         };
     };
