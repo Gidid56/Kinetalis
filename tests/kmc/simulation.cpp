@@ -243,6 +243,8 @@ namespace
             auto beyond_first_shell{ false };
             for (std::size_t index{}; index < expected.size(); ++index)
             {
+                ut::expect(ut::eq(source_checks[index], static_cast<std::size_t>(expected[index])))
+                    << "each affected source is classified once";
                 const bool visited{ source_checks[index] != 0 };
                 ut::expect(ut::eq(visited, expected[index]))
                     << "two-hop visit at source " << index;
@@ -607,6 +609,29 @@ namespace
             }
 
             ut::expect(storage.rate(0, classes) == Rate{});
+            // Compare against the previous logical scan, including zero rates,
+            // word boundaries, unequal rates and upper-endpoint rounding.
+            auto compare_selection = [&](auto const& slots) {
+                for (double draw : {0., 0.1, 0.3, 0.4, 0.5, 0.6, 0.7, 1.0})
+                {
+                    Rate residual{draw};
+                    const auto expected{rate_tree::select_interval(residual, TestProcesses::slot_count,
+                        [&](SlotId slot) { return classes[slots.key(0, slot)].rate; })};
+                    const auto selected{slots.select(0, Rate{draw}, classes)};
+                    ut::expect(selected.slot == expected);
+                    ut::expect(selected.key == slots.key(0, expected));
+                }
+            };
+            compare_selection(storage);
+
+            SlotStorage<Model<Elements, LocationKinetics, TestProcesses>> independent;
+            independent.resize(1);
+            independent.template get<SiteRule>(0).set(0, 12);
+            for (SlotId slot : {0u, 7u, 8u, 11u})
+                independent.template get<ClusterRule>(0).set(slot, 19);
+            independent.template get<ClusterRule>(0).set(3, 18); // initialized key, zero rate
+            compare_selection(independent);
+
             ut::expect(storage.refresh_rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
             ut::expect(storage.refresh_rate(1, classes) == classes[13].rate);
             ut::expect(storage.rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
@@ -626,6 +651,13 @@ namespace
                 ut::expect(storage.key(0, slot + 1) == 0u);
             ut::expect(storage.key(0, 0) == 12u);
             ut::expect(storage.key(1, 0) == 13u);
+
+            storage.template get<SiteRule>(0) = {};
+            storage.cache_rate(0, Rate{});
+            ut::expect(storage.rate(0, classes) == Rate{});
+            ut::expect(ut::throws<std::logic_error>([&] {
+                (void)storage.select(0, Rate{}, classes);
+            }));
         };
 
         "compact slot keys reject out-of-range class keys"_test = [] {

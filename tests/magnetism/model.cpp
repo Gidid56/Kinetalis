@@ -177,9 +177,9 @@ namespace
         for (auto coupling : {Energy{10_meV}, Energy{-10_meV}})
         {
             Model model{300_K};
-            model.set_energy_parameters({.exchange = coupling, .anisotropy = 2_meV, .dmi = 1_meV})
-                .set_anisotropy_axis({1., 2., 3.})
-                .set_magnetic_field(magnetic::MagneticField{2_T, {1., -2., 3.}});
+            model.hamiltonian().set_energy_parameters({.exchange = coupling, .anisotropy = 2_meV, .dmi = 1_meV})
+                .set_anisotropy_axis({1., 2., 3.});
+            model.set_magnetic_field(magnetic::MagneticField{2_T, {1., -2., 3.}});
             ut::expect(std::abs(model.hamiltonian().axis().norm().value() - 1.) < 1.e-12);
             for (unsigned i{}; i < 100; ++i)
             {
@@ -193,8 +193,8 @@ namespace
         }
 
         Model model{300_K};
-        model.set_energy_parameters({.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV})
-            .set_magnetic_field(1_T);
+        model.hamiltonian().set_energy_parameters({.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV});
+        model.set_magnetic_field(1_T);
         auto setup = magnetic::setups::random(model, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
@@ -333,8 +333,8 @@ namespace
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             state.fill(rng);
             ut::expect(actual.energy(state) == Energy{});
-            actual.set_energy_parameters(parameters).set_anisotropy_axis({0., 1., 0.})
-                .set_magnetic_field(field);
+            actual.hamiltonian().set_energy_parameters(parameters).set_anisotropy_axis({0., 1., 0.});
+            actual.set_magnetic_field(field);
             ut::expect(actual.energy(state) == expected.energy(state, field));
             ut::expect(actual.energy_change(state, {0, spin::Heisenberg::unit_x()}) ==
                 expected.energy_change(state, 0, spin::Heisenberg::unit_x(), field));
@@ -343,22 +343,23 @@ namespace
             ut::expect(actual.magnetic_field().direction() == field.direction());
             const auto before = actual.energy(state);
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                actual.set_energy_parameters(magnetic::EnergyParameter{.exchange =
+                actual.hamiltonian().set_energy_parameters(magnetic::EnergyParameter{.exchange =
                     Energy{std::numeric_limits<double>::infinity()}});
             }));
             ut::expect(actual.energy(state) == before);
-            actual.set_energy_parameters({}).set_magnetic_field(0_T);
+            actual.hamiltonian().set_energy_parameters({});
+            actual.set_magnetic_field(0_T);
             ut::expect(actual.energy(state) == Energy{});
             magnetic::model::Heisenberg exchange{};
-            exchange.set_energy_parameters(magnetic::energy_parameter::antiferromagnetic);
+            exchange.hamiltonian().set_energy_parameters(magnetic::energy_parameter::antiferromagnetic);
             ut::expect(exchange.hamiltonian().coupling() == -10_meV);
         };
 
         "external magnetic fields vary independently of intrinsic interactions and moment"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             Model model{100_K};
-            model.set_magnetic_moment(2. * physics::constant::bohr_magneton)
-                .set_magnetic_field(1_T);
+            model.hamiltonian().set_magnetic_moment(2. * physics::constant::bohr_magneton);
+            model.set_magnetic_field(1_T);
             Model::Microstate state{specification()};
             const auto coefficient = physics::equations::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
@@ -375,7 +376,7 @@ namespace
                 magnetic::MagneticField invalid{1_T, {}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                model.set_magnetic_moment(-physics::constant::bohr_magneton);
+                model.hamiltonian().set_magnetic_moment(-physics::constant::bohr_magneton);
             }));
         };
 

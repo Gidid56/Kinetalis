@@ -44,11 +44,9 @@ namespace kmc
         time_ += increment;
 
         auto const selection{ select_event_slot(total_rate) };
-        auto record{ model_.processes().make_record(
-            selection.slot,
-            selection.source,
-            microstate_,
-            selection.class_key) };
+        std::optional<lattice::NeighborRange> source_neighbors;
+        auto record{model_.processes().make_record(selection.slot, selection.source,
+            microstate_, selection.class_key, source_neighbors)};
 
         for (auto* observer : selected) observer->observe_selected(record);
 
@@ -61,7 +59,9 @@ namespace kmc
             {
                 std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
                 const auto sites{record.sites()};
-                for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
+                neighborhoods[0] = source_neighbors ? *source_neighbors :
+                    microstate_.geometry().neighbors(sites[0]);
+                for (std::size_t endpoint{1}; endpoint < sites.size(); ++endpoint)
                     neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
                 const auto resolved{std::span{neighborhoods}.first(sites.size())};
                 model_.processes().execute(selection.slot, record.location(), microstate_, resolved);
@@ -95,11 +95,9 @@ namespace kmc
         const auto site_index{ block + rate_tree::select_interval(
             selected_rate, count, [&](std::size_t i) { return site_rate(block + i); }) };
 
-        const auto slot{ rate_tree::select_interval(selected_rate, Model::slots_per_site,
-            [&](std::size_t i) {
-                return model_.kinetics().kinetic_classes()[slot_storage_.key(site_index, i)].rate;
-            }) };
-        return { site_index, slot, slot_storage_.key(site_index, slot) };
+        const auto selected{slot_storage_.select(site_index, selected_rate,
+            model_.kinetics().kinetic_classes())};
+        return {site_index, selected.slot, selected.key};
     }
 
     template <class Model_>
@@ -119,9 +117,19 @@ namespace kmc
         }
 
         for (auto site : updates_.sites)
-            update_site_rate(site);
+        {
+            std::optional<lattice::NeighborRange> neighbors;
+            for (std::size_t endpoint{}; endpoint < neighborhoods.size(); ++endpoint)
+                if (site == sites[endpoint])
+                {
+                    neighbors = neighborhoods[endpoint];
+                    break;
+                }
+            update_site_rate(site, neighbors);
+        }
 
-        std::ranges::sort(updates_.blocks, {}, &rate_tree::BlockUpdate::index);
+        if (updates_.blocks.size() > 1)
+            std::ranges::sort(updates_.blocks, {}, &rate_tree::BlockUpdate::index);
         for (auto& update : updates_.blocks)
         {
             update.rate = block_rate(update.index);
@@ -141,19 +149,17 @@ namespace kmc
         if (updates_.site_queued[index])
             return;
 
-        if (not source_eligible_[index] and
-            not model_.processes().is_candidate(microstate_.site(index)))
-            return;
-
+        // Queue each affected site once, including inactive sites. Evaluate
+        // its process predicates only in the reclassification pass.
         updates_.queue_site(index);
     }
 
     template <class Model_>
-    void Simulation<Model_>::update_site_rate(lattice::Index index)
+    void Simulation<Model_>::update_site_rate(lattice::Index index,
+        std::optional<lattice::NeighborRange> neighbors)
     {
-        const auto old_rate{ site_rate(index) };
-        update_site_classes(index);
-        const auto new_rate{ slot_storage_.refresh_rate(index, model_.kinetics().kinetic_classes()) };
+        const auto old_rate{site_rate(index)};
+        const auto new_rate{update_site_classes(index, neighbors)};
 
         if (new_rate != old_rate)
             updates_.queue_block(index);
@@ -161,38 +167,40 @@ namespace kmc
     }
 
     template <class Model_>
-    void Simulation<Model_>::update_site_classes(lattice::Index index)
+    Rate Simulation<Model_>::update_site_classes(lattice::Index index,
+        std::optional<lattice::NeighborRange> neighbors)
     {
-        auto const site{ microstate_.site(index) };
-
+        const auto site{microstate_.site(index)};
+        const bool was_eligible{source_eligible_[index]};
         bool is_candidate{};
-        std::optional<lattice::NeighborRange> neighbors;
+        Rate total{};
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
             const bool eligible{ process.is_candidate(site) };
             is_candidate |= eligible;
-            update_process_slots(process, id, site, index, eligible, neighbors);
+            total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
         });
 
+        if (was_eligible or is_candidate)
+            slot_storage_.cache_rate(index, total);
         source_eligible_[index] = is_candidate;
+        return total;
     }
 
     template <class Model_>
     template <class Process_, class Site_>
-    void Simulation<Model_>::update_process_slots(
-        Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index, bool eligible,
-        std::optional<lattice::NeighborRange>& neighbors)
+    Rate Simulation<Model_>::update_process_slots(
+        Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index,
+        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>& neighbors)
     {
-        if (not eligible and not source_eligible_[index])
-            return;
+        if (not eligible and not was_eligible)
+            return {};
 
         auto& current{ slot_storage_.template get<Process_>(index) };
         std::remove_cvref_t<decltype(current)> next{};
         RateClassKey source_key{};
 
         auto store = [&](SlotId slot, RateClassKey key) {
-            if (class_counts_enabled_)
-                update_class_count(current.key(slot), key);
             next.set(slot, static_cast<SlotKey>(key));
         };
 
@@ -216,10 +224,15 @@ namespace kmc
                         classify_process_location(process, id, source,
                             process.location(source, slot, microstate_), source_key) : RateClassKey{});
         }
-        for (; slot < Process_::slot_count; ++slot)
-            store(slot, RateClassKey{});
+        // Unfilled slots are already zero. Only population tracking needs
+        // to compare the previous and new records, including removed slots.
+        if (class_counts_enabled_)
+            for (SlotId local{}; local < Process_::slot_count; ++local)
+                update_class_count(current.key(local), next.key(local));
 
+        const auto rate{eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
         current = next;
+        return rate;
     }
 
     template <class Model_>
@@ -279,8 +292,9 @@ namespace kmc
     template <class Model_>
     Rate Simulation<Model_>::site_rate(lattice::Index index) const
     {
-        if (not source_eligible_[index])
-            return {};
+        if constexpr (not caches_site_rates)
+            if (not source_eligible_[index])
+                return {};
         return slot_storage_.rate(index, model_.kinetics().kinetic_classes());
     }
 
@@ -336,10 +350,7 @@ namespace kmc
 
         for (lattice::Index index{}; index < source_eligible_.size(); ++index)
         {
-            const bool was_eligible{ source_eligible_[index] };
             update_site_classes(index);
-            if (was_eligible or source_eligible_[index])
-                slot_storage_.refresh_rate(index, kinetics.kinetic_classes());
             updates_.site_queued[index] = false;
         }
         std::fill(updates_.block_queued.begin(), updates_.block_queued.end(), false);

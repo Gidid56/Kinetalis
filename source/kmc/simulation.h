@@ -120,11 +120,11 @@ private:
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
     void configure_class_counts(bool);
 
-    void update_site_classes(lattice::Index);
+    Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
 
     template <class Process_, class Site_>
-    void update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index, bool eligible,
-        std::optional<lattice::NeighborRange>&);
+    Rate update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
+        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&);
 
     template <class Process_, class Site_>
     RateClassKey classify_process_location(Process_ const&, ProcessId, Site_ const&,
@@ -134,7 +134,7 @@ private:
 
     void update_all_rates();
     void update_affected_rates(event::Record const&, std::span<lattice::NeighborRange const>);
-    void update_site_rate(lattice::Index);
+    void update_site_rate(lattice::Index, std::optional<lattice::NeighborRange>);
 
     template <std::size_t remaining_hops>
     void collect_affected_sites(lattice::Index);

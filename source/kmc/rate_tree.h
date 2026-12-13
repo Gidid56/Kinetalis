@@ -120,6 +120,11 @@ namespace kmc::rate_tree
         {
             if (updates.empty())
                 return;
+            if (updates.size() == 1)
+            {
+                update_rate(updates.front().index, updates.front().rate);
+                return;
+            }
 
             auto const middle{ std::ranges::partition_point(updates, [&](auto const& update) {
                 return not direction(update.index);
@@ -217,7 +222,7 @@ namespace kmc::rate_tree
         Index index(Rate& selected_rate) const override
         {
             const auto total{branch.rate_sum()};
-            total.validate<physics::Domain::positive>();
+            total.template validate<physics::Domain::positive>();
             selected_rate.validate();
             bound_residual(selected_rate, total);
             return branch.index(selected_rate);

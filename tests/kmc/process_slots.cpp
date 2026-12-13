@@ -6,6 +6,8 @@
 
 #include <boost/ut.hpp>
 #include <array>
+#include <optional>
+#include <algorithm>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
@@ -297,6 +299,39 @@ namespace
             ut::expect(location.source() == source.index());
             ut::expect(kmc::is_location_candidate(process, location, lattice));
             ut::expect(not kmc::is_rejected(process, location, lattice));
+        };
+
+        "selected neighbor locations retain the source stencil"_test = [] {
+            struct OrderedProbe : NeighborProbe
+            {
+                bool has_slot(Site const& source, SlotId slot) const
+                {
+                    return slot < slot_count and slot < source.max_neighbors();
+                }
+
+                event::Location neighbor_location(Site const& source, lattice::Index target) const
+                {
+                    return event::Location{source.index(), target};
+                }
+            };
+
+            simulation::RNG rng;
+            auto lattice{make_probe_setup().create_microstate(rng)};
+            Processes<SiteProbe, OrderedProbe> processes;
+            std::optional<lattice::NeighborRange> cached;
+            const auto source{lattice::Index{0}};
+            const auto neighbors{lattice.geometry().neighbors(source)};
+            const auto record{processes.make_record(SiteProbe::slot_count, source, lattice, 1, cached)};
+
+            ut::expect(cached.has_value());
+            if (cached)
+                ut::expect(std::ranges::equal(*cached, neighbors));
+            ut::expect(record.location().source() == source);
+            ut::expect(record.sites()[1] == neighbors[0]);
+
+            const auto single{processes.make_record(0, source, lattice, 2, cached)};
+            ut::expect(not cached.has_value());
+            ut::expect(single.sites().size() == 1u);
         };
 
         "source eligibility short-circuits across processes"_test = [] {

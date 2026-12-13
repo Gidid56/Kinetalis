@@ -6,12 +6,19 @@
 #include <bit>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 #include <vector>
 
 namespace kmc
 {
+    struct SlotSelection
+    {
+        SlotId slot{};
+        RateClassKey key{};
+    };
+
     template <class Key_, std::size_t slots>
     class IndependentSlots
     {
@@ -27,6 +34,24 @@ namespace kmc
                 if (key != Key_{})
                     total += classes[key].rate;
             return total;
+        }
+
+        // Scan positive intervals in logical slot order, preserving subtraction
+        // order and the last positive interval for rounding at the endpoint.
+        bool select(Rate& residual, std::vector<KineticClass> const& classes,
+            SlotId offset, SlotSelection& last) const
+        {
+            for (SlotId slot{}; slot < slot_count; ++slot)
+            {
+                const auto key{keys_[slot]};
+                if (key == Key_{}) continue;
+                const auto rate{classes[key].rate};
+                if (rate <= Rate{}) continue;
+                last = {offset + slot, key};
+                if (residual < rate) return true;
+                residual = (residual - rate).template as<Rate>();
+            }
+            return false;
         }
 
     private:
@@ -68,6 +93,28 @@ namespace kmc
                 count += static_cast<std::size_t>(std::popcount(mask));
 
             return classes[class_key_].rate * count;
+        }
+
+        bool select(Rate& residual, std::vector<KineticClass> const& classes,
+            SlotId offset, SlotSelection& last) const
+        {
+            if (class_key_ == Key_{}) return false;
+            const auto rate{classes[class_key_].rate};
+            if (rate <= Rate{}) return false;
+
+            // Visit only set bits, in the same order as the logical slot scan.
+            for (auto mask : masks_)
+            {
+                while (mask != Key_{})
+                {
+                    last = {offset + static_cast<SlotId>(std::countr_zero(mask)), class_key_};
+                    if (residual < rate) return true;
+                    residual = (residual - rate).template as<Rate>();
+                    mask &= static_cast<Key_>(mask - 1);
+                }
+                offset += bits;
+            }
+            return false;
         }
 
     private:
@@ -137,9 +184,35 @@ namespace kmc
         Rate refresh_rate(lattice::Index index, std::vector<KineticClass> const& classes)
         {
             const auto rate{ calculate_rate(index, classes) };
+            cache_rate(index, rate);
+            return rate;
+        }
+
+        void cache_rate(lattice::Index index, Rate rate)
+        {
             if constexpr (caches_site_rates)
                 site_rates_[index] = rate;
-            return rate;
+        }
+
+        SlotSelection select(lattice::Index index, Rate residual,
+            std::vector<KineticClass> const& classes) const
+        {
+            SlotSelection last{};
+            SlotId offset{};
+            auto scan = [&](auto const& record) {
+                if (record.select(residual, classes, offset, last))
+                    return true;
+                offset += std::remove_cvref_t<decltype(record)>::slot_count;
+                return false;
+            };
+
+            std::apply([&](auto const&... storage) {
+                return (scan(storage.sites[index]) or ...);
+            }, processes_);
+
+            if (last.key == RateClassKey{})
+                throw std::logic_error{"Selected site contains no positive event rates."};
+            return last;
         }
 
         // Decode the global logical slot in process order, not physical offsets.
