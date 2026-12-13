@@ -34,26 +34,30 @@ namespace
         return target.to<std::size_t>();
     }
 
-    struct Classes
+    class AxisClasses
     {
-        std::vector<std::size_t> representatives;
-        std::vector<std::size_t> ids;
-    };
+        std::vector<std::size_t> representatives_;
+        std::vector<std::size_t> ids_;
 
-    // Cells within the neighbor reach of either boundary have distinct
-    // representatives; all remaining cells share the interior representative.
-    Classes classify(std::size_t count, std::size_t reach)
-    {
-        Classes result;
-        result.ids.reserve(count);
-        for (std::size_t coordinate{}; coordinate < count; ++coordinate)
+    public:
+        AxisClasses() = default;
+
+        // Boundary cells have individual representatives; interior cells share one.
+        AxisClasses(std::size_t count, std::size_t reach)
         {
-            if (coordinate <= reach or count - coordinate <= reach)
-                result.representatives.push_back(coordinate);
-            result.ids.push_back(result.representatives.size() - 1);
+            ids_.reserve(count);
+            for (std::size_t coordinate{}; coordinate < count; ++coordinate)
+            {
+                if (coordinate <= reach or count - coordinate <= reach)
+                    representatives_.push_back(coordinate);
+                ids_.push_back(representatives_.size() - 1);
+            }
         }
-        return result;
-    }
+
+        auto size() const { return representatives_.size(); }
+        auto representative(std::size_t index) const { return representatives_[index]; }
+        auto operator[](std::size_t coordinate) const { return ids_[coordinate]; }
+    };
 
     struct Bond { CellOffset offset; std::size_t basis; };
 
@@ -79,8 +83,7 @@ namespace
                         basis[target_basis] - basis[source_basis] + shift.to<double>())};
                     if (delta.norm_squared() > cutoff_squared) continue;
                     bonds[source_basis].push_back({shift, target_basis});
-                    for (auto axis : math::axes<3>())
-                        reach[axis] = std::max(reach[axis], static_cast<std::size_t>(std::abs(shift[axis])));
+                    reach = max(reach, abs(shift).to<std::size_t>());
                 }
         return std::pair{std::move(bonds), reach};
     }
@@ -100,7 +103,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     };
 
     auto stencil = [&](Cell const& source, std::size_t basis_index) {
-        Neighbors offsets;
+        Stencil offsets;
         const auto source_index{site_index(source, basis_index)};
         for (auto const& bond : bonds[basis_index])
             if (auto target{neighbor(source, bond.offset, cells, periodic)})
@@ -114,22 +117,20 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
 
     // Complete cells share representatives away from the boundary. With a
     // packed partial domain, each cell must be considered independently.
-    enums::array<math::Axis, Classes> axis_classes{};
-    Cell class_counts{};
-    for (auto axis : math::axes<3>())
-    {
-        axis_classes[axis] = classify(cells[axis], mapping.empty() ? reach[axis] : cells[axis]);
-        class_counts[axis] = axis_classes[axis].representatives.size();
-    }
+    const auto axis_classes{cells.transform(reach, [&](auto count, auto neighbor_reach) {
+        return AxisClasses{count, mapping.empty() ? neighbor_reach : count};
+    })};
+    const auto class_counts{axis_classes.transform(&AxisClasses::size)};
 
     // Intern equal offset lists, including those from distinct basis sites.
-    std::map<Neighbors, Index> unique_stencils;
+    std::map<Stencil, Index> unique_stencils;
     std::vector<Index> class_stencil_ids;
     class_stencil_ids.reserve(class_counts.product() * basis_count);
     for (auto cell_class : class_counts.cartesian_range())
     {
-        const Cell source{axis_classes[math::Axis::x].representatives[cell_class[0]],
-            axis_classes[math::Axis::y].representatives[cell_class[1]], axis_classes[math::Axis::z].representatives[cell_class[2]]};
+        const auto source{axis_classes.transform(cell_class, [](auto const& classes, auto index) {
+            return classes.representative(index);
+        })};
         for (std::size_t basis_index{}; basis_index < basis_count; ++basis_index)
         {
             if (site_index(source, basis_index) == missing)
@@ -155,8 +156,9 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     std::vector<std::size_t> populations(stencils_.size());
     for (auto cell : cells.cartesian_range())
     {
-        const Cell cell_class{axis_classes[math::Axis::x].ids[cell[0]],
-            axis_classes[math::Axis::y].ids[cell[1]], axis_classes[math::Axis::z].ids[cell[2]]};
+        const auto cell_class{axis_classes.transform(cell, [](auto const& classes, auto coordinate) {
+            return classes[coordinate];
+        })};
         for (std::size_t basis_index{}; basis_index < basis_count; ++basis_index)
         {
             const auto stencil_id{class_stencil_ids[address(cell_class, class_counts, basis_count, basis_index)]};
@@ -168,5 +170,4 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     for (std::size_t stencil_id{}; stencil_id < stencils_.size(); ++stencil_id)
         degree_histogram_[stencils_[stencil_id].size()] += populations[stencil_id];
     if (degree_histogram_.size() == 1) uniform_degree_ = degree_histogram_.begin()->first;
-    else if (not degree_histogram_.empty()) uniform_degree_.reset();
 }

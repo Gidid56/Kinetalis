@@ -481,6 +481,20 @@ namespace math
             return transform([](Scalar_ const& value) { return -value; });
         }
 
+        friend constexpr Vector min(Vector const& left, Vector const& right)
+        {
+            return left.transform(right, [](auto const& lhs, auto const& rhs) {
+                return std::min(lhs, rhs);
+            });
+        }
+
+        friend constexpr Vector max(Vector const& left, Vector const& right)
+        {
+            return left.transform(right, [](auto const& lhs, auto const& rhs) {
+                return std::max(lhs, rhs);
+            });
+        }
+
         inline friend constexpr auto abs(Vector const& vector)
         {
             return vector.transform([](Scalar_ const& value) {

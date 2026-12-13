@@ -78,9 +78,9 @@ namespace
 
             auto na_cl{ UnitCell::conventional<Bravais::cF>(569_pm) };
             na_cl.insert(site::center)
-                .insert(unit::x / 2)
-                .insert(unit::y / 2)
-                .insert(unit::z / 2);
+                .insert(Coordinate::unit_x() / 2)
+                .insert(Coordinate::unit_y() / 2)
+                .insert(Coordinate::unit_z() / 2);
             ut::expect(ut::eq(na_cl.size(), std::size_t{ 8 }));
             ut::expect(physics::is_close(na_cl.nearest_neighbor_distance(), 569_pm / 2u));
 
@@ -129,6 +129,42 @@ namespace
             ut::expect(ut::that %
                 std::abs(shape.volume().value() / (parameter * parameter * parameter) - 6.0) <
                     1E-12) << "the [111] supercell has volume 6a^3";
+        };
+
+        "primitive monoclinic basis transforms the scaled conventional vectors"_test = [] {
+            const Parameters parameters{400_pm, 600_pm, 800_pm};
+            const auto conventional{UnitCell::conventional<Bravais::mS>(parameters, 110_deg)};
+            const auto primitive{UnitCell::primitive<Bravais::mS>(parameters, 110_deg)};
+            ut::expect(primitive.vectors() ==
+                vectors::primitive_transform(Centering::base).dot(conventional.vectors()));
+            ut::expect(physics::is_close(primitive.volume(), conventional.volume() / 2u));
+        };
+
+        "negative cubic orientation reverses the z direction"_test = [] {
+            const auto cell{UnitCell::conventional<Bravais::cF>(400_pm)};
+            const auto oriented{cell.oriented_periodic_supercell({0, 0, -1})};
+            ut::expect(oriented.vectors()[math::Axis::z] == -cell.vectors()[math::Axis::z]);
+            ut::expect(oriented.is_rectangular());
+            ut::expect(physics::is_close(oriented.volume(), cell.volume()));
+        };
+
+        "Miller orientation preserves the center and uses the existing cubic basis"_test = [] {
+            auto cell{UnitCell::conventional<Bravais::cF>(400_pm)};
+            cell.rotate(math::Axis::z, 30_deg);
+            cell.set_center(Position{1_nm, 2_nm, 3_nm});
+            const MillerIndices direction{1, 1, 1};
+            const auto oriented{cell.oriented_periodic_supercell(direction)};
+            ut::expect(oriented.center() == cell.center());
+            ut::expect(oriented.vectors()[math::Axis::z].is_close(
+                cell.vectors().transpose_dot(direction), Displacement{}, 1e-12));
+            ut::expect(oriented.is_rectangular());
+        };
+
+        "nonorthogonal primitive cubic bases cannot use the cubic orientation shortcut"_test = [] {
+            const auto cell{UnitCell::primitive<Bravais::cF>(400_pm)};
+            ut::expect(ut::throws<std::domain_error>([&] {
+                (void)cell.oriented_periodic_supercell({1, 1, 1});
+            }));
         };
 
         "zero Miller indices are rejected"_test = [] {

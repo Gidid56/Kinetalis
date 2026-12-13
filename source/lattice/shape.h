@@ -71,28 +71,22 @@ public:
     // Checks if the shape contains the position in dimensionless local coordinates
     constexpr virtual bool contains(Coordinate const&) const = 0;
 
-    // Returns the dimensions [x,y,z] of the smallest cuboid containing the entire shape
+    // Cartesian extent of the bounding parallelepiped.
     constexpr Parameters outer_cuboid() const
     {
-        constexpr math::Matrix vector_shifts{ math::Vector<2, int>{ 0, 1 }.cartesian_product() };
-
-        auto corners{ vector_shifts.dot(vectors_) };
-
-        return DisplacementVector{
-            corners.column(0).max() - corners.column(0).min(),
-            corners.column(1).max() - corners.column(1).min(),
-            corners.column(2).max() - corners.column(2).min(),
-        }.to<Parameter>();
+        return abs(vectors()).sum_columns().to<Parameter>();
     }
 
     virtual constexpr Volume volume() const = 0;
 
-    constexpr void set_origin(Position const& center) { center_ = center; }
+    constexpr void set_center(Position const& center) { center_ = center; }
     constexpr void set_vectors(Basis const& vectors)
     {
+        const auto parameters{vectors.norms()};
+        const auto reciprocal{vectors.transpose_invert()};
         vectors_ = vectors;
-        parameters_ = vectors.norms();
-        reciprocal_basis_ = vectors.transpose_invert();
+        parameters_ = parameters;
+        reciprocal_basis_ = reciprocal;
     }
 
     constexpr auto& center() const { return center_; }
@@ -113,6 +107,7 @@ protected:
         return radius > tolerance and distance_squared < math::square(radius - tolerance);
     }
 
+private:
     Position center_;
     Basis vectors_;
     // Cached for performance
@@ -129,36 +124,33 @@ public:
     {
         return std::ranges::all_of(coordinate, is_inside);
     }
-    constexpr Volume volume() const override { return abs(vectors_.determinant()); }
+    constexpr Volume volume() const override { return abs(vectors().determinant()); }
 
     constexpr Parallelepiped& scale(math::Vector<3> const& scale)
     {
         for (double factor : scale)
             physics::validate<physics::Domain::positive>(factor);
 
-        vectors_ *= scale;
-        // The positive scale factors were checked above; retain the magnitude domain.
-        parameters_ = (parameters_ * scale).to<Parameter>();
-        reciprocal_basis_ /= scale;
+        set_vectors(vectors() * scale);
         return *this;
     }
-    constexpr Parallelepiped& scale(Parameters const& min) { return scale(ceil(min / parameters_).values()); }
+    constexpr Parallelepiped& scale(Parameters const& minimum) { return scale(ceil(minimum / parameters()).values()); }
 
-    constexpr SurfaceBasis surface_basis() const { return reciprocal_basis_ * volume(); }
+    constexpr SurfaceBasis surface_basis() const { return reciprocal_basis() * volume(); }
     constexpr Area surface_area(math::Axis axis) const { return surface_basis()[axis].norm(); }
     constexpr Area surface_area() const { return 2u * surface_basis().norms().sum(); }
 
     // Returns the ratio of the volume of the parallelepiped to the product of its axes' lengths.
-    constexpr Ratio relative_volume() const { return volume() / parameters_.product(); }
+    constexpr Ratio relative_volume() const { return volume() / parameters().product(); }
 
     constexpr bool is_cube() const
     {
-        return parameters_.x() == parameters_.y() and parameters_.y() == parameters_.z() and
-               is_rectangular();
+        return parameters().is_close(Parameters::all(parameters().x()), Distance{},
+            4 * math::default_relative_tolerance<double>()) and is_rectangular();
     }
     constexpr bool is_rectangular() const
     {
-        const auto normalized{ vectors_.normalized_rows().values() };
+        const auto normalized{ vectors().normalized_rows().values() };
         return normalized.dot(normalized.transposed()).is_close(
             CoordinateBasis::identity(), 4 * math::default_relative_tolerance<double>(), 0.0);
     }
@@ -173,17 +165,20 @@ public:
     {
         return is_inside_radius((coordinate - site::center).r_squared<3>(), 0.5);
     }
-    constexpr Volume volume() const override { return physics::constant::pi / 6u * parameters_.product(); }
+    constexpr Volume volume() const override { return physics::constant::pi / 6u * parameters().product(); }
 
     // Ellipsoid surface-area approximation (relative error about 1.178%):
     // https://www.johndcook.com/blog/2021/03/24/surface-area-ellipsoid/
     constexpr Area surface_area() const
     {
         constexpr auto p{ 1.6 };
-        const auto semiaxes{ ((parameters_ / 2u) / 1_m).values() };
+        const auto radius{parameters().max() / 2u};
+        const auto semiaxes{((parameters() / 2u) / radius).values()};
+        const auto mean{(std::pow(semiaxes.x() * semiaxes.y(), p) +
+            std::pow(semiaxes.y() * semiaxes.z(), p) +
+            std::pow(semiaxes.z() * semiaxes.x(), p)) / 3};
 
-        return 4u * physics::constant::pi * math::square(1_m) *
-               Ratio{ std::pow((std::pow(semiaxes.x() * semiaxes.y(), p) + std::pow(semiaxes.y() * semiaxes.z(), p) + std::pow(semiaxes.z() * semiaxes.x(), p)) / 3, 1 / p) };
+        return 4u * physics::constant::pi * math::square(radius) * Ratio{std::pow(mean, 1 / p)};
     }
 };
 
@@ -197,7 +192,7 @@ public:
         return is_inside(coordinate.z()) and
                is_inside_radius((coordinate - site::center).r_squared<2>(), 0.5);
     }
-    constexpr Volume volume() const override { return physics::constant::pi / 4u * parameters_.product(); }
+    constexpr Volume volume() const override { return physics::constant::pi / 4u * parameters().product(); }
 };
 
 class lattice::shape::EllipticCone : public Shape
@@ -210,7 +205,7 @@ public:
         return is_inside(coordinate.z()) and
                is_inside_radius((coordinate - site::center).r_squared<2>(), 0.5 * (1 - coordinate.z()));
     }
-    constexpr Volume volume() const override { return physics::constant::pi / 12u * parameters_.product(); }
+    constexpr Volume volume() const override { return physics::constant::pi / 12u * parameters().product(); }
 };
 
 namespace lattice::shape

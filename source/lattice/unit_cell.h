@@ -20,6 +20,11 @@ private:
     Bravais bravais_;
     Sites sites_;
 
+    constexpr UnitCell as_primitive() const
+    {
+        return {bravais_, vectors::primitive_transform(centering(bravais_)).dot(vectors())};
+    }
+
 public:
     constexpr UnitCell(
         Bravais bravais,
@@ -52,43 +57,37 @@ public:
     requires(lattice::system(bravais) == System::monoclinic)
     static constexpr UnitCell primitive(Parameters const& parameters, Angle angle)
     {
-        return { bravais,
-            vectors::to::primitive(centering(bravais))
-                    .dot(vectors::conventional::monoclinic(angle)) *
-                parameters };
+        return conventional<bravais>(parameters, angle).as_primitive();
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::orthorhombic)
     static constexpr UnitCell conventional(Parameters const& parameters)
     {
-        return { bravais, vectors::basis * parameters, sites(centering(bravais)) };
+        return { bravais, CoordinateBasis::identity() * parameters, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::orthorhombic)
     static constexpr UnitCell primitive(Parameters const& parameters)
     {
-        return { bravais,
-            vectors::to::primitive(centering(bravais)).dot(vectors::basis * parameters) };
+        return conventional<bravais>(parameters).as_primitive();
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::tetragonal)
-    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& parameters)
     {
         return { bravais,
-            vectors::basis * Parameters{ p.x(), p.x(), p.y() },
+            CoordinateBasis::identity() * Parameters{ parameters.x(), parameters.x(), parameters.y() },
             sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::tetragonal)
-    static constexpr UnitCell primitive(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell primitive(math::Vector<2, Parameter> const& parameters)
     {
-        return { bravais,
-            vectors::to::primitive(centering(bravais))
-                .dot(vectors::basis * Parameters{ p.x(), p.x(), p.y() }) };
+        return conventional<bravais>(parameters).as_primitive();
     }
 
     template <Bravais bravais>
@@ -102,10 +101,10 @@ public:
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::hexagonal)
-    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& p)
+    static constexpr UnitCell conventional(math::Vector<2, Parameter> const& parameters)
     {
         return { bravais,
-            vectors::conventional::hexagonal * Parameters{ p.x(), p.x(), p.y() },
+            vectors::conventional::hexagonal * Parameters{ parameters.x(), parameters.x(), parameters.y() },
             sites(centering(bravais)) };
     }
 
@@ -113,15 +112,14 @@ public:
     requires(lattice::system(bravais) == System::cubic)
     static constexpr UnitCell conventional(Parameter parameter)
     {
-        return { bravais, vectors::basis * parameter, sites(centering(bravais)) };
+        return { bravais, CoordinateBasis::identity() * parameter, sites(centering(bravais)) };
     }
 
     template <Bravais bravais>
     requires(lattice::system(bravais) == System::cubic)
     static constexpr UnitCell primitive(Parameter parameter)
     {
-        return { bravais,
-            vectors::to::primitive(centering(bravais)).dot(vectors::basis) * parameter };
+        return conventional<bravais>(parameter).as_primitive();
     }
 
     static constexpr UnitCell hcp(Parameter parameter)
@@ -157,22 +155,22 @@ public:
 
     constexpr ReciprocalVector miller_plane(MillerIndices const& miller_indices) const
     {
-        return reciprocal_basis_.transpose_dot(miller_indices);
+        return reciprocal_basis().transpose_dot(miller_indices);
     }
 
     constexpr shape::Parallelepiped oriented_periodic_supercell(
-        MillerIndices const& new_z,
-        MillerIndices const& old_z = MillerIndices::unit_z()) const;
+        MillerIndices const& orientation) const;
 
     constexpr Coordinate multiples_to_cover(Shape const& shape) const;
 
+    // Requires a basis for which the nearest image lies in an adjacent cell.
     constexpr Distance nearest_neighbor_distance() const;
 
-    constexpr auto metric() const { return vectors_.dot(vectors_.transposed()); }
+    constexpr auto metric() const { return vectors().dot(vectors().transposed()); }
 
     constexpr auto reciprocal_metric() const
     {
-        return reciprocal_basis_.dot(reciprocal_basis_.transposed());
+        return reciprocal_basis().dot(reciprocal_basis().transposed());
     }
 
     constexpr auto center_of_sites() const
@@ -189,42 +187,45 @@ public:
     constexpr auto bravais() const { return bravais_; }
     constexpr auto system() const { return lattice::system(bravais_); }
     constexpr auto& sites() const { return sites_; }
+
+    constexpr bool operator==(UnitCell const& other) const
+    {
+        return bravais() == other.bravais() and center() == other.center() and
+            vectors() == other.vectors() and sites() == other.sites();
+    }
 };
 
 namespace lattice
 {
     constexpr shape::Parallelepiped
-    UnitCell::oriented_periodic_supercell(MillerIndices const& new_z, MillerIndices const& old_z) const
+    UnitCell::oriented_periodic_supercell(MillerIndices const& orientation) const
     {
-        if (new_z.is_zero())
-            throw std::invalid_argument{ "Miller indices must not all be zero." };
+        if (orientation.is_zero())
+            throw std::invalid_argument{"Miller indices must not all be zero."};
 
-        const auto divisor{
-            std::gcd(std::gcd(std::abs(new_z.x()), std::abs(new_z.y())), std::abs(new_z.z()))
-        };
-        const MillerIndices direction{ new_z / divisor };
-        const MillerIndices new_x{ old_z.cross(direction) };
-
-        if (new_x.is_zero())
+        const auto divisor{std::gcd(std::gcd(std::abs(orientation.x()),
+            std::abs(orientation.y())), std::abs(orientation.z()))};
+        const MillerIndices direction{orientation / divisor};
+        if (direction == MillerIndices::unit_z())
             return shape();
 
-        if (system() != System::cubic)
+        if (system() != System::cubic or not is_cube())
             throw std::domain_error{
-                "Rotated periodic Miller supercells currently require a cubic unit cell."
-            };
+                "Nontrivial Miller supercells require an orthogonal cubic basis."};
 
-        MillerIndices new_y{ direction.cross(new_x) };
-        math::Matrix<3, 3, int> new_vectors{ new_x, new_y, direction };
+        auto new_x{MillerIndices::unit_z().cross(direction)};
+        if (new_x.is_zero())
+            new_x = MillerIndices::unit_x();
 
-        // The lattice parameters are nonnegative magnitudes; the oriented basis
-        // contains signed Cartesian displacements.
-        return shape::Parallelepiped{ new_vectors * parameters() };
+        const auto new_y{direction.cross(new_x)};
+        const math::Matrix<3, 3, int> transform{new_x, new_y, direction};
+        return shape::Parallelepiped{transform.dot(vectors()), center()};
     }
 
     // Round the bounding box in reciprocal coordinates outward.
     constexpr Coordinate UnitCell::multiples_to_cover(Shape const& shape) const
     {
-        auto outer_cuboid{ reciprocal_basis_.transposed() * shape.outer_cuboid() };
+        auto outer_cuboid{ reciprocal_basis().transposed() * shape.outer_cuboid() };
 
         return ceil(abs(outer_cuboid)).sum_columns().values();
     }
@@ -236,7 +237,7 @@ namespace lattice
 
         constexpr auto shifts{ Coordinate{ -1, 0, 1 }.cartesian_product() };
         // A translation by any primitive basis vector is a valid neighbor.
-        auto min_distance{parameters_.min()};
+        auto min_distance{parameters().min()};
 
         for (auto& left : sites_)
             for (auto& right : sites_)
@@ -245,7 +246,7 @@ namespace lattice
                     if (&left == &right and shift.is_zero())
                         continue;
 
-                    const auto displacement{ vectors_.transpose_dot(
+                    const auto displacement{ vectors().transpose_dot(
                         right - left + shift) };
                     const auto distance{ displacement.norm() };
 

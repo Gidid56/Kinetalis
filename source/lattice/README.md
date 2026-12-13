@@ -79,8 +79,8 @@ entire lattice. Complete cells have linear indices, with the basis index varying
 fastest, followed by x, y and z. Fractional open boundaries use a temporary
 address map to omit sites outside the domain. Periodic axes must have integer
 cell repetitions and exceed twice the cutoff; periodic domains must be rectangular.
-Nontrivial Miller rotations use cubic unit cells, and rectangular boxes align
-with the Cartesian axes.
+Nontrivial Miller orientations require an orthogonal cubic unit-cell basis; the
+original center is retained. Rectangular boxes align with the Cartesian axes.
 
 Topology stores relative neighbor offsets in shared stencils and one compact stencil
 identifier per site. Complete cells reuse representative neighborhoods away from
@@ -111,7 +111,7 @@ Analysis plans validate the combined observer requirements before execution.
 
 ### Numerical boundaries
 
-Local neighbor shifts use a common neighbor cutoff expanded by a box-scale roundoff allowance. Shape containment uses fractional coordinates, nominal half-open axial intervals [0, 1) with a local roundoff allowance, and squared-radius comparisons with a dimensionless allowance for curved surfaces.
+Local neighbor shifts use a common neighbor cutoff expanded by a computational-cell-scale roundoff allowance, independent of the overall box size and center. Nearest-neighbor distances for the unit-cell factories use adjacent-cell images; custom highly skewed bases must satisfy that assumption or supply an explicit cutoff. Shape containment uses fractional coordinates, nominal half-open axial intervals [0, 1) with a local roundoff allowance, and squared-radius comparisons with a dimensionless allowance for curved surfaces.
 
 Invalid specifications throw during construction. Bravais basis construction, shape transformations and unit-cell queries support constant evaluation; a temporary unit cell can allocate and release its basis vector in a constant expression. Constructing the full geometry and topology remains a runtime operation.
 

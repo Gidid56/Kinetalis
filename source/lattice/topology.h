@@ -75,11 +75,13 @@ public:
 
 private:
     friend class Geometry;
+    Topology() = default;
+    using Stencil = std::vector<Index>;
     void construct(shape::Parallelepiped const&, std::span<Coordinate const>,
         Cell const&, std::span<Index const>, std::size_t site_count, math::Axis, Distance);
 
-    std::vector<Neighbors> stencils_;
+    std::vector<Stencil> stencils_;
     utility::CompactIndices stencil_ids_;
-    std::optional<std::size_t> uniform_degree_{0};
+    std::optional<std::size_t> uniform_degree_;
     std::map<std::size_t, std::size_t> degree_histogram_;
 };

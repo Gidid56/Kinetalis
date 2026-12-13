@@ -87,11 +87,11 @@ public:
 
 private:
     Cell cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const;
-    std::pair<std::vector<Index>, std::size_t> construct_sites(shape::Parallelepiped const& tile,
+    struct SiteMapping;
+    SiteMapping construct_sites(shape::Parallelepiped const& tile,
         Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
         std::span<Index const> originals);
     void align();
-    Distance effective_cutoff() const;
 
     Specification const specification_;
     geometry::Storage const storage_;

@@ -1,6 +1,5 @@
 #pragma once
 #include "unit_cell.h"
-#include <algorithm>
 #include <variant>
 
 namespace lattice
@@ -14,16 +13,7 @@ namespace lattice
         math::Axis periodic_boundaries{ math::Axis::none };
         Distance neighbor_cutoff{ unit_cell.nearest_neighbor_distance() };
 
-        bool operator==(Specification const& other) const
-        {
-            return unit_cell.bravais() == other.unit_cell.bravais() and
-                unit_cell.center() == other.unit_cell.center() and
-                unit_cell.vectors() == other.unit_cell.vectors() and
-                unit_cell.sites() == other.unit_cell.sites() and
-                orientation == other.orientation and scale == other.scale and
-                periodic_boundaries == other.periodic_boundaries and
-                neighbor_cutoff == other.neighbor_cutoff;
-        }
+        bool operator==(Specification const&) const = default;
     };
 
 }

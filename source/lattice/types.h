@@ -15,8 +15,6 @@ namespace lattice
     using CellOffset = math::Vector<3, std::ptrdiff_t>;
     using MillerIndices = math::Vector<3, int>;
 
-    using Neighbors = std::vector<Index>;
-
     using namespace physics::unit::literals;
     using physics::Factor;
     using physics::Ratio;
@@ -37,7 +35,6 @@ namespace lattice
     using Parameters = math::Vector<3, Parameter>;
 
     using DisplacementVector = math::Vector<3, Displacement>;
-    using BasisVector = DisplacementVector;
     using Basis = math::Matrix<3, 3, Displacement>;
 
     using Position = math::Vector<3, physics::quantity::Position>;
@@ -46,7 +43,6 @@ namespace lattice
     using ReciprocalVector = math::Vector<3, physics::Quantity<physics::dimension::Wavenumber>>;
     using ReciprocalBasis = math::Matrix<3, 3, physics::Quantity<physics::dimension::Wavenumber>>;
 
-    using SurfaceVector = math::Vector<3, physics::Quantity<physics::dimension::Area>>;
     using SurfaceBasis = math::Matrix<3, 3, physics::Quantity<physics::dimension::Area>>;
 
     namespace shape

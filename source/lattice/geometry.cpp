@@ -13,64 +13,74 @@ namespace
 {
     constexpr auto tolerance{4 * math::default_relative_tolerance<double>()};
 
-    auto enumerate_basis(UnitCell const& unit_cell, shape::Parallelepiped const& domain,
+    struct CellBasis
+    {
+        std::vector<Coordinate> coordinates;
+        std::vector<Index> originals;
+    };
+
+    CellBasis enumerate_basis(UnitCell const& unit_cell, shape::Parallelepiped const& domain,
         shape::Parallelepiped const& tile, bool retain_basis_indices)
     {
-        if (unit_cell.size() == 0)
-            throw std::domain_error{"Empty unit-cell basis."};
-
-        // Enumerate a single oriented cell using the phase of the entire domain.
-        const auto origin{domain.position(Coordinate{})};
-        const auto phase{unit_cell.position(-0.5 * unit_cell.multiples_to_cover(domain))};
-        const auto origin_coordinate{unit_cell.reciprocal_basis().dot(origin - phase).values()};
+        // Express the domain origin relative to the unit-cell phase without
+        // subtracting large absolute Cartesian positions.
+        const auto origin{domain.center() - unit_cell.center() -
+            domain.vectors().transpose_dot(site::center)};
+        const auto phase{-0.5 * unit_cell.multiples_to_cover(domain)};
+        auto origin_coordinate{
+            unit_cell.reciprocal_basis().dot(origin).values() - phase + site::center};
+        // Whole-cell translations leave the crystal phase unchanged.
+        origin_coordinate -= floor(origin_coordinate);
         Coordinate lower{origin_coordinate}, upper{origin_coordinate};
         for (auto const& vector : tile.vectors())
         {
             const auto translation{unit_cell.reciprocal_basis().dot(vector).values()};
-            for (auto axis : math::axes<3>())
-            {
-                const auto component{translation[axis]};
-                lower[axis] += std::min(0., component);
-                upper[axis] += std::max(0., component);
-            }
+            lower += min(Coordinate{}, translation);
+            upper += max(Coordinate{}, translation);
         }
 
-        std::vector<Coordinate> basis;
-        std::vector<Index> originals;
+        CellBasis basis;
         for (std::size_t basis_index{}; basis_index < unit_cell.size(); ++basis_index)
         {
             auto const& coordinate{unit_cell.sites()[basis_index]};
-            CellOffset lower_shift{}, upper_shift{};
-            for (auto axis : math::axes<3>())
-            {
-                lower_shift[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - coordinate[axis]));
-                upper_shift[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - coordinate[axis]));
-            }
+            const auto lower_shift{floor(lower - coordinate).to<std::ptrdiff_t>()};
+            const auto upper_shift{ceil(upper - coordinate).to<std::ptrdiff_t>()};
             for (auto shift : (upper_shift + 1).cartesian_range<false>(lower_shift))
             {
                 const auto fraction{tile.reciprocal_basis().dot(
                     unit_cell.vectors().transpose_dot(coordinate + shift.to<double>() - origin_coordinate)).values()};
                 if (not tile.contains(fraction)) continue;
-                basis.push_back(fraction);
-                if (retain_basis_indices) originals.push_back(basis_index);
+                basis.coordinates.push_back(fraction);
+                if (retain_basis_indices) basis.originals.push_back(basis_index);
             }
         }
         const auto expected{(tile.volume() / unit_cell.volume()).value() * unit_cell.size()};
-        if (basis.empty() or std::abs(expected - static_cast<double>(basis.size())) > tolerance * std::max(1., expected))
+        if (basis.coordinates.empty() or
+            std::abs(expected - static_cast<double>(basis.coordinates.size())) > tolerance * std::max(1., expected))
             throw std::domain_error{"Incomplete computational-cell basis."};
-        return std::pair{std::move(basis), std::move(originals)};
+        return basis;
     }
 }
+
+struct Geometry::SiteMapping
+{
+    std::vector<Index> indices;
+    std::size_t count;
+};
 
 Geometry::Geometry(Specification specification, geometry::Storage storage)
     : specification_{std::move(specification)}, storage_{storage},
       shape_{unit_cell().oriented_periodic_supercell(orientation())}
 {
+    if (unit_cell().size() == 0)
+        throw std::domain_error{"Empty unit-cell basis."};
     neighbor_cutoff().validate<physics::Domain::positive>();
     auto const tile{shape_};
     std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
 
-    const auto cutoff{effective_cutoff()};
+    // The stencil search uses local computational-cell displacements.
+    const auto cutoff{neighbor_cutoff() +
+        std::max(tile.parameters().max(), neighbor_cutoff()) * Ratio{tolerance}};
     auto factors{(shape_.parameters() / tile.parameters()).values()};
     const bool rectangular{tile.is_rectangular()};
     const auto cells{cell_counts(factors, rectangular, cutoff)};
@@ -98,12 +108,15 @@ Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutof
     return cells;
 }
 
-std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Parallelepiped const& tile,
+Geometry::SiteMapping Geometry::construct_sites(shape::Parallelepiped const& tile,
     Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
     std::span<Index const> originals)
 {
     const bool complete{std::ranges::all_of(factors, [](double factor) { return factor == std::floor(factor); })};
     const auto candidates{cells.product() * basis.size()};
+    if (complete and not has_positions() and not has_basis_indices())
+        return {{}, candidates};
+
     std::vector<Index> mapping;
     if (not complete) mapping.reserve(candidates);
     if (has_positions()) positions_.reserve(candidates);
@@ -115,26 +128,25 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
 
     const auto origin{shape_.position(Coordinate{})};
     Index next{};
-    if (not complete or has_positions() or has_basis_indices())
-        for (auto cell : cells.cartesian_range())
+    for (auto cell : cells.cartesian_range())
+    {
+        const auto coordinate{cell.to<double>()};
+        for (std::size_t basis_index{}; basis_index < basis.size(); ++basis_index)
         {
-            const auto coordinate{cell.to<double>()};
-            for (std::size_t basis_index{}; basis_index < basis.size(); ++basis_index)
+            if (not complete)
             {
-                if (not complete)
+                if (not shape_.contains((coordinate + basis[basis_index]) / factors))
                 {
-                    if (not shape_.contains((coordinate + basis[basis_index]) / factors))
-                    {
-                        mapping.push_back(std::numeric_limits<Index>::max());
-                        continue;
-                    }
-                    mapping.push_back(next++);
+                    mapping.push_back(std::numeric_limits<Index>::max());
+                    continue;
                 }
-                if (has_positions())
-                    positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[basis_index]));
-                if (has_basis_indices()) basis_indices_.push_back(originals[basis_index]);
+                mapping.push_back(next++);
             }
+            if (has_positions())
+                positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[basis_index]));
+            if (has_basis_indices()) basis_indices_.push_back(originals[basis_index]);
         }
+    }
     return {std::move(mapping), complete ? candidates : next};
 }
 
@@ -146,30 +158,20 @@ void Geometry::align()
     shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
 }
 
-Distance Geometry::effective_cutoff() const
-{
-    const auto scale{std::max({shape_.parameters().max(), neighbor_cutoff(),
-        shape_.center().to<Displacement>().norm().as<Distance>()})};
-    return neighbor_cutoff() + scale * Ratio{tolerance};
-}
-
 DisplacementVector Geometry::displacement(Position const& from, Position const& to) const
 {
     auto coordinate{ shape_.reciprocal_basis().dot(to - from).values() };
 
-    for (auto axis :
-        enums::selected_flags(periodic_boundaries()) | std::views::filter(math::is_dim<3>))
-    {
-        coordinate[axis] -= round(coordinate[axis]);
-    }
+    for (auto axis : math::axes<3>())
+        if ((periodic_boundaries() & axis) != math::Axis::none)
+            coordinate[axis] -= round(coordinate[axis]);
     return shape_.vectors().transpose_dot(coordinate);
 }
 
 Site Geometry::center_site() const
 {
     assert(has_positions());
-    if (positions_.empty())
-        throw std::logic_error{ "An empty lattice has no center site." };
+    assert(not positions_.empty());
 
     auto const nearest{ std::ranges::min_element(positions_, {}, [this](auto const& position) {
         return (position - shape_.center()).norm_squared();

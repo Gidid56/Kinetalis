@@ -63,7 +63,7 @@ namespace
             cell.insert({ 0.25, 0.25, 0.25 });
             ut::expect(not (with_cell(cell) == original));
             auto shifted{ original.unit_cell };
-            shifted.set_origin(Position{ 1_pm, 0_pm, 0_pm });
+            shifted.set_center(Position{ 1_pm, 0_pm, 0_pm });
             ut::expect(not (with_cell(shifted) == original));
 
             auto distinct{original};

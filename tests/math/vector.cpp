@@ -15,6 +15,10 @@
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
 
+static_assert(min(math::Vector{1, 5, -2}, math::Vector{3, 2, -2}) == math::Vector{1, 2, -2});
+static_assert(max(math::Vector{1, 5, -2}, math::Vector{3, 2, -2}) == math::Vector{3, 5, -2});
+static_assert(min(math::Vector{1., 5., -2.}, math::Vector{0., 8., -3.}) == math::Vector{0., 5., -3.});
+
 namespace
 {
     using namespace math;
