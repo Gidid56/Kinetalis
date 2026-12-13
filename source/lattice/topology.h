@@ -54,16 +54,51 @@ public:
 
 private:
     friend class Geometry;
+    // Exact division of a 32-bit site address by a construction-time
+    // constant. The reciprocal estimate is at most one below the quotient.
+    struct Divisor
+    {
+        Index value{1};
+        std::uint64_t reciprocal{std::uint64_t{1} << 32};
+
+        void set(Index d) noexcept
+        {
+            value = d;
+            reciprocal = (std::uint64_t{1} << 32) / d;
+        }
+
+        Index divide(Index n) const noexcept
+        {
+            const auto q{static_cast<Index>((std::uint64_t{n} * reciprocal) >> 32)};
+            return q + static_cast<Index>(n - q * value >= value);
+        }
+    };
+
     struct Implicit
     {
         std::array<std::size_t, 3> cells{}, reach{}, classes{};
         std::size_t basis{};
-        std::vector<std::vector<std::int64_t>> stencils;
+        std::vector<std::vector<Index>> stencils;
+        Divisor basis_divisor, x_divisor, y_divisor;
+
+        void prepare_divisors() noexcept
+        {
+            basis_divisor.set(static_cast<Index>(basis));
+            x_divisor.set(static_cast<Index>(cells[0]));
+            y_divisor.set(static_cast<Index>(cells[1]));
+        }
+
+        Index basis_index(Index index) const noexcept
+        {
+            return index - basis_divisor.divide(index) * basis_divisor.value;
+        }
 
         std::array<std::size_t, 3> coordinates(Index index) const noexcept
         {
-            const auto cell{index / basis};
-            return {cell % cells[0], cell / cells[0] % cells[1], cell / (cells[0] * cells[1])};
+            const auto cell{basis_divisor.divide(index)};
+            const auto yz{x_divisor.divide(cell)};
+            const auto z{y_divisor.divide(yz)};
+            return {cell - yz * x_divisor.value, yz - z * y_divisor.value, z};
         }
 
         std::size_t boundary_class(std::size_t axis, std::size_t coordinate) const noexcept
@@ -83,9 +118,14 @@ private:
 
         std::size_t stencil_index(Index index) const noexcept
         {
-            const auto c{coordinates(index)};
-            return index % basis + basis * (boundary_class(0, c[0]) +
-                classes[0] * (boundary_class(1, c[1]) + classes[1] * boundary_class(2, c[2])));
+            const auto cell{basis_divisor.divide(index)};
+            const auto yz{x_divisor.divide(cell)};
+            const auto z{y_divisor.divide(yz)};
+            const auto b{index - cell * basis_divisor.value};
+            const auto x{cell - yz * x_divisor.value};
+            const auto y{yz - z * y_divisor.value};
+            return b + basis * (boundary_class(0, x) +
+                classes[0] * (boundary_class(1, y) + classes[1] * boundary_class(2, z)));
         }
     };
 

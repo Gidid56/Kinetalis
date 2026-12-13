@@ -45,7 +45,7 @@ Position Geometry::position(Index index) const
         auto const& implicit{*topology_.implicit_};
         auto const c{implicit.coordinates(index)};
         return computational_origin_ + computational_vectors_.transpose_dot(
-            Coordinate{c[0], c[1], c[2]}) + computational_basis_[index % implicit.basis].displacement;
+            Coordinate{c[0], c[1], c[2]}) + computational_basis_[implicit.basis_index(index)].displacement;
     }
     if (not has_positions()) throw std::logic_error{"Geometry does not retain site positions."};
     auto cell{packed_coordinates_.at(index)};

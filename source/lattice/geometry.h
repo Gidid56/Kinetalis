@@ -69,7 +69,7 @@ public:
         if (not has_basis_indices())
             throw std::logic_error{ "Geometry does not retain site basis indices." };
         if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
-        if (topology_.is_implicit()) return computational_basis_[index % computational_basis_.size()].original;
+        if (topology_.is_implicit()) return computational_basis_[topology_.implicit_->basis_index(index)].original;
         if (not packed_coordinates_.empty())
             return static_cast<Index>(packed_coordinates_[index] % unit_cell().size());
         return basis_indices_.at(index);

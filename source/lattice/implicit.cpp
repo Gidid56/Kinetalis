@@ -115,6 +115,7 @@ bool Geometry::construct_implicit()
 
     const auto vectors{CoordinateBasis::identity() * tile.parameters()};
     implicit.basis = basis.size();
+    implicit.prepare_divisors();
     topology.site_count_ = count * basis.size();
 
     // Search local cell shifts only. Bound the search and fall back for very
@@ -192,7 +193,7 @@ bool Geometry::construct_implicit()
                         if (valid)
                         {
                             const auto offset{address(target, shift.basis) - i};
-                            if (offset != 0) offsets.push_back(offset);
+                            if (offset != 0) offsets.push_back(static_cast<Index>(offset));
                         }
                     }
                     if (not degree) degree = offsets.size();
