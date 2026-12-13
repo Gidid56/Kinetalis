@@ -48,10 +48,14 @@ namespace kmc
             return true;
     }
 
+    template <class Process_, class Microstate_>
+    concept HasRejection = requires(Process_ const& process, event::Location const& location,
+        Microstate_ const& microstate) { process.is_rejected(location, microstate); };
+
     bool is_rejected(auto const& process, event::Location const& location,
         auto const& microstate)
     {
-        if constexpr (requires { process.is_rejected(location, microstate); })
+        if constexpr (HasRejection<decltype(process), decltype(microstate)>)
             return process.is_rejected(location, microstate);
         else
             return false;
@@ -65,6 +69,9 @@ namespace kmc
 
         template <class Microstate_>
         static constexpr bool compatible{ (IsProcess<Processes_, Microstate_> and ...) };
+
+        template <class Microstate_>
+        static constexpr bool supports_rejection{ (HasRejection<Processes_, Microstate_> or ...) };
 
         // Process IDs are one-based tuple indices, independent of the slot layout.
         static constexpr auto categories()
