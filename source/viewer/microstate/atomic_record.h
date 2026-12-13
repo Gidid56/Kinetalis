@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 #include "microstate/element/elements.h"
@@ -20,6 +21,8 @@ namespace viewer::atomic
     class Record
     {
     public:
+        using Index = std::uint32_t;
+
         static Record capture(std::span<lattice::Index const> sites,
             Microstate const& crystal, bool moves_atom)
         {
@@ -32,7 +35,9 @@ namespace viewer::atomic
             result.moves_atom_ = moves_atom and result.count_ == 2;
             for (std::size_t i{}; i < result.count_; ++i)
             {
-                result.sites_[i] = sites[i];
+                if (not std::in_range<Index>(sites[i]))
+                    throw std::out_of_range{"Site index exceeds viewer trajectory storage."};
+                result.sites_[i] = static_cast<Index>(sites[i]);
                 result.delta_[i] = pack(crystal.site(sites[i]));
             }
             return result;
@@ -55,7 +60,7 @@ namespace viewer::atomic
             }
         }
 
-        std::span<lattice::Index const> sites() const noexcept { return { sites_.data(), count_ }; }
+        std::span<Index const> sites() const noexcept { return { sites_.data(), count_ }; }
         bool moves_atom() const noexcept { return moves_atom_; }
 
     private:
@@ -64,11 +69,11 @@ namespace viewer::atomic
             return static_cast<std::uint8_t>(site.element());
         }
 
-        std::array<lattice::Index, 2> sites_{};
+        std::array<Index, 2> sites_{};
         std::array<std::uint8_t, 2> delta_{};
         std::uint8_t count_{};
         bool moves_atom_{};
     };
 
-    static_assert(sizeof(Record) == 3 * sizeof(lattice::Index));
+    static_assert(sizeof(Record) == 12);
 }

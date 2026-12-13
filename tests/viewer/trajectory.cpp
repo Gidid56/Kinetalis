@@ -1,6 +1,8 @@
 #include "viewer/microstate/atomic_record.h"
 
 #include <array>
+#include <limits>
+#include <type_traits>
 #include <boost/ut.hpp>
 
 namespace ut = boost::ut;
@@ -12,6 +14,9 @@ namespace
     using namespace lattice;
     using namespace viewer::atomic;
     using enum chemistry::Element;
+
+    static_assert(sizeof(Record) == 12);
+    static_assert(std::same_as<Record::Index, std::uint32_t>);
 
     Microstate make_crystal()
     {
@@ -37,6 +42,18 @@ namespace
     }
 
     ut::suite<"viewer.trajectory"> trajectory_tests = [] {
+        "trajectory capture rejects indices exceeding 32 bits"_test = [] {
+            if constexpr (std::numeric_limits<Index>::digits > 32)
+            {
+                auto crystal{make_crystal()};
+                std::array<Index, 1> const sites{
+                    static_cast<Index>(std::uint64_t{1} << 32)};
+                ut::expect(ut::throws<std::out_of_range>([&] {
+                    (void)Record::capture(sites, crystal, false);
+                }));
+            }
+        };
+
         "one-site and two-site changes replay exactly in both directions"_test = [] {
             auto live{ make_crystal() };
             auto const destination{ (*live.neighbors(live.site(0)).begin()).index() };

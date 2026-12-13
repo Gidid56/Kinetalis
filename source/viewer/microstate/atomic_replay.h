@@ -7,6 +7,8 @@
 #include <thread>
 #include <cmath>
 #include <algorithm>
+#include <array>
+#include <span>
 #include <optional>
 
 namespace viewer::atomic
@@ -94,7 +96,11 @@ namespace viewer::atomic
             const auto step = static_cast<std::size_t>(playback_step());
             auto const& record = history_[forward ? step : step - 1];
             record.apply(*replay_);
-            view_.publish_sites(record.sites(), record.moves_atom(), *replay_);
+            std::array<lattice::Index, 2> sites{};
+            auto const stored{record.sites()};
+            std::ranges::copy(stored, sites.begin());
+            view_.publish_sites(std::span<lattice::Index const>{sites}.first(stored.size()),
+                record.moves_atom(), *replay_);
             playback_step_.store(forward ? step + 1 : step - 1, std::memory_order_relaxed);
         }
 
