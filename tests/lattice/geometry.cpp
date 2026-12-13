@@ -193,7 +193,8 @@ namespace
             explicit_geometry.topology().degree_histogram());
         ut::expect(implicit_geometry.topology().indices().empty());
         const auto bytes{implicit_geometry.topology().stencil_id_storage_bytes()};
-        ut::expect(bytes == implicit_geometry.size() or bytes == 2 * implicit_geometry.size());
+        ut::expect(bytes == implicit_geometry.size() or bytes == 2 * implicit_geometry.size() or
+            bytes == 4 * implicit_geometry.size());
         ut::expect(implicit_geometry.size() == explicit_geometry.size());
         if (implicit_geometry.size() != explicit_geometry.size()) return;
         // Representation affects storage only, not site or neighbor order.
@@ -526,14 +527,17 @@ namespace
             }
         };
 
-        "geometry rejects basis indices that exceed compact storage"_test = [] {
+        "geometry retains basis indices wider than one byte"_test = [] {
             auto cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
-            while (cell.size() <= std::size_t{ std::numeric_limits<Geometry::BasisIndex>::max() })
-                cell.insert(Coordinate{});
-            cell.insert(Coordinate{});
-            ut::expect(ut::throws<std::length_error>([&] {
-                Geometry geometry{ Specification{ .unit_cell = cell, .neighbor_cutoff = 100_pm } };
-            }));
+            for (std::size_t b{1}; b < 257; ++b)
+                cell.insert(Coordinate{static_cast<double>(b) / 257., 0., 0.});
+            Geometry geometry{ Specification{ .unit_cell = cell, .neighbor_cutoff = 1_pm },
+                geometry::Storage::basis_indices };
+            ut::expect(geometry.size() == 257u);
+            ut::expect(geometry.stored_basis_count() == geometry.size());
+            ut::expect(not geometry.has_positions());
+            for (auto site : geometry.sites())
+                ut::expect(site.basis_index() == site.index());
         };
 
         "invalid geometry specifications fail during construction"_test = [] {

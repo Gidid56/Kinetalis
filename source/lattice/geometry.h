@@ -6,6 +6,7 @@
 #include "site.h"
 #include "topology.h"
 #include "specification.h"
+#include "utility/compact_indices.h"
 
 namespace lattice::geometry
 {
@@ -34,8 +35,6 @@ public:
     auto const& shape() const noexcept { return shape_; }
     auto periodic_boundaries() const noexcept { return specification_.periodic_boundaries; }
     auto neighbor_cutoff() const noexcept { return specification_.neighbor_cutoff; }
-
-    using BasisIndex = std::uint8_t;
 
     std::size_t size() const noexcept { return topology_.size(); }
     Representation representation() const noexcept
@@ -80,7 +79,7 @@ public:
     {
         if (not has_basis_indices())
             throw std::logic_error{ "Geometry does not retain site basis indices." };
-        return basis_indices_.at(index);
+        return static_cast<Index>(basis_indices_.at(index));
     }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
@@ -102,7 +101,7 @@ private:
     shape::Parallelepiped shape_;
 
     Positions positions_;
-    std::vector<BasisIndex> basis_indices_;
+    utility::CompactIndices basis_indices_;
     Topology topology_;
 };
 

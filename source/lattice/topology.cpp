@@ -121,22 +121,21 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
         }
     };
 
-    // Boundary classes are sufficient to determine offsets in complete cells.
-    std::size_t tables{basis.size()};
-    constexpr std::size_t max_tables{65'536};
-    bool compressed{mapping.empty() and representation != Representation::explicit_};
-    Cell classes{};
-    for (std::size_t axis{}; axis < 3; ++axis)
+    // Complete cells share stencils. Partial cells require explicit addressing.
+    if (mapping.empty() and representation != Representation::explicit_)
     {
-        classes[axis] = std::min(cells[axis], 2 * reach[axis] + 1);
-        if (tables > max_tables / static_cast<std::size_t>(classes[axis])) compressed = false;
-        if (compressed) tables *= static_cast<std::size_t>(classes[axis]);
+        Cell classes{};
+        for (std::size_t axis{}; axis < 3; ++axis)
+            classes[axis] = std::min(cells[axis], 2 * reach[axis] + 1);
+        store_stencils(cells, reach, classes, basis.size(),
+            cell::site_count(classes, basis.size()), visit_neighbors);
     }
-    if (representation == Representation::implicit and not compressed)
-        throw std::domain_error{"Implicit topology requires complete cells and at most 65536 offset tables."};
-
-    if (compressed) store_stencils(cells, reach, classes, basis.size(), tables, visit_neighbors);
-    else store_adjacency(cells, basis.size(), bonds, index, visit_neighbors);
+    else
+    {
+        if (representation == Representation::implicit)
+            throw std::domain_error{"Implicit topology requires complete cells."};
+        store_adjacency(cells, basis.size(), bonds, index, visit_neighbors);
+    }
 }
 
 std::map<std::size_t, std::size_t> Topology::degree_histogram() const

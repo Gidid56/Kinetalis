@@ -44,7 +44,9 @@ second argument is `geometry::Storage` (default `all` for direct geometry constr
 Simulations retain no site data unless a consumer declares a requirement. Both
 topology representations independently retain requested Cartesian positions and
 original basis indices in separate arrays. Positions occupy 24 bytes per site
-with double precision, and basis indices occupy one byte per site. Construction
+with double precision. Basis indices use the smallest unsigned integer width
+that accommodates the original unit-cell basis (normally one byte per site).
+Construction
 only generates these arrays when requested. Access to unretained data throws
 `std::logic_error`. Use `has_positions()` and `has_basis_indices()` to check availability.
 
@@ -81,20 +83,19 @@ with the Cartesian axes.
 
 `Specification::representation` selects connectivity storage only. The default,
 `Representation::automatic`, uses shared neighbor-offset stencils for complete
-cells when the table fits the 16-bit stencil identifier, otherwise explicit
-adjacency. `Representation::implicit` requires the shared-stencil backend;
+cells and explicit adjacency for fractional open cells. `Representation::implicit` requires the shared-stencil backend;
 `Representation::explicit_` selects explicit adjacency. The site and neighbor
 order is identical for a complete domain in both representations. Shared
-stencils store one identifier per site (one byte for up to 256 tables, two
-otherwise); neighbor access uses this identifier directly. Explicit adjacency
+stencils store one identifier per site, using the smallest integer width that
+accommodates the table count. Neighbor access uses this identifier directly. Explicit adjacency
 stores 32-bit neighbor indices and 64-bit offsets for nonuniform degrees.
 No Hilbert ordering or per-site spatial neighbor search is needed.
 
 Requested Cartesian positions and original basis indices share the same site
 order. `position()` and `positions()` return constant references; `sites()`
 provides indexed site iteration. Raw adjacency offsets are unavailable in the
-shared-stencil backend. Geometry supports up to 256 original basis coordinates
-and fewer than 2^32 sites.
+shared-stencil backend. The site-index type limits the total number of sites;
+there is no separate fixed limit on the basis size or stencil-table count.
 
 ### Data requirements
 

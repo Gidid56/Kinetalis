@@ -31,6 +31,8 @@ namespace
                 ut::expect(indices.storage_bytes() == 2 * width);
                 ut::expect(indices[0] == U{0});
                 ut::expect(indices[1] == maximum);
+                ut::expect(indices.at(1) == maximum);
+                ut::expect(ut::throws<std::out_of_range>([&] { (void)indices.at(2); }));
             }
         };
 

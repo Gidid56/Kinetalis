@@ -14,12 +14,12 @@ namespace
     constexpr auto tolerance{4 * math::default_relative_tolerance<double>()};
 
     auto enumerate_basis(UnitCell const& unit_cell, shape::Parallelepiped const& domain,
-        shape::Parallelepiped const& tile)
+        shape::Parallelepiped const& tile, bool retain_basis_indices)
     {
         if (unit_cell.size() == 0)
             throw std::domain_error{"Empty unit-cell basis."};
-        if (unit_cell.size() > std::size_t{std::numeric_limits<Geometry::BasisIndex>::max()} + 1)
-            throw std::length_error{"Unit-cell basis exceeds BasisIndex capacity."};
+        if (unit_cell.size() > static_cast<std::size_t>(cell::max_sites))
+            throw std::overflow_error{"Increase lattice::Index size."};
 
         // Enumerate a single oriented cell using the phase of the entire domain.
         const auto origin{domain.position(Coordinate{})};
@@ -40,7 +40,7 @@ namespace
         }
 
         std::vector<Coordinate> basis;
-        std::vector<Geometry::BasisIndex> originals;
+        std::vector<Index> originals;
         for (std::size_t b{}; b < unit_cell.size(); ++b)
         {
             auto const& p{unit_cell.sites()[b]};
@@ -55,7 +55,7 @@ namespace
                     unit_cell.vectors().transpose_dot(p + Coordinate{shift[0], shift[1], shift[2]} - first)).values()};
                 if (not tile.contains(fraction)) return;
                 basis.push_back(fraction);
-                originals.push_back(static_cast<Geometry::BasisIndex>(b));
+                if (retain_basis_indices) originals.push_back(static_cast<Index>(b));
             });
         }
         const auto expected{(tile.volume() / unit_cell.volume()).value() * unit_cell.size()};
@@ -101,12 +101,16 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     }
 
     (void)cell::site_count(cells);
-    auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile)};
+    auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile, has_basis_indices())};
     const auto candidates{cell::site_count(cells, basis.size())};
     std::vector<Index> mapping;
     if (not complete) mapping.resize(candidates, std::numeric_limits<Index>::max());
     if (has_positions()) positions_.reserve(candidates);
-    if (has_basis_indices()) basis_indices_.reserve(candidates);
+    if (has_basis_indices())
+    {
+        basis_indices_ = utility::CompactIndices{unit_cell().size() - 1};
+        basis_indices_.reserve(candidates);
+    }
 
     const auto origin{shape_.position(Coordinate{})};
     const auto transform{rectangular ? shape_.reciprocal_basis().normalized_rows().values() : CoordinateBasis::identity()};

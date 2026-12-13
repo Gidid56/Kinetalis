@@ -55,6 +55,12 @@ namespace utility
             }, indices_);
         }
 
+        std::uint64_t at(std::size_t index) const
+        {
+            if (index >= size()) throw std::out_of_range{"Invalid compact index position."};
+            return (*this)[index];
+        }
+
         std::uint64_t operator[](std::size_t index) const noexcept
         {
             return std::visit([index](auto const& values) -> std::uint64_t {

@@ -193,6 +193,16 @@ namespace
             auto setup{ make_setup<TwoHopKinetics>() };
             setup.model.processes().get<ClusterRule>().enabled = false;
             setup.model.processes().get<SiteRule>().source_checks = &source_checks;
+            // Construct a guaranteed accepted event independently of site ordering.
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+                Elements crystal{std::move(geometry)};
+                crystal.fill(Element::Au);
+                crystal.set_element(0, Element::Ag);
+                auto neighbors{crystal.geometry().neighbors(0)};
+                for (std::size_t i{}; i < 5; ++i)
+                    crystal.set_element(neighbors[i], Element::none);
+                return crystal;
+            };
 
             TwoHopSimulation simulation{ setup };
             auto const& lattice{ simulation.microstate() };
