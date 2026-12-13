@@ -105,7 +105,9 @@ namespace viewer
 
         void publish_progress(Simulation const& sim)
         {
-            Progress result{simulation::observable::Coordinates::capture(sim), sim.rejection_fraction().value(), {}};
+            Progress result{simulation::observable::Coordinates::capture(sim), {}, {}};
+            if constexpr (Simulation::supports_rejection)
+                result.rejection_fraction = sim.rejection_fraction().value();
             const auto count{simulation::sampling_step(sim)};
             constexpr auto coordinate = simulation::sampling_step_name<Simulation>();
             if (count)
