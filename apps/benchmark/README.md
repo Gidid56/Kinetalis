@@ -48,12 +48,12 @@ The dealloying statistics plan includes phases, event flux, surface, kinetic sta
 ## Reported metrics
 
 - Geometry construction and simulation initialization, separately.
-- End-to-end execution time, including observer lifecycle and finalization.
+- Simulation runtime from `sim.run_duration()`, excluding run preparation, observer initialization, the initial snapshot and terminal callbacks outside the timed loop. In-loop event and snapshot observation remain included.
 - Time per accepted KMC step (including rejected selections), or per Metropolis attempt.
 - Time per attempted KMC event and transition throughput.
 - Rejection fraction, accepted/attempted counters and final model time.
 - Resident process memory and cumulative process lifetime peak.
-- Analysis/minimal execution-time ratio for each case.
+- Analysis/minimal simulation-runtime ratio for each case.
 
 Timings are arithmetic mean ± sample standard deviation. Resident memory is the largest OS-reported resident memory sampled after execution while the simulation remains alive, in MiB and bytes per lattice site. It includes executable and library pages, geometry, simulation, observers, allocator overhead and retained allocations. The lifetime peak includes all preceding warm-up and measured runs in the same process and is therefore reported only in MiB. For independent memory comparisons, restrict the fixed suite in `main.cpp` and rebuild.
 
