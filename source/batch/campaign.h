@@ -16,6 +16,13 @@ namespace batch
 {
     namespace campaign
     {
+        struct ObserverSettings
+        {
+            std::string resolution;
+            std::string settings;
+            lattice::geometry::Storage storage;
+        };
+
         struct Base
         {
             std::string name{};
@@ -27,7 +34,7 @@ namespace batch
 
             virtual std::size_t setup_count() const = 0;
             virtual std::string_view setup_name(std::size_t index) const = 0;
-            virtual std::tuple<std::string, std::string, lattice::geometry::Storage>
+            virtual ObserverSettings
                 observer_settings(std::filesystem::path const& path) const = 0;
             virtual lattice::SharedGeometry create_geometry(std::size_t index,
                 lattice::geometry::Storage observer_storage) const = 0;
@@ -55,7 +62,7 @@ namespace batch
             return setups[index].name;
         }
 
-        std::tuple<std::string, std::string, lattice::geometry::Storage>
+        campaign::ObserverSettings
             observer_settings(std::filesystem::path const& path) const override
         {
             auto plan = analysis_plan(path);
@@ -65,9 +72,7 @@ namespace batch
         lattice::SharedGeometry create_geometry(std::size_t index,
             lattice::geometry::Storage observer_storage) const override
         {
-            auto setup = setups[index];
-            setup.prepare_geometry(observer_storage);
-            return setup.create_geometry();
+            return setups[index].create_geometry(observer_storage);
         }
 
         void run_sample(std::size_t index, simulation::Seed const& sample_seed,
@@ -76,7 +81,6 @@ namespace batch
             auto setup = setups[index];
             setup.seed = sample_seed;
             auto plan = analysis_plan(path);
-            setup.prepare_geometry(plan);
             Simulation_ simulation{setup, std::move(geometry)};
             simulation.run(plan);
         }

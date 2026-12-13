@@ -55,6 +55,9 @@ public:
         snapshot_consumer_ = std::move(consumer);
     }
 
+private:
+    friend class simulation::Base;
+
     // Optional observer settings may change subscriptions after add().
     // Refresh once before each run, not in the event dispatch hot path.
     void refresh_subscriptions()
@@ -68,8 +71,6 @@ public:
         }
     }
 
-    // Check before altering simulation caches or starting its runtime timer.
-    void validate_session(Simulation const&) const;
     void observe_started(Simulation const&);
     void observe_paused(Simulation const&);
 
@@ -81,6 +82,10 @@ public:
     }
 
     void observe_completed(Simulation const&);
+
+public:
+    // Preflight validation is also useful to consumers configuring an existing state.
+    void validate_session(Simulation const&) const;
 
     [[nodiscard]] bool stop_requested(Simulation const& simulation) const
     {
@@ -101,7 +106,7 @@ public:
     Observer const& back() const { return *observers_.back(); }
 
     template <class Observer_, typename... Arguments_>
-    requires IsObserverFor<Observer_, Simulation>
+    requires IsObserverFor<Observer_, Simulation> and std::constructible_from<Observer_, Arguments_...>
     Observer_& add(Arguments_&&... arguments)
     {
         require_created();
@@ -140,7 +145,8 @@ public:
     // The plan already knows the simulation type. Accept observer templates
     // as well as concrete (including study-specific) observer classes.
     template <template <class> class Observer_, class... Arguments_>
-    requires IsObserverFor<Observer_<Simulation>, Simulation>
+    requires IsObserverFor<Observer_<Simulation>, Simulation> and
+        std::constructible_from<Observer_<Simulation>, Arguments_...>
     Observer_<Simulation>& add(Arguments_&&... arguments)
     {
         return add<Observer_<Simulation>>(std::forward<Arguments_>(arguments)...);
@@ -230,7 +236,6 @@ void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& s
 template <class Simulation_>
 void simulation::AnalysisPlan<Simulation_>::observe_started(Simulation const& simulation)
 {
-    validate_session(simulation);
     if (status_ == Status::active)
         return;
 

@@ -26,6 +26,8 @@ public:
     }
 
     static constexpr bool supports_rejection{ true };
+    static constexpr std::string_view sampling_coordinate_name{"step"};
+    static constexpr std::string_view algorithm_name{};
 
     // A step is an accepted transition; attempts include rejected transitions.
     Step step() const noexcept { return step_; }
@@ -43,13 +45,7 @@ public:
     {
         plan.validate_session(self);
         plan.refresh_subscriptions();
-        // The algorithm may bind run-local state before entering the loop.
-        auto iterate = [&] {
-            if constexpr (requires { self.prepare_iteration(plan); })
-                return self.prepare_iteration(plan);
-            else
-                return [&self, &plan] { return self.iterate(plan); };
-        }();
+        auto iterate{self.prepare_iteration(plan)};
 
         plan.observe_started(self);
         utility::TimerGuard guard{ self.timer_ };
@@ -86,6 +82,13 @@ protected:
 
     simulation::RNG rng_;
 
+    // Algorithms without run-local state inherit this default preparation.
+    template <class Self_>
+    auto prepare_iteration(this Self_& self, AnalysisPlan<Self_>& plan)
+    {
+        return [&self, &plan] { return self.iterate(plan); };
+    }
+
     void record_attempt(bool accepted) noexcept
     {
         if (accepted)
@@ -100,6 +103,7 @@ protected:
         }
     }
 
+private:
     Step step_{}, rejections_{}, consecutive_rejections_{};
     utility::Timer timer_;
 };

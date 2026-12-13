@@ -86,15 +86,9 @@ private:
     void advance_schedule()
     {
         const auto relative_step{ next_snapshot_step_ - session_start_step_ };
-        constexpr auto maximum{ std::numeric_limits<Step>::max() };
-        if (resolution_.min_snapshot_step > maximum - relative_step)
-            throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
-
-        const auto next_relative{ std::max(
+        const auto next_relative{std::max(
             relative_step + resolution_.min_snapshot_step,
-            math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
-        if (next_relative > maximum - session_start_step_)
-            throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
+            math::round<Step>(relative_step * resolution_.snapshot_scale_factor))};
         next_snapshot_step_ = session_start_step_ + next_relative;
     }
 

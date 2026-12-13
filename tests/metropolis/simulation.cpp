@@ -394,7 +394,7 @@ namespace
             } cleanup{root};
             auto config{setup(1_eV, 0_K)};
             Plan plan;
-            plan.add<microstate::Recorder>(root).set_format(microstate::format::XYZ{})
+            plan.add<microstate::Recorder>(root, microstate::format::XYZ{})
                 .set_resolution({1, 1.0});
             plan.add<simulation::Performance>(root).set_resolution({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(2);

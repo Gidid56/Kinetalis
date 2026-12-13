@@ -98,22 +98,22 @@ chemistry::Element RNG::element(chemistry::Composition const& composition)
 
 lattice::Position RNG::position(lattice::Shape const& shape)
 {
-    lattice::Position position;
+    lattice::Coordinate coordinate;
     do
-        position = shape.position({ fraction().value(), fraction().value(), fraction().value() });
-    while (not shape.contains(position));
-    return position;
+        coordinate = {fraction().value(), fraction().value(), fraction().value()};
+    while (not shape.contains(coordinate));
+    return shape.position(coordinate);
 }
 
-std::string RNG::seed_to_string(Seed const& seed, std::string_view separator)
+std::string RNG::seed_to_string(Seed const& seed)
 {
     std::string text;
-    text.reserve(seed_words * 8 + (seed_words - 1) * separator.size());
+    text.reserve(seed_words * 8 + seed_words - 1);
 
     for (std::size_t word{}; word < seed_words; ++word)
     {
         if (word != 0)
-            text += separator;
+            text += '-';
 
         std::format_to(std::back_inserter(text), "{:08x}", seed[word]);
     }

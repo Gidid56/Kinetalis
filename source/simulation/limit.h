@@ -64,9 +64,6 @@ public:
 
     bool stop_requested(Simulation_ const& sim) const override
     {
-        if (sim.attempts() < initial_attempts_)
-            return limit_ == 0;
-
         return std::min(sim.consecutive_rejections(),
             sim.attempts() - initial_attempts_) >= limit_;
     }

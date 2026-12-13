@@ -66,11 +66,9 @@ namespace microstate
     public:
         using Microstate = typename Simulation_::Microstate;
 
-        explicit Recorder(std::filesystem::path const& root = {}) : root_{root} {}
-
         template <class Format_>
         requires IsFormatFor<Format_, Microstate>
-        Recorder& set_format(Format_ format)
+        explicit Recorder(std::filesystem::path const& root, Format_ format) : root_{root}
         {
             std::string settings{std::format("format = {}", magic_enum::enum_name(Format_::file_type))};
             if constexpr (requires { format.settings(); })
@@ -88,7 +86,6 @@ namespace microstate
             };
             settings_ = std::move(settings);
             this->geometry_storage_ = lattice::geometry::storage_of<Format_>;
-            return *this;
         }
 
     private:
@@ -97,8 +94,6 @@ namespace microstate
 
         void initialize(Simulation_ const&) override
         {
-            if (not write_)
-                throw std::logic_error{"Configure the microstate recorder with set_format() before running."};
             if (not root_.empty())
                 std::filesystem::create_directories(root_ / name());
         }

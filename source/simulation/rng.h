@@ -21,6 +21,7 @@
 class simulation::RNG
 {
 public:
+    static_assert(std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
     static constexpr std::size_t state_words{ 4 };
     using State = std::array<std::uint64_t, state_words>;
 
@@ -50,9 +51,6 @@ public:
     // Every numerical value has equal probability; zero and both endpoints are excluded.
     physics::SignedFraction signed_fraction() noexcept
     {
-        static_assert(
-            std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
-
         const auto word{ next() };
         const double magnitude{ (static_cast<double>(word >> 12) + 0.5) * 0x1.0p-52 };
         return physics::SignedFraction{
@@ -89,7 +87,7 @@ public:
     // Selects a random position inside the given shape.
     lattice::Position position(lattice::Shape const&);
 
-    static std::string seed_to_string(Seed const&, std::string_view separator = "-");
+    static std::string seed_to_string(Seed const&);
 
     static Seed parse_seed(std::string_view);
 
@@ -102,6 +100,7 @@ public:
         return seed;
     }
 
+private:
     static State make_state(Seed const& seed)
     {
         State state{};
@@ -115,12 +114,8 @@ public:
         return state;
     }
 
-private:
     static constexpr physics::Fraction fraction_from_word(State::value_type word) noexcept
     {
-        static_assert(
-            std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
-
         // Use the upper 53 bits to construct an exactly representable binary64 fraction.
         return physics::Fraction{ static_cast<double>(word >> 11) * 0x1.0p-53 };
     }

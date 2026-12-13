@@ -26,9 +26,10 @@ struct simulation::Setup
     lattice::geometry::Storage initializer_geometry_storage{lattice::geometry::Storage::none};
     lattice::geometry::Storage analysis_geometry_storage{lattice::geometry::Storage::none};
 
-    lattice::geometry::Storage required_geometry_storage() const
+    lattice::geometry::Storage required_geometry_storage(
+        lattice::geometry::Storage additional = lattice::geometry::Storage::none) const
     {
-        return lattice::geometry::storage_of<Model> | initializer_geometry_storage | analysis_geometry_storage;
+        return lattice::geometry::storage_of<Model> | initializer_geometry_storage | analysis_geometry_storage | additional;
     }
 
     void prepare_geometry(lattice::geometry::Storage observers,
@@ -45,11 +46,12 @@ struct simulation::Setup
         prepare_geometry(plan.geometry_storage(), application);
     }
 
-    lattice::SharedGeometry create_geometry() const
+    lattice::SharedGeometry create_geometry(
+        lattice::geometry::Storage additional = lattice::geometry::Storage::none) const
     {
         if (not geometry)
             throw std::logic_error{"Setup requires a geometry specification."};
-        return std::make_shared<lattice::Geometry const>(*geometry, required_geometry_storage());
+        return std::make_shared<lattice::Geometry const>(*geometry, required_geometry_storage(additional));
     }
 
     Microstate create_microstate(simulation::RNG& rng, lattice::SharedGeometry shared = {}) const

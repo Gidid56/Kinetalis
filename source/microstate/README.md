@@ -70,7 +70,7 @@ auto precise = spin::precise(state.spin(0)); // unrestricted double-precision sp
 
 Stored signed fractions carry a signed unit-interval domain. Promote to double-precision `physics::Factor` components before sums and differences, which need not remain in [-1, 1]. Ising spins retain signed-byte storage. The `spin::Precise<Value>` alias and `spin::precise(value)` conversion provide unrestricted double-precision factors for calculations. Magnetization is accumulated by the [magnetism observer](../../studies/magnetism/magnetization.h), not by the microstate. Spins use the geometry's neighbor indices directly; no local environment cache or magnetic Hamiltonian belongs to the microstate. The core library explicitly instantiates all three supported representations.
 
-Extended XYZ export and `Recorder::set_format(XYZ{})` work for all spin microstates. Every site is included, with a generic species label `X`, the lattice site ID and the three-component `spin:R:3` property. Ising spins are embedded along z, XY spins in the xy plane. The atomic `save_bulk` option has no effect on spins, and no separate full terminal file is needed.
+Extended XYZ export and `plan.add<microstate::Recorder>(path, XYZ{})` work for all spin microstates. Every site is included, with a generic species label `X`, the lattice site ID and the three-component `spin:R:3` property. Ising spins are embedded along z, XY spins in the xy plane. The atomic `save_bulk` option has no effect on spins, and no separate full terminal file is needed.
 
 ## Molecular microstates
 
@@ -118,11 +118,10 @@ Atomic XYZ export uses Extended XYZ with the simulation cell, origin, periodic b
 #include "microstate/recorder.h"
 
 using microstate::format::XYZ;
-plan.add<microstate::Recorder>(path)
-    .set_format(XYZ{ .save_bulk = true })
+plan.add<microstate::Recorder>(path, XYZ{ .save_bulk = true })
     .set_resolution({1000, 1.5});
 ~~~
 
-The analysis plan supplies the simulation type as for any other observer. Configure the recorder with `set_format()` before execution (use `XYZ{}` for default XYZ settings). A copyable format object provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.
+The analysis plan supplies the simulation type as for any other observer. Supply the format to the recorder constructor (use `XYZ{}` for default XYZ settings). A copyable format object provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.
 
 Incremental composition, surface and site-population tracking belongs to the [KMC observers](../kmc/observers/README.md), where it is integrated with event callbacks and physical-time sampling.
