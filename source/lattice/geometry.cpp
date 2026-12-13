@@ -19,7 +19,7 @@ namespace
         if (unit_cell.size() == 0)
             throw std::domain_error{"Empty unit-cell basis."};
         if (unit_cell.size() > static_cast<std::size_t>(cell::max_sites))
-            throw std::overflow_error{"Increase lattice::Index size."};
+            throw std::overflow_error{"Lattice site count exceeds the addressable range."};
 
         // Enumerate a single oriented cell using the phase of the entire domain.
         const auto origin{domain.position(Coordinate{})};
@@ -55,7 +55,7 @@ namespace
                     unit_cell.vectors().transpose_dot(p + Coordinate{shift[0], shift[1], shift[2]} - first)).values()};
                 if (not tile.contains(fraction)) return;
                 basis.push_back(fraction);
-                if (retain_basis_indices) originals.push_back(static_cast<Index>(b));
+                if (retain_basis_indices) originals.push_back(b);
             });
         }
         const auto expected{(tile.volume() / unit_cell.volume()).value() * unit_cell.size()};
@@ -87,7 +87,7 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     {
         const bool periodic{(periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
         auto& factor{factors[axis]};
-        if (not std::isfinite(factor) or factor > static_cast<double>(std::numeric_limits<std::int64_t>::max()) / 2)
+        if (not std::isfinite(factor))
             throw std::out_of_range{"Unit-cell repetition count exceeds supported range."};
         const auto rounded{std::round(factor)};
         const bool integral{rounded >= 1 and std::abs(factor - rounded) <= tolerance * std::max(1., rounded)};
@@ -95,9 +95,7 @@ void Geometry::construct(shape::Parallelepiped const& tile)
             throw std::domain_error{"Periodic axes require a rectangular, commensurate domain exceeding twice the neighbor cutoff."};
         if (integral) factor = rounded;
         else complete = false;
-        const auto n{std::ceil(factor)};
-        if (n > cell::max_sites) throw std::overflow_error{"Increase lattice::Index size."};
-        cells[axis] = static_cast<std::int64_t>(n);
+        cells[axis] = math::round<std::int64_t>(std::ceil(factor));
     }
 
     (void)cell::site_count(cells);

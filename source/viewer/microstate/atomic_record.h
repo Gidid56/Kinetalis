@@ -70,5 +70,5 @@ namespace viewer::atomic
         bool moves_atom_{};
     };
 
-    static_assert(sizeof(Record) == 12);
+    static_assert(sizeof(Record) == 3 * sizeof(lattice::Index));
 }

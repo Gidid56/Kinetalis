@@ -22,9 +22,8 @@ namespace
     template <class T_>
     concept IsLatticeMutable = requires(T_& simulation) { simulation.mutable_lattice(); };
 
-    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Elements const&>().sites())>;
-    static_assert(std::signed_integral<SiteRangeDifference>);
-    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<lattice::Index>::max());
+    static_assert(std::ranges::random_access_range<decltype(std::declval<Elements const&>().sites())>);
+    static_assert(std::ranges::sized_range<decltype(std::declval<Elements const&>().sites())>);
     static_assert(not IsLatticeMutable<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);
@@ -92,6 +91,14 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] {
                 (void)setup.create_microstate(rng);
             }));
+        };
+
+        "event locations preserve native-width site indices"_test = [] {
+            using lattice::Index;
+            const auto high{std::numeric_limits<Index>::max() - Index{1}};
+            const event::Location location{high, high - Index{1}};
+            ut::expect(location.source() == high);
+            ut::expect(location.sites()[1] == high - Index{1});
         };
 
         "event records own their site-index storage"_test = [] {

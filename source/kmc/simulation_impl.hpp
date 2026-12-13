@@ -80,8 +80,8 @@ namespace kmc
         if (block >= source_eligible_.size())
             throw std::logic_error{ "Selected block is outside the microstate." };
         const auto count{ std::min(block_size, source_eligible_.size() - block) };
-        const auto site_index{ static_cast<lattice::Index>(block + rate_tree::select_interval(
-            selected_rate, count, [&](std::size_t i) { return site_rate(static_cast<lattice::Index>(block + i)); })) };
+        const auto site_index{ block + rate_tree::select_interval(
+            selected_rate, count, [&](std::size_t i) { return site_rate(block + i); }) };
 
         const auto slot{ rate_tree::select_interval(selected_rate, Model::slots_per_site,
             [&](std::size_t i) {
@@ -286,7 +286,7 @@ namespace kmc
         const auto count{ std::min(block_size, source_eligible_.size() - start) };
         Rate total{};
         for (std::size_t i{}; i < count; ++i)
-            total += site_rate(static_cast<lattice::Index>(start + i));
+            total += site_rate(start + i);
         return total;
     }
 
@@ -333,7 +333,7 @@ namespace kmc
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         for (std::size_t index{}; index < source_eligible_.size(); index += block_size)
         {
-            const auto block_index{ static_cast<rate_tree::Index>(index) };
+            const auto block_index{ index };
             rate_tree_->update_rate(block_index, block_rate(block_index));
         }
     }

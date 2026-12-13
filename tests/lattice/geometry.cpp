@@ -34,11 +34,10 @@ namespace
     static_assert(geometry::storage_of<UnknownData> == geometry::Storage::none);
     static_assert(geometry::storage_of<PositionData> == geometry::Storage::positions);
 
-    static_assert(std::same_as<Index, std::uint32_t>);
-    using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>;
-    static_assert(std::signed_integral<SiteRangeDifference>);
-    static_assert(std::numeric_limits<SiteRangeDifference>::max() >= std::numeric_limits<Index>::max());
-    static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::uint64_t>);
+    static_assert(std::same_as<Index, std::size_t>);
+    static_assert(std::ranges::random_access_range<decltype(std::declval<Geometry const&>().sites())>);
+    static_assert(std::ranges::sized_range<decltype(std::declval<Geometry const&>().sites())>);
+    static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::size_t>);
     static_assert(not std::is_copy_constructible_v<Geometry>);
     static_assert(not std::is_move_constructible_v<Geometry>);
     static_assert(not std::is_copy_assignable_v<Geometry>);
@@ -556,6 +555,21 @@ namespace
             }));
         };
 
+        "native cell addresses support indices beyond 32 bits without allocating sites"_test = [] {
+            if constexpr (std::numeric_limits<Index>::digits > 32)
+            {
+                constexpr Cell counts{65'536, 65'536, 2};
+                const auto count{cell::site_count(counts)};
+                ut::expect(count == std::uint64_t{8'589'934'592});
+                ut::expect(cell::address(Cell{65'535, 65'535, 1}, counts, 1, 0) == count - 1);
+                const Index source{static_cast<Index>(std::uint64_t{4'294'967'296})};
+                const std::array<Index, 2> offsets{Index{} - 1, Index{1}};
+                const NeighborRange neighbors{source, offsets};
+                ut::expect(neighbors[0] == source - 1);
+                ut::expect(neighbors[1] == source + 1);
+            }
+        };
+
         "oversized covering bounds and products fail before allocation"_test = [] {
             auto const cell{ UnitCell::conventional<Bravais::cP>(400_pm) };
             ut::expect(ut::throws<std::out_of_range>([&] {
@@ -567,7 +581,7 @@ namespace
             ut::expect(ut::throws<std::overflow_error>([&] {
                 Geometry geometry{ Specification{
                     .unit_cell = cell,
-                    .scale = Coordinate::all(0x1p24)
+                    .scale = Coordinate::all(0x1p32)
                 } };
             }));
         };

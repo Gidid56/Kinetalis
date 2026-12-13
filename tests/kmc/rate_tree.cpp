@@ -17,6 +17,9 @@
 #include "kmc/rate_tree.h"
 
 static_assert(kmc::rate_tree::base_level <= kmc::rate_tree::max_height);
+static_assert(kmc::rate_tree::max_height == std::numeric_limits<lattice::Index>::digits - 1);
+static_assert(kmc::rate_tree::Branch<kmc::rate_tree::max_height>::span ==
+    (lattice::Index{1} << kmc::rate_tree::max_height));
 static_assert(kmc::rate_tree::allocation_block_levels > 0);
 
 namespace ut = boost::ut;

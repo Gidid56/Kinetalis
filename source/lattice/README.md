@@ -88,13 +88,14 @@ cells and explicit adjacency for fractional open cells. `Representation::implici
 order is identical for a complete domain in both representations. Shared
 stencils store one identifier per site, using the smallest integer width that
 accommodates the table count. Neighbor access uses this identifier directly. Explicit adjacency
-stores 32-bit neighbor indices and 64-bit offsets for nonuniform degrees.
+stores native-size neighbor indices and offsets for nonuniform degrees.
 No Hilbert ordering or per-site spatial neighbor search is needed.
 
 Requested Cartesian positions and original basis indices share the same site
 order. `position()` and `positions()` return constant references; `sites()`
 provides indexed site iteration. Raw adjacency offsets are unavailable in the
-shared-stencil backend. The site-index type limits the total number of sites;
+shared-stencil backend. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
+The representable signed addressing range limits the total number of sites;
 there is no separate fixed limit on the basis size or stencil-table count.
 
 ### Data requirements

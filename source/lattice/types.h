@@ -10,7 +10,7 @@
 
 namespace lattice
 {
-    using Index = std::uint32_t;
+    using Index = std::size_t;
     using Indices = math::Vector<3, int>;
 
     using Neighbors = std::vector<Index>;

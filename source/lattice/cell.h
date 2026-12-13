@@ -31,18 +31,19 @@ namespace lattice::cell
                     visit(Cell{x, y, z});
     }
 
-    inline constexpr auto max_sites{std::int64_t{std::numeric_limits<Index>::max()} - 1};
+    // Linear addressing and iterator differences must fit in a signed range.
+    inline constexpr auto max_sites{static_cast<std::int64_t>(std::numeric_limits<std::ptrdiff_t>::max())};
 
     constexpr std::size_t site_count(Cell const& counts, std::size_t basis_count = 1)
     {
         if (basis_count > static_cast<std::size_t>(max_sites))
-            throw std::overflow_error{"Increase lattice::Index size."};
+            throw std::overflow_error{"Lattice site count exceeds the addressable range."};
         auto count{static_cast<std::int64_t>(basis_count)};
         for (auto n : counts)
         {
             if (n <= 0) throw std::domain_error{"Cell counts must be positive."};
             if (count > max_sites / n)
-                throw std::overflow_error{"Increase lattice::Index size."};
+                throw std::overflow_error{"Lattice site count exceeds the addressable range."};
             count *= n;
         }
         return static_cast<std::size_t>(count);
@@ -61,31 +62,44 @@ namespace lattice::cell
         for (std::size_t axis{}; axis < 3; ++axis)
         {
             const auto n{counts[axis]};
-            auto c{source[axis] + shift[axis]};
-            if (c < 0 or c >= n)
+            const auto c{source[axis]};
+            auto delta{shift[axis]};
+            const bool wraps{(periodic & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
+            if (wraps) delta %= n;
+            // Test the translation before adding, avoiding signed overflow.
+            if (delta < -c)
             {
-                if ((periodic & static_cast<math::Axis>(1u << axis)) == math::Axis::none)
-                    return std::nullopt;
-                c = (c % n + n) % n;
+                if (not wraps) return std::nullopt;
+                target[axis] = n + delta + c;
             }
-            target[axis] = c;
+            else if (delta >= n - c)
+            {
+                if (not wraps) return std::nullopt;
+                target[axis] = delta - (n - c);
+            }
+            else target[axis] = c + delta;
         }
         return target;
     }
 
+    constexpr std::int64_t class_count(std::int64_t n, std::int64_t r)
+    {
+        return r >= n / 2 ? n : 2 * r + 1;
+    }
+
     constexpr std::int64_t boundary_class(std::int64_t c, std::int64_t n, std::int64_t r)
     {
-        if (n <= 2 * r or c < r) return c;
+        if (r >= n / 2 or c < r) return c;
         return c >= n - r ? r + 1 + c - (n - r) : r;
     }
 
     constexpr std::int64_t representative(std::int64_t c, std::int64_t n, std::int64_t r)
     {
-        return n <= 2 * r or c <= r ? c : n - r + c - (r + 1);
+        return r >= n / 2 or c <= r ? c : n - r + c - (r + 1);
     }
 
     constexpr std::int64_t population(std::int64_t c, std::int64_t n, std::int64_t r)
     {
-        return n > 2 * r and c == r ? n - 2 * r : 1;
+        return r < n / 2 and c == r ? n - 2 * r : 1;
     }
 }

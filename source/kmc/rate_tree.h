@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <memory>
+#include <limits>
 #include <span>
 #include <vector>
 #include <cmath>
@@ -24,7 +25,8 @@ namespace kmc::rate_tree
 
     inline constexpr std::size_t base_level{ 4 };
     inline constexpr std::size_t allocation_block_levels{ 8 };
-    inline constexpr std::size_t max_height{ 32 };
+    // The largest representable power-of-two span is one bit below the width.
+    inline constexpr std::size_t max_height{ std::numeric_limits<Index>::digits - 1 };
 
     // Restrict a rounded residual to the half-open interval [0,total).
     // A positive residual at the upper endpoint is a rounding artifact.
@@ -66,8 +68,8 @@ namespace kmc::rate_tree
         class Base
         {
         public:
-            static constexpr std::size_t span{ math::power<level>(2ull) };
-            static constexpr std::size_t index_bit{ 1ull << level };
+            static constexpr Index span{ Index{1} << level };
+            static constexpr Index index_bit{ span };
 
             auto rate_sum() const { return rate_sum_; }
 

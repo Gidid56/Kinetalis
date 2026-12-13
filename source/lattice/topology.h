@@ -11,7 +11,7 @@
 namespace lattice
 {
     // Explicit indices use a zero base. Implicit offsets use unsigned modular
-    // arithmetic: source + offset recovers the valid 32-bit target index.
+    // arithmetic: source + offset recovers the valid target index.
     class NeighborRange : public std::ranges::view_interface<NeighborRange>
     {
         std::span<Index const> offsets_;
@@ -57,7 +57,7 @@ inline constexpr bool std::ranges::enable_borrowed_range<lattice::NeighborRange>
 class lattice::Topology
 {
 public:
-    using Offset = std::uint64_t;
+    using Offset = std::size_t;
 
     std::size_t size() const noexcept { return site_count_; }
     std::optional<Offset> uniform_degree() const noexcept { return uniform_degree_; }
@@ -77,17 +77,17 @@ public:
             return {index, stencils_[stencil_ids_[index]]};
         if (uniform_degree_)
             return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
-                static_cast<Offset>(index) * *uniform_degree_, *uniform_degree_)};
+                index * *uniform_degree_, *uniform_degree_)};
 
         const auto first{ offsets_[index] };
         return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
-            first, offsets_[static_cast<std::size_t>(index) + 1] - first)};
+            first, offsets_[index + 1] - first)};
     }
 
     std::size_t degree(Index index) const
     {
         if (index >= size()) throw std::out_of_range{"Invalid topology site index."};
-        if (uniform_degree_) return static_cast<std::size_t>(*uniform_degree_);
+        if (uniform_degree_) return *uniform_degree_;
         return neighbors(index).size();
     }
     // The terminal offset (index == size()) is valid as well.

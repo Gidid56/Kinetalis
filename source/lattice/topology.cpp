@@ -50,7 +50,7 @@ void Topology::store_stencils(Cell const& cells,
         for (std::size_t b{}; b < basis_count; ++b)
         {
             auto& offsets{stencils_[table++]};
-            const auto i{static_cast<Index>(cell::address(source, cells, basis_count, b))};
+            const auto i{cell::address(source, cells, basis_count, b)};
             visit_neighbors(source, b, [&](Index j) { offsets.push_back(j - i); });
             stencil_degree_histogram_[offsets.size()] +=
                 cell::population(c[0], cells[0], reach[0]) * cell::population(c[1], cells[1], reach[1]) * cell::population(c[2], cells[2], reach[2]);
@@ -108,7 +108,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
 
     auto index = [&](Cell const& c, std::size_t b) {
         const auto i{cell::address(c, cells, basis.size(), b)};
-        return mapping.empty() ? static_cast<Index>(i) : mapping[i];
+        return mapping.empty() ? i : mapping[i];
     };
     auto visit_neighbors = [&](Cell const& source, std::size_t b, auto&& visit) {
         const auto i{index(source, b)};
@@ -126,7 +126,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     {
         Cell classes{};
         for (std::size_t axis{}; axis < 3; ++axis)
-            classes[axis] = std::min(cells[axis], 2 * reach[axis] + 1);
+            classes[axis] = cell::class_count(cells[axis], reach[axis]);
         store_stencils(cells, reach, classes, basis.size(),
             cell::site_count(classes, basis.size()), visit_neighbors);
     }
@@ -143,7 +143,7 @@ std::map<std::size_t, std::size_t> Topology::degree_histogram() const
     std::map<std::size_t, std::size_t> counts;
     if (uniform_degree_)
     {
-        counts[static_cast<std::size_t>(*uniform_degree_)] = size();
+        counts[*uniform_degree_] = size();
         return counts;
     }
     if (is_implicit()) return stencil_degree_histogram_;
