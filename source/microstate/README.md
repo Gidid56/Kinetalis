@@ -39,7 +39,7 @@ using Microstate = microstate::Elements<
     microstate::element::ElementCoordination<Ag, Au>>;
 ~~~
 
-The core library explicitly instantiates `Elements` for `element::Coordination` and `element::ElementCoordination<Ag, Au>`. Additional environment types or cached-species combinations require an explicit instantiation in [elements.cpp](element/elements.cpp), including its formatter. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Element microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
+The `Elements` template supports arbitrary environment types implementing the coordination contract. Serialization and formatting share compiled implementations. The cached species do not restrict which elements can occupy sites. Uncached species counts are calculated on demand. Element microstates support regional and exact filling, composition gradients, structural measurements and XYZ export. Periodic occupations are independent of the geometric unit cell. Pass one element per basis coordinate to `fill_basis`; the element at each site's `basis_index()` is assigned to that site. Atomic occupations are represented by elemental identities.
 
 For example, initialize an ordered FCC alloy:
 

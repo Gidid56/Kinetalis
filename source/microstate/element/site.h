@@ -6,15 +6,15 @@ namespace microstate::element
 {
     // Non-owning, read-only access to a physical site and its geometry.
     template <class Microstate_>
-    class SiteView
+    class Site
     {
     public:
         auto index() const noexcept { return index_; }
-        auto position() const { return microstate_->geometry().position(index_); }
+        lattice::Position const& position() const { return microstate_->geometry().position(index_); }
         auto basis_index() const { return microstate_->geometry().basis_index(index_); }
 
         auto element() const noexcept { return microstate_->states_[index_].element; }
-        auto coordination() const noexcept { return microstate_->states_[index_].environment.occupied; }
+        auto coordination() const noexcept { return microstate_->states_[index_].environment.occupied(); }
         auto coordination(Element element) const { return microstate_->coordination(index_, element); }
         auto max_neighbors() const { return microstate_->geometry().neighbor_count(index_); }
         auto vacant_neighbors() const { return max_neighbors() - coordination(); }
@@ -28,7 +28,7 @@ namespace microstate::element
         friend Microstate_;
 
         // Only the microstate constructs views, from already valid indices.
-        SiteView(Microstate_ const& microstate, lattice::Index index)
+        Site(Microstate_ const& microstate, lattice::Index index)
             : microstate_{ &microstate }, index_{ index } {}
 
         Microstate_ const* microstate_;

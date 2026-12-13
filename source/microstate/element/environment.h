@@ -11,41 +11,48 @@ namespace microstate::element
     using chemistry::Element;
 
     // Only occupied-neighbor coordination is stored by default.
-    struct Coordination
+    class Coordination
     {
-        Count occupied{};
+    public:
+        Count occupied() const noexcept { return occupied_; }
+        std::optional<Count> cached_count(Element) const noexcept { return std::nullopt; }
 
         void update(Element previous, Element next) noexcept
         {
-            occupied = static_cast<Count>(occupied + (next != Element::none) -
+            occupied_ = static_cast<Count>(occupied_ + (next != Element::none) -
                 (previous != Element::none));
         }
+
+    private:
+        Count occupied_{};
     };
 
     // The template arguments select cached counts, not allowed occupations.
     template <Element... elements>
-    struct ElementCoordination : Coordination
+    class ElementCoordination : public Coordination
     {
         static_assert(sizeof...(elements) > 0);
         static_assert(((elements != Element::none) && ...));
         static constexpr std::array species{ elements... };
 
+    public:
         void update(Element previous, Element next) noexcept
         {
             Coordination::update(previous, next);
-            for (std::size_t i{}; i < species.size(); ++i)
-                counts[i] = static_cast<Count>(counts[i] + (next == species[i]) -
-                    (previous == species[i]));
+            for (std::size_t index{}; index < species.size(); ++index)
+                counts_[index] = static_cast<Count>(counts_[index] + (next == species[index]) -
+                    (previous == species[index]));
         }
 
         std::optional<Count> cached_count(Element element) const noexcept
         {
-            for (std::size_t i{}; i < species.size(); ++i)
-                if (species[i] == element)
-                    return counts[i];
+            for (std::size_t index{}; index < species.size(); ++index)
+                if (species[index] == element)
+                    return counts_[index];
             return std::nullopt;
         }
 
-        std::array<Count, sizeof...(elements)> counts{};
+    private:
+        std::array<Count, sizeof...(elements)> counts_{};
     };
 }

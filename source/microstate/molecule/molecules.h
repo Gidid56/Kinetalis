@@ -4,6 +4,7 @@
 #include "site.h"
 
 #include <cstddef>
+#include <cassert>
 #include <format>
 #include <ranges>
 #include <span>
@@ -35,13 +36,12 @@ namespace microstate
         SharedSpecies const& shared_species() const noexcept { return species_; }
 
         std::size_t size() const noexcept { return occupations_.size(); }
-        SpeciesId species(Index index) const { return occupations_.at(index); }
+        SpeciesId species(Index index) const { assert(index < size()); return occupations_[index]; }
         std::span<SpeciesId const> occupations() const noexcept { return occupations_; }
 
         Site site(Index index) const
         {
-            if (index >= size())
-                throw std::out_of_range{ "Invalid molecular site index." };
+            assert(index < size());
             return { *this, index };
         }
 

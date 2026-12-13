@@ -55,6 +55,10 @@ class lattice::Topology
 {
 public:
     std::size_t size() const noexcept { return stencil_ids_.size(); }
+    std::size_t maximum_degree() const noexcept
+    {
+        return degree_histogram_.empty() ? 0 : degree_histogram_.rbegin()->first;
+    }
     auto uniform_degree() const noexcept { return uniform_degree_; }
     std::size_t stencil_count() const noexcept { return stencils_.size(); }
     std::size_t stencil_id_storage_bytes() const noexcept { return stencil_ids_.storage_bytes(); }

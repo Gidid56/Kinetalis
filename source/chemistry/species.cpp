@@ -1,7 +1,7 @@
 #include "species.h"
 
 #include <algorithm>
-#include <cmath>
+#include "physics/functions.h"
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -24,8 +24,8 @@ Species::Species(std::string name, std::vector<Site> sites, std::vector<Bond> bo
     {
         if (not element::is_valid(site.atom.element))
             throw std::invalid_argument{ "Invalid element in species." };
-        for (std::size_t axis{}; axis < 3; ++axis)
-            if (not std::isfinite(site.position[axis].value()))
+        for (auto coordinate : site.position)
+            if (not physics::isfinite(coordinate))
                 throw std::invalid_argument{ "Species coordinates must be finite." };
     }
 

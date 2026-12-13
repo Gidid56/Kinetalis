@@ -29,14 +29,14 @@ namespace microstate
     void Molecules::set_species(Index index, SpeciesId id)
     {
         validate_species(id);
-        occupations_.at(index) = id;
+        assert(index < size());
+        occupations_[index] = id;
     }
 
     void Molecules::exchange(Index first, Index second)
     {
-        auto& a{ occupations_.at(first) };
-        auto& b{ occupations_.at(second) };
-        std::swap(a, b);
+        assert(first < size() and second < size());
+        std::swap(occupations_[first], occupations_[second]);
     }
 
     void Molecules::fill(SpeciesId id)
@@ -63,7 +63,7 @@ namespace microstate
         return size() == 0 ? physics::Fraction{} : physics::complement(fraction(molecule::vacant));
     }
 
-    lattice::Position molecule::Site::position() const { return state_->geometry().position(index_); }
+    lattice::Position const& molecule::Site::position() const { return state_->geometry().position(index_); }
     lattice::Index molecule::Site::basis_index() const { return state_->geometry().basis_index(index_); }
     std::size_t molecule::Site::max_neighbors() const { return state_->geometry().neighbor_count(index_); }
     molecule::SpeciesId molecule::Site::species() const noexcept { return state_->occupations_[index_]; }
@@ -78,10 +78,7 @@ namespace microstate
         for (auto id : occupations_)
         {
             if (id == molecule::vacant) continue;
-            const auto count{ species_->definition(id).sites().size() };
-            if (count > std::numeric_limits<std::size_t>::max() - atom_count)
-                throw std::length_error{ "Molecular XYZ atom count overflow." };
-            atom_count += count;
+            atom_count += species_->definition(id).sites().size();
         }
 
         std::string text;
@@ -89,18 +86,18 @@ namespace microstate
             "species:S:1:pos:R:3:site_id:I:1:species_id:I:1:atom_index:I:1:charge:I:1",
             label_, precision);
         auto output{ std::back_inserter(text) };
-        for (std::size_t i{}; i < size(); ++i)
+        for (std::size_t index{}; index < size(); ++index)
         {
-            const auto id{ occupations_[i] };
+            const auto id{ occupations_[index] };
             if (id == molecule::vacant) continue;
             auto const atoms{ species_->definition(id).sites() };
-            for (std::size_t j{}; j < atoms.size(); ++j)
+            for (std::size_t atom_index{}; atom_index < atoms.size(); ++atom_index)
             {
-                auto const& atom{ atoms[j] };
+                auto const& atom{ atoms[atom_index] };
                 std::format_to(output, "{}\t", chemistry::element::symbol(atom.atom.element));
-                for (double coordinate : ((positions[i] + atom.position) / unit).values())
+                for (double coordinate : ((positions[index] + atom.position) / unit).values())
                     std::format_to(output, "{:.{}g} ", coordinate, precision);
-                std::format_to(output, "{} {} {} {}\n", i, id, j, static_cast<int>(atom.atom.charge));
+                std::format_to(output, "{} {} {} {}\n", index, id, atom_index, static_cast<int>(atom.atom.charge));
             }
         }
         return text;

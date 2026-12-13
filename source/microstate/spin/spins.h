@@ -3,6 +3,7 @@
 #include "microstate/concepts.h"
 #include "simulation/rng.h"
 #include <cmath>
+#include <cassert>
 #include <concepts>
 #include <cstdint>
 #include <format>
@@ -71,10 +72,10 @@ namespace microstate
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
         std::size_t size() const noexcept { return spins_.size(); }
 
-        Value const& spin(Index index) const { return spins_.at(index); }
+        Value const& spin(Index index) const { assert(index < size()); return spins_[index]; }
         std::span<Value const> spins() const noexcept { return spins_; }
 
-        void set_spin(Index index, Value value) { spins_.at(index) = validated(value); }
+        void set_spin(Index index, Value value) { assert(index < size()); spins_[index] = validated(value); }
         void fill(Value value);
         void fill(simulation::RNG& rng);
 

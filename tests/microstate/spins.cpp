@@ -121,7 +121,6 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 heisenberg.set_spin(0, {std::numeric_limits<float>::quiet_NaN(), 0.f, 0.f});
             }));
-            ut::expect(ut::throws<std::out_of_range>([&] { ising.set_spin(static_cast<Index>(ising.size()), 1); }));
             ut::expect(ut::throws<std::invalid_argument>([] { Ising state{SharedGeometry{}}; }));
             ut::expect(ising.spin(0) == 1);
             ut::expect(xy.spin(0) == spin::XY::unit_x());

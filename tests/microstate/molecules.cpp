@@ -96,13 +96,10 @@ namespace
             Molecules state{specification(), definitions()};
             state.set_species(0, co);
             const auto invalid{SpeciesId{3}};
-            const auto outside{static_cast<Index>(state.size())};
             ut::expect(ut::throws<std::out_of_range>([&] { state.set_species(0, invalid); }));
             ut::expect(ut::throws<std::out_of_range>([&] { state.fill(invalid); }));
             ut::expect(ut::throws<std::out_of_range>([&] { state.count(invalid); }));
             ut::expect(ut::throws<std::out_of_range>([&] { state.species_table().definition(vacant); }));
-            ut::expect(ut::throws<std::out_of_range>([&] { state.site(outside); }));
-            ut::expect(ut::throws<std::out_of_range>([&] { state.exchange(0, outside); }));
             ut::expect(state.species(0) == co);
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 Molecules invalid_state{SharedGeometry{}, definitions()};

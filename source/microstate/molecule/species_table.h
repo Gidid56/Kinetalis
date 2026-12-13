@@ -21,7 +21,11 @@ namespace microstate::molecule
     {
     public:
         explicit SpeciesTable(std::vector<chemistry::Species> definitions)
-            : definitions_{ validate(std::move(definitions)) } {}
+            : definitions_{std::move(definitions)}
+        {
+            if (definitions_.size() > max_species)
+                throw std::length_error{"Too many molecular species."};
+        }
 
         std::size_t size() const noexcept { return definitions_.size(); }
         bool contains(SpeciesId id) const noexcept { return id != vacant and id <= size(); }
@@ -35,14 +39,6 @@ namespace microstate::molecule
         }
 
     private:
-        static auto validate(std::vector<chemistry::Species> definitions)
-            -> std::vector<chemistry::Species>
-        {
-            if (definitions.size() > max_species)
-                throw std::length_error{ "Too many molecular species." };
-            return definitions;
-        }
-
         const std::vector<chemistry::Species> definitions_;
     };
 

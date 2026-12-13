@@ -159,6 +159,19 @@ namespace
             ut::expect(std::format("{}", crystal.geometry()) == geometry_text);
         };
 
+        "arbitrary cached species are supported by the core library"_test = [] {
+            using State = microstate::Elements<microstate::element::ElementCoordination<chemistry::Element::Cu>>;
+            const lattice::Specification specification{
+                .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cP>(400_pm),
+                .scale = lattice::Coordinate{3., 3., 3.}
+            };
+            State state{specification};
+            state.fill(chemistry::Element::Cu);
+            ut::expect(state.number_atoms() == state.size());
+            ut::expect(state.coordination(0, chemistry::Element::Cu) == state.coordination(0));
+            ut::expect(not state.to_xyz_file(true).empty());
+        };
+
         "compiled atomic operations agree across environment types"_test = [] {
             using Environment = microstate::element::ElementCoordination<Ag, Au>;
             auto plain{ make_fcc() };
