@@ -89,10 +89,10 @@ public:
         reciprocal_basis_ = reciprocal;
     }
 
-    constexpr auto& center() const { return center_; }
-    constexpr auto& vectors() const { return vectors_; }
-    constexpr auto& parameters() const { return parameters_; }
-    constexpr auto& reciprocal_basis() const { return reciprocal_basis_; }
+    constexpr Position const& center() const { return center_; }
+    constexpr Basis const& vectors() const { return vectors_; }
+    constexpr Parameters const& parameters() const { return parameters_; }
+    constexpr ReciprocalBasis const& reciprocal_basis() const { return reciprocal_basis_; }
 
 protected:
     static constexpr bool is_inside(double coordinate)
