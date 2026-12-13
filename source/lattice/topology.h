@@ -8,6 +8,34 @@
 #include <span>
 #include <stdexcept>
 
+namespace lattice::detail
+{
+    // Common cell traversal and addressing keep geometry and topology in the same site order.
+    using Cell = std::array<std::size_t, 3>;
+    using Shift = std::array<std::int64_t, 3>;
+
+    void for_cells(Cell const& counts, auto&& visit)
+    {
+        for (std::size_t z{}; z < counts[2]; ++z)
+            for (std::size_t y{}; y < counts[1]; ++y)
+                for (std::size_t x{}; x < counts[0]; ++x)
+                    visit(Cell{x, y, z});
+    }
+
+    void for_shifts(Shift const& lo, Shift const& hi, auto&& visit)
+    {
+        for (auto x{lo[0]}; x <= hi[0]; ++x)
+            for (auto y{lo[1]}; y <= hi[1]; ++y)
+                for (auto z{lo[2]}; z <= hi[2]; ++z)
+                    visit(Shift{x, y, z});
+    }
+
+    inline std::size_t cell_address(Cell const& c, Cell const& cells, std::size_t basis_count, std::size_t b)
+    {
+        return b + basis_count * (c[0] + cells[0] * (c[1] + cells[1] * c[2]));
+    }
+}
+
 namespace lattice
 {
     // Explicit indices use a zero base. Implicit offsets use unsigned modular
