@@ -29,7 +29,7 @@ void PoreExtent::initialize(Simulation const& kmc)
     auto const sites{ crystal.sites() };
     auto const seed{ std::ranges::find_if(sites, [](auto site) { return site.is_vacant(); }) };
     if (seed == sites.end() or
-        std::ranges::find_if(std::next(seed), sites.end(), [](auto site) { return site.is_vacant(); }) !=
+        std::ranges::find_if(std::ranges::next(seed), sites.end(), [](auto site) { return site.is_vacant(); }) !=
             sites.end())
         throw std::invalid_argument{ "Pore extent requires exactly one initial vacancy." };
 

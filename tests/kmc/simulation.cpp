@@ -24,6 +24,7 @@ namespace
 
     static_assert(std::ranges::random_access_range<decltype(std::declval<Elements const&>().sites())>);
     static_assert(std::ranges::sized_range<decltype(std::declval<Elements const&>().sites())>);
+    static_assert(std::same_as<std::ranges::range_difference_t<decltype(std::declval<Elements const&>().sites())>, std::ptrdiff_t>);
     static_assert(not IsLatticeMutable<TestSimulation>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().model()), TestModel const&>);
     static_assert(std::same_as<decltype(std::declval<TestSimulation&>().rate_tree()), rate_tree::Interface const&>);

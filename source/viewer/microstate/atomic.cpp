@@ -271,8 +271,11 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
         highlighted_[sites[0]].store(second, std::memory_order_relaxed);
         highlighted_[sites[1]].store(first, std::memory_order_relaxed);
         const auto selected = selected_.load(std::memory_order_relaxed);
-        if (selected == sites[0] + 1) selected_.store(sites[1] + 1, std::memory_order_release);
-        else if (selected == sites[1] + 1) selected_.store(sites[0] + 1, std::memory_order_release);
+        // Spheres validates the mesh count against the signed GPU draw-count limit.
+        const auto first_id{static_cast<ObjectId>(sites[0] + 1)};
+        const auto second_id{static_cast<ObjectId>(sites[1] + 1)};
+        if (selected == first_id) selected_.store(second_id, std::memory_order_release);
+        else if (selected == second_id) selected_.store(first_id, std::memory_order_release);
     }
     for (auto index : sites)
     {
@@ -290,7 +293,7 @@ void View::update(lattice::Index index, State state)
     const auto radius = (state.element == chemistry::Element::none or
         (not show_bulk_ and state.is_bulk())) ? 0.f :
         controls_.spacing() * .5f;
-    spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, index + 1});
+    spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, static_cast<ObjectId>(index + 1)});
 }
 
 void View::update_all()

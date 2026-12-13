@@ -50,7 +50,7 @@ namespace microstate
 
         auto sites() const
         {
-            return std::views::iota(Index{}, size()) |
+            return lattice::site_indices(size()) |
                 std::views::transform([this](Index index) {
                     return Site{ *this, index };
                 });
