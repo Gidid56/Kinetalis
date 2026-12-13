@@ -16,6 +16,8 @@
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
+#include <format>
+#include <string>
 #include <numeric>
 #include <optional>
 #include <print>
@@ -78,10 +80,11 @@ namespace
         else
             plan.template add<simulation::limit::Steps>().set_limit(target);
 
-        if (workload == Workload::analysis)
+        if (workload != Workload::minimal)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
                 // Exercise scientific observable construction, but not history
-                // storage, GUI synchronization, rendering or disk output.
+                // storage, GUI synchronization or rendering. Only the output
+                // profile gives observers a nonempty output directory.
                 simulation::Observables data;
                 observer.describe(data);
             });
@@ -134,8 +137,9 @@ namespace
         print_statistics("Execution", samples, [](auto const& m) { return m.execution_seconds; }, "s");
         print_statistics(attempt_based ? "Time per attempt" : "Time per accepted step", samples,
             [](auto const& m) { return 1.e9 * m.execution_seconds / m.target; }, "ns");
-        print_statistics("Time per attempted event", samples,
-            [](auto const& m) { return 1.e9 * m.execution_seconds / m.attempts; }, "ns");
+        if (not attempt_based)
+            print_statistics("Time per attempted event", samples,
+                [](auto const& m) { return 1.e9 * m.execution_seconds / m.attempts; }, "ns");
         print_statistics(attempt_based ? "Attempts per second" : "Accepted steps per second", samples,
             [](auto const& m) { return static_cast<double>(m.target) / m.execution_seconds; }, "");
         print_statistics("Rejection fraction", samples,
