@@ -1,8 +1,8 @@
 # Benchmark application
 
-**Measure geometry construction, memory footprint and KMC performance under a reproducible workload.**
+**Measure computational performance across physical studies and analysis workloads, without graphical rendering.**
 
-The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. The executable uses the KMC and dealloying libraries directly.
+The standalone `kinetalis_benchmark` executable runs single-threaded simulations with fixed seeds and controlled stopping criteria. Geometry construction, simulation initialization and execution are measured separately.
 
 ## Build and run
 
@@ -14,61 +14,66 @@ cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ~~~
 
-To measure one box size in a fresh process (recommended for memory comparisons), pass its nominal side length in nm:
+Without arguments, all cases run with both minimal and analysis profiles. Select one case or profile for focused comparisons:
+
+~~~text
+kinetalis_benchmark [all|dealloying-5|dealloying-10|dealloying-20|heisenberg|zgb|ruo2|pdo] [minimal|analysis|output]
+~~~
+
+For example:
 
 ~~~powershell
-.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe 20
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe pdo
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe all minimal
+.\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe dealloying-20 output
 ~~~
 
-The supported arguments are `5`, `10` and `20`. Without an argument, all three sizes run in ascending order in the same process.
+The previous numeric box-size arguments (`5`, `10`, `20`) remain aliases for the dealloying cases. The optional output profile writes to a new directory under `benchmark-results`. A Release build is essential for meaningful comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; the viewer is not required.
 
-The target is independently enabled by `KINETALIS_BUILD_BENCHMARK`. See the [root README](../../README.md) for custom CMake configurations. A Release build is essential for meaningful performance comparisons.
+## Physical workloads
 
-## Benchmark workload
+The benchmark uses existing study setup and analysis-plan factories. It does not duplicate physical models.
 
-The [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavity workload:
+| Case | Setup | Sampling limit per run |
+|---|---|---:|
+| dealloying-5 | Ag–Au internal cavity, 5 nm | 100,000 accepted steps |
+| dealloying-10 | Ag–Au internal cavity, 10 nm | 100,000 accepted steps |
+| dealloying-20 | Ag–Au internal cavity, 20 nm | 100,000 accepted steps |
+| heisenberg | Classical chiral Heisenberg, 20 nm FCC | 1,000,000 attempts |
+| zgb | 200 × 200 square lattice, CO fraction 0.45 | 1,000,000 accepted steps |
+| ruo2 | RuO₂(110), 32 × 32 two-site cells | 1,000,000 accepted steps |
+| pdo | PdO(101), 32 × 32 two-site cells | 1,000,000 accepted steps |
 
-| Parameter | Value |
-| --- | --- |
-| Geometry | Periodic FCC boxes, nominal sides 5, 10 and 20 nm |
-| Composition | 10 at.% Au |
-| Model conditions | 300 K, 0.86 V |
-| Warm-up | One 1,000-accepted-step run in the 5 nm box |
-| Measured runs | Five per box size |
-| Run length | 100,000 accepted KMC steps |
-| Seed | Fixed 256-bit seed, identical for each run |
-| Observers | Accepted-step stopping criterion |
+Dealloying uses 10 at.% Au, 300 K and 0.86 V. Magnetism uses the chiral energy parameters, 50 K and a 1 T field. The oxide cases retain their setup defaults. See the [catalysis study](../../studies/catalysis/README.md) for the parameter provenance and limitations of comparisons with kmos.
 
-Adjust the workload in `main.cpp` and rebuild:
+Each case/profile uses a separate 1,000-step (or attempt) warm-up and three measured runs. Each measured run reconstructs the original seeded simulation; the warm-up state is discarded. The execution order of the two default profiles alternates between repetitions. The seed is identical in every run. The benchmark checks that repeated and paired runs agree on site count, accepted and attempted transitions, and final simulation time, when applicable. This is a consistency check, not a comparison of complete microstates.
 
-~~~cpp
-constexpr simulation::Step target_steps{ 100'000 };
-constexpr simulation::Step warmup_steps{ 1'000 };
-constexpr std::size_t measured_runs{ 5 };
-constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
-constexpr bool retain_positions{ true };
-constexpr bool retain_basis_indices{ true };
-~~~
+## Diagnostic profiles
 
-Both retention switches default to true. The initializer selects the center site when positions are retained and site zero for topology-only geometry. For paired comparisons, use the same initial vacancy index. Configure the benchmark in C++; its header reports both retention options and the site-rate cache setting. Successful runs reach the configured accepted-step limit.
+| Profile | Stopping criterion | Scientific observers | Observable construction | Disk output |
+|---|---|---|---|---|
+| minimal | Yes | No | No | No |
+| analysis | Yes | Study statistics plan | Yes | No |
+| output | Yes | Study statistics plan | Yes | Yes |
 
-## Interpret the measurements
+The minimal profile measures the simulation engine with the fixed stopping condition. The analysis profile measures normal event subscriptions, class counting where required, snapshot calculations and scientific observable construction. It does not retain or render plot histories. Observers receive an empty output path; calculations dedicated exclusively to file output may be skipped.
 
-| Reported metric | What it measures |
-| --- | --- |
-| Lattice construction | Geometry, sites and neighbor lists. |
-| Process resident memory | Maximum OS-reported resident memory sampled after execution while each simulation is still alive, in MiB and B/site. |
-| Process peak resident / peak so far | OS-reported lifetime peak resident memory, including temporary construction allocations. |
-| KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
+The output profile uses the same plan and snapshot consumer as analysis, but enables each observer's normal output through a nonempty path. It includes serialization, directory creation and OS-buffered file writes; it is not a raw disk throughput measurement.
 
-Timed runs follow the warm-up and use a preconstructed analysis plan. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is measured by [utility::process::memory()](../../source/utility/process.h) using Windows working-set counters or Linux `/proc/self/status` (VmRSS and VmHWM). These are OS-reported resident-page estimates, not allocation totals. They include geometry, simulation state, executable and library pages, allocator overhead and any retained allocations. Bytes per site is total process memory divided by the site count, not incremental storage per site. Peak memory includes warm-up and all preceding runs in the process; when running all box sizes, the cumulative peak is reported only in MiB. Run one size per process for independent peak comparisons. OS residency and allocator behavior can affect measurements; compare on the same platform.
+The dealloying statistics plan includes phases, event flux, surface, kinetic statistics and composition, in addition to basic diagnostics. The magnetism statistics plan tracks energy, acceptance and magnetization. The catalysis plans track coverage and process activity. Observer sampling resolutions are unchanged from the study plans. All profiles add exactly one fixed step or attempt limit, without additional physical stopping conditions.
 
-Execution time includes all event selections; the per-step metric uses accepted events as its denominator.
+## Reported metrics
 
-## Reproducible comparisons
+- Geometry construction and simulation initialization, separately.
+- End-to-end execution time, including observer lifecycle and finalization.
+- Time per accepted KMC step (including rejected selections), or per Metropolis attempt.
+- Time per attempted KMC event and transition throughput.
+- Rejection fraction, accepted/attempted counters and final model time.
+- Resident process memory and cumulative process lifetime peak.
+- Analysis/minimal execution-time ratio when both profiles run.
 
-Use a Release build and match hardware, compiler settings, initial microstate, physical parameters and random seeds across comparisons. Record the software revision and selected retention and rate-cache settings. Repeated runs quantify timing dispersion.
+Timings are arithmetic mean ± sample standard deviation. Resident memory is the largest OS-reported resident memory sampled after execution while the simulation remains alive, in MiB and bytes per lattice site. It includes executable and library pages, geometry, simulation, observers, allocator overhead and retained allocations. The lifetime peak includes all preceding warm-up and measured runs in the same process and is therefore reported only in MiB. Run one case and profile per process for more independent memory comparisons.
 
-See [reference measurements](RESULTS.md) for an example dataset and its provenance.
+For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the build metadata printed by the executable. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
 
-**Further documentation:** [KMC scheduler](../../source/kmc/README.md) · [lattice construction](../../source/lattice/README.md) · [batch execution](../batch/README.md).
+See [historical reference measurements](RESULTS.md) for earlier dealloying results. They are not measurements of the current benchmark suite.
