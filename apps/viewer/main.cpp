@@ -74,7 +74,7 @@ int main()
 {
     try
     {
-        return run_zgb();
+        return run_magnetism();
     }
     catch (std::exception const& exception)
     {
