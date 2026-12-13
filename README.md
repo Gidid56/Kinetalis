@@ -174,7 +174,7 @@ The [Metropolis engine](source/metropolis/README.md) samples equilibrium configu
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned RNGs, hierarchical seed derivation, recorded sample seeds and build provenance.
 
-The [benchmark application](apps/benchmark/README.md) measures geometry construction, retained memory and KMC execution under controlled workloads.
+The [benchmark application](apps/benchmark/README.md) measures geometry construction, resident memory and headless KMC and Metropolis execution across dealloying, magnetism and catalysis, with paired minimal and scientific analysis workloads.
 
 ## Get started
 
