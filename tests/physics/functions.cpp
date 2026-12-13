@@ -125,6 +125,10 @@ namespace
     constexpr auto boltzmann = kinetics::boltzmann_factor(Energy{ thermal }, 300_K);
     constexpr auto rate = kinetics::tst_rate(Energy{ 0.5_eV }, 300_K);
     static_assert(std::abs(boltzmann.value() - 1.0 / std::numbers::e) < 1E-12);
+    static_assert(kinetics::boltzmann_factor(Energy{thermal}, Energy{thermal}) == boltzmann);
+    static_assert(kinetics::equilibrium_occupation(Energy{}, 300_K) == .5);
+    static_assert(kinetics::impingement_rate(0_Pa, 1_m * 1_m, 1_kg, 300_K) == 0_Hz);
+    static_assert(kinetics::thermal_wavelength(1_kg, 300_K) > Length{});
     static_assert(rate.value() > 2.0E4 and rate.value() < 3.0E4);
     static_assert(IsLike<decltype(rate), Frequency>);
     static_assert(kinetics::tst_rate(0.5_eV, 300_K) == rate);

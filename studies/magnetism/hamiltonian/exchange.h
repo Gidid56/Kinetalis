@@ -1,8 +1,7 @@
 #pragma once
 #include "microstate/spin/spins.h"
-#include "physics/quantities.h"
+#include "physics/functions.h"
 #include "magnetism/energy_parameter.h"
-#include <cmath>
 #include <concepts>
 #include <cstddef>
 #include <stdexcept>
@@ -20,7 +19,7 @@ namespace studies::magnetism::hamiltonian
 
         Exchange& set_energy_parameters(EnergyParameter parameters)
         {
-            if (not std::isfinite(parameters.exchange.value()))
+            if (not physics::isfinite(parameters.exchange))
                 throw std::invalid_argument{"Exchange coupling must be finite."};
             if (parameters.anisotropy != Energy{} or parameters.dmi != Energy{})
                 throw std::invalid_argument{"Exchange-only Hamiltonian does not support anisotropy or Dzyaloshinskii–Moriya interaction."};

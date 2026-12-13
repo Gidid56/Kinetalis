@@ -86,17 +86,17 @@ namespace studies::catalysis
     {
         using namespace physics::constant;
         temperature.validate<physics::Domain::positive>();
-        const double t{(temperature / 1_K).value()};
-        const double thermal{(k_B * temperature).value()};
+        using namespace physics::equations::kinetics;
+        const auto thermal{thermal_energy(temperature)};
         const auto mu = [&](double mass_u, double rotation, double vibration,
             double symmetry, double degeneracy) {
-            const double mass{mass_u * atomic_mass.value()};
-            const double lambda{h.value() / std::sqrt(2. * pi.value() * mass * thermal)};
+            const auto lambda{thermal_wavelength(mass_u * atomic_mass, temperature)};
+            const auto t{(temperature / 1_K).value()};
             // Internal partition function relative to the electronic minimum.
             const double log_internal{std::log(degeneracy * t / (symmetry * rotation))
                 - vibration / (2. * t) - std::log(-std::expm1(-vibration / t))};
-            return physics::quantity::Energy{thermal *
-                (std::log(1.e5 * lambda * lambda * lambda / thermal) - log_internal)};
+            const auto log_translational{physics::log(1_bar * math::cube(lambda) / thermal)};
+            return physics::quantity::Energy{thermal * (log_translational.value() - log_internal)};
         };
         return {mu(28.0101, 2.766, 3122., 1., 1.),
                 mu(31.9988, 2.07, 2256., 2., 3.)};
@@ -247,9 +247,7 @@ namespace studies::catalysis
                 : physics::quantity::Area{643_pm * 312_pm}};
             const auto gas{conditions_.reference ? *conditions_.reference : ideal_gas_reference(t)};
             const auto flux = [&](physics::quantity::Pressure pressure, double mass_u, auto active_area) -> kmc::Rate {
-                return physics::ensure<physics::Domain::non_negative>(pressure) * active_area /
-                    physics::sqrt(2u * physics::constant::pi * mass_u * physics::constant::atomic_mass
-                        * physics::constant::k_B * t);
+                return impingement_rate(pressure, active_area, mass_u * physics::constant::atomic_mass, t);
             };
             const auto energy = [](int hundredths) -> Energy { return hundredths * 0.01_eV; };
             const auto i{d.first}, j{d.second};
@@ -265,15 +263,14 @@ namespace studies::catalysis
                     // Evaluate at the reference pressure so the physical
                     // desorption rate is independent of gas pressure.
                     return flux(1_bar, 28.0101, co_area) *
-                        physics::exp((energy(binding(co, i) + d.correction) - gas.co) /
-                            (physics::constant::k_B * t));
+                        boltzmann_factor(gas.co - energy(binding(co, i) + d.correction), t);
                 case oxygen_adsorption:
                     return flux(conditions_.oxygen_pressure, 31.9988, oxygen_area) *
                         boltzmann_factor(oxygen_barrier, t);
                 case oxygen_desorption:
                     return flux(1_bar, 31.9988, oxygen_area) *
-                        physics::exp((energy(binding(oxygen, i) + binding(oxygen, j) + d.correction)
-                            - gas.oxygen - oxygen_barrier) / (physics::constant::k_B * t));
+                        boltzmann_factor(gas.oxygen + oxygen_barrier -
+                            energy(binding(oxygen, i) + binding(oxygen, j) + d.correction), t);
                 case oxidation:
                 {
                     // Index order: CO site then O site.

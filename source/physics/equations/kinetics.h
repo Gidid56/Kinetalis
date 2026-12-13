@@ -35,9 +35,36 @@ namespace physics::equations::kinetics
     }
 
     // Temperature must be strictly positive for Boltzmann factors.
+    constexpr Ratio boltzmann_factor(Energy energy, Energy thermal)
+    {
+        return physics::exp(-energy / thermal);
+    }
+
     constexpr Ratio boltzmann_factor(Energy energy, AbsoluteTemperature temperature)
     {
-        return physics::exp(-energy / thermal_energy(temperature));
+        return boltzmann_factor(energy, Energy{thermal_energy(temperature)});
+    }
+
+    // Ideal-gas impingement on an area; pressure and area are nonnegative,
+    // molecular mass and temperature are strictly positive.
+    constexpr Frequency impingement_rate(quantity::Pressure pressure, quantity::Area area,
+        quantity::Mass mass, AbsoluteTemperature temperature)
+    {
+        return physics::ensure<Domain::non_negative>(pressure) * area /
+            physics::sqrt(2u * constant::pi * mass * thermal_energy(temperature));
+    }
+
+    constexpr quantity::Length thermal_wavelength(quantity::Mass mass, AbsoluteTemperature temperature)
+    {
+        return h / physics::sqrt(2u * constant::pi * mass * thermal_energy(temperature));
+    }
+
+    // Independent two-state occupation with free-energy difference occupied - vacant.
+    constexpr Fraction equilibrium_occupation(Energy delta_g, AbsoluteTemperature temperature)
+    {
+        const auto x{delta_g / thermal_energy(temperature)};
+        const auto e{physics::exp(-physics::abs(x)).value()};
+        return Fraction{x >= 0 ? e / (1. + e) : 1. / (1. + e)};
     }
 
     constexpr Ratio boltzmann_factor(MolarEnergy energy, AbsoluteTemperature temperature)

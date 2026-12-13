@@ -61,7 +61,7 @@ namespace studies::catalysis
                 throw std::invalid_argument{"Invalid lateral adsorption rate descriptor."};
             if (pressure() == 0_Pa) return {};
             const auto energy{delta_g() + interaction_ * descriptor.neighbors};
-            return adsorption_rate() * physics::exp(energy / (physics::constant::k_B * temperature()));
+            return adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-energy, temperature());
         }
 
         void refresh_rates() {} // The KMC engine refreshes registered classes.

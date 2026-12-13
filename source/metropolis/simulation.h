@@ -5,7 +5,6 @@
 #include "simulation/setup.h"
 #include "simulation/analysis_plan.h"
 #include "physics/equations/kinetics.h"
-#include <cmath>
 #include <stdexcept>
 #include <string_view>
 #include <span>
@@ -31,10 +30,10 @@ namespace metropolis
               microstate_{setup.create_microstate(rng_, cache)},
               model_{setup.model}
         {
-            const double t{temperature().value()};
-            if (not std::isfinite(t) or t < 0.)
+            const auto t{temperature()};
+            if (not physics::isfinite(t) or t < decltype(t){})
                 throw std::invalid_argument{"Metropolis requires a finite, nonnegative temperature."};
-            thermal_energy_ = physics::equations::kinetics::thermal_energy(temperature()).value();
+            thermal_energy_ = physics::equations::kinetics::thermal_energy(t);
         }
 
         Microstate const& microstate() const noexcept { return microstate_; }
@@ -53,12 +52,11 @@ namespace metropolis
 
         bool accept(physics::quantity::Energy delta)
         {
-            const double energy{delta.value()};
-            if (not std::isfinite(energy))
-                throw std::domain_error{"Nonfinite Metropolis energy difference."};
-            if (energy <= 0.) return true;
-            if (thermal_energy_ == 0.) return false;
-            return rng_.probability().value() < std::exp(-energy / thermal_energy_);
+            delta.validate();
+            if (delta <= physics::quantity::Energy{}) return true;
+            if (thermal_energy_ == physics::quantity::Energy{}) return false;
+            return rng_.probability() <
+                physics::equations::kinetics::boltzmann_factor(delta, thermal_energy_);
         }
 
         auto prepare_iteration(AnalysisPlan& plan)
@@ -90,6 +88,6 @@ namespace metropolis
 
         Microstate microstate_;
         Model model_;
-        double thermal_energy_{};
+        physics::quantity::Energy thermal_energy_{};
     };
 }

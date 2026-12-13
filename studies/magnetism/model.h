@@ -2,7 +2,7 @@
 #include "microstate/spin/spins.h"
 #include "hamiltonian/exchange.h"
 #include "magnetic_field.h"
-#include "physics/quantities.h"
+#include "physics/functions.h"
 #include "physics/literals.h"
 #include "metropolis/simulation.h"
 #include "batch/campaign.h"
@@ -54,7 +54,7 @@ namespace studies::magnetism
         explicit Model(Temperature temperature = 300_K, Hamiltonian hamiltonian = Hamiltonian{})
             : hamiltonian_{std::move(hamiltonian)}, temperature_{temperature}
         {
-            if (not std::isfinite(temperature_.value()) or temperature_.value() < 0.)
+            if (not physics::isfinite(temperature_) or temperature_ < Temperature{})
                 throw std::invalid_argument{"Temperature must be finite and nonnegative."};
         }
 

@@ -4,7 +4,7 @@
 #include "kmc/simulation.h"
 #include "simulation/setup.h"
 #include "physics/constants.h"
-#include "physics/functions.h"
+#include "physics/equations/kinetics.h"
 
 namespace studies::catalysis
 {
@@ -38,24 +38,19 @@ namespace studies::catalysis
 
         kmc::Rate adsorption_rate() const
         {
-            using namespace physics::constant;
-            const auto thermal_energy{k_B * temperature()};
-            const auto pressure{physics::ensure<physics::Domain::non_negative>(pressure_)};
-            return pressure * area_ / physics::sqrt(2u * pi * molecular_mass * thermal_energy);
+            return physics::equations::kinetics::impingement_rate(
+                pressure_, area_, molecular_mass, temperature());
         }
 
         kmc::Rate desorption_rate() const
         {
             if (pressure_ == 0_Pa) return {};
-            return kmc::Rate{adsorption_rate() * physics::exp(delta_g_ / (physics::constant::k_B * temperature()))};
+            return kmc::Rate{adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-delta_g_, temperature())};
         }
 
         physics::Fraction equilibrium_coverage() const
         {
-            const auto x{(delta_g_ / (physics::constant::k_B * temperature())).value()};
-            // Stable logistic evaluation for either sign of the free energy.
-            const auto e{std::exp(-std::abs(x))};
-            return physics::Fraction{x >= 0 ? e / (1. + e) : 1. / (1. + e)};
+            return physics::equations::kinetics::equilibrium_occupation(delta_g_, temperature());
         }
 
         Descriptor classify(auto const& process, Microstate::Site const&) const

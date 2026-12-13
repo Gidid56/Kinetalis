@@ -3,7 +3,6 @@
 #include "magnetism/magnetic_field.h"
 #include "physics/equations/magnetism.h"
 #include "physics/constants.h"
-#include <cmath>
 #include <concepts>
 #include <stdexcept>
 
@@ -30,8 +29,8 @@ namespace studies::magnetism::hamiltonian
 
         Classical& set_energy_parameters(EnergyParameter parameters)
         {
-            if (not std::isfinite(parameters.anisotropy.value()) or
-                not std::isfinite(parameters.dmi.value()))
+            if (not physics::isfinite(parameters.anisotropy) or
+                not physics::isfinite(parameters.dmi))
                 throw std::invalid_argument{"Anisotropy and DMI energies must be finite."};
             exchange_.set_energy_parameters(EnergyParameter{.exchange = parameters.exchange});
             parameters_ = parameters;
@@ -40,13 +39,13 @@ namespace studies::magnetism::hamiltonian
 
         Classical& set_anisotropy_axis(Direction axis)
         {
-            axis_ = normalized(axis);
+            axis_ = normalized_direction(axis);
             return *this;
         }
 
         Classical& set_magnetic_moment(physics::quantity::MagneticMoment moment)
         {
-            if (not std::isfinite(moment.value()) or moment.value() < 0.)
+            if (not physics::isfinite(moment) or moment < physics::quantity::MagneticMoment{})
                 throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};
             moment_ = moment;
             return *this;
@@ -59,7 +58,7 @@ namespace studies::magnetism::hamiltonian
         Energy zeeman_energy(MagneticField const& field) const
         {
             const auto energy = physics::equations::magnetism::zeeman_energy(moment_, field.strength());
-            if (not std::isfinite(energy.value()))
+            if (not physics::isfinite(energy))
                 throw std::invalid_argument{"Zeeman energy must be finite."};
             return energy;
         }
@@ -115,14 +114,6 @@ namespace studies::magnetism::hamiltonian
         }
 
     private:
-        static Direction normalized(Direction const& value)
-        {
-            const auto length{value.norm().value()};
-            if (not std::isfinite(length) or length <= 0.)
-                throw std::invalid_argument{"Magnetic direction must be finite and nonzero."};
-            return value / length;
-        }
-
         template <microstate::spin::IsValue Value_>
         static Direction direction(Value_ const& spin)
         {
