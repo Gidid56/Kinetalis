@@ -27,14 +27,21 @@ public:
     using BasisIndex = std::uint8_t;
 
     std::size_t size() const noexcept { return topology_.size(); }
-    bool has_positions() const noexcept { return specification_.retain_positions; }
-    bool has_basis_indices() const noexcept { return specification_.retain_basis_indices; }
+    Representation representation() const noexcept
+    {
+        return topology_.is_implicit() ? Representation::implicit : Representation::explicit_storage;
+    }
+    bool has_positions() const noexcept { return topology_.is_implicit() or specification_.retain_positions; }
+    bool has_basis_indices() const noexcept { return topology_.is_implicit() or specification_.retain_basis_indices; }
+    std::size_t stored_position_count() const noexcept { return positions_.size(); }
+    std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
-    auto const& positions() const
+    auto positions() const
     {
         if (not has_positions())
             throw std::logic_error{ "Geometry does not retain site positions." };
-        return positions_;
+        return std::views::iota(Index{}, static_cast<Index>(size())) |
+            std::views::transform([this](Index index) { return position(index); });
     }
     Site site(Index index) const
     {
@@ -51,11 +58,13 @@ public:
             });
     }
 
-    Position const& position(Index index) const { return positions().at(index); }
+    Position position(Index index) const;
     Index basis_index(Index index) const
     {
         if (not has_basis_indices())
             throw std::logic_error{ "Geometry does not retain site basis indices." };
+        if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
+        if (topology_.is_implicit()) return computational_basis_[index % computational_basis_.size()].original;
         return basis_indices_.at(index);
     }
     auto const& topology() const noexcept { return topology_; }
@@ -70,6 +79,8 @@ public:
     }
 
 private:
+    bool construct_implicit();
+    Distance effective_cutoff() const;
     void construct_sites();
     void rotate_up();
     void sort_sites_by_hilbert();
@@ -85,6 +96,16 @@ private:
 
     Specification const specification_;
     shape::Parallelepiped shape_;
+
+    struct ComputationalSite
+    {
+        DisplacementVector displacement;
+        BasisIndex original;
+    };
+    Basis computational_vectors_{};
+    Position computational_origin_{};
+    std::vector<ComputationalSite> computational_basis_;
+    Index implicit_center_{};
 
     Positions positions_;
     std::vector<BasisIndex> basis_indices_;

@@ -63,7 +63,7 @@ namespace microstate
         return size() == 0 ? physics::Fraction{} : physics::complement(fraction(molecule::vacant));
     }
 
-    lattice::Position const& molecule::Site::position() const { return state_->geometry().position(index_); }
+    lattice::Position molecule::Site::position() const { return state_->geometry().position(index_); }
     lattice::Index molecule::Site::basis_index() const { return state_->geometry().basis_index(index_); }
     std::size_t molecule::Site::max_neighbors() const { return state_->geometry().neighbor_count(index_); }
     molecule::SpeciesId molecule::Site::species() const noexcept { return state_->occupations_[index_]; }

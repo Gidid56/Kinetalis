@@ -15,6 +15,7 @@ namespace lattice
         Distance neighbor_cutoff{ unit_cell.nearest_neighbor_distance() };
         bool retain_positions{ true };
         bool retain_basis_indices{ true };
+        Representation representation{ Representation::explicit_storage };
 
         bool operator==(Specification const& other) const
         {
@@ -26,7 +27,7 @@ namespace lattice
                 periodic_boundaries == other.periodic_boundaries and
                 neighbor_cutoff == other.neighbor_cutoff and
                 retain_positions == other.retain_positions and
-                retain_basis_indices == other.retain_basis_indices;
+                retain_basis_indices == other.retain_basis_indices and representation == other.representation;
         }
     };
 }

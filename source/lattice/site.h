@@ -1,12 +1,12 @@
 #pragma once
 #include "types.h"
 
-// A non-owning view of a permanent, Hilbert-ordered geometry site.
+// A non-owning view of a permanent geometry site.
 class lattice::Site
 {
 public:
     Index index() const noexcept { return index_; }
-    Position const& position() const;
+    Position position() const;
     Index basis_index() const;
 
 private:

@@ -64,6 +64,8 @@ namespace lattice
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
     using GeometryCache = utility::SharedCache<Geometry, Specification>;
+    enum class Representation { automatic, explicit_storage, implicit };
+    class NeighborRange;
     class Topology;
     class Site;
     class Cells;

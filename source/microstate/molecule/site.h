@@ -12,7 +12,7 @@ namespace microstate
         {
         public:
             lattice::Index index() const noexcept { return index_; }
-            lattice::Position const& position() const;
+            lattice::Position position() const;
             lattice::Index basis_index() const;
             std::size_t max_neighbors() const;
             SpeciesId species() const noexcept;

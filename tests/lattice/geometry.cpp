@@ -205,7 +205,7 @@ namespace
             auto const& neighbors{ geometry.topology().indices() };
             ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
             // The supported standard libraries reserve the requested capacity.
-            ut::expect(ut::eq(geometry.positions().capacity(), sites.size()));
+            ut::expect(ut::eq(geometry.stored_position_count(), sites.size()));
             ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
             ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
             ut::expect(ut::throws<std::out_of_range>([&] {
