@@ -1,5 +1,4 @@
 #include "geometry.h"
-#include "cell.h"
 
 #include <algorithm>
 #include <cmath>
@@ -104,9 +103,9 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
     std::span<Index const> originals)
 {
     const bool complete{std::ranges::all_of(factors, [](double factor) { return factor == std::floor(factor); })};
-    const auto candidates{cell::site_count(cells, basis.size())};
+    const auto candidates{cells.product() * basis.size()};
     std::vector<Index> mapping;
-    if (not complete) mapping.resize(candidates, std::numeric_limits<Index>::max());
+    if (not complete) mapping.reserve(candidates);
     if (has_positions()) positions_.reserve(candidates);
     if (has_basis_indices())
     {
@@ -124,8 +123,12 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
             {
                 if (not complete)
                 {
-                    if (not shape_.contains((coordinate + basis[basis_index]) / factors)) continue;
-                    mapping[cell::address(cell, cells, basis.size(), basis_index)] = next++;
+                    if (not shape_.contains((coordinate + basis[basis_index]) / factors))
+                    {
+                        mapping.push_back(std::numeric_limits<Index>::max());
+                        continue;
+                    }
+                    mapping.push_back(next++);
                 }
                 if (has_positions())
                     positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[basis_index]));

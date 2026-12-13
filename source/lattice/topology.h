@@ -1,5 +1,5 @@
 #pragma once
-#include "cell.h"
+#include "types.h"
 #include "utility/compact_indices.h"
 #include <iterator>
 #include <map>

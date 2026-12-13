@@ -510,9 +510,8 @@ namespace
             if constexpr (std::numeric_limits<Index>::digits > 32)
             {
                 constexpr Cell counts{65'536, 65'536, 2};
-                const auto count{cell::site_count(counts)};
+                const auto count{counts.product()};
                 ut::expect(count == std::uint64_t{8'589'934'592});
-                ut::expect(cell::address(Cell{65'535, 65'535, 1}, counts, 1, 0) == count - 1);
                 const Index source{static_cast<Index>(std::uint64_t{4'294'967'296})};
                 const auto indices{site_indices(count)};
                 ut::expect(indices.size() == count);
