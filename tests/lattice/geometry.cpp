@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <boost/ut.hpp>
+#include <map>
 #include <cmath>
 #include <concepts>
 #include <cstddef>
@@ -38,7 +39,6 @@ namespace
     static_assert(std::ranges::random_access_range<decltype(std::declval<Geometry const&>().sites())>);
     static_assert(std::ranges::sized_range<decltype(std::declval<Geometry const&>().sites())>);
     static_assert(std::same_as<std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>, std::ptrdiff_t>);
-    static_assert(std::same_as<decltype(std::declval<Topology const&>().offset(Index{})), std::size_t>);
     static_assert(not std::is_copy_constructible_v<Geometry>);
     static_assert(not std::is_move_constructible_v<Geometry>);
     static_assert(not std::is_copy_assignable_v<Geometry>);
@@ -99,8 +99,7 @@ namespace
             .unit_cell = UnitCell::conventional<bravais>(400_pm),
             .orientation = orientation,
             .scale = dimensions,
-            .periodic_boundaries = periodic,
-            .representation = Representation::explicit_
+            .periodic_boundaries = periodic
         } };
     }
 
@@ -123,25 +122,21 @@ namespace
             distance_squared += delta * delta;
         }
 
-        return std::abs(distance_squared - cutoff_squared) < cutoff_squared * 1e-7;
+        return distance_squared <= cutoff_squared * (1. + 1e-7);
     }
 
     void check_neighbor_graph(Geometry const& lattice, std::size_t expected_bulk_coordination = 0)
     {
         auto const& sites{ lattice.sites() };
-        auto const& neighbors{ lattice.topology().indices() };
-        std::size_t offset{};
-        auto const cutoff{ lattice.unit_cell().nearest_neighbor_distance().value() };
+        std::map<std::size_t, std::size_t> histogram;
+        auto const cutoff{ lattice.neighbor_cutoff().value() };
         auto const cutoff_squared{ cutoff * cutoff };
 
         for (std::size_t i{}; i < sites.size(); ++i)
         {
             auto const& site{ sites[i] };
             ut::expect(ut::eq(site.index(), static_cast<Index>(i))) << "site index";
-            if (not lattice.topology().is_implicit())
-                ut::expect(ut::eq(lattice.topology().offset(site.index()), static_cast<Topology::Offset>(offset)))
-                    << "contiguous neighbor offsets";
-            offset += lattice.neighbor_count(site.index());
+            ++histogram[lattice.neighbor_count(site.index())];
 
             std::vector<Index> actual;
             for (auto const index : lattice.neighbors(site.index()))
@@ -168,64 +163,35 @@ namespace
                 ut::expect(ut::eq(expected.size(), expected_bulk_coordination))
                     << "periodic bulk coordination";
         }
-        if (not lattice.topology().is_implicit())
-        {
-            ut::expect(ut::eq(offset, neighbors.size())) << "neighbor storage length";
-            ut::expect(lattice.topology().offset(static_cast<Index>(sites.size())) == offset)
-                << "terminal offset";
-        }
+        ut::expect(histogram == lattice.topology().degree_histogram());
     }
 
-    void check_implicit(Specification specification)
+    void check_stencils(Specification const& specification)
     {
-        specification.representation = Representation::explicit_;
-        Geometry explicit_geometry{specification};
-        specification.representation = Representation::implicit;
-        Geometry implicit_geometry{specification, geometry::Storage::all};
-
-        ut::expect(implicit_geometry.representation() == Representation::implicit);
-        ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
-        ut::expect(implicit_geometry.storage() == geometry::Storage::all);
-        ut::expect(implicit_geometry.has_storage(geometry::Storage::all));
-        ut::expect(implicit_geometry.stored_position_count() == implicit_geometry.size());
-        ut::expect(implicit_geometry.stored_basis_count() == implicit_geometry.size());
-        ut::expect(implicit_geometry.topology().degree_histogram() ==
-            explicit_geometry.topology().degree_histogram());
-        ut::expect(implicit_geometry.topology().indices().empty());
-        const auto bytes{implicit_geometry.topology().stencil_id_storage_bytes()};
-        ut::expect(bytes == implicit_geometry.size() or bytes == 2 * implicit_geometry.size() or
-            bytes == 4 * implicit_geometry.size());
-        ut::expect(implicit_geometry.size() == explicit_geometry.size());
-        if (implicit_geometry.size() != explicit_geometry.size()) return;
-        // Representation affects storage only, not site or neighbor order.
-        for (auto site : implicit_geometry.sites())
-        {
-            auto const other{explicit_geometry.site(site.index())};
-            ut::expect(site.position() == other.position());
-            ut::expect(site.basis_index() == other.basis_index());
-            ut::expect(std::ranges::equal(implicit_geometry.neighbors(site.index()),
-                explicit_geometry.neighbors(site.index())));
-        }
-        const auto center{implicit_geometry.shape().center()};
-        ut::expect(physics::is_close(
-            (implicit_geometry.center_site().position() - center).norm(),
-            (explicit_geometry.center_site().position() - center).norm(), 1_fm, 1e-12));
+        Geometry full{specification};
+        Geometry compact{specification, geometry::Storage::none};
+        check_neighbor_graph(full);
+        ut::expect(full.size() == compact.size());
+        ut::expect(full.topology().stencil_count() == compact.topology().stencil_count());
+        ut::expect(full.topology().degree_histogram() == compact.topology().degree_histogram());
+        for (auto site : full.sites())
+            ut::expect(std::ranges::equal(full.neighbors(site.index()), compact.neighbors(site.index())));
     }
 
     ut::suite<"lattice.geometry"> geometry_tests = [] {
-        "implicit topology matches explicit geometry for regular and oriented cells"_test = [] {
+        "offset stencils match geometric search for regular and oriented cells"_test = [] {
             using enum math::Axis;
             for (auto periodic : {math::Axis::none, x | y, x | y | z})
             {
-                check_implicit(Specification{
+                check_stencils(Specification{
                     .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                     .scale = Coordinate{4., 5., 4.}, .periodic_boundaries = periodic
                 });
-                check_implicit(Specification{
+                check_stencils(Specification{
                     .unit_cell = UnitCell::conventional<Bravais::cI>(400_pm),
                     .scale = Coordinate{4., 4., 4.}, .periodic_boundaries = periodic
                 });
-                check_implicit(Specification{
+                check_stencils(Specification{
                     .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                     .orientation = Indices{1, 1, 1},
                     .scale = Coordinate{3., 3., 3.}, .periodic_boundaries = periodic
@@ -233,9 +199,9 @@ namespace
             }
         };
 
-        "implicit geometry supports longer stencils and thin open axes"_test = [] {
+        "offset stencils support longer neighborhoods and thin open axes"_test = [] {
             using enum math::Axis;
-            check_implicit(Specification{
+            check_stencils(Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cP>(400_pm),
                 .scale = Coordinate{6., 6., 1.}, .periodic_boundaries = x | y,
                 .neighbor_cutoff = 800_pm
@@ -250,52 +216,47 @@ namespace
                 .periodic_boundaries = y | z
             };
             Geometry geometry{specification};
-            ut::expect(geometry.representation() == Representation::explicit_);
             for (auto site : geometry.sites())
                 ut::expect(geometry.shape().contains(site.position()));
             check_neighbor_graph(geometry);
-            specification.representation = Representation::implicit;
-            ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
-
+            check_stencils(specification);
             // A fractional period cannot be wrapped by an integer cell translation.
             specification.periodic_boundaries = x | y | z;
-            for (auto representation : {Representation::automatic, Representation::explicit_, Representation::implicit})
-            {
-                specification.representation = representation;
-                ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
-            }
+            ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
+        };
+
+        "fractional multi-axis FCC cells preserve packed neighbor offsets"_test = [] {
+            check_stencils(Specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate{3.5, 2.75, 4.}, .periodic_boundaries = math::Axis::z
+            });
         };
 
         "one periodic cell wraps neighboring basis sites"_test = [] {
             auto cell{UnitCell::conventional<Bravais::cP>(400_pm)};
             cell.insert(Coordinate{0.45, 0., 0.});
             cell.insert(Coordinate{0.55, 0., 0.});
-            for (auto representation : {Representation::explicit_, Representation::implicit})
-            {
-                Geometry geometry{Specification{
-                    .unit_cell = cell, .periodic_boundaries = math::Axis::x,
-                    .neighbor_cutoff = 60_pm, .representation = representation
-                }};
-                ut::expect(geometry.size() == 3u);
-                auto histogram{geometry.topology().degree_histogram()};
-                ut::expect(histogram[0] == 1u);
-                ut::expect(histogram[1] == 2u);
-            }
+            Geometry geometry{Specification{
+                .unit_cell = cell, .periodic_boundaries = math::Axis::x,
+                .neighbor_cutoff = 60_pm
+            }};
+            ut::expect(geometry.size() == 3u);
+            auto histogram{geometry.topology().degree_histogram()};
+            ut::expect(histogram[0] == 1u);
+            ut::expect(histogram[1] == 2u);
         };
 
-        "large implicit fcc geometry stores one stencil byte per site"_test = [] {
+        "large periodic fcc geometry stores one stencil byte per site"_test = [] {
             using enum math::Axis;
             Geometry geometry{Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                .scale = Coordinate::all(100.), .periodic_boundaries = x | y | z,
-                .representation = Representation::implicit
+                .scale = Coordinate::all(100.), .periodic_boundaries = x | y | z
             }, geometry::Storage::none};
             ut::expect(geometry.size() == std::size_t{4'000'000});
             ut::expect(geometry.topology().stencil_id_storage_bytes() == geometry.size());
             ut::expect(geometry.stored_basis_count() == 0u);
             ut::expect(geometry.stored_position_count() == 0u);
             ut::expect(geometry.storage() == geometry::Storage::none);
-            ut::expect(geometry.topology().indices().empty());
             for (Index index : {Index{0}, Index{1'999'999}, Index{3'999'999}})
             {
                 ut::expect(geometry.neighbor_count(index) == 12u);
@@ -304,16 +265,17 @@ namespace
             }
         };
 
-        "wide implicit stencil identifiers preserve longer FCC neighborhoods"_test = [] {
+        "compact stencil identifiers preserve longer FCC neighborhoods"_test = [] {
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Coordinate::all(6.),
-                .neighbor_cutoff = 800_pm,
-                .representation = Representation::implicit
+                .neighbor_cutoff = 800_pm
             };
             Geometry geometry{specification, geometry::Storage::none};
-            ut::expect(geometry.topology().stencil_id_storage_bytes() == 2 * geometry.size());
-            check_implicit(specification);
+            const auto count{geometry.topology().stencil_count()};
+            ut::expect(geometry.topology().stencil_id_storage_bytes() ==
+                (count <= 256 ? geometry.size() : 2 * geometry.size()));
+            check_stencils(specification);
         };
 
         "fcc nonperiodic neighbors match independent geometric search"_test = [] {
@@ -357,14 +319,10 @@ namespace
             using enum math::Axis;
             auto geometry{ make_geometry<Bravais::cF>(x | y | z) };
             auto const& sites{ geometry.sites() };
-            auto const& neighbors{ geometry.topology().indices() };
-            ut::expect(ut::eq(neighbors.size(), 12 * sites.size()));
-            // The supported standard libraries reserve the requested capacity.
+            ut::expect(geometry.topology().stencil_count() < sites.size());
             ut::expect(geometry.stored_position_count() == sites.size());
             ut::expect(geometry.stored_basis_count() == sites.size());
-            ut::expect(ut::eq(neighbors.capacity(), neighbors.size()));
-            ut::expect(geometry.topology().uniform_degree() == Topology::Offset{ 12 });
-            ut::expect(geometry.topology().offset(sites.size()) == neighbors.size());
+            ut::expect(geometry.topology().uniform_degree() == std::size_t{12});
             check_neighbor_graph(geometry, 12);
         };
 
@@ -375,8 +333,7 @@ namespace
                 .unit_cell = cell,
                 .scale = Parameters::all(1600_pm),
                 .periodic_boundaries = x | y | z,
-                .neighbor_cutoff = 600_pm,
-                .representation = Representation::explicit_
+                .neighbor_cutoff = 600_pm
             } };
             ut::expect(ut::eq(geometry.topology().size(), geometry.sites().size()));
             for (auto const& site : geometry.sites())
@@ -385,14 +342,12 @@ namespace
             Geometry isolated{ Specification{
                 .unit_cell = cell,
                 .scale = Parameters::all(800_pm),
-                .neighbor_cutoff = 100_pm,
-                .representation = Representation::explicit_
+                .neighbor_cutoff = 100_pm
             } };
             ut::expect(not isolated.sites().empty());
             ut::expect(isolated.topology().size() == isolated.sites().size());
-            ut::expect(isolated.topology().uniform_degree() == Topology::Offset{ 0 });
-            ut::expect(isolated.topology().indices().empty());
-            ut::expect(isolated.topology().offset(static_cast<Index>(isolated.sites().size())) == 0u);
+            ut::expect(isolated.topology().uniform_degree() == std::size_t{0});
+            ut::expect(isolated.topology().stencil_count() == 1u);
             for (auto const& site : isolated.sites())
                 ut::expect(isolated.neighbors(site.index()).empty());
         };
@@ -591,59 +546,53 @@ namespace
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Parameters::all(1600_pm),
-                .periodic_boundaries = x | y | z,
-                .representation = Representation::explicit_
+                .periodic_boundaries = x | y | z
             };
-            for (auto representation : {Representation::explicit_, Representation::implicit})
-            {
-                specification.representation = representation;
-                auto const full{std::make_shared<Geometry const>(specification)};
-                for (bool positions : { false, true })
-                    for (bool basis : { false, true })
+            auto const full{std::make_shared<Geometry const>(specification)};
+            for (bool positions : { false, true })
+                for (bool basis : { false, true })
+                {
+                    const auto data{(positions ? geometry::Storage::positions : geometry::Storage::none) |
+                        (basis ? geometry::Storage::basis_indices : geometry::Storage::none)};
+                    auto const geometry{std::make_shared<Geometry const>(specification, data)};
+                    ut::expect(geometry->has_storage(data));
+                    ut::expect(geometry->has_storage(geometry::Storage::none));
+                    ut::expect(geometry->has_storage(geometry::Storage::all) == (positions and basis));
+                    ut::expect(geometry->storage() == data);
+                    ut::expect(geometry->has_positions() == positions);
+                    ut::expect(geometry->has_basis_indices() == basis);
+                    ut::expect(geometry->stored_position_count() == (positions ? geometry->size() : 0u));
+                    ut::expect(geometry->stored_basis_count() == (basis ? geometry->size() : 0u));
+                    ut::expect(geometry->size() == full->size());
+                    ut::expect(geometry->sites().size() == full->size());
+                    ut::expect(geometry->topology().stencil_count() == full->topology().stencil_count());
+
+                    for (auto site : geometry->sites())
                     {
-                        const auto data{(positions ? geometry::Storage::positions : geometry::Storage::none) |
-                            (basis ? geometry::Storage::basis_indices : geometry::Storage::none)};
-                        auto const geometry{std::make_shared<Geometry const>(specification, data)};
-                        ut::expect(geometry->has_storage(data));
-                        ut::expect(geometry->has_storage(geometry::Storage::none));
-                        ut::expect(geometry->has_storage(geometry::Storage::all) == (positions and basis));
-                        ut::expect(geometry->storage() == data);
-                        ut::expect(geometry->has_positions() == positions);
-                        ut::expect(geometry->has_basis_indices() == basis);
-                        ut::expect(geometry->stored_position_count() == (positions ? geometry->size() : 0u));
-                        ut::expect(geometry->stored_basis_count() == (basis ? geometry->size() : 0u));
-                        ut::expect(geometry->size() == full->size());
-                        ut::expect(geometry->sites().size() == full->size());
-                        ut::expect(geometry->topology().indices() == full->topology().indices());
-
-                        for (auto site : geometry->sites())
-                        {
-                            ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
-                                full->neighbors(site.index())));
-                            if (positions)
-                                ut::expect(site.position() == full->position(site.index()));
-                            if (basis)
-                                ut::expect(site.basis_index() == full->basis_index(site.index()));
-                        }
-
+                        ut::expect(std::ranges::equal(geometry->neighbors(site.index()),
+                            full->neighbors(site.index())));
                         if (positions)
-                            ut::expect(geometry->center_site().index() == full->center_site().index());
-
+                            ut::expect(site.position() == full->position(site.index()));
+                        if (basis)
+                            ut::expect(site.basis_index() == full->basis_index(site.index()));
                     }
-            }
+
+                    if (positions)
+                        ut::expect(geometry->center_site().index() == full->center_site().index());
+
+                }
         };
 
         "nonuniform topology can discard all site data"_test = [] {
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                .scale = Parameters::all(1600_pm),
-                .representation = Representation::explicit_
+                .scale = Parameters::all(1600_pm)
             };
             Geometry full{ specification };
             Geometry compact{specification, geometry::Storage::none};
             ut::expect(not compact.topology().uniform_degree().has_value());
             ut::expect(compact.size() == full.size());
-            ut::expect(compact.topology().indices() == full.topology().indices());
+            ut::expect(compact.topology().stencil_count() == full.topology().stencil_count());
             for (auto site : compact.sites())
                 ut::expect(std::ranges::equal(compact.neighbors(site.index()),
                     full.neighbors(site.index())));

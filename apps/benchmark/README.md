@@ -61,6 +61,6 @@ For controlled comparisons, match hardware, compiler, model parameters, initial 
 
 See [historical reference measurements](RESULTS.md) for earlier dealloying results. They are not measurements of the current benchmark suite.
 
-## Comparing lattice representations
+## Geometry construction
 
-Select the representation in the benchmark's setup specifications. The default follows `lattice::Specification`; forced implicit construction rejects unsupported geometries. Compare timings and memory for the same workload; different site orderings do not generally produce identical seeded trajectories across representations. Geometry data requirements are resolved before timing construction.
+Geometry data requirements are resolved before timing construction. All lattices use compact neighbor-offset stencils.

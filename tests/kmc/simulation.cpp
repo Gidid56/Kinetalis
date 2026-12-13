@@ -647,7 +647,6 @@ namespace
 
         "topology-only geometry preserves position-independent seeded trajectories"_test = [] {
             auto setup{ make_setup() };
-            setup.geometry->representation = lattice::Representation::explicit_;
             setup.prepare_geometry(lattice::geometry::Storage::all);
             TestSimulation full{ setup };
             setup.initializer_geometry_storage = lattice::geometry::Storage::none;

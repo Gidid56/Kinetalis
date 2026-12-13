@@ -3,6 +3,7 @@
 #include <ranges>
 #include <cassert>
 #include <string_view>
+#include <utility>
 #include "site.h"
 #include "topology.h"
 #include "specification.h"
@@ -37,10 +38,6 @@ public:
     auto neighbor_cutoff() const noexcept { return specification_.neighbor_cutoff; }
 
     std::size_t size() const noexcept { return topology_.size(); }
-    Representation representation() const noexcept
-    {
-        return topology_.is_implicit() ? Representation::implicit : Representation::explicit_;
-    }
     geometry::Storage storage() const noexcept { return storage_; }
     bool has_storage(geometry::Storage required) const noexcept { return (storage() & required) == required; }
     bool has_positions() const noexcept { return has_storage(geometry::Storage::positions); }
@@ -89,7 +86,11 @@ public:
     }
 
 private:
-    void construct(shape::Parallelepiped const& tile);
+    Cell cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const;
+    std::pair<std::vector<Index>, std::size_t> construct_sites(shape::Parallelepiped const& tile,
+        Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
+        std::span<Index const> originals);
+    void align();
     Distance effective_cutoff() const;
 
     Specification const specification_;

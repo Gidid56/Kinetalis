@@ -31,8 +31,6 @@ namespace
             for (std::size_t axis{}; axis < 3; ++axis)
             {
                 const auto v{translation[axis]};
-                if (std::abs(v - std::round(v)) > tolerance * std::max(1., std::abs(v)))
-                    throw std::domain_error{"Computational cell must translate the original lattice."};
                 lower[axis] += std::min(0., v);
                 upper[axis] += std::max(0., v);
             }
@@ -71,17 +69,20 @@ Geometry::Geometry(Specification specification, geometry::Storage storage)
     neighbor_cutoff().validate<physics::Domain::positive>();
     auto const tile{shape_};
     std::visit([this](auto const& scale) { shape_.scale(scale); }, specification_.scale);
-    construct(tile);
-}
 
-// Construct the sites once, independently of connectivity storage.
-void Geometry::construct(shape::Parallelepiped const& tile)
-{
     const auto cutoff{effective_cutoff()};
     auto factors{(shape_.parameters() / tile.parameters()).values()};
     const bool rectangular{tile.is_rectangular()};
+    const auto cells{cell_counts(factors, rectangular, cutoff)};
+    auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile, has_basis_indices())};
+    auto const [mapping, count]{construct_sites(tile, cells, factors, basis, originals)};
+    if (rectangular) align();
+    topology_.construct(tile, basis, cells, mapping, count, periodic_boundaries(), cutoff);
+}
+
+Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const
+{
     Cell cells{};
-    bool complete{true};
     for (std::size_t axis{}; axis < 3; ++axis)
     {
         const bool periodic{(periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
@@ -91,12 +92,18 @@ void Geometry::construct(shape::Parallelepiped const& tile)
         if (periodic and (not rectangular or not integral or shape_.parameters()[axis] <= 2 * cutoff))
             throw std::domain_error{"Periodic axes require a rectangular, commensurate domain exceeding twice the neighbor cutoff."};
         if (integral) factor = rounded;
-        else complete = false;
         cells[axis] = math::round<std::int64_t>(std::ceil(factor));
     }
 
     (void)cell::site_count(cells);
-    auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile, has_basis_indices())};
+    return cells;
+}
+
+std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Parallelepiped const& tile,
+    Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
+    std::span<Index const> originals)
+{
+    const bool complete{std::ranges::all_of(factors, [](double f) { return f == std::floor(f); })};
     const auto candidates{cell::site_count(cells, basis.size())};
     std::vector<Index> mapping;
     if (not complete) mapping.resize(candidates, std::numeric_limits<Index>::max());
@@ -108,7 +115,6 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     }
 
     const auto origin{shape_.position(Coordinate{})};
-    const auto transform{rectangular ? shape_.reciprocal_basis().normalized_rows().values() : CoordinateBasis::identity()};
     Index next{};
     if (not complete or has_positions() or has_basis_indices())
         cell::for_each(cells, [&](Cell const& c) {
@@ -121,17 +127,19 @@ void Geometry::construct(shape::Parallelepiped const& tile)
                     mapping[cell::address(c, cells, basis.size(), b)] = next++;
                 }
                 if (has_positions())
-                {
-                    const auto position{origin + tile.vectors().transpose_dot(coordinate + basis[b])};
-                    positions_.push_back(rectangular
-                        ? shape_.center() + transform.dot(position - shape_.center()) : position);
-                }
+                    positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[b]));
                 if (has_basis_indices()) basis_indices_.push_back(originals[b]);
             }
         });
-    if (rectangular) shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
-    topology_.construct(tile, basis, cells, mapping, complete ? candidates : next,
-        periodic_boundaries(), cutoff, specification_.representation);
+    return {std::move(mapping), complete ? candidates : next};
+}
+
+void Geometry::align()
+{
+    const auto transform{shape_.reciprocal_basis().normalized_rows().values()};
+    for (auto& position : positions_)
+        position = shape_.center() + transform.dot(position - shape_.center());
+    shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
 }
 
 Distance Geometry::effective_cutoff() const
@@ -178,7 +186,6 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         "Periodic boundaries = {}\n"
         "Neighbor cutoff = {:nm}\n"
         "Site count = {}\n"
-        "Representation = {}\n"
         "Site positions available = {}\n"
         "Basis indices available = {}\n"
         "Center = {:nm}\n"
@@ -189,7 +196,7 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         geometry.periodic_boundaries() == math::Axis::none
             ? std::string{ "none" } : std::string{ magic_enum::enum_flags_name(geometry.periodic_boundaries()) },
         geometry.neighbor_cutoff(), geometry.size(),
-        magic_enum::enum_name(geometry.representation()), geometry.has_positions(), geometry.has_basis_indices(),
+        geometry.has_positions(), geometry.has_basis_indices(),
         geometry.shape().center(), geometry.shape().parameters(), geometry.shape().vectors()) };
 
     for (auto const& [degree, count] : geometry.topology().degree_histogram())

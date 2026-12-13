@@ -163,7 +163,6 @@ namespace
         setup.seed = seed;
         std::println("\n=== {} | {} | {} {}s/run ===", label, Simulation::algorithm_name, target,
             attempt_based ? "attempt" : "accepted step");
-        std::println("  Geometry representation: {}", magic_enum::enum_name(setup.geometry->representation));
         if constexpr (requires { Simulation::caches_site_rates; })
             std::println("  Site-rate cache: {}", Simulation::caches_site_rates);
 

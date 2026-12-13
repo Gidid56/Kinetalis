@@ -69,7 +69,6 @@ namespace
         "only declared observer data is validated on an existing geometry"_test = [] {
             using lattice::geometry::Storage;
             auto setup{make_setup()};
-            setup.geometry->representation = lattice::Representation::explicit_;
             setup.initializer_geometry_storage = Storage::none;
             setup.prepare_geometry(Storage::none);
             TestSimulation sim{setup};
@@ -122,7 +121,6 @@ namespace
 
         "shared geometry must match specification and required data"_test = [] {
             auto setup{make_setup()};
-            setup.geometry->representation = lattice::Representation::explicit_;
             setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
             auto geometry{setup.create_geometry()};
             simulation::RNG rng{setup.seed};

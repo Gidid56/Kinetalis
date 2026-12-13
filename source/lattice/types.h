@@ -62,7 +62,6 @@ namespace lattice
     struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
-    enum class Representation { automatic, explicit_, implicit };
     namespace geometry
     {
         enum class Storage : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };

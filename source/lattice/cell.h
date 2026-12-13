@@ -82,24 +82,24 @@ namespace lattice::cell
         return target;
     }
 
-    constexpr std::int64_t class_count(std::int64_t n, std::int64_t r)
+    struct Classes
     {
-        return r >= n / 2 ? n : 2 * r + 1;
-    }
+        std::vector<std::int64_t> representatives;
+        std::vector<std::int64_t> ids;
+    };
 
-    constexpr std::int64_t boundary_class(std::int64_t c, std::int64_t n, std::int64_t r)
+    // Cells within the neighbor reach of either boundary have distinct
+    // representatives; all remaining cells share the interior representative.
+    inline Classes classify(std::int64_t count, std::int64_t reach)
     {
-        if (r >= n / 2 or c < r) return c;
-        return c >= n - r ? r + 1 + c - (n - r) : r;
-    }
-
-    constexpr std::int64_t representative(std::int64_t c, std::int64_t n, std::int64_t r)
-    {
-        return r >= n / 2 or c <= r ? c : n - r + c - (r + 1);
-    }
-
-    constexpr std::int64_t population(std::int64_t c, std::int64_t n, std::int64_t r)
-    {
-        return r < n / 2 and c == r ? n - 2 * r : 1;
+        Classes result;
+        result.ids.reserve(static_cast<std::size_t>(count));
+        for (std::int64_t i{}; i < count; ++i)
+        {
+            if (i <= reach or i >= count - reach)
+                result.representatives.push_back(i);
+            result.ids.push_back(static_cast<std::int64_t>(result.representatives.size() - 1));
+        }
+        return result;
     }
 }

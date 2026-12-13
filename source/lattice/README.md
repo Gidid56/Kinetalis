@@ -25,7 +25,7 @@ for (auto const& site : geometry.sites())
 
 - [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` defines an ordered coordinate basis; each site's `basis_index()` identifies its basis coordinate.
 - [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
-- [Geometry](geometry.h) and [topology](topology.h): linear cell indexing with explicit adjacency or shared offset stencils, and periodic displacement.
+- [Geometry](geometry.h) and [topology](topology.h): linear cell indexing with shared offset stencils, and periodic displacement.
 
 See the [geometry tests](../../tests/lattice/) for regression checks.
 
@@ -41,8 +41,7 @@ The realized shape may differ from the requested dimensions.
 Geometry-data requirements are derived from the model, initializer and observers rather
 than being part of the specification. For direct geometry construction, the optional
 second argument is `geometry::Storage` (default `all` for direct geometry construction).
-Simulations retain no site data unless a consumer declares a requirement. Both
-topology representations independently retain requested Cartesian positions and
+Simulations retain no site data unless a consumer declares a requirement. Geometry independently retains requested Cartesian positions and
 original basis indices in separate arrays. Positions occupy 24 bytes per site
 with double precision. Basis indices use the smallest unsigned integer width
 that accommodates the original unit-cell basis (normally one byte per site).
@@ -83,20 +82,16 @@ cell repetitions and exceed twice the cutoff; periodic domains must be rectangul
 Nontrivial Miller rotations use cubic unit cells, and rectangular boxes align
 with the Cartesian axes.
 
-`Specification::representation` selects connectivity storage only. The default,
-`Representation::automatic`, uses shared neighbor-offset stencils for complete
-cells and explicit adjacency for fractional open cells. `Representation::implicit` requires the shared-stencil backend;
-`Representation::explicit_` selects explicit adjacency. The site and neighbor
-order is identical for a complete domain in both representations. Shared
-stencils store one identifier per site, using the smallest integer width that
-accommodates the table count. Neighbor access uses this identifier directly. Explicit adjacency
-stores native-size neighbor indices and offsets for nonuniform degrees.
+Topology stores relative neighbor offsets in shared stencils and one compact stencil
+identifier per site. Complete cells reuse representative neighborhoods away from
+boundaries. Fractional open cells resolve packed site addresses individually.
+Equal offset lists share a stencil in either case. Identifiers use the smallest
+unsigned integer width that accommodates the stencil count.
 No Hilbert ordering or per-site spatial neighbor search is needed.
 
 Requested Cartesian positions and original basis indices share the same site
 order. `position()` and `positions()` return constant references; `sites()`
-provides indexed site iteration. Raw adjacency offsets require the explicit
-backend; this precondition is asserted in debug builds. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
+provides indexed site iteration. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
 The representable signed addressing range limits the total number of sites;
 there is no separate fixed limit on the basis size or stencil-table count.
 
@@ -109,8 +104,7 @@ requirements. Batch execution prepares the setup before constructing shared geom
 the viewer additionally requests physical visualization data. For direct simulation
 use, call `prepare_geometry` before construction if automatic retention is desired.
 Undeclared requirements default to `geometry::Storage::none`. Configurable recorders
-derive their requirements from the selected output format. Both backends retain
-only requested data. `Geometry::storage()` reports the available data flags and
+derive their requirements from the selected output format. Geometry retains only requested data. `Geometry::storage()` reports the available data flags and
 `Geometry::has_storage(required)` checks whether all requested flags are available.
 Analysis plans validate the combined observer requirements before execution.
 

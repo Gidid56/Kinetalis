@@ -10,8 +10,7 @@
 
 namespace lattice
 {
-    // Explicit indices use a zero base. Implicit offsets use unsigned modular
-    // arithmetic: source + offset recovers the valid target index.
+    // Unsigned modular arithmetic: source + offset recovers the target index.
     class NeighborRange : public std::ranges::view_interface<NeighborRange>
     {
         std::span<Index const> offsets_;
@@ -19,7 +18,6 @@ namespace lattice
 
     public:
         NeighborRange() = default;
-        explicit NeighborRange(std::span<Index const> indices) : offsets_{indices} {}
         NeighborRange(Index source, std::span<Index const> offsets)
             : offsets_{offsets}, source_{source} {}
 
@@ -56,64 +54,32 @@ inline constexpr bool std::ranges::enable_borrowed_range<lattice::NeighborRange>
 class lattice::Topology
 {
 public:
-    using Offset = std::size_t;
-
-    std::size_t size() const noexcept { return site_count_; }
-    std::optional<Offset> uniform_degree() const noexcept { return uniform_degree_; }
-
-    bool is_implicit() const noexcept { return not stencils_.empty(); }
-
-    std::size_t stencil_id_storage_bytes() const noexcept
-    {
-        return stencil_ids_.storage_bytes();
-    }
+    std::size_t size() const noexcept { return stencil_ids_.size(); }
+    auto uniform_degree() const noexcept { return uniform_degree_; }
+    std::size_t stencil_count() const noexcept { return stencils_.size(); }
+    std::size_t stencil_id_storage_bytes() const noexcept { return stencil_ids_.storage_bytes(); }
 
     NeighborRange neighbors(Index index) const
     {
         assert(index < size());
-        if (is_implicit())
-            return {index, stencils_[stencil_ids_[index]]};
-        if (uniform_degree_)
-            return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
-                index * *uniform_degree_, *uniform_degree_)};
-
-        const auto first{ offsets_[index] };
-        return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
-            first, offsets_[index + 1] - first)};
+        return {index, stencils_[stencil_ids_[index]]};
     }
 
     std::size_t degree(Index index) const
     {
         assert(index < size());
-        if (uniform_degree_) return *uniform_degree_;
-        return neighbors(index).size();
+        return uniform_degree_ ? *uniform_degree_ : neighbors(index).size();
     }
-    // The terminal offset (index == size()) is valid as well.
-    Offset offset(Index index) const
-    {
-        assert(not is_implicit() and index <= size());
-        return uniform_degree_ ? index * *uniform_degree_ : offsets_[index];
-    }
-    Neighbors const& indices() const noexcept { return neighbors_; }
-    std::map<std::size_t, std::size_t> degree_histogram() const;
+
+    auto const& degree_histogram() const noexcept { return degree_histogram_; }
 
 private:
     friend class Geometry;
     void construct(shape::Parallelepiped const&, std::span<Coordinate const>,
-        Cell const&, std::span<Index const>,
-        std::size_t site_count, math::Axis, Distance, Representation);
-
-    void store_stencils(Cell const& cells,
-        Cell const& reach, Cell const& classes,
-        std::size_t basis_count, std::size_t tables, auto const& visit_neighbors);
-    void store_adjacency(Cell const& cells,
-        std::size_t basis_count, auto const& bonds, auto const& index, auto const& visit_neighbors);
+        Cell const&, std::span<Index const>, std::size_t site_count, math::Axis, Distance);
 
     std::vector<Neighbors> stencils_;
     utility::CompactIndices stencil_ids_;
-    std::map<std::size_t, std::size_t> stencil_degree_histogram_;
-    std::size_t site_count_{};
-    std::optional<Offset> uniform_degree_{ 0 };
-    std::vector<Offset> offsets_;
-    Neighbors neighbors_;
+    std::optional<std::size_t> uniform_degree_{0};
+    std::map<std::size_t, std::size_t> degree_histogram_;
 };

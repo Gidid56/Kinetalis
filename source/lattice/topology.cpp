@@ -5,7 +5,6 @@
 #include <cmath>
 #include <limits>
 #include <utility>
-#include <stdexcept>
 
 using namespace lattice;
 
@@ -40,113 +39,82 @@ namespace
     }
 }
 
-void Topology::store_stencils(Cell const& cells,
-    Cell const& reach, Cell const& classes,
-    std::size_t basis_count, std::size_t tables, auto const& visit_neighbors)
-{
-    stencils_.resize(tables);
-    std::size_t table{};
-    cell::for_each(classes, [&](Cell const& c) {
-        const Cell source{cell::representative(c[0], cells[0], reach[0]), cell::representative(c[1], cells[1], reach[1]), cell::representative(c[2], cells[2], reach[2])};
-        for (std::size_t b{}; b < basis_count; ++b)
-        {
-            auto& offsets{stencils_[table++]};
-            const auto i{cell::address(source, cells, basis_count, b)};
-            visit_neighbors(source, b, [&](Index j) { offsets.push_back(j - i); });
-            stencil_degree_histogram_[offsets.size()] +=
-                cell::population(c[0], cells[0], reach[0]) * cell::population(c[1], cells[1], reach[1]) * cell::population(c[2], cells[2], reach[2]);
-        }
-    });
-    uniform_degree_ = stencil_degree_histogram_.size() == 1
-        ? std::optional<Offset>{stencil_degree_histogram_.begin()->first} : std::nullopt;
-
-    stencil_ids_ = utility::CompactIndices{tables - 1};
-    stencil_ids_.reserve(size());
-    cell::for_each(cells, [&](Cell const& c) {
-        const Cell cls{cell::boundary_class(c[0], cells[0], reach[0]),
-            cell::boundary_class(c[1], cells[1], reach[1]), cell::boundary_class(c[2], cells[2], reach[2])};
-        for (std::size_t b{}; b < basis_count; ++b)
-            stencil_ids_.push_back(cell::address(cls, classes, basis_count, b));
-    });
-}
-
-void Topology::store_adjacency(Cell const& cells,
-    std::size_t basis_count, auto const& bonds, auto const& index, auto const& visit_neighbors)
-{
-    // Explicit adjacency uses the same shifts, including partially filled cells.
-    std::size_t degree{};
-    for (auto const& local : bonds) degree = std::max(degree, local.size());
-    if (degree != 0 and size() > neighbors_.max_size() / degree)
-        throw std::length_error{"Neighbor storage is too large."};
-    neighbors_.reserve(size() * degree);
-    offsets_.reserve(size() + 1);
-    offsets_.push_back(0);
-    cell::for_each(cells, [&](Cell const& c) {
-        for (std::size_t b{}; b < basis_count; ++b)
-        {
-            const auto i{index(c, b)};
-            if (i == std::numeric_limits<Index>::max()) continue;
-            const auto first{neighbors_.size()};
-            visit_neighbors(c, b, [&](Index j) { neighbors_.push_back(j); });
-            const auto n{neighbors_.size() - first};
-            if (i == 0) uniform_degree_ = n;
-            else if (uniform_degree_ != n) uniform_degree_.reset();
-            offsets_.push_back(neighbors_.size());
-        }
-    });
-    if (uniform_degree_) std::vector<Offset>{}.swap(offsets_);
-    neighbors_.shrink_to_fit();
-}
-
 void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,
     Cell const& cells, std::span<Index const> mapping,
-    std::size_t site_count, math::Axis periodic, Distance cutoff, Representation representation)
+    std::size_t site_count, math::Axis periodic, Distance cutoff)
 {
-    site_count_ = site_count;
-    constexpr auto missing{std::numeric_limits<Index>::max()};
     auto const [bonds, reach]{neighbor_shifts(tile, basis, cells, periodic, cutoff)};
+    constexpr auto missing{std::numeric_limits<Index>::max()};
+    const auto basis_count{basis.size()};
 
     auto index = [&](Cell const& c, std::size_t b) {
-        const auto i{cell::address(c, cells, basis.size(), b)};
+        const auto i{cell::address(c, cells, basis_count, b)};
         return mapping.empty() ? i : mapping[i];
     };
-    auto visit_neighbors = [&](Cell const& source, std::size_t b, auto&& visit) {
+
+    auto stencil = [&](Cell const& source, std::size_t b) {
+        Neighbors offsets;
         const auto i{index(source, b)};
         for (auto const& bond : bonds[b])
-        {
-            const auto target{cell::neighbor(source, bond.cell, cells, periodic)};
-            if (not target) continue;
-            const auto j{index(*target, bond.basis)};
-            if (j != missing and j != i) visit(j);
-        }
+            if (auto target{cell::neighbor(source, bond.cell, cells, periodic)})
+            {
+                const auto j{index(*target, bond.basis)};
+                if (j != missing and j != i) offsets.push_back(j - i);
+            }
+        return offsets;
     };
 
-    // Complete cells share stencils. Partial cells require explicit addressing.
-    if (mapping.empty() and representation != Representation::explicit_)
+    // Complete cells share representatives away from the boundary. With a
+    // packed partial domain, each cell must be considered independently.
+    std::array<cell::Classes, 3> axes;
+    Cell classes{};
+    for (std::size_t axis{}; axis < 3; ++axis)
     {
-        Cell classes{};
-        for (std::size_t axis{}; axis < 3; ++axis)
-            classes[axis] = cell::class_count(cells[axis], reach[axis]);
-        store_stencils(cells, reach, classes, basis.size(),
-            cell::site_count(classes, basis.size()), visit_neighbors);
+        axes[axis] = cell::classify(cells[axis], mapping.empty() ? reach[axis] : cells[axis]);
+        classes[axis] = static_cast<std::int64_t>(axes[axis].representatives.size());
     }
-    else
-    {
-        if (representation == Representation::implicit)
-            throw std::domain_error{"Implicit topology requires complete cells."};
-        store_adjacency(cells, basis.size(), bonds, index, visit_neighbors);
-    }
-}
 
-std::map<std::size_t, std::size_t> Topology::degree_histogram() const
-{
-    std::map<std::size_t, std::size_t> counts;
-    if (uniform_degree_)
+    // Intern equal offset lists, including those from distinct basis sites.
+    std::map<Neighbors, Index> unique;
+    std::vector<Index> ids;
+    ids.reserve(cell::site_count(classes, basis_count));
+    cell::for_each(classes, [&](Cell const& c) {
+        const Cell source{axes[0].representatives[c[0]],
+            axes[1].representatives[c[1]], axes[2].representatives[c[2]]};
+        for (std::size_t b{}; b < basis_count; ++b)
+        {
+            if (index(source, b) == missing)
+            {
+                ids.push_back(missing);
+                continue;
+            }
+            ids.push_back(unique.try_emplace(stencil(source, b), unique.size()).first->second);
+        }
+    });
+
+    stencils_.resize(unique.size());
+    while (not unique.empty())
     {
-        counts[*uniform_degree_] = size();
-        return counts;
+        auto entry{unique.extract(unique.begin())};
+        stencils_[entry.mapped()] = std::move(entry.key());
     }
-    if (is_implicit()) return stencil_degree_histogram_;
-    for (Index i{}; i < size(); ++i) ++counts[degree(i)];
-    return counts;
+
+    // Store only compact IDs for retained sites, and count stencil populations.
+    stencil_ids_ = utility::CompactIndices{stencils_.empty() ? 0 : stencils_.size() - 1};
+    stencil_ids_.reserve(site_count);
+    std::vector<std::size_t> populations(stencils_.size());
+    cell::for_each(cells, [&](Cell const& c) {
+        const Cell cls{axes[0].ids[c[0]], axes[1].ids[c[1]], axes[2].ids[c[2]]};
+        for (std::size_t b{}; b < basis_count; ++b)
+        {
+            const auto id{ids[cell::address(cls, classes, basis_count, b)]};
+            if (id == missing) continue;
+            stencil_ids_.push_back(id);
+            ++populations[id];
+        }
+    });
+    for (std::size_t id{}; id < stencils_.size(); ++id)
+        degree_histogram_[stencils_[id].size()] += populations[id];
+    if (degree_histogram_.size() == 1) uniform_degree_ = degree_histogram_.begin()->first;
+    else if (not degree_histogram_.empty()) uniform_degree_.reset();
 }

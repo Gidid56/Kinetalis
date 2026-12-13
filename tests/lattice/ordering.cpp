@@ -23,8 +23,7 @@ namespace
     {
         return Geometry{ Specification{
             .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-            .scale = dimensions,
-            .representation = Representation::explicit_
+            .scale = dimensions
         } };
     }
 
@@ -95,23 +94,6 @@ namespace
             }
         };
 
-        "complete cells use a common site order in both representations"_test = [] {
-            Specification specification{
-                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                .scale = Coordinate{4., 6., 2.},
-                .representation = Representation::explicit_
-            };
-            Geometry explicit_geometry{specification};
-            specification.representation = Representation::implicit;
-            Geometry implicit_geometry{specification};
-            ut::expect(explicit_geometry.size() == implicit_geometry.size());
-            ut::expect(explicit_geometry.positions() == implicit_geometry.positions());
-            for (auto site : explicit_geometry.sites())
-            {
-                ut::expect(site.basis_index() == implicit_geometry.basis_index(site.index()));
-                ut::expect(std::ranges::equal(explicit_geometry.neighbors(site.index()),
-                    implicit_geometry.neighbors(site.index())));
-            }
-        };
+
     };
 }

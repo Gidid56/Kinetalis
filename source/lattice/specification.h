@@ -5,7 +5,7 @@
 
 namespace lattice
 {
-    // Physical geometry and representation, independent of its consumers.
+    // Physical geometry, independent of its consumers.
     struct Specification
     {
         UnitCell const unit_cell;
@@ -13,7 +13,6 @@ namespace lattice
         std::variant<Parameters, math::Vector<3>> scale{ math::Vector<3>::all(1.0) };
         math::Axis periodic_boundaries{ math::Axis::none };
         Distance neighbor_cutoff{ unit_cell.nearest_neighbor_distance() };
-        Representation representation{ Representation::automatic };
 
         bool operator==(Specification const& other) const
         {
@@ -23,7 +22,7 @@ namespace lattice
                 unit_cell.sites() == other.unit_cell.sites() and
                 orientation == other.orientation and scale == other.scale and
                 periodic_boundaries == other.periodic_boundaries and
-                neighbor_cutoff == other.neighbor_cutoff and representation == other.representation;
+                neighbor_cutoff == other.neighbor_cutoff;
         }
     };
 
