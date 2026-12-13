@@ -150,11 +150,6 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::bifurcation,
             small_overpotential_range, // critical_overpotential_range,
             { 0.02 }) };
-        for (auto& setup : setups)
-        {
-            setup.geometry->retain_positions = false;
-            setup.geometry->retain_basis_indices = false;
-        }
 
         Campaign campaign;
         campaign.name = "critical potential validation";

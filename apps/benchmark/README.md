@@ -60,3 +60,7 @@ Timings are arithmetic mean ± sample standard deviation. Resident memory is the
 For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the build metadata printed by the executable. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
 
 See [historical reference measurements](RESULTS.md) for earlier dealloying results. They are not measurements of the current benchmark suite.
+
+## Comparing lattice representations
+
+Pass `explicit`, `implicit`, or `automatic` as the executable's optional argument (default: automatic). Forced implicit construction rejects unsupported geometries. Compare timings and memory for the same workload; different site orderings do not generally produce identical seeded trajectories across representations. Geometry data requirements are resolved before timing construction.
