@@ -32,11 +32,11 @@ public:
     enum class Status { created, active, completed };
 
     Status status() const noexcept { return status_; }
-    lattice::geometry::Data geometry_data() const noexcept
+    lattice::geometry::Storage geometry_storage() const noexcept
     {
-        auto data{lattice::geometry::Data::none};
+        auto data{lattice::geometry::Storage::none};
         for (auto const& observer : observers_)
-            data = data | observer->geometry_requirements_;
+            data = data | observer->geometry_storage_;
         return data;
     }
 
@@ -109,7 +109,7 @@ public:
 
         auto& result = *observer;
         auto& base{static_cast<Observer&>(*observer)};
-        base.geometry_requirements_ = base.geometry_requirements_ | lattice::geometry::data_of<Observer_>;
+        base.geometry_storage_ = base.geometry_storage_ | lattice::geometry::storage_of<Observer_>;
         observers_.push_back(std::move(observer));
         return result;
     }
@@ -214,8 +214,8 @@ void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& s
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
 
-    if constexpr (requires { simulation.microstate().geometry().has_data(geometry_data()); })
-        if (not simulation.microstate().geometry().has_data(geometry_data()))
+    if constexpr (requires { simulation.microstate().geometry().has_storage(geometry_storage()); })
+        if (not simulation.microstate().geometry().has_storage(geometry_storage()))
             throw std::logic_error{"Analysis plan requires unavailable geometry data. Prepare the setup before constructing the simulation."};
 
     if (status_ == Status::active)

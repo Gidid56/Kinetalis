@@ -14,9 +14,9 @@ namespace
 {
     using namespace studies::catalysis;
 
-    static_assert(ZGBModel::geometry_data == lattice::geometry::Data::none);
-    static_assert(RuO2Model::geometry_data == lattice::geometry::Data::basis_indices);
-    static_assert(PdOModel::geometry_data == lattice::geometry::Data::basis_indices);
+    static_assert(ZGBModel::geometry_storage == lattice::geometry::Storage::none);
+    static_assert(RuO2Model::geometry_storage == lattice::geometry::Storage::basis_indices);
+    static_assert(PdOModel::geometry_storage == lattice::geometry::Storage::basis_indices);
 
     template <class Simulation_>
     void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,
@@ -28,11 +28,11 @@ namespace
         simulation::AnalysisPlan<Simulation_> plan;
         auto& coverage{plan.template add<analysis::Coverage>()};
         plan.template add<simulation::limit::Steps>().set_limit(1000);
-        ut::expect(plan.geometry_data() == lattice::geometry::Data::none);
+        ut::expect(plan.geometry_storage() == lattice::geometry::Storage::none);
         setup.prepare_geometry(plan);
-        ut::expect((setup.required_geometry_data() & lattice::geometry::Data::positions) == lattice::geometry::Data::none);
-        constexpr bool basis_required{(Simulation_::Model::geometry_data & lattice::geometry::Data::basis_indices) != lattice::geometry::Data::none};
-        ut::expect(((setup.required_geometry_data() & lattice::geometry::Data::basis_indices) != lattice::geometry::Data::none) == basis_required);
+        ut::expect((setup.required_geometry_storage() & lattice::geometry::Storage::positions) == lattice::geometry::Storage::none);
+        constexpr bool basis_required{(Simulation_::Model::geometry_storage & lattice::geometry::Storage::basis_indices) != lattice::geometry::Storage::none};
+        ut::expect(((setup.required_geometry_storage() & lattice::geometry::Storage::basis_indices) != lattice::geometry::Storage::none) == basis_required);
         Simulation_ sim{setup};
         auto const& state{sim.microstate()};
         ut::expect(state.geometry().representation() == representation);

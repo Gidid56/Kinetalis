@@ -24,7 +24,7 @@ namespace
     struct Model
     {
         using Microstate = State;
-        static constexpr auto geometry_data{lattice::geometry::Data::none};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::none};
     };
 
     simulation::Setup<Model> make_setup()
@@ -62,22 +62,22 @@ namespace
 
     struct PositionObserver : UnknownObserver
     {
-        static constexpr auto geometry_data{lattice::geometry::Data::positions};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
     };
 
     ut::suite<"simulation.setup"> tests = [] {
         "only declared observer data is validated on an existing geometry"_test = [] {
-            using lattice::geometry::Data;
+            using lattice::geometry::Storage;
             auto setup{make_setup()};
             setup.geometry->representation = lattice::Representation::explicit_;
-            setup.initializer_geometry_data = Data::none;
-            setup.prepare_geometry(Data::none);
+            setup.initializer_geometry_storage = Storage::none;
+            setup.prepare_geometry(Storage::none);
             TestSimulation sim{setup};
-            ut::expect(sim.microstate().geometry().data() == Data::none);
+            ut::expect(sim.microstate().geometry().storage() == Storage::none);
 
             simulation::AnalysisPlan<TestSimulation> plan;
             plan.add<UnknownObserver>();
-            ut::expect(plan.geometry_data() == Data::none);
+            ut::expect(plan.geometry_storage() == Storage::none);
             plan.validate_session(sim);
 
             plan.add<PositionObserver>();
@@ -123,7 +123,7 @@ namespace
         "shared geometry must match specification and required data"_test = [] {
             auto setup{make_setup()};
             setup.geometry->representation = lattice::Representation::explicit_;
-            setup.initializer_geometry_data = lattice::geometry::Data::positions;
+            setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
             auto geometry{setup.create_geometry()};
             simulation::RNG rng{setup.seed};
             auto changed{setup};
@@ -131,7 +131,7 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 (void)changed.create_microstate(rng, geometry);
             }));
-            auto compact{std::make_shared<lattice::Geometry const>(*setup.geometry, lattice::geometry::Data::none)};
+            auto compact{std::make_shared<lattice::Geometry const>(*setup.geometry, lattice::geometry::Storage::none)};
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 (void)setup.create_microstate(rng, compact);
             }));

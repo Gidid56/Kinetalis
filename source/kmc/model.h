@@ -21,8 +21,8 @@ namespace kmc
 
         static constexpr std::size_t slots_per_site{ Processes::slot_count };
         static constexpr bool cache_site_rates{ true };
-        static constexpr auto geometry_data{lattice::geometry::data_of<Kinetics> |
-            lattice::geometry::data_of<Processes>};
+        static constexpr auto geometry_storage{lattice::geometry::storage_of<Kinetics> |
+            lattice::geometry::storage_of<Processes>};
 
         explicit Model(Kinetics kinetics = Kinetics{}, Processes processes = Processes{})
             : kinetics_{ std::move(kinetics) },

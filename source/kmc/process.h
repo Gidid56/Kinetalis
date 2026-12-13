@@ -67,8 +67,8 @@ namespace kmc
     {
     public:
         static constexpr std::size_t slot_count{ (Processes_::slot_count + ... + std::size_t{}) };
-        static constexpr auto geometry_data{(lattice::geometry::Data::none | ... |
-            lattice::geometry::data_of<Processes_>)};
+        static constexpr auto geometry_storage{(lattice::geometry::Storage::none | ... |
+            lattice::geometry::storage_of<Processes_>)};
 
         template <class Microstate_>
         static constexpr bool compatible{ (IsProcess<Processes_, Microstate_> and ...) };

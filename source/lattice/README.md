@@ -40,7 +40,7 @@ The realized shape may differ from the requested dimensions.
 
 Geometry-data requirements are derived from the model, initializer and observers rather
 than being part of the specification. For direct geometry construction, the optional
-second argument is `geometry::Data` (default `all` for direct geometry construction).
+second argument is `geometry::Storage` (default `all` for direct geometry construction).
 Simulations retain no site data unless a consumer declares a requirement. Both
 topology representations independently retain requested Cartesian positions and
 original basis indices in separate arrays. Positions occupy 24 bytes per site
@@ -98,16 +98,16 @@ and fewer than 2^32 sites.
 
 ### Data requirements
 
-Models and observer types may declare a static `geometry_data` member of type
-`geometry::Data`. The analysis plan combines the observer requirements, and
+Models and observer types may declare a static `geometry_storage` member of type
+`geometry::Storage`. The analysis plan combines the observer requirements, and
 `Setup::prepare_geometry(plan)` combines them with model and initializer
 requirements. Batch execution prepares the setup before constructing shared geometry;
 the viewer additionally requests physical visualization data. For direct simulation
 use, call `prepare_geometry` before construction if automatic retention is desired.
-Undeclared requirements default to `geometry::Data::none`. Configurable recorders
+Undeclared requirements default to `geometry::Storage::none`. Configurable recorders
 derive their requirements from the selected output format. Both backends retain
-only requested data. `Geometry::data()` reports the available data flags and
-`Geometry::has_data(required)` checks whether all requested flags are available.
+only requested data. `Geometry::storage()` reports the available data flags and
+`Geometry::has_storage(required)` checks whether all requested flags are available.
 Analysis plans validate the combined observer requirements before execution.
 
 ### Numerical boundaries

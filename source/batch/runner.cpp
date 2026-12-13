@@ -138,7 +138,7 @@ namespace batch
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
         auto const [resolution, settings, data] = campaign.observer_settings(campaign_path_);
-        observer_data_ = data;
+        observer_storage_ = data;
         file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);
         file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
@@ -229,7 +229,7 @@ namespace batch
                         terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                     if (replicate_index == 0) dispatch_geometry_.reset();
                     if (not dispatch_geometry_)
-                        dispatch_geometry_ = campaign.create_geometry(setup_index, observer_data_);
+                        dispatch_geometry_ = campaign.create_geometry(setup_index, observer_storage_);
 
                     // Only the not-yet-dispatched replicates need the runner's
                     // reference. Active simulations retain their own ownership.

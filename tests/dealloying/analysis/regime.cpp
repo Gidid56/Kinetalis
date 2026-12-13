@@ -43,7 +43,7 @@ namespace
             using Regime = studies::dealloying::analysis::Regime;
             using enum chemistry::Element;
             auto setup{ make_setup() };
-            setup.initializer_geometry_data = lattice::geometry::Data::positions;
+            setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Model::Microstate crystal{ std::move(geometry) };
                 crystal.fill(Ag);

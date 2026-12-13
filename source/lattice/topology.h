@@ -1,5 +1,6 @@
 #pragma once
 #include "types.h"
+#include <array>
 #include <iterator>
 #include <map>
 #include <optional>
@@ -106,8 +107,15 @@ public:
 
 private:
     friend class Geometry;
-    void reserve_stencil_ids();
-    void append_stencil_ids(std::size_t first, std::size_t count);
+    void construct(shape::Parallelepiped const&, std::span<Coordinate const>,
+        std::array<std::size_t, 3> const&, std::span<Index const>,
+        std::size_t site_count, math::Axis, Distance, Representation);
+
+    void store_stencils(std::array<std::size_t, 3> const& cells,
+        std::array<std::size_t, 3> const& reach, std::array<std::size_t, 3> const& classes,
+        std::size_t basis_count, std::size_t tables, auto const& visit_neighbors);
+    void store_adjacency(std::array<std::size_t, 3> const& cells,
+        std::size_t basis_count, auto const& bonds, auto const& index, auto const& visit_neighbors);
 
     std::vector<Neighbors> stencils_;
     std::vector<std::uint8_t> stencil_ids8_;

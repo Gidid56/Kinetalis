@@ -23,33 +23,33 @@ struct simulation::Setup
     std::optional<simulation::Seed> seed;
 
     // The initializer factory declares any required site data.
-    lattice::geometry::Data initializer_geometry_data{lattice::geometry::Data::none};
-    lattice::geometry::Data analysis_geometry_data{lattice::geometry::Data::none};
+    lattice::geometry::Storage initializer_geometry_storage{lattice::geometry::Storage::none};
+    lattice::geometry::Storage analysis_geometry_storage{lattice::geometry::Storage::none};
 
-    lattice::geometry::Data required_geometry_data() const
+    lattice::geometry::Storage required_geometry_storage() const
     {
-        return lattice::geometry::data_of<Model> | initializer_geometry_data | analysis_geometry_data;
+        return lattice::geometry::storage_of<Model> | initializer_geometry_storage | analysis_geometry_storage;
     }
 
-    void prepare_geometry(lattice::geometry::Data observers,
-        lattice::geometry::Data application = lattice::geometry::Data::none)
+    void prepare_geometry(lattice::geometry::Storage observers,
+        lattice::geometry::Storage application = lattice::geometry::Storage::none)
     {
         if (not geometry) throw std::logic_error{"Setup requires a geometry specification."};
-        analysis_geometry_data = observers | application;
+        analysis_geometry_storage = observers | application;
     }
 
     template <class Plan_>
     void prepare_geometry(Plan_ const& plan,
-        lattice::geometry::Data application = lattice::geometry::Data::none)
+        lattice::geometry::Storage application = lattice::geometry::Storage::none)
     {
-        prepare_geometry(plan.geometry_data(), application);
+        prepare_geometry(plan.geometry_storage(), application);
     }
 
     lattice::SharedGeometry create_geometry() const
     {
         if (not geometry)
             throw std::logic_error{"Setup requires a geometry specification."};
-        return std::make_shared<lattice::Geometry const>(*geometry, required_geometry_data());
+        return std::make_shared<lattice::Geometry const>(*geometry, required_geometry_storage());
     }
 
     Microstate create_microstate(simulation::RNG& rng, lattice::SharedGeometry shared = {}) const
@@ -63,7 +63,7 @@ struct simulation::Setup
         {
             if (not (shared->specification() == *geometry))
                 throw std::invalid_argument{"Shared geometry does not match the setup specification."};
-            if (not shared->has_data(required_geometry_data()))
+            if (not shared->has_storage(required_geometry_storage()))
                 throw std::invalid_argument{"Shared geometry does not provide the required site data."};
         }
 

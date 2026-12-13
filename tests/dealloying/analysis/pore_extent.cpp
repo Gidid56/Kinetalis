@@ -25,7 +25,7 @@ namespace
             using Model = studies::dealloying::Model;
             simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
-            setup.initializer_geometry_data = lattice::geometry::Data::positions;
+            setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
             setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
                 Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);

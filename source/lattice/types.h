@@ -65,12 +65,11 @@ namespace lattice
     enum class Representation { automatic, explicit_, implicit };
     namespace geometry
     {
-        enum class Data : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
-        MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Data);
+        enum class Storage : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
+        MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Storage);
     }
 
     class NeighborRange;
     class Topology;
     class Site;
-    class Cells;
 }

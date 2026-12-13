@@ -53,12 +53,12 @@ namespace
 
     struct PositionObserver : GenericObserver<First>
     {
-        static constexpr auto geometry_data{lattice::geometry::Data::positions};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
     };
 
     struct BasisObserver : GenericObserver<First>
     {
-        static constexpr auto geometry_data{lattice::geometry::Data::basis_indices};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::basis_indices};
     };
 
     struct LocalObserver : kmc::Observer<First>
@@ -101,19 +101,19 @@ namespace
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
         "observer geometry data is opt-in"_test = [] {
-            using lattice::geometry::Data;
+            using lattice::geometry::Storage;
             FirstPlan plan;
-            ut::expect(plan.geometry_data() == Data::none);
+            ut::expect(plan.geometry_storage() == Storage::none);
             plan.add<PositionObserver>();
-            ut::expect(plan.geometry_data() == Data::positions);
+            ut::expect(plan.geometry_storage() == Storage::positions);
             plan.add<BasisObserver>();
-            ut::expect(plan.geometry_data() == Data::all);
+            ut::expect(plan.geometry_storage() == Storage::all);
 
             FirstPlan unknown;
             unknown.add<GenericObserver>();
-            ut::expect(unknown.geometry_data() == Data::none);
+            ut::expect(unknown.geometry_storage() == Storage::none);
             unknown.add<PositionObserver>();
-            ut::expect(unknown.geometry_data() == Data::positions);
+            ut::expect(unknown.geometry_storage() == Storage::positions);
         };
 
 

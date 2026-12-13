@@ -32,7 +32,7 @@ namespace studies::dealloying::projects::monolayer
             auto initial{ setups::monolayer(composition, side, surface_orientation) };
             setup.geometry.emplace(*initial.geometry);
             setup.initialize = std::move(initial.initialize);
-            setup.initializer_geometry_data = initial.initializer_geometry_data;
+            setup.initializer_geometry_storage = initial.initializer_geometry_storage;
             setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ setups::monolayer_spacing(surface_orientation) };

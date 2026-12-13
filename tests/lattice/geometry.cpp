@@ -1,6 +1,5 @@
 #include <type_traits>
 #include "lattice/geometry.h"
-#include "lattice/cells.h"
 
 #include <algorithm>
 #include <array>
@@ -21,19 +20,19 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    static_assert((lattice::geometry::Data::positions | lattice::geometry::Data::basis_indices) ==
-        lattice::geometry::Data::all);
-    static_assert((lattice::geometry::Data::all & lattice::geometry::Data::positions) ==
-        lattice::geometry::Data::positions);
-    static_assert((lattice::geometry::Data::positions & lattice::geometry::Data::basis_indices) ==
-        lattice::geometry::Data::none);
+    static_assert((lattice::geometry::Storage::positions | lattice::geometry::Storage::basis_indices) ==
+        lattice::geometry::Storage::all);
+    static_assert((lattice::geometry::Storage::all & lattice::geometry::Storage::positions) ==
+        lattice::geometry::Storage::positions);
+    static_assert((lattice::geometry::Storage::positions & lattice::geometry::Storage::basis_indices) ==
+        lattice::geometry::Storage::none);
 
     using namespace lattice;
 
     struct UnknownData {};
-    struct PositionData { static constexpr auto geometry_data{geometry::Data::positions}; };
-    static_assert(geometry::data_of<UnknownData> == geometry::Data::none);
-    static_assert(geometry::data_of<PositionData> == geometry::Data::positions);
+    struct PositionData { static constexpr auto geometry_storage{geometry::Storage::positions}; };
+    static_assert(geometry::storage_of<UnknownData> == geometry::Storage::none);
+    static_assert(geometry::storage_of<PositionData> == geometry::Storage::positions);
 
     static_assert(std::same_as<Index, std::uint32_t>);
     using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>;
@@ -182,12 +181,12 @@ namespace
         specification.representation = Representation::explicit_;
         Geometry explicit_geometry{specification};
         specification.representation = Representation::implicit;
-        Geometry implicit_geometry{specification, geometry::Data::all};
+        Geometry implicit_geometry{specification, geometry::Storage::all};
 
         ut::expect(implicit_geometry.representation() == Representation::implicit);
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
-        ut::expect(implicit_geometry.data() == geometry::Data::all);
-        ut::expect(implicit_geometry.has_data(geometry::Data::all));
+        ut::expect(implicit_geometry.storage() == geometry::Storage::all);
+        ut::expect(implicit_geometry.has_storage(geometry::Storage::all));
         ut::expect(implicit_geometry.stored_position_count() == implicit_geometry.size());
         ut::expect(implicit_geometry.stored_basis_count() == implicit_geometry.size());
         ut::expect(implicit_geometry.topology().degree_histogram() ==
@@ -266,18 +265,35 @@ namespace
             }
         };
 
+        "one periodic cell wraps neighboring basis sites"_test = [] {
+            auto cell{UnitCell::conventional<Bravais::cP>(400_pm)};
+            cell.insert(Coordinate{0.45, 0., 0.});
+            cell.insert(Coordinate{0.55, 0., 0.});
+            for (auto representation : {Representation::explicit_, Representation::implicit})
+            {
+                Geometry geometry{Specification{
+                    .unit_cell = cell, .periodic_boundaries = math::Axis::x,
+                    .neighbor_cutoff = 60_pm, .representation = representation
+                }};
+                ut::expect(geometry.size() == 3u);
+                auto histogram{geometry.topology().degree_histogram()};
+                ut::expect(histogram[0] == 1u);
+                ut::expect(histogram[1] == 2u);
+            }
+        };
+
         "large implicit fcc geometry stores one stencil byte per site"_test = [] {
             using enum math::Axis;
             Geometry geometry{Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
                 .scale = Coordinate::all(100.), .periodic_boundaries = x | y | z,
                 .representation = Representation::implicit
-            }, geometry::Data::none};
+            }, geometry::Storage::none};
             ut::expect(geometry.size() == std::size_t{4'000'000});
             ut::expect(geometry.topology().stencil_id_storage_bytes() == geometry.size());
             ut::expect(geometry.stored_basis_count() == 0u);
             ut::expect(geometry.stored_position_count() == 0u);
-            ut::expect(geometry.data() == geometry::Data::none);
+            ut::expect(geometry.storage() == geometry::Storage::none);
             ut::expect(geometry.topology().indices().empty());
             for (Index index : {Index{0}, Index{1'999'999}, Index{3'999'999}})
             {
@@ -294,7 +310,7 @@ namespace
                 .neighbor_cutoff = 800_pm,
                 .representation = Representation::implicit
             };
-            Geometry geometry{specification, geometry::Data::none};
+            Geometry geometry{specification, geometry::Storage::none};
             ut::expect(geometry.topology().stencil_id_storage_bytes() == 2 * geometry.size());
             check_implicit(specification);
         };
@@ -552,26 +568,6 @@ namespace
             }));
         };
 
-        "spatial cells preserve truncation and reject unrepresentable coordinates"_test = [] {
-            Cells cells{ Positions{ Position{} }, 1_m };
-            ut::expect(cells.indices(Position{ -1.75_m, 1.75_m, 0_m }) == Indices{ -1, 1, 0 });
-            ut::expect(cells.sites(Indices{}).size() == 1u);
-            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::min(), 0, 0 }).empty());
-            ut::expect(cells.sites(Indices{ std::numeric_limits<int>::max(), 0, 0 }).empty());
-            ut::expect(ut::throws<std::out_of_range>([&] {
-                (void)cells.indices(Position{ 0x1p32 * 1_m, 0_m, 0_m });
-            }));
-            ut::expect(ut::throws<std::out_of_range>([&] {
-                (void)cells.indices(Position{ 0x1p31 * -1_m, 0_m, 0_m });
-            }));
-            ut::expect(ut::throws<std::overflow_error>([] {
-                Cells too_wide{ Positions{
-                    Position{ -0x1p30 * 1_m, 0_m, 0_m },
-                    Position{ 0x1p30 * 1_m, 0_m, 0_m }
-                }, 1_m };
-            }));
-        };
-
         "site data retention is independent of topology"_test = [] {
             using enum math::Axis;
             Specification specification{
@@ -587,13 +583,13 @@ namespace
                 for (bool positions : { false, true })
                     for (bool basis : { false, true })
                     {
-                        const auto data{(positions ? geometry::Data::positions : geometry::Data::none) |
-                            (basis ? geometry::Data::basis_indices : geometry::Data::none)};
+                        const auto data{(positions ? geometry::Storage::positions : geometry::Storage::none) |
+                            (basis ? geometry::Storage::basis_indices : geometry::Storage::none)};
                         auto const geometry{std::make_shared<Geometry const>(specification, data)};
-                        ut::expect(geometry->has_data(data));
-                        ut::expect(geometry->has_data(geometry::Data::none));
-                        ut::expect(geometry->has_data(geometry::Data::all) == (positions and basis));
-                        ut::expect(geometry->data() == data);
+                        ut::expect(geometry->has_storage(data));
+                        ut::expect(geometry->has_storage(geometry::Storage::none));
+                        ut::expect(geometry->has_storage(geometry::Storage::all) == (positions and basis));
+                        ut::expect(geometry->storage() == data);
                         ut::expect(geometry->has_positions() == positions);
                         ut::expect(geometry->has_basis_indices() == basis);
                         ut::expect(geometry->stored_position_count() == (positions ? geometry->size() : 0u));
@@ -634,7 +630,7 @@ namespace
                 .representation = Representation::explicit_
             };
             Geometry full{ specification };
-            Geometry compact{specification, geometry::Data::none};
+            Geometry compact{specification, geometry::Storage::none};
             ut::expect(not compact.topology().uniform_degree().has_value());
             ut::expect(compact.size() == full.size());
             ut::expect(compact.topology().indices() == full.topology().indices());

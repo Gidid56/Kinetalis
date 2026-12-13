@@ -11,17 +11,17 @@ namespace lattice::geometry
 {
     // Consumers opt in to site data; connectivity is always available.
     template <class T_>
-    inline constexpr Data data_of = Data::none;
+    inline constexpr Storage storage_of = Storage::none;
 
     template <class T_>
-    requires requires { T_::geometry_data; }
-    inline constexpr Data data_of<T_> = T_::geometry_data;
+    requires requires { T_::geometry_storage; }
+    inline constexpr Storage storage_of<T_> = T_::geometry_storage;
 }
 
 class lattice::Geometry
 {
 public:
-    explicit Geometry(Specification, geometry::Data = geometry::Data::all);
+    explicit Geometry(Specification, geometry::Storage = geometry::Storage::all);
 
     Geometry(Geometry const&) = delete;
     Geometry(Geometry&&) = delete;
@@ -42,10 +42,10 @@ public:
     {
         return topology_.is_implicit() ? Representation::implicit : Representation::explicit_;
     }
-    geometry::Data data() const noexcept { return data_; }
-    bool has_data(geometry::Data required) const noexcept { return (data() & required) == required; }
-    bool has_positions() const noexcept { return has_data(geometry::Data::positions); }
-    bool has_basis_indices() const noexcept { return has_data(geometry::Data::basis_indices); }
+    geometry::Storage storage() const noexcept { return storage_; }
+    bool has_storage(geometry::Storage required) const noexcept { return (storage() & required) == required; }
+    bool has_positions() const noexcept { return has_storage(geometry::Storage::positions); }
+    bool has_basis_indices() const noexcept { return has_storage(geometry::Storage::basis_indices); }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
@@ -96,10 +96,9 @@ public:
 private:
     void construct(shape::Parallelepiped const& tile);
     Distance effective_cutoff() const;
-    Index center_index() const;
 
     Specification const specification_;
-    geometry::Data const data_;
+    geometry::Storage const storage_;
     shape::Parallelepiped shape_;
 
     Positions positions_;

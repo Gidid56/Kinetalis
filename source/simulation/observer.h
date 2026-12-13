@@ -80,7 +80,7 @@ public:
 
 protected:
     // Configurable consumers may update their requirements before execution.
-    lattice::geometry::Data geometry_requirements_{lattice::geometry::Data::none};
+    lattice::geometry::Storage geometry_storage_{lattice::geometry::Storage::none};
 
 private:
     void advance_schedule()

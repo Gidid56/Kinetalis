@@ -36,7 +36,7 @@ namespace studies::dealloying::projects::film_detachment
             .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         });
-        setup.initializer_geometry_data = lattice::geometry::Data::positions;
+        setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
         setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RNG&) {
             microstate::Elements<> crystal{ std::move(geometry) };
             crystal.set_label("substrate-supported Au pillar");

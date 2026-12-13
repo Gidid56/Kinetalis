@@ -124,8 +124,8 @@ namespace viewer
         {
             auto result{setup};
             // Physical adapters are attached after the simulation is created.
-            if constexpr (requires { result.prepare_geometry(plan, lattice::geometry::Data::positions); })
-                result.prepare_geometry(plan, lattice::geometry::Data::positions);
+            if constexpr (requires { result.prepare_geometry(plan, lattice::geometry::Storage::positions); })
+                result.prepare_geometry(plan, lattice::geometry::Storage::positions);
             return result;
         }
 

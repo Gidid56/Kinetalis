@@ -93,7 +93,7 @@ namespace studies::dealloying::setups
             crystal.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
             crystal.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
             return crystal;
-        }, .initializer_geometry_data = geometry::Data::positions };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     Setup nanoparticle(
@@ -126,7 +126,7 @@ namespace studies::dealloying::setups
             // Remove the material inside the sphere for a pore, outside for a particle.
             crystal.fill(none, sphere, inverted);
             return crystal;
-        }, .initializer_geometry_data = geometry::Data::positions };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     namespace
@@ -161,7 +161,7 @@ namespace studies::dealloying::setups
                     if (not rod.contains(site.position()) and not transverse.contains(site.position()))
                         crystal.set_element(site.index(), chemistry::Element::none);
                 return crystal;
-            }, .initializer_geometry_data = geometry::Data::positions };
+            }, .initializer_geometry_storage = geometry::Storage::positions };
         }
     }
 
@@ -253,7 +253,7 @@ namespace studies::dealloying::setups
                     crystal.set_element(site.index(), none);
             }
             return crystal;
-        }, .initializer_geometry_data = geometry::Data::positions };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     Setup internal_cavity(

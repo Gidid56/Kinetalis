@@ -19,7 +19,7 @@ namespace microstate::format
     struct XYZ
     {
         static constexpr auto file_type{utility::file::Type::xyz};
-        static constexpr auto geometry_data{lattice::geometry::Data::positions};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
 
         bool save_bulk{};
         std::size_t precision{6};
@@ -87,7 +87,7 @@ namespace microstate
                         utility::file::write<Format_::file_type>(path, *output);
             };
             settings_ = std::move(settings);
-            this->geometry_requirements_ = lattice::geometry::data_of<Format_>;
+            this->geometry_storage_ = lattice::geometry::storage_of<Format_>;
             return *this;
         }
 

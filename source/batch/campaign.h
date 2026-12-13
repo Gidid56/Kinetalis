@@ -27,10 +27,10 @@ namespace batch
 
             virtual std::size_t setup_count() const = 0;
             virtual std::string_view setup_name(std::size_t index) const = 0;
-            virtual std::tuple<std::string, std::string, lattice::geometry::Data>
+            virtual std::tuple<std::string, std::string, lattice::geometry::Storage>
                 observer_settings(std::filesystem::path const& path) const = 0;
             virtual lattice::SharedGeometry create_geometry(std::size_t index,
-                lattice::geometry::Data observer_data) const = 0;
+                lattice::geometry::Storage observer_storage) const = 0;
             virtual void run_sample(std::size_t index, simulation::Seed const& sample_seed,
                 std::filesystem::path const& path, lattice::SharedGeometry geometry) const = 0;
 
@@ -55,18 +55,18 @@ namespace batch
             return setups[index].name;
         }
 
-        std::tuple<std::string, std::string, lattice::geometry::Data>
+        std::tuple<std::string, std::string, lattice::geometry::Storage>
             observer_settings(std::filesystem::path const& path) const override
         {
             auto plan = analysis_plan(path);
-            return {plan.output_resolution(), plan.settings(), plan.geometry_data()};
+            return {plan.output_resolution(), plan.settings(), plan.geometry_storage()};
         }
 
         lattice::SharedGeometry create_geometry(std::size_t index,
-            lattice::geometry::Data observer_data) const override
+            lattice::geometry::Storage observer_storage) const override
         {
             auto setup = setups[index];
-            setup.prepare_geometry(observer_data);
+            setup.prepare_geometry(observer_storage);
             return setup.create_geometry();
         }
 
