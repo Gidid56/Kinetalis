@@ -131,7 +131,8 @@ void GUI::show_simulation()
             property_row("Displayed step", std::format("{}", controller.playback_step()));
         else
             property_row("Accepted steps", std::format("{}", coordinates.step));
-        property_row("Rejection fraction", std::format("{:.1f}%", 100 * progress.rejection_fraction));
+        if (progress.rejection_fraction)
+            property_row("Rejection fraction", std::format("{:.1f}%", 100 * *progress.rejection_fraction));
         if (coordinates.time_seconds)
             property_row("Physical time", std::format("{:.5g} s", *coordinates.time_seconds));
         if (coordinates.sweeps)
