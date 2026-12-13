@@ -1,6 +1,6 @@
 #pragma once
 #include "microstate/spin/spins.h"
-#include "lattice/bonds.h"
+#include "lattice/geometry.h"
 #include "physics/functions.h"
 #include "magnetism/energy_parameter.h"
 #include <concepts>

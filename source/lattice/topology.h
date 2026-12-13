@@ -1,11 +1,57 @@
 #pragma once
-#include "neighbor_range.h"
-#include <array>
+#include "types.h"
+#include <iterator>
 #include <map>
-#include <algorithm>
 #include <optional>
+#include <ranges>
 #include <span>
 #include <stdexcept>
+
+namespace lattice
+{
+    // Explicit indices use a zero base. Implicit offsets use unsigned modular
+    // arithmetic: source + offset recovers the valid 32-bit target index.
+    class NeighborRange : public std::ranges::view_interface<NeighborRange>
+    {
+        std::span<Index const> offsets_;
+        Index source_{};
+
+    public:
+        NeighborRange() = default;
+        explicit NeighborRange(std::span<Index const> indices) : offsets_{indices} {}
+        NeighborRange(Index source, std::span<Index const> offsets)
+            : offsets_{offsets}, source_{source} {}
+
+        std::size_t size() const noexcept { return offsets_.size(); }
+        Index operator[](std::size_t i) const noexcept { return source_ + offsets_[i]; }
+
+        class Iterator
+        {
+            Index const* offset_{};
+            Index source_{};
+
+        public:
+            using value_type = Index;
+            using difference_type = std::ptrdiff_t;
+            using iterator_concept = std::forward_iterator_tag;
+            using iterator_category = std::forward_iterator_tag;
+
+            Iterator() = default;
+            Iterator(Index const* offset, Index source) : offset_{offset}, source_{source} {}
+            Index operator*() const noexcept { return source_ + *offset_; }
+            Iterator& operator++() noexcept { ++offset_; return *this; }
+            Iterator operator++(int) noexcept { auto old{*this}; ++*this; return old; }
+            bool operator==(Iterator const&) const = default;
+        };
+
+        Iterator begin() const noexcept { return {offsets_.data(), source_}; }
+        Iterator end() const noexcept { return {offsets_.empty() ? offsets_.data() :
+            offsets_.data() + offsets_.size(), source_}; }
+    };
+}
+
+template <>
+inline constexpr bool std::ranges::enable_borrowed_range<lattice::NeighborRange> = true;
 
 class lattice::Topology
 {
@@ -15,21 +61,20 @@ public:
     std::size_t size() const noexcept { return site_count_; }
     std::optional<Offset> uniform_degree() const noexcept { return uniform_degree_; }
 
-    bool is_implicit() const noexcept { return implicit_.has_value(); }
+    bool is_implicit() const noexcept { return not stencils_.empty(); }
 
     std::size_t stencil_id_storage_bytes() const noexcept
     {
-        if (not implicit_) return 0;
-        return implicit_->stencil_ids8.size() * sizeof(std::uint8_t) +
-            implicit_->stencil_ids16.size() * sizeof(std::uint16_t);
+        return stencil_ids8_.size() * sizeof(std::uint8_t) +
+            stencil_ids16_.size() * sizeof(std::uint16_t);
     }
 
     NeighborRange neighbors(Index index) const
     {
         if (index >= size())
             throw std::out_of_range{ "Invalid topology site index." };
-        if (implicit_)
-            return {index, implicit_->stencils[implicit_->stencil_id(index)]};
+        if (is_implicit())
+            return {index, stencils_[stencil_ids8_.empty() ? stencil_ids16_[index] : stencil_ids8_[index]]};
         if (uniform_degree_)
             return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
                 static_cast<Offset>(index) * *uniform_degree_, *uniform_degree_)};
@@ -48,7 +93,7 @@ public:
     // The terminal offset (index == size()) is valid as well.
     Offset offset(Index index) const
     {
-        if (implicit_)
+        if (is_implicit())
             throw std::logic_error{"Implicit topology has no stored adjacency offsets."};
         if (index > size())
             throw std::out_of_range{ "Invalid topology offset index." };
@@ -61,80 +106,13 @@ public:
 
 private:
     friend class Geometry;
-    // Exact division of a 32-bit site address by a construction-time
-    // constant. The reciprocal estimate is at most one below the quotient.
-    struct Divisor
-    {
-        Index value{1};
-        std::uint64_t reciprocal{std::uint64_t{1} << 32};
+    void reserve_stencil_ids();
+    void append_stencil_ids(std::size_t first, std::size_t count);
 
-        void set(Index d) noexcept
-        {
-            value = d;
-            reciprocal = (std::uint64_t{1} << 32) / d;
-        }
-
-        Index divide(Index n) const noexcept
-        {
-            const auto q{static_cast<Index>((std::uint64_t{n} * reciprocal) >> 32)};
-            return q + static_cast<Index>(n - q * value >= value);
-        }
-    };
-
-    struct Implicit
-    {
-        std::array<std::size_t, 3> cells{}, reach{}, classes{};
-        std::size_t basis{};
-        std::vector<std::vector<Index>> stencils;
-        std::vector<std::uint8_t> stencil_ids8;
-        std::vector<std::uint16_t> stencil_ids16;
-        Divisor basis_divisor, x_divisor, y_divisor;
-
-        std::size_t stencil_id(Index index) const noexcept
-        {
-            return stencil_ids8.empty() ? stencil_ids16[index] : stencil_ids8[index];
-        }
-
-        void prepare_divisors() noexcept
-        {
-            basis_divisor.set(static_cast<Index>(basis));
-            x_divisor.set(static_cast<Index>(cells[0]));
-            y_divisor.set(static_cast<Index>(cells[1]));
-        }
-
-        Index basis_index(Index index) const noexcept
-        {
-            return index - basis_divisor.divide(index) * basis_divisor.value;
-        }
-
-        std::array<std::size_t, 3> coordinates(Index index) const noexcept
-        {
-            const auto cell{basis_divisor.divide(index)};
-            const auto yz{x_divisor.divide(cell)};
-            const auto z{y_divisor.divide(yz)};
-            return {cell - yz * x_divisor.value, yz - z * y_divisor.value, z};
-        }
-
-        std::size_t boundary_class(std::size_t axis, std::size_t coordinate) const noexcept
-        {
-            const auto n{cells[axis]}, r{reach[axis]};
-            if (n <= 2 * r or coordinate < r) return coordinate;
-            if (coordinate >= n - r) return r + 1 + coordinate - (n - r);
-            return r;
-        }
-
-        std::size_t representative(std::size_t axis, std::size_t cls) const noexcept
-        {
-            const auto n{cells[axis]}, r{reach[axis]};
-            if (n <= 2 * r or cls <= r) return cls;
-            return n - r + cls - (r + 1);
-        }
-
-        // Construction only: assign shared tables in linear site order.
-        void cache_stencil_ids(std::size_t site_count);
-    };
-
-    std::optional<Implicit> implicit_;
+    std::vector<Neighbors> stencils_;
+    std::vector<std::uint8_t> stencil_ids8_;
+    std::vector<std::uint16_t> stencil_ids16_;
+    std::map<std::size_t, std::size_t> stencil_degree_histogram_;
     std::size_t site_count_{};
     std::optional<Offset> uniform_degree_{ 0 };
     std::vector<Offset> offsets_;

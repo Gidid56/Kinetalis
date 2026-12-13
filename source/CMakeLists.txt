@@ -8,7 +8,6 @@ target_sources(
     PRIVATE
         chemistry/species.cpp
         lattice/geometry.cpp
-        lattice/implicit.cpp
         microstate/element/elements.cpp
         microstate/molecule/molecules.cpp
         microstate/spin/spins.cpp

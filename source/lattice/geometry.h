@@ -67,7 +67,7 @@ public:
         if (not has_basis_indices())
             throw std::logic_error{ "Geometry does not retain site basis indices." };
         if (index >= size()) throw std::out_of_range{"Invalid geometry site index."};
-        if (topology_.is_implicit()) return computational_basis_[topology_.implicit_->basis_index(index)].original;
+        if (topology_.is_implicit()) return computational_basis_[computational_basis_index(index)].original;
         if (not packed_coordinates_.empty())
             return static_cast<Index>(packed_coordinates_[index] % unit_cell().size());
         return basis_indices_.at(index);
@@ -108,6 +108,41 @@ private:
         DisplacementVector displacement;
         BasisIndex original;
     };
+    // Exact division of a 32-bit site address by a construction-time
+    // constant. The reciprocal estimate is at most one below the quotient.
+    struct Divisor
+    {
+        Index value{1};
+        std::uint64_t reciprocal{std::uint64_t{1} << 32};
+
+        void set(Index d) noexcept
+        {
+            value = d;
+            reciprocal = (std::uint64_t{1} << 32) / d;
+        }
+
+        Index divide(Index n) const noexcept
+        {
+            const auto q{static_cast<Index>((std::uint64_t{n} * reciprocal) >> 32)};
+            return q + static_cast<Index>(n - q * value >= value);
+        }
+    };
+
+    Divisor basis_divisor_, x_divisor_, y_divisor_;
+
+    Index computational_basis_index(Index index) const noexcept
+    {
+        return index - basis_divisor_.divide(index) * basis_divisor_.value;
+    }
+
+    std::array<std::size_t, 3> computational_coordinates(Index index) const noexcept
+    {
+        const auto cell{basis_divisor_.divide(index)};
+        const auto yz{x_divisor_.divide(cell)};
+        const auto z{y_divisor_.divide(yz)};
+        return {cell - yz * x_divisor_.value, yz - z * y_divisor_.value, z};
+    }
+
     Basis computational_vectors_{};
     Position computational_origin_{};
     std::vector<ComputationalSite> computational_basis_;
@@ -124,6 +159,17 @@ private:
     std::vector<BasisIndex> basis_indices_;
     Topology topology_;
 };
+
+namespace lattice
+{
+    // Traverse each undirected bond once, in increasing site-index order.
+    // Use inside a source-site loop to retain the source's local data.
+    inline auto forward_neighbors(Geometry const& geometry, Index source)
+    {
+        return geometry.neighbors(source) |
+            std::views::filter([source](Index target) { return target > source; });
+    }
+}
 
 template <>
 struct std::formatter<lattice::Geometry> : std::formatter<std::string_view>
