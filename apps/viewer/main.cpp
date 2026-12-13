@@ -36,17 +36,7 @@ int run_magnetism()
     return viewer.run().exec();
 }
 
-int run_molecules()
-{
-    using namespace studies::catalysis;
-
-    auto state = schematics::species();
-    viewer::Viewer window;
-    window.load(state);
-    return window.exec();
-}
-
-int run_zgb()
+int run_catalysis()
 {
     using namespace studies::catalysis;
 
@@ -54,27 +44,11 @@ int run_zgb()
     return viewer.run().exec();
 }
 
-int run_ruo2()
-{
-    using namespace studies::catalysis;
-
-    RuO2Viewer viewer{ setups::ruo2(), analysis::plans::ruo2 };
-    return viewer.run().exec();
-}
-
-int run_pdo()
-{
-    using namespace studies::catalysis;
-
-    PdOViewer viewer{ setups::pdo(), analysis::plans::pdo };
-    return viewer.run().exec();
-}
-
 int main()
 {
     try
     {
-        return run_magnetism();
+        return run_dealloying();
     }
     catch (std::exception const& exception)
     {

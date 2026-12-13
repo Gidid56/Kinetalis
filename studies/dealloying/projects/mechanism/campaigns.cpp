@@ -159,7 +159,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.setups = std::move(setups);
         campaign.analysis_plan = [](std::filesystem::path const& path) {
             auto plan{ plans::regime_outcome(path) };
-            plan.get<simulation::limit::Runtime>().set_limit(10_min);
+            plan.get<simulation::limit::Runtime>().set_limit(5_min);
             return plan;
         };
 
