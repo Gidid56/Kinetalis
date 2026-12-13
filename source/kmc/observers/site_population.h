@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include <cstddef>
 #include <format>
 #include <iterator>
@@ -25,6 +26,7 @@ namespace kmc::observers
     class SitePopulation : public kmc::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         void describe(simulation::Observables& out) const override
         {
             auto& plot = out.distribution("Surface site populations", "Count", "", "Coordination");

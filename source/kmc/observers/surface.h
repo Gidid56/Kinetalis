@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include <algorithm>
 #include <span>
 #include <stdexcept>
@@ -13,6 +14,7 @@ namespace kmc::observers
     class Surface : public kmc::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         void describe(simulation::Observables& out) const override
         {
             out.series("Surface sites", "", static_cast<double>(sites_));

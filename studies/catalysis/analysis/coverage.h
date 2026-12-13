@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include "catalysis/process.h"
 #include "kmc/observer.h"
 #include "physics/functions.h"
@@ -57,6 +58,7 @@ namespace studies::catalysis::analysis
         }
 
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         explicit Coverage(std::filesystem::path const& path = {}) : root_{path} {}
 
         std::string_view name() const override { return "coverage"; }

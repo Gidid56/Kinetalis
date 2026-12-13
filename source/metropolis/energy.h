@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include "observer.h"
 #include "physics/literals.h"
 #include "physics/format.h"
@@ -21,6 +22,7 @@ namespace metropolis
     class Energy final : public metropolis::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         using Quantity = physics::quantity::Energy;
         using Microstate = typename Simulation_::Microstate;
         using Proposal = typename Simulation_::Model::Proposal;

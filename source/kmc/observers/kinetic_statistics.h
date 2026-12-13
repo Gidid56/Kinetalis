@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include <algorithm>
 #include <cstddef>
 #include <format>
@@ -22,6 +23,7 @@ namespace kmc::observers
     class KineticStatistics : public kmc::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
         using Model = typename Simulation_::Model;
 

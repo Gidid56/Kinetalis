@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "microstate/element/elements.h"
@@ -14,6 +15,7 @@ namespace kmc::observers
     class Composition : public kmc::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         void describe(simulation::Observables& out) const override
         {
             auto& plot = out.history("Composition", "Occupied-site fraction");

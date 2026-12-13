@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -11,6 +12,7 @@ namespace kmc::observers
     class Time : public kmc::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         explicit Time(std::filesystem::path const& root = {}) : root_{ root } {}
 
     private:

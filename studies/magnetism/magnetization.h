@@ -1,4 +1,5 @@
 #pragma once
+#include "lattice/types.h"
 #include "metropolis/observer.h"
 #include "microstate/spin/spins.h"
 #include "utility/file.h"
@@ -17,6 +18,7 @@ namespace studies::magnetism
     class Magnetization final : public metropolis::Observer<Simulation_>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         using Microstate = typename Simulation_::Microstate;
         using Value = typename Microstate::Value;
         using Total = microstate::spin::Precise<Value>;
