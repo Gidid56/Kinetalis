@@ -33,9 +33,9 @@ namespace microstate::element
     {
         static_assert(sizeof...(elements) > 0);
         static_assert(((elements != Element::none) && ...));
+    public:
         static constexpr std::array species{ elements... };
 
-    public:
         void update(Element previous, Element next) noexcept
         {
             Coordination::update(previous, next);
