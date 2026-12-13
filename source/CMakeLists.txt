@@ -12,12 +12,9 @@ target_sources(
         microstate/molecule/molecules.cpp
         microstate/spin/spins.cpp
         microstate/xyz.cpp
-
-
+        simulation/rng.cpp
         utility/csv.cpp
         utility/process.cpp
-
-        "simulation/rng.cpp"
 )
 
 target_include_directories(

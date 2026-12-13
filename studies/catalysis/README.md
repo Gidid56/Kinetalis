@@ -13,6 +13,17 @@ measured Kinetalis performance.
 | RuO2(110) | Rectangular, bridge/cus | Two site types, no lateral interactions | ~0.5 s |
 | PdO(101) | Staggered, bridge/hollow | Two site types, pair interactions | ~12–14 s |
 
+## Reaction definitions
+
+Elementary reactions in [process.h](process.h) compose single-site and
+nearest-neighbor occupation transitions. For example, oxygen adsorption
+is a pair transition from two vacant sites to two occupied oxygen sites.
+Identical initial and final occupations under site exchange are treated
+as undirected pairs; diffusion and CO2 dissociation retain their directed
+site roles. The coverage observer derives population changes from the
+same transition definitions. The KMC engine uses the ordinary statically
+typed process interface.
+
 ## ZGB
 
 The default setup is a 200 × 200 periodic square lattice with CO fraction

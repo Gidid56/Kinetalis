@@ -73,8 +73,10 @@ namespace studies::catalysis
 
         static int binding(SpeciesId species, std::size_t type)
         {
-            if (species == co) return pdo ? (type ? -192 : -140) : (type ? -130 : -160);
-            if (species == oxygen) return pdo ? (type ? -195 : -51) : (type ? -100 : -230);
+            constexpr std::array co_binding = pdo ? std::array{-140, -192} : std::array{-160, -130};
+            constexpr std::array o_binding = pdo ? std::array{-51, -195} : std::array{-230, -100};
+            if (species == co) return co_binding[bool(type)];
+            if (species == oxygen) return o_binding[bool(type)];
             return 0;
         }
 
@@ -84,13 +86,13 @@ namespace studies::catalysis
             if (a == vacant or b == vacant) return 0;
             // Rogal et al., Table I and Eq. (12): twice the tabulated V
             // in the single-site removal energy (ordered pair convention).
-            if (a == b)
-            {
-                if (a == co) return 2 * (i != j ? 14 : (i ? 13 : 8));
-                return 2 * (i != j ? 8 : (i ? 7 : 8));
-            }
-            if (a == co) { std::swap(a, b); std::swap(i, j); }
-            return 2 * (i == j ? (i ? 11 : 6) : (i ? 12 : 13));
+            constexpr std::array co_co{8, 14, 14, 13};
+            constexpr std::array o_o{8, 8, 8, 7};
+            // Unlike-species pairs are ordered O site first, CO site second.
+            constexpr std::array o_co{6, 13, 12, 11};
+            if (a == b) return 2 * (a == co ? co_co : o_o)[2 * i + j];
+            if (a == co) std::swap(i, j);
+            return 2 * o_co[2 * i + j];
         }
 
         static int environment(Microstate const& state, lattice::Index index,
@@ -162,7 +164,10 @@ namespace studies::catalysis
                 static_cast<std::uint8_t>(base % 2), correction};
         }
 
-        std::size_t number_keys() const noexcept { return 1 + 8 * 4 * (pdo ? stride : 1); }
+        std::size_t number_keys() const noexcept
+        {
+            return 1 + (magic_enum::enum_count<process::Category>() - 1) * 4 * (pdo ? stride : 1);
+        }
 
         kmc::Rate rate(Descriptor d) const
         {

@@ -6,6 +6,8 @@
 
 #include <memory>
 #include <stdexcept>
+#include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -24,6 +26,30 @@ namespace studies::catalysis::setups
         };
     }
 
+    namespace detail
+    {
+        template <class Model_, class Validate_>
+        simulation::Setup<Model_> make_setup(std::string name, lattice::Specification geometry,
+            typename Model_::Kinetics kinetics, std::vector<chemistry::Species> species,
+            Validate_ validate_geometry)
+        {
+            auto definitions{std::make_shared<Microstate::SpeciesTable const>(std::move(species))};
+            auto initialize = [definitions, label = name, validate_geometry = std::move(validate_geometry)](
+                lattice::SharedGeometry shared, simulation::RNG&) {
+                validate_geometry(*shared);
+                Microstate state{std::move(shared), definitions};
+                state.set_label(label);
+                return state;
+            };
+            return {
+                .name = std::move(name),
+                .geometry = std::move(geometry),
+                .initialize = std::move(initialize),
+                .model = Model_{std::move(kinetics)}
+            };
+        }
+    }
+
     // Match the kmos tutorial's 3.5 x 3.5 x 10 angstrom unit cell.
     template <class Kinetics_>
     inline simulation::Setup<kmc::Model<Microstate, Kinetics_, AdsorptionProcesses>> adsorption_setup(Kinetics_ kinetics,
@@ -33,24 +59,14 @@ namespace studies::catalysis::setups
         using enum math::Axis;
         constexpr auto spacing{350_pm};
         constexpr auto height{1_nm};
-        auto definitions = std::make_shared<Microstate::SpeciesTable const>(
-            std::vector{chemistry::species::CO()});
         using Model = kmc::Model<Microstate, Kinetics_, AdsorptionProcesses>;
-        simulation::Setup<Model> setup;
-        setup.name = "CO adsorption on Pd(100)";
-        setup.geometry.emplace(lattice::Specification{
+        return detail::make_setup<Model>("CO adsorption on Pd(100)", {
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::tP>(
                 math::Vector<2, lattice::Parameter>{spacing, height}),
             .scale = math::Vector<3>{static_cast<double>(cells), static_cast<double>(cells), 1.},
             .periodic_boundaries = x | y
-        });
-        setup.model = Model{std::move(kinetics)};
-        setup.initialize = [definitions](lattice::SharedGeometry shared, simulation::RNG&) {
-            Microstate state{std::move(shared), definitions};
-            state.set_label("CO adsorption on Pd(100)");
-            return state;
-        };
-        return setup;
+        }, std::move(kinetics), {chemistry::species::CO()},
+            [](lattice::Geometry const&) {});
     }
 
     inline AdsorptionSetup adsorption(AdsorptionKinetics kinetics = AdsorptionKinetics{}, std::size_t cells = 32)
@@ -69,21 +85,13 @@ namespace studies::catalysis::setups
     inline simulation::Setup<Model_> oxidation_setup(typename Model_::Kinetics kinetics, lattice::Specification geometry)
     {
         namespace species = chemistry::species;
-        auto definitions = std::make_shared<Microstate::SpeciesTable const>(
-            std::vector{species::CO(), species::O()});
-        simulation::Setup<Model_> setup;
-        setup.name = "CO oxidation";
-        setup.geometry.emplace(std::move(geometry));
-        setup.model = Model_{std::move(kinetics)};
-        setup.initialize = [definitions](lattice::SharedGeometry shared, simulation::RNG&) {
-            for (auto site : shared->sites())
-                if (shared->neighbor_count(site.index()) > process::NeighborProcess::slot_count)
-                    throw std::invalid_argument{"Catalysis requires at most four neighbors per site."};
-            Microstate state{std::move(shared), definitions};
-            state.set_label("CO oxidation");
-            return state;
-        };
-        return setup;
+        return detail::make_setup<Model_>("CO oxidation", std::move(geometry),
+            std::move(kinetics), {species::CO(), species::O()},
+            [](lattice::Geometry const& geometry) {
+                for (auto site : geometry.sites())
+                    if (geometry.neighbor_count(site.index()) > process::NeighborProcess::slot_count)
+                        throw std::invalid_argument{"Catalysis requires at most four neighbors per site."};
+            });
     }
 
     inline Setup oxidation(Kinetics kinetics = Kinetics{}, lattice::Specification geometry = square())
@@ -119,33 +127,25 @@ namespace studies::catalysis::setups
         auto cell{UnitCell::conventional<Bravais::oP>(
             Parameters{pdo ? 624_pm : 643_pm, 312_pm, 2_nm})};
         cell.insert(Coordinate{.5, pdo ? .5 : 0., 0.});
-        auto definitions = std::make_shared<Microstate::SpeciesTable const>(
-            std::vector{chemistry::species::CO(), chemistry::species::O()});
-        simulation::Setup<Model> setup;
-        setup.name = pdo ? "CO oxidation on PdO(101)" : "CO oxidation on RuO2(110)";
-        setup.geometry.emplace(Specification{
-            .unit_cell = std::move(cell),
-            .scale = math::Vector<3>{static_cast<double>(cells), static_cast<double>(cells), 1.},
-            .periodic_boundaries = x | y,
-            .neighbor_cutoff = pdo ? 360_pm : 330_pm
-        });
-        setup.model = Model{OxideKinetics<pdo>{conditions}};
-        setup.initialize = [definitions, label = setup.name](SharedGeometry shared, simulation::RNG&) {
-            for (auto site : shared->sites())
-            {
-                const auto index{site.index()};
-                const auto type{shared->basis_index(index)};
-                std::size_t same{}, other{};
-                for (auto neighbor : shared->neighbors(index))
-                    (shared->basis_index(neighbor) == type ? same : other)++;
-                if (type > 1 or same != 2 or other != (pdo ? 4u : 2u))
-                    throw std::logic_error{"Unexpected oxide adsorption topology."};
-            }
-            Microstate state{std::move(shared), definitions};
-            state.set_label(label);
-            return state;
-        };
-        return setup;
+        return detail::make_setup<Model>(
+            pdo ? "CO oxidation on PdO(101)" : "CO oxidation on RuO2(110)", {
+                .unit_cell = std::move(cell),
+                .scale = math::Vector<3>{static_cast<double>(cells), static_cast<double>(cells), 1.},
+                .periodic_boundaries = x | y,
+                .neighbor_cutoff = pdo ? 360_pm : 330_pm
+            }, OxideKinetics<pdo>{conditions}, {chemistry::species::CO(), chemistry::species::O()},
+            [](Geometry const& geometry) {
+                for (auto site : geometry.sites())
+                {
+                    const auto index{site.index()};
+                    const auto type{geometry.basis_index(index)};
+                    std::size_t same{}, other{};
+                    for (auto neighbor : geometry.neighbors(index))
+                        (geometry.basis_index(neighbor) == type ? same : other)++;
+                    if (type > 1 or same != 2 or other != (pdo ? 4u : 2u))
+                        throw std::logic_error{"Unexpected oxide adsorption topology."};
+                }
+            });
     }
 
     inline auto ruo2(OxideConditions conditions = OxideConditions{.temperature = 450_K},
