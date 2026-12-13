@@ -25,9 +25,9 @@ namespace metropolis
         using Setup = simulation::Setup<Model>;
         using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
 
-        explicit Simulation(Setup const& setup, lattice::GeometryCache* cache = nullptr)
+        explicit Simulation(Setup const& setup, lattice::SharedGeometry geometry = {})
             : simulation::Base{setup.seed},
-              microstate_{setup.create_microstate(rng_, cache)},
+              microstate_{setup.create_microstate(rng_, std::move(geometry))},
               model_{setup.model}
         {
             const auto t{temperature()};

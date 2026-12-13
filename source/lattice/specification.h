@@ -27,15 +27,4 @@ namespace lattice
         }
     };
 
-    // Consumer requirements participate in cache identity, not the physical specification.
-    struct GeometryRequest
-    {
-        Specification specification;
-        GeometryData data;
-
-        GeometryRequest(Specification const& specification_, GeometryData data_ = GeometryData::all)
-            : specification{specification_}, data{available_data(data_)} {}
-
-        bool operator==(GeometryRequest const&) const = default;
-    };
 }

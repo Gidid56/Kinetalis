@@ -1,5 +1,4 @@
 #include "batch/runner.h"
-#include <atomic>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -120,7 +119,7 @@ namespace batch
             sample_count());
     }
 
-    void Runner::write_init(campaign::Base const& campaign) const
+    void Runner::write_init(campaign::Base const& campaign)
     {
         if (verbose_)
             std::print(
@@ -134,11 +133,12 @@ namespace batch
         write_samples();
     }
 
-    void Runner::write_campaign(campaign::Base const& campaign) const
+    void Runner::write_campaign(campaign::Base const& campaign)
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
-        auto const [resolution, settings] = campaign.observer_settings(campaign_path_);
+        auto const [resolution, settings, data] = campaign.observer_settings(campaign_path_);
+        observer_data_ = data;
         file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);
         file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
@@ -211,23 +211,34 @@ namespace batch
     {
         while (true)
         {
-            auto const dispatch_index{ next_sample_.fetch_add(1, std::memory_order_relaxed) };
-
-            if (dispatch_index >= sample_count())
-                return;
-
-            // Dispatch setup-major while preserving the existing sample IDs and seeds.
-            auto const setup_index{ dispatch_index / replicate_count_ };
-            auto const replicate_index{ dispatch_index % replicate_count_ };
-            auto const sample_index{ replicate_index * setup_count_ + setup_index };
-
+            std::size_t setup_index{}, sample_index{};
+            lattice::SharedGeometry geometry;
             try
             {
+                {
+                    std::scoped_lock lock{dispatch_mutex_};
+                    if (next_sample_ >= sample_count()) return;
+
+                    // Dispatch setup-major while preserving sample IDs and seeds.
+                    const auto dispatch_index{next_sample_++};
+                    setup_index = dispatch_index / replicate_count_;
+                    const auto replicate_index{dispatch_index % replicate_count_};
+                    sample_index = replicate_index * setup_count_ + setup_index;
+
+                    if (replicate_index == 0) dispatch_geometry_.reset();
+                    if (not dispatch_geometry_)
+                        dispatch_geometry_ = campaign.create_geometry(setup_index, observer_data_);
+
+                    // Only the not-yet-dispatched replicates need the runner's
+                    // reference. Active simulations retain their own ownership.
+                    geometry = replicate_index + 1 == replicate_count_ ?
+                        std::move(dispatch_geometry_) : dispatch_geometry_;
+                }
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                 auto const path = sample_path(sample_index);
                 std::filesystem::create_directories(path);
-                campaign.run_sample(setup_index, seeds_[sample_index], path, geometry_cache_);
+                campaign.run_sample(setup_index, seeds_[sample_index], path, std::move(geometry));
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::completed);
                 record(sample::State::completed);

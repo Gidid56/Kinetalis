@@ -5,7 +5,6 @@
 #include "simulation/types.h"
 #include "lattice/geometry.h"
 
-#include <atomic>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -36,8 +35,8 @@ private:
     void initialize(campaign::Base const&);
     void generate_seeds(std::string const&);
 
-    void write_init(campaign::Base const&) const;
-    void write_campaign(campaign::Base const&) const;
+    void write_init(campaign::Base const&);
+    void write_campaign(campaign::Base const&);
     void write_setups(campaign::Base const&) const;
     void write_samples() const;
     void write_final() const;
@@ -58,7 +57,6 @@ private:
 
     bool used_{};
     std::size_t setup_count_{}, replicate_count_{1};
-    lattice::GeometryCache geometry_cache_;
     std::unique_ptr<Terminal> terminal_;
 
     std::filesystem::path results_path_, campaign_path_;
@@ -68,6 +66,8 @@ private:
     std::vector<simulation::Seed> seeds_;
     sample::Counts counts_{};
 
-    std::atomic<std::size_t> next_sample_{};
-    std::mutex counts_mutex_;
+    std::size_t next_sample_{};
+    lattice::GeometryData observer_data_{lattice::GeometryData::all};
+    lattice::SharedGeometry dispatch_geometry_;
+    std::mutex dispatch_mutex_, counts_mutex_;
 };

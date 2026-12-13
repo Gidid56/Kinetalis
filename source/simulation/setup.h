@@ -47,14 +47,31 @@ struct simulation::Setup
         prepare_geometry(plan.geometry_data(), application);
     }
 
-    Microstate create_microstate(simulation::RNG& rng, lattice::GeometryCache* cache = nullptr) const
+    lattice::SharedGeometry create_geometry() const
+    {
+        if (not geometry)
+            throw std::logic_error{"Setup requires a geometry specification."};
+        return std::make_shared<lattice::Geometry const>(*geometry, required_geometry_data());
+    }
+
+    Microstate create_microstate(simulation::RNG& rng, lattice::SharedGeometry shared = {}) const
     {
         if (not geometry or not initialize)
-            throw std::logic_error{ "Setup requires a geometry and a microstate initializer." };
-        const auto data{required_geometry_data()};
-        auto shared{cache ? cache->get({*geometry, data}) :
-            std::make_shared<lattice::Geometry const>(*geometry, data)};
-        auto state{ initialize(shared, rng) };
+            throw std::logic_error{"Setup requires a geometry and a microstate initializer."};
+
+        if (not shared)
+            shared = create_geometry();
+        else
+        {
+            if (not (shared->specification() == *geometry))
+                throw std::invalid_argument{"Shared geometry does not match the setup specification."};
+            const auto data{required_geometry_data()};
+            if ((lattice::requires_data(data, lattice::GeometryData::positions) and not shared->has_positions()) or
+                (lattice::requires_data(data, lattice::GeometryData::basis_indices) and not shared->has_basis_indices()))
+                throw std::invalid_argument{"Shared geometry does not provide the required site data."};
+        }
+
+        auto state{initialize(shared, rng)};
         if (&state.geometry() != shared.get())
             throw std::logic_error{ "Initialization must use the supplied geometry." };
         return state;

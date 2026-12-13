@@ -13,8 +13,6 @@ class lattice::Geometry
 {
 public:
     explicit Geometry(Specification, GeometryData = GeometryData::all);
-    explicit Geometry(GeometryRequest const& request)
-        : Geometry(request.specification, request.data) {}
 
     Geometry(Geometry const&) = delete;
     Geometry(Geometry&&) = delete;

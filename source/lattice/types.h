@@ -2,7 +2,6 @@
 #include "math/math.h"
 #include "physics/physics.h"
 #include "utility/enums.h"
-#include "utility/shared_cache.h"
 
 #include <concepts>
 #include <type_traits>
@@ -65,8 +64,6 @@ namespace lattice
     struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
-    struct GeometryRequest;
-    using GeometryCache = utility::SharedCache<Geometry, GeometryRequest>;
     enum class Representation { automatic, explicit_storage, implicit };
     enum class GeometryData : unsigned { none = 0, positions = 1, basis_indices = 2, all = 3 };
 

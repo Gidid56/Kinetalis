@@ -12,9 +12,9 @@
 namespace kmc
 {
     template <class Model_>
-    Simulation<Model_>::Simulation(Setup const& setup, lattice::GeometryCache* cache)
+    Simulation<Model_>::Simulation(Setup const& setup, lattice::SharedGeometry geometry)
         : simulation::Base{ setup.seed },
-          microstate_{ setup.create_microstate(rng_, cache) },
+          microstate_{ setup.create_microstate(rng_, std::move(geometry)) },
           model_{ setup.model }
     {
         const auto site_count{ microstate_.geometry().sites().size() };

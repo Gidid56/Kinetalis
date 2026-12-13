@@ -79,10 +79,9 @@ namespace
         auto prepared{setup};
         prepared.prepare_geometry(plan);
         const auto start{Clock::now()};
-        lattice::GeometryCache cache;
-        auto const geometry{cache.get({*prepared.geometry, prepared.required_geometry_data()})};
+        auto const geometry{prepared.create_geometry()};
         const auto geometry_done{Clock::now()};
-        Simulation_ sim{prepared, &cache};
+        Simulation_ sim{prepared, geometry};
         const auto initialized{Clock::now()};
 
         const auto status{sim.run(plan)};

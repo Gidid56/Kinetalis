@@ -35,7 +35,7 @@ public:
     static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
     static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
-    explicit Simulation(Setup const&, lattice::GeometryCache* = nullptr);
+    explicit Simulation(Setup const&, lattice::SharedGeometry = {});
     Microstate const& microstate() const noexcept { return microstate_; }
 
     std::string process_settings() const { return model_.processes().settings(); }
