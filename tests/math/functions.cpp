@@ -1,4 +1,5 @@
 #include "math/functions.h"
+#include <array>
 
 #include <boost/ut.hpp>
 
@@ -222,6 +223,14 @@ namespace
                     1.0,
                     std::numeric_limits<double>::infinity());
             })) << "non-finite precision should fail";
+        };
+
+        "axes enumerates the Cartesian axes of a dimension"_test = [] {
+            static_assert(std::ranges::equal(axes<0>(), std::array<Axis, 0>{}));
+            static_assert(std::ranges::equal(axes<1>(), std::array{Axis::x}));
+            static_assert(std::ranges::equal(axes<2>(), std::array{Axis::x, Axis::y}));
+            static_assert(std::ranges::equal(axes<3>(), std::array{Axis::x, Axis::y, Axis::z}));
+            static_assert(std::ranges::equal(axes<4>(), std::array{Axis::x, Axis::y, Axis::z, Axis::w}));
         };
 
         "Axis reports whether a Cartesian coordinate exists in a dimension"_test = [] {

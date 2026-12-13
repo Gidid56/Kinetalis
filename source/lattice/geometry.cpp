@@ -27,7 +27,7 @@ namespace
         for (auto const& vector : tile.vectors())
         {
             const auto translation{unit_cell.reciprocal_basis().dot(vector).values()};
-            for (std::size_t axis{}; axis < 3; ++axis)
+            for (auto axis : math::axes<3>())
             {
                 const auto component{translation[axis]};
                 lower[axis] += std::min(0., component);
@@ -41,7 +41,7 @@ namespace
         {
             auto const& coordinate{unit_cell.sites()[basis_index]};
             CellOffset lower_shift{}, upper_shift{};
-            for (std::size_t axis{}; axis < 3; ++axis)
+            for (auto axis : math::axes<3>())
             {
                 lower_shift[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - coordinate[axis]));
                 upper_shift[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - coordinate[axis]));
@@ -83,9 +83,9 @@ Geometry::Geometry(Specification specification, geometry::Storage storage)
 Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const
 {
     Cell cells{};
-    for (std::size_t axis{}; axis < 3; ++axis)
+    for (auto axis : math::axes<3>())
     {
-        const bool periodic{(periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
+        const bool periodic{(periodic_boundaries() & axis) != math::Axis::none};
         auto& factor{factors[axis]};
         const auto rounded{std::round(factor)};
         const bool integral{rounded >= 1 and std::abs(factor - rounded) <= tolerance * std::max(1., rounded)};

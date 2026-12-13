@@ -1,10 +1,12 @@
 #pragma once
 #include <magic_enum/magic_enum_bitwise.hpp>
+#include <magic_enum/magic_enum_flags.hpp>
 #include <algorithm>
 #include <cmath>
 #include <concepts>
 #include <cstdint>
 #include <limits>
+#include <ranges>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -267,6 +269,14 @@ namespace math
     constexpr bool is_dim(Axis axis)
     {
         return bool(axis) and (std::to_underlying(axis) >> N) == 0;
+    }
+
+    template <std::integral auto N>
+    requires(N >= 0 and N <= 4)
+    constexpr auto axes()
+    {
+        return magic_enum::enum_values<Axis, magic_enum::as_flags<>>() |
+            std::views::filter(is_dim<N>);
     }
 
     constexpr std::string_view symbol(Sign sign)
