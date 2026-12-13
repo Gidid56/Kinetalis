@@ -13,7 +13,7 @@ namespace viewer
     struct Progress
     {
         simulation::observable::Coordinates coordinates;
-        double rejection_fraction{};
+        std::optional<double> rejection_fraction;
         std::vector<std::pair<std::string, std::string>> properties;
     };
 
