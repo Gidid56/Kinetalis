@@ -45,6 +45,7 @@ namespace studies::catalysis
     class OxideKinetics : public kmc::Kinetics
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::basis_indices};
         using SlotKey = std::uint16_t;
         using Energy = physics::quantity::Energy;
         struct Descriptor

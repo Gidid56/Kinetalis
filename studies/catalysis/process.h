@@ -20,6 +20,7 @@ namespace studies::catalysis
         template <SpeciesId from, SpeciesId to>
         struct SiteTransition
         {
+            static constexpr auto geometry_data{lattice::GeometryData::none};
             static constexpr std::size_t slot_count{1};
             static constexpr bool is_exchange{false};
 
@@ -44,6 +45,7 @@ namespace studies::catalysis
         // One slot per nearest neighbor on the square adsorption lattice.
         struct NeighborProcess
         {
+            static constexpr auto geometry_data{lattice::GeometryData::none};
             static constexpr std::size_t slot_count{4};
 
             bool has_slot(Microstate::Site const& source, kmc::SlotId slot) const

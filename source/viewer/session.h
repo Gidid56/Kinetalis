@@ -37,7 +37,7 @@ namespace viewer
 
         Session(typename Simulation::Setup const& setup,
             simulation::PlanFactory<Simulation> const& factory)
-            : plan_{factory({})}, simulation_{prepared_setup(setup, plan_)} {}
+            : Session(setup, factory({})) {}
 
         std::string_view algorithm_name() const noexcept override
         {
@@ -129,8 +129,11 @@ namespace viewer
             return result;
         }
 
-        Plan plan_;
+        Session(typename Simulation::Setup const& setup, Plan plan)
+            : simulation_{prepared_setup(setup, plan)}, plan_{std::move(plan)} {}
+
         Simulation simulation_;
+        Plan plan_;
         std::unordered_map<Observer const*, std::size_t> sources_;
         bool failed_{}, prepared_{};
     };

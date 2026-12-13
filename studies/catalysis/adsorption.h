@@ -15,6 +15,7 @@ namespace studies::catalysis
         public CategoryClasses<process::Category::co_adsorption, process::Category::co_desorption>
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::none};
         using Descriptor = process::Category;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{kmc::Classification::source};

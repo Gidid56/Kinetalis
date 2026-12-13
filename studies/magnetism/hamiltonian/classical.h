@@ -15,6 +15,7 @@ namespace studies::magnetism::hamiltonian
     class Classical
     {
     public:
+        static constexpr auto geometry_data{lattice::GeometryData::positions};
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 

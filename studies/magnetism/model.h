@@ -40,6 +40,7 @@ namespace studies::magnetism
     public:
         using Microstate = microstate::Spins<Spin_>;
         using Hamiltonian = Hamiltonian_;
+        static constexpr auto geometry_data{lattice::geometry_data_of<Hamiltonian>()};
         using Value = typename Microstate::Value;
         using Energy = physics::quantity::Energy;
         using Temperature = physics::quantity::AbsoluteTemperature;
