@@ -276,3 +276,16 @@ namespace
         };
     };
 }
+
+namespace
+{
+    using namespace studies::catalysis;
+    static_assert(process::OxygenAdsorption::symmetric);
+    static_assert(not process::CO2Adsorption::symmetric);
+    static_assert(process::OxygenAdsorption::population_change(oxygen) == 2);
+    static_assert(process::Oxidation::population_change(co) == -1);
+    static_assert(process::Oxidation::population_change(oxygen) == -1);
+    static_assert(process::Diffusion<co>::population_change(co) == 0);
+    static_assert(process::CO2Adsorption::population_change(co) == 1);
+    static_assert(process::CO2Adsorption::population_change(oxygen) == 1);
+}

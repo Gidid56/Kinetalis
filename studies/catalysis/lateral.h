@@ -64,7 +64,6 @@ namespace studies::catalysis
             return adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-energy, temperature());
         }
 
-        void refresh_rates() {} // The KMC engine refreshes registered classes.
 
         std::string settings() const
         {

@@ -5,6 +5,7 @@
 #include "physics/constants.h"
 #include <array>
 #include "utility/file.h"
+#include "utility/enums.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -20,6 +21,21 @@ namespace studies::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{requires { Kinetics::arbitrary_time; }};
 
+        struct PopulationChange { int co, oxygen; };
+
+        template <class... Processes_>
+        static constexpr auto population_changes(kmc::Processes<Processes_...> const*)
+        {
+            return std::array{PopulationChange{Processes_::population_change(co),
+                Processes_::population_change(oxygen)}...};
+        }
+
+        static void apply_change(std::size_t& population, int change)
+        {
+            if (change < 0) population -= static_cast<std::size_t>(-change);
+            else population += static_cast<std::size_t>(change);
+        }
+
     public:
         explicit Coverage(std::filesystem::path const& path = {}) : root_{path} {}
 
@@ -33,7 +49,7 @@ namespace studies::catalysis::analysis
             n_co_ = state.count(co);
             has_oxygen_ = state.species_table().contains(oxygen);
             n_o_ = has_oxygen_ ? state.count(oxygen) : 0;
-            counts_.fill(0);
+            counts_ = {};
             start_ = sim.time();
             elapsed_ = {};
             if constexpr (not nominal_time)
@@ -55,23 +71,18 @@ namespace studies::catalysis::analysis
         {
             constexpr auto categories{Simulation_::Model::Processes::categories()};
             const auto category{categories.at(event.process - 1)};
-            ++counts_[static_cast<std::size_t>(category)];
-            switch (category)
-            {
-                case process::Category::co_adsorption: ++n_co_; break;
-                case process::Category::co_desorption: --n_co_; break;
-                case process::Category::oxygen_adsorption: n_o_ += 2; break;
-                case process::Category::oxygen_desorption: n_o_ -= 2; break;
-                case process::Category::oxidation: --n_co_; --n_o_; break;
-                case process::Category::co2_adsorption: ++n_co_; ++n_o_; break;
-                default: break;
-            }
+            ++counts_[category];
+            constexpr auto changes{population_changes(
+                static_cast<typename Simulation_::Model::Processes const*>(nullptr))};
+            const auto change{changes.at(event.process - 1)};
+            apply_change(n_co_, change.co);
+            apply_change(n_o_, change.oxygen);
         }
 
         double co_fraction() const noexcept { return fraction(n_co_); }
         double oxygen_fraction() const noexcept { return fraction(n_o_); }
         double vacancy_fraction() const noexcept { return fraction(sites_ - n_co_ - n_o_); }
-        auto count(process::Category category) const noexcept { return counts_[static_cast<std::size_t>(category)]; }
+        auto count(process::Category category) const noexcept { return counts_[category]; }
         auto adsorbed() const noexcept { return count(process::Category::co_adsorption); }
         auto desorbed() const noexcept { return count(process::Category::co_desorption); }
         auto produced() const noexcept { return count(process::Category::oxidation); }
@@ -173,7 +184,7 @@ namespace studies::catalysis::analysis
 
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        std::array<simulation::Step, 9> counts_{};
+        enums::array<process::Category, simulation::Step> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{1.};

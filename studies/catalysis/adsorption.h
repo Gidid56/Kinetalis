@@ -10,7 +10,8 @@ namespace studies::catalysis
 {
     // kmos first-model tutorial: independent adsorption sites on Pd(100).
     // delta_g is the adjustable effective free energy in the tutorial.
-    class AdsorptionKinetics : public kmc::Kinetics
+    class AdsorptionKinetics : public kmc::Kinetics,
+        public CategoryClasses<process::Category::co_adsorption, process::Category::co_desorption>
     {
     public:
         using Descriptor = process::Category;
@@ -53,27 +54,6 @@ namespace studies::catalysis
             return physics::equations::kinetics::equilibrium_occupation(delta_g_, temperature());
         }
 
-        Descriptor classify(auto const& process, Microstate::Site const&) const
-        {
-            return process.category;
-        }
-        kmc::RateClassKey key(Descriptor descriptor) const
-        {
-            // Two compact classes independent of the oxidation model's keys.
-            switch (descriptor)
-            {
-                case Descriptor::co_adsorption: return 1;
-                case Descriptor::co_desorption: return 2;
-                default: throw std::invalid_argument{"Unknown adsorption process."};
-            }
-        }
-        Descriptor descriptor(kmc::RateClassKey key) const
-        {
-            if (key == 1) return Descriptor::co_adsorption;
-            if (key == 2) return Descriptor::co_desorption;
-            throw std::invalid_argument{"Unknown adsorption class."};
-        }
-        std::size_t number_keys() const noexcept { return 3; }
         kmc::Rate rate(Descriptor descriptor) const
         {
             switch (descriptor)
@@ -83,7 +63,6 @@ namespace studies::catalysis
                 default: throw std::invalid_argument{"Unknown adsorption process."};
             }
         }
-        void refresh_rates() {} // The KMC engine refreshes registered classes.
         std::string settings() const
         {
             return std::format("Temperature = {}\nCO pressure = {}\nEffective adsorption free energy = {}\nSite area = {}\nCO adsorption rate = {}\nCO desorption rate = {}\n",

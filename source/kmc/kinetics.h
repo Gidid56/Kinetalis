@@ -42,6 +42,9 @@ namespace kmc
         auto temperature() const { return temperature_; }
         static constexpr std::size_t invalidation_hops{ 1 };
 
+        // Models with derived rate parameters may override this before class refresh.
+        void refresh_rates() noexcept { }
+
         auto const& kinetic_classes() const noexcept { return kinetic_classes_; }
         void resize_classes(std::size_t count) { kinetic_classes_.resize(count); }
 

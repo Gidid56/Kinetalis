@@ -49,24 +49,6 @@ namespace studies::catalysis
             static constexpr std::size_t slot_count{neighbors};
         };
 
-        struct CO2Adsorption : NeighborProcess
-        {
-            static constexpr std::string_view name{"CO2 dissociation"};
-            static constexpr auto category{Category::co2_adsorption};
-            bool is_candidate(Microstate::Site const& source) const { return source.is_vacant(); }
-            bool is_candidate(kmc::event::Location const& event, Microstate const& state) const
-            {
-                // Directed: CO occupies the source, O the target.
-                return state.species(event.sites()[1]) == vacant;
-            }
-            void execute(kmc::event::Location const& event, Microstate& state) const
-            {
-                state.set_species(event.source(), co);
-                state.set_species(event.sites()[1], oxygen);
-            }
-            std::string settings() const { return "CO2 + 2* -> CO* + O*"; }
-        };
-
         template <std::size_t n>
         using OxideProcesses = kmc::Processes<COAdsorption, CODesorption,
             PairProcess<OxygenAdsorption, n>, PairProcess<OxygenDesorption, n>,
@@ -302,7 +284,6 @@ namespace studies::catalysis
             }
         }
 
-        void refresh_rates() {}
         std::string settings() const
         {
             return std::format("Oxide = {}\nTemperature = {}\np_CO = {}\np_O2 = {}\n"

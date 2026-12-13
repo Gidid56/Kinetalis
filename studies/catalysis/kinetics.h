@@ -1,6 +1,8 @@
 #pragma once
 #include "process.h"
 #include "kmc/kinetics.h"
+#include "utility/enums.h"
+#include <array>
 #include <format>
 #include <stdexcept>
 #include <utility>
@@ -15,7 +17,41 @@ namespace studies::catalysis
         kmc::Rate co_desorption{}, oxygen_desorption{}, co_diffusion{}, oxygen_diffusion{};
     };
 
-    class Kinetics : public kmc::Kinetics
+    // Compact one-based rate classes for models with one rate per reaction.
+    template <process::Category... categories>
+    class CategoryClasses
+    {
+    public:
+        using Descriptor = process::Category;
+        static constexpr std::array values{categories...};
+
+        constexpr Descriptor classify(auto const& process, auto const&...) const
+        {
+            return process.category;
+        }
+
+        constexpr kmc::RateClassKey key(Descriptor descriptor) const
+        {
+            for (std::size_t i{}; i < values.size(); ++i)
+                if (values[i] == descriptor) return static_cast<kmc::RateClassKey>(i + 1);
+            throw std::invalid_argument{"Unknown catalysis process."};
+        }
+
+        constexpr Descriptor descriptor(kmc::RateClassKey key) const
+        {
+            if (key == 0 or key >= number_keys())
+                throw std::invalid_argument{"Unknown catalysis rate class."};
+            return values[key - 1];
+        }
+
+        static constexpr std::size_t number_keys() noexcept { return 1 + values.size(); }
+    };
+
+    class Kinetics : public kmc::Kinetics, public CategoryClasses<
+        process::Category::co_adsorption, process::Category::oxygen_adsorption,
+        process::Category::oxidation, process::Category::co_desorption,
+        process::Category::oxygen_desorption, process::Category::co_diffusion,
+        process::Category::oxygen_diffusion>
     {
     public:
         using Descriptor = process::Category;
@@ -27,46 +63,31 @@ namespace studies::catalysis
             : Kinetics{ReactionRates{co_adsorption, oxygen_adsorption, oxidation}}
         {}
 
-        explicit Kinetics(ReactionRates rates) : rates_{rates}
+        explicit Kinetics(ReactionRates rates)
         {
-            for (kmc::Rate rate : {rates_.co_adsorption, rates_.oxygen_adsorption, rates_.oxidation,
-                rates_.co_desorption, rates_.oxygen_desorption, rates_.co_diffusion, rates_.oxygen_diffusion})
-                rate.validate();
+            using enum Descriptor;
+            rates_[co_adsorption] = rates.co_adsorption;
+            rates_[oxygen_adsorption] = rates.oxygen_adsorption;
+            rates_[oxidation] = rates.oxidation;
+            rates_[co_desorption] = rates.co_desorption;
+            rates_[oxygen_desorption] = rates.oxygen_desorption;
+            rates_[co_diffusion] = rates.co_diffusion;
+            rates_[oxygen_diffusion] = rates.oxygen_diffusion;
+            for (auto category : values) rates_[category].validate();
         }
 
-        Descriptor classify(auto const& process, kmc::event::Location const&, Microstate const&) const
-        {
-            return process.category;
-        }
-        kmc::RateClassKey key(Descriptor descriptor) const
-        {
-            return static_cast<kmc::RateClassKey>(std::to_underlying(descriptor));
-        }
-        Descriptor descriptor(kmc::RateClassKey key) const { return static_cast<Descriptor>(key); }
-        std::size_t number_keys() const noexcept { return 8; }
         kmc::Rate rate(Descriptor descriptor) const
         {
-            switch (descriptor)
-            {
-                case Descriptor::co_adsorption: return rates_.co_adsorption;
-                case Descriptor::oxygen_adsorption: return rates_.oxygen_adsorption;
-                case Descriptor::oxidation: return rates_.oxidation;
-                case Descriptor::co_desorption: return rates_.co_desorption;
-                case Descriptor::oxygen_desorption: return rates_.oxygen_desorption;
-                case Descriptor::co_diffusion: return rates_.co_diffusion;
-                case Descriptor::oxygen_diffusion: return rates_.oxygen_diffusion;
-                default: throw std::invalid_argument{"Unknown catalysis process."};
-            }
+            return rates_[values[key(descriptor) - 1]];
         }
-        void refresh_rates() {} // The KMC engine refreshes registered classes.
         std::string settings() const
         {
             return std::format("CO adsorption per vacancy = {}\nO2 adsorption per vacant pair = {}\nOxidation per CO-O pair = {}\nCO desorption per CO = {}\nO2 desorption per O-O pair = {}\nCO diffusion per CO-vacancy pair = {}\nO diffusion per O-vacancy pair = {}\n",
-                rates_.co_adsorption, rates_.oxygen_adsorption, rates_.oxidation,
-                rates_.co_desorption, rates_.oxygen_desorption, rates_.co_diffusion, rates_.oxygen_diffusion);
+                rates_[Descriptor::co_adsorption], rates_[Descriptor::oxygen_adsorption], rates_[Descriptor::oxidation],
+                rates_[Descriptor::co_desorption], rates_[Descriptor::oxygen_desorption], rates_[Descriptor::co_diffusion], rates_[Descriptor::oxygen_diffusion]);
         }
 
     private:
-        ReactionRates rates_;
+        enums::array<Descriptor, kmc::Rate> rates_{};
     };
 }
