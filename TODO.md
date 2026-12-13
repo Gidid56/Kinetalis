@@ -11,6 +11,9 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [x] Introduce generic viewer sessions, physical and scientific visualization, snapshot publication, state synchronization and bounded replay.
 - [x] Implement spin microstates, classical magnetic Hamiltonians and Metropolis Monte Carlo, including attempt-based equilibrium sampling and spin visualization.
 - [x] Implement molecular species, adsorption-site microstates and representative catalysis models (adsorption, lateral interactions, ZGB, RuO2 and PdO).
+- [ ] Implement implicit lattice geometry using precomputed linear neighbor-offset stencils derived from arbitrary unit cells, including multibasis and commensurate oriented supercells. Handle periodic wrapping and open boundaries; retain explicit construction as the fallback for unsupported geometries. Allow explicit selection of either representation for comparison.
+- [ ] Declare model and observer geometry-data requirements at compile time (positions and basis indices); combine them with the requirements of the selected analysis plan and viewer before geometry construction. Avoid constructing or retaining unnecessary per-site data; reconstruct positions and basis indices on demand where supported. Preserve shared immutable geometry and account for data availability in geometry caching.
+- [ ] Verify implicit and explicit geometry equivalence, including oriented cells, boundary coordination, periodic-image multiplicity and index limits. Benchmark construction time, peak memory and simulation throughput before selecting defaults.
 - [ ] Complete focused code cleanup, documentation and release regression checks; tag v0.8.0 as a reproducible development milestone.
 
 **Goal:** Demonstrate a common framework across physical microstates, models and simulation algorithms.
