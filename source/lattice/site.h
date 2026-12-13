@@ -28,7 +28,7 @@ namespace lattice
             constexpr SiteIndexIterator& operator+=(difference_type offset) noexcept { position += offset; return *this; }
             constexpr SiteIndexIterator& operator-=(difference_type offset) noexcept { position -= offset; return *this; }
             friend constexpr SiteIndexIterator operator+(SiteIndexIterator iterator, difference_type offset) noexcept { return iterator += offset; }
-            friend constexpr SiteIndexIterator operator+(difference_type offset, SiteIndexIterator iterator) noexcept { return i += n; }
+            friend constexpr SiteIndexIterator operator+(difference_type offset, SiteIndexIterator iterator) noexcept { return iterator += offset; }
             friend constexpr SiteIndexIterator operator-(SiteIndexIterator iterator, difference_type offset) noexcept { return iterator -= offset; }
             friend constexpr difference_type operator-(SiteIndexIterator lhs, SiteIndexIterator rhs) noexcept { return lhs.position - rhs.position; }
             constexpr auto operator<=>(SiteIndexIterator const&) const noexcept = default;
