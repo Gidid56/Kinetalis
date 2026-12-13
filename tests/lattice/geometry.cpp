@@ -180,6 +180,8 @@ namespace
         ut::expect(implicit_geometry.topology().degree_histogram() ==
             explicit_geometry.topology().degree_histogram());
         ut::expect(implicit_geometry.topology().indices().empty());
+        const auto bytes{implicit_geometry.topology().stencil_id_storage_bytes()};
+        ut::expect(bytes == implicit_geometry.size() or bytes == 2 * implicit_geometry.size());
         ut::expect(implicit_geometry.size() == explicit_geometry.size());
         if (implicit_geometry.size() != explicit_geometry.size()) return;
         // Match sites by spatial identity, not by backend-specific indices.
@@ -259,22 +261,37 @@ namespace
             ut::expect(ut::throws<std::domain_error>([&] { Geometry rejected{specification}; }));
         };
 
-        "large implicit fcc geometry requires no per-site allocation"_test = [] {
+        "large implicit fcc geometry stores one stencil byte per site"_test = [] {
             using enum math::Axis;
             Geometry geometry{Specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                .scale = Coordinate::all(1000.), .periodic_boundaries = x | y | z,
+                .scale = Coordinate::all(100.), .periodic_boundaries = x | y | z,
                 .representation = Representation::implicit
             }, GeometryData::none};
-            ut::expect(geometry.size() == std::size_t{4'000'000'000ull});
+            ut::expect(geometry.size() == std::size_t{4'000'000});
+            ut::expect(geometry.topology().stencil_id_storage_bytes() == geometry.size());
+            ut::expect(geometry.stored_coordinate_count() == 0u);
+            ut::expect(geometry.stored_basis_count() == 0u);
             ut::expect(geometry.stored_position_count() == 0u);
             ut::expect(geometry.topology().indices().empty());
-            for (Index index : {Index{0}, Index{1'999'999'999}, Index{3'999'999'999u}})
+            for (Index index : {Index{0}, Index{1'999'999}, Index{3'999'999}})
             {
                 ut::expect(geometry.neighbor_count(index) == 12u);
                 for (auto neighbor : geometry.neighbors(index))
                     ut::expect(neighbor < geometry.size() and neighbor != index);
             }
+        };
+
+        "wide implicit stencil identifiers preserve longer FCC neighborhoods"_test = [] {
+            Specification specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate::all(6.),
+                .neighbor_cutoff = 800_pm,
+                .representation = Representation::implicit
+            };
+            Geometry geometry{specification, GeometryData::none};
+            ut::expect(geometry.topology().stencil_id_storage_bytes() == 2 * geometry.size());
+            check_implicit(specification);
         };
 
         "fcc nonperiodic neighbors match independent geometric search"_test = [] {

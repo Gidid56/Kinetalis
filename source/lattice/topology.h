@@ -17,12 +17,19 @@ public:
 
     bool is_implicit() const noexcept { return implicit_.has_value(); }
 
+    std::size_t stencil_id_storage_bytes() const noexcept
+    {
+        if (not implicit_) return 0;
+        return implicit_->stencil_ids8.size() * sizeof(std::uint8_t) +
+            implicit_->stencil_ids16.size() * sizeof(std::uint16_t);
+    }
+
     NeighborRange neighbors(Index index) const
     {
         if (index >= size())
             throw std::out_of_range{ "Invalid topology site index." };
         if (implicit_)
-            return {index, implicit_->stencils[implicit_->stencil_index(index)]};
+            return {index, implicit_->stencils[implicit_->stencil_id(index)]};
         if (uniform_degree_)
             return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
                 static_cast<Offset>(index) * *uniform_degree_, *uniform_degree_)};
@@ -79,7 +86,14 @@ private:
         std::array<std::size_t, 3> cells{}, reach{}, classes{};
         std::size_t basis{};
         std::vector<std::vector<Index>> stencils;
+        std::vector<std::uint8_t> stencil_ids8;
+        std::vector<std::uint16_t> stencil_ids16;
         Divisor basis_divisor, x_divisor, y_divisor;
+
+        std::size_t stencil_id(Index index) const noexcept
+        {
+            return stencil_ids8.empty() ? stencil_ids16[index] : stencil_ids8[index];
+        }
 
         void prepare_divisors() noexcept
         {
@@ -116,17 +130,8 @@ private:
             return n - r + cls - (r + 1);
         }
 
-        std::size_t stencil_index(Index index) const noexcept
-        {
-            const auto cell{basis_divisor.divide(index)};
-            const auto yz{x_divisor.divide(cell)};
-            const auto z{y_divisor.divide(yz)};
-            const auto b{index - cell * basis_divisor.value};
-            const auto x{cell - yz * x_divisor.value};
-            const auto y{yz - z * y_divisor.value};
-            return b + basis * (boundary_class(0, x) +
-                classes[0] * (boundary_class(1, y) + classes[1] * boundary_class(2, z)));
-        }
+        // Construction only: assign shared tables in linear site order.
+        void cache_stencil_ids(std::size_t site_count);
     };
 
     std::optional<Implicit> implicit_;

@@ -8,6 +8,7 @@
 #include <optional>
 #include <ranges>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 using namespace lattice;
@@ -164,6 +165,7 @@ bool Geometry::construct_implicit()
     std::optional<Topology::Offset> degree;
     bool uniform{true};
     work = 0;
+    std::size_t table{};
     for (std::size_t z{}; z < implicit.classes[2]; ++z)
         for (std::size_t y{}; y < implicit.classes[1]; ++y)
             for (std::size_t x{}; x < implicit.classes[0]; ++x)
@@ -173,7 +175,7 @@ bool Geometry::construct_implicit()
                         implicit.representative(0, x), implicit.representative(1, y),
                         implicit.representative(2, z)};
                     const auto i{address(source, b)};
-                    auto& offsets{implicit.stencils[implicit.stencil_index(static_cast<Index>(i))]};
+                    auto& offsets{implicit.stencils[table++]};
                     for (auto const& shift : shifts[b])
                     {
                         if (++work > max_work) return false;
@@ -200,6 +202,7 @@ bool Geometry::construct_implicit()
                     else if (*degree != offsets.size()) uniform = false;
                 }
     if (uniform) topology.uniform_degree_ = degree;
+    implicit.cache_stencil_ids(topology.site_count_);
 
     // The closest site to the center is found independently in each
     // orthogonal direction for every computational basis site.
@@ -235,3 +238,32 @@ bool Geometry::construct_implicit()
     return true;
 }
 
+
+void Topology::Implicit::cache_stencil_ids(std::size_t site_count)
+{
+    // The stencil construction and linear address both order basis fastest,
+    // followed by x, y and z. Resolve boundary classes only during setup.
+    auto populate = [&](auto& ids) {
+        using Id = typename std::remove_reference_t<decltype(ids)>::value_type;
+        ids.reserve(site_count);
+        for (std::size_t z{}; z < cells[2]; ++z)
+        {
+            const auto z_class{classes[1] * boundary_class(2, z)};
+            for (std::size_t y{}; y < cells[1]; ++y)
+            {
+                const auto row{classes[0] * (boundary_class(1, y) + z_class)};
+                for (std::size_t x{}; x < cells[0]; ++x)
+                {
+                    const auto first{basis * (boundary_class(0, x) + row)};
+                    for (std::size_t b{}; b < basis; ++b)
+                        ids.push_back(static_cast<Id>(first + b));
+                }
+            }
+        }
+    };
+
+    if (stencils.size() <= std::size_t{std::numeric_limits<std::uint8_t>::max()} + 1)
+        populate(stencil_ids8);
+    else
+        populate(stencil_ids16);
+}

@@ -76,8 +76,10 @@ Automatic representation selection is the default. Implicit geometry supports
 rectangular, commensurate computational cells, including oriented cubic supercells.
 It derives the basis from the original unit cell and preserves original basis identities.
 The linear index encodes cell coordinates and computational basis index; neighbor
-ranges generate addresses from precomputed boundary-class offsets. No per-site position,
-basis or adjacency arrays are constructed. `position()` returns a value and
+ranges generate addresses from precomputed boundary-class offsets. Each site stores
+only its stencil identifier (one byte for up to 256 tables, two bytes otherwise).
+Neighbor access selects this table directly without decoding cell coordinates or
+classifying boundaries. No per-site position, basis or adjacency arrays are constructed. `position()` returns a value and
 `positions()` is a lazy range in either representation. Implicit geometry can
 provide positions and basis indices regardless of consumer requirements. Raw adjacency
 offsets are unavailable in the implicit backend. Changing representation changes

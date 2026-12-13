@@ -626,10 +626,13 @@ namespace
 
         "topology-only geometry preserves position-independent seeded trajectories"_test = [] {
             auto setup{ make_setup() };
+            setup.geometry->representation = lattice::Representation::explicit_storage;
             TestSimulation full{ setup };
-            setup.geometry->retain_positions = false;
-            setup.geometry->retain_basis_indices = false;
+            setup.initializer_geometry_data = lattice::GeometryData::none;
+            setup.prepare_geometry(lattice::GeometryData::none);
             TestSimulation compact{ setup };
+            ut::expect(not compact.microstate().geometry().has_positions());
+            ut::expect(not compact.microstate().geometry().has_basis_indices());
             expect_same_state(full, compact);
 
             auto run = [](TestSimulation& simulation) {
