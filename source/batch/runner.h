@@ -3,7 +3,6 @@
 #include "batch/terminal.h"
 #include "batch/types.h"
 #include "simulation/types.h"
-#include "lattice/geometry.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -67,7 +66,5 @@ private:
     sample::Counts counts_{};
 
     std::size_t next_sample_{};
-    lattice::geometry::Storage observer_storage_{lattice::geometry::Storage::none};
-    lattice::SharedGeometry dispatch_geometry_;
     std::mutex dispatch_mutex_, counts_mutex_;
 };
