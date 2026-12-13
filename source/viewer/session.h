@@ -37,50 +37,21 @@ namespace viewer
 
         Session(typename Simulation::Setup const& setup,
             simulation::PlanFactory<Simulation> const& factory)
-            : Session(setup, factory({})) {}
+            : Session(setup, factory, [](auto const&, auto&) {}) {}
+
+        // Bind physical adapters before the analysis session becomes runnable.
+        template <class Bind_>
+        Session(typename Simulation::Setup const& setup,
+            simulation::PlanFactory<Simulation> const& factory, Bind_&& bind)
+            : Session(setup, factory({}), std::forward<Bind_>(bind)) {}
 
         std::string_view algorithm_name() const noexcept override
         {
-            if constexpr (requires { std::string_view{Simulation::algorithm_name}; })
-                return Simulation::algorithm_name;
-            else return {};
-        }
-
-        // The binding receives the state and plan only during configuration.
-        // References retained by adapters must obey the worker lifecycle.
-        template <class Bind_>
-        auto prepare(Bind_&& bind)
-        {
-            if (prepared_) throw std::logic_error{"Viewer session already prepared."};
-            auto physical = std::invoke(std::forward<Bind_>(bind), std::as_const(simulation_), plan_);
-            prepare();
-            return physical;
-        }
-
-        void prepare()
-        {
-            if (prepared_) throw std::logic_error{"Viewer session already prepared."};
-            prepared_ = true;
-            // Keep each scientific observer's configured resolution.
-            plan_.template add<ProgressObserver>(*this)
-                .set_resolution({100, 1.05});
-            plan_.set_snapshot_consumer([this](Observer const& observer, Simulation const& sim) {
-                simulation::Observables data;
-                observer.describe(data);
-                if (not data.empty())
-                {
-                    const auto source = sources_.try_emplace(&observer, sources_.size()).first->second;
-                    samples_.publish(ScientificSample{source,
-                        std::string{observer.name()}, simulation::observable::Coordinates::capture(sim),
-                        std::move(data)});
-                }
-            });
-            publish_progress(simulation_);
+            return Simulation::algorithm_name;
         }
 
         void run(std::stop_token token) override
         {
-            if (not prepared_) throw std::logic_error{"Viewer session not prepared."};
             try { simulation_.run(plan_, token); }
             catch (...) { failed_ = true; throw; }
             publish_progress(simulation_);
@@ -120,21 +91,49 @@ namespace viewer
             samples_.publish(std::move(result));
         }
 
-        static auto prepared_setup(typename Simulation::Setup const& setup, Plan const& plan)
+        template <class Bind_>
+        Session(typename Simulation::Setup const& setup, Plan plan, Bind_&& bind)
+            : simulation_{create_simulation(setup, plan)}, plan_{std::move(plan)}
         {
-            auto result{setup};
-            // Physical adapters are attached after the simulation is created.
-            if constexpr (requires { result.prepare_geometry(plan, lattice::geometry::Storage::positions); })
-                result.prepare_geometry(plan, lattice::geometry::Storage::positions);
-            return result;
+            std::invoke(std::forward<Bind_>(bind), std::as_const(simulation_), plan_);
+            configure();
         }
 
-        Session(typename Simulation::Setup const& setup, Plan plan)
-            : simulation_{prepared_setup(setup, plan)}, plan_{std::move(plan)} {}
+        static Simulation create_simulation(typename Simulation::Setup const& setup, Plan const& plan)
+        {
+            // Non-lattice algorithms need no geometry preparation.
+            if constexpr (requires { setup.create_geometry(plan.geometry_storage()); })
+                return Simulation{setup, setup.create_geometry(
+                    plan.geometry_storage() | lattice::geometry::Storage::positions)};
+            else
+                return Simulation{setup};
+        }
+
+        void configure()
+        {
+            // Keep each scientific observer's configured resolution.
+            plan_.template add<ProgressObserver>(*this)
+                .set_resolution({100, 1.05});
+            for (auto const& observer : plan_)
+                sources_.emplace(observer.get(), sources_.size());
+
+            plan_.set_snapshot_consumer([this](Observer const& observer, Simulation const& sim) {
+                simulation::Observables data;
+                observer.describe(data);
+                if (not data.empty())
+                {
+                    const auto source{sources_.at(&observer)};
+                    samples_.publish(ScientificSample{source,
+                        std::string{observer.name()}, simulation::observable::Coordinates::capture(sim),
+                        std::move(data)});
+                }
+            });
+            publish_progress(simulation_);
+        }
 
         Simulation simulation_;
         Plan plan_;
         std::unordered_map<Observer const*, std::size_t> sources_;
-        bool failed_{}, prepared_{};
+        bool failed_{};
     };
 }

@@ -42,6 +42,10 @@ namespace
     }
 
     ut::suite<"viewer.trajectory"> trajectory_tests = [] {
+        "trajectory history rejects zero capacity"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] { viewer::TrajectoryHistory<unsigned> history{0}; }));
+        };
+
         "trajectory capture rejects indices exceeding 32 bits"_test = [] {
             if constexpr (std::numeric_limits<Index>::digits > 32)
             {

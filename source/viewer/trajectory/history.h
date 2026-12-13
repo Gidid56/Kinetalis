@@ -4,7 +4,7 @@
 #include <memory>
 #include <deque>
 #include <limits>
-#include <algorithm>
+#include <stdexcept>
 
 namespace viewer
 {
@@ -16,7 +16,10 @@ namespace viewer
     public:
         static constexpr std::size_t block_size{65'536};
         explicit TrajectoryHistory(std::size_t limit = std::numeric_limits<std::size_t>::max())
-            : limit_{std::max(std::size_t{1}, limit)} {}
+            : limit_{limit}
+        {
+            if (limit == 0) throw std::invalid_argument{"Trajectory history limit must be positive."};
+        }
         std::size_t first() const noexcept { return first_; }
         std::size_t end() const noexcept { return end_; }
         std::size_t size() const noexcept { return end_ - first_; }

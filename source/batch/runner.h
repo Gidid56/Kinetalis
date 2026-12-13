@@ -49,11 +49,22 @@ private:
 
     void postprocess(Postprocessor const&) const;
 
-    std::size_t sample_setup_index(std::size_t) const;
-    std::size_t sample_replicate_index(std::size_t) const;
-    std::string sample_name(std::size_t) const;
+    struct Address
+    {
+        std::size_t setup{}, replicate{};
+    };
 
-    std::filesystem::path sample_path(std::size_t) const;
+    struct Sample
+    {
+        Address address;
+        lattice::SharedGeometry geometry;
+    };
+
+    bool dispatch(campaign::Base const&, Sample&);
+    Address sample_address(std::size_t index) const;
+    std::size_t sample_index(Address) const;
+    std::string sample_name(Address) const;
+    std::filesystem::path sample_path(Address) const;
 
     bool used_{};
     std::size_t setup_count_{}, replicate_count_{1};

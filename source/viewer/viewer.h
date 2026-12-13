@@ -78,10 +78,11 @@ namespace viewer
             Options options = {})
             : Viewer{}
         {
-            auto session = std::make_unique<Session<Simulation_>>(setup, factory);
-            auto physical = session->prepare([&](auto const& simulation, auto& plan) {
-                return Visualization_::connect(simulation, plan, std::move(options));
-            });
+            std::unique_ptr<PhysicalView> physical;
+            auto session = std::make_unique<Session<Simulation_>>(setup, factory,
+                [&](auto const& simulation, auto& plan) {
+                    physical = Visualization_::connect(simulation, plan, std::move(options));
+                });
             install(std::move(session), std::move(physical));
         }
     };

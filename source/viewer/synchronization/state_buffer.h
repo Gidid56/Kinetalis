@@ -56,7 +56,8 @@ namespace viewer
                 while (bits)
                 {
                     auto const index = word * 64 + std::countr_zero(bits);
-                    if (index < size_) std::invoke(function, index, state(index));
+                    assert(index < size_);
+                    std::invoke(function, index, state(index));
                     bits &= bits - 1;
                     changed = true;
                 }

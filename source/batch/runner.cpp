@@ -92,18 +92,14 @@ namespace batch
         rng_info_ = std::format("{}", campaign_rng);
         seeds_.resize(sample_count());
 
-        auto const setup_count{ setup_count_ };
-
-        for (std::size_t setup_index{}; setup_index < setup_count; ++setup_index)
+        for (std::size_t setup_index{}; setup_index < setup_count_; ++setup_index)
         {
             simulation::RNG replicate_rng{ campaign_rng.generate_seed() };
 
             for (std::size_t replicate_index{}; replicate_index < replicate_count_;
                 ++replicate_index)
             {
-                auto const sample_index{ replicate_index * setup_count + setup_index };
-
-                seeds_[sample_index] = replicate_rng.generate_seed();
+                seeds_[sample_index({setup_index, replicate_index})] = replicate_rng.generate_seed();
             }
         }
     }
@@ -161,14 +157,17 @@ namespace batch
     {
         std::string text{ "sample,setup,replicate,seed\n" };
 
-        for (std::size_t sample_index{}; sample_index < seeds_.size(); ++sample_index)
+        for (std::size_t index{}; index < seeds_.size(); ++index)
+        {
+            const auto address{sample_address(index)};
             std::format_to(
                 std::back_inserter(text),
                 "{},{},{},{}\n",
-                sample_name(sample_index),
-                sample_setup_index(sample_index),
-                sample_replicate_index(sample_index),
-                simulation::RNG::seed_to_string(seeds_[sample_index]));
+                sample_name(address),
+                address.setup,
+                address.replicate,
+                simulation::RNG::seed_to_string(seeds_[index]));
+        }
 
         file::write<file::Type::csv>(campaign_path_ / "samples", text);
     }
@@ -207,46 +206,48 @@ namespace batch
             workers.emplace_back([this, &campaign] { run_worker(campaign); });
     }
 
+    bool Runner::dispatch(campaign::Base const& campaign, Sample& sample)
+    {
+        std::scoped_lock lock{dispatch_mutex_};
+        if (next_sample_ >= sample_count()) return false;
+
+        // Dispatch setup-major while preserving sample IDs and seed ordering.
+        const auto dispatch_index{next_sample_++};
+        sample.address = {dispatch_index / replicate_count_, dispatch_index % replicate_count_};
+        const auto address{sample.address};
+
+        if (terminal_)
+            terminal_->report(sample_index(address), sample::State::running, sample_name(address));
+        if (address.replicate == 0) dispatch_geometry_.reset();
+        if (not dispatch_geometry_)
+            dispatch_geometry_ = campaign.create_geometry(address.setup, observer_storage_);
+
+        // Only active and not-yet-dispatched replicates retain geometry ownership.
+        sample.geometry = address.replicate + 1 == replicate_count_ ?
+            std::move(dispatch_geometry_) : dispatch_geometry_;
+        return true;
+    }
+
     void Runner::run_worker(campaign::Base const& campaign)
     {
         while (true)
         {
-            std::size_t setup_index{}, sample_index{};
-            lattice::SharedGeometry geometry;
+            Sample sample;
             try
             {
-                {
-                    std::scoped_lock lock{dispatch_mutex_};
-                    if (next_sample_ >= sample_count()) return;
-
-                    // Dispatch setup-major while preserving sample IDs and seeds.
-                    const auto dispatch_index{next_sample_++};
-                    setup_index = dispatch_index / replicate_count_;
-                    const auto replicate_index{dispatch_index % replicate_count_};
-                    sample_index = replicate_index * setup_count_ + setup_index;
-
-                    if (terminal_)
-                        terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
-                    if (replicate_index == 0) dispatch_geometry_.reset();
-                    if (not dispatch_geometry_)
-                        dispatch_geometry_ = campaign.create_geometry(setup_index, observer_storage_);
-
-                    // Only the not-yet-dispatched replicates need the runner's
-                    // reference. Active simulations retain their own ownership.
-                    geometry = replicate_index + 1 == replicate_count_ ?
-                        std::move(dispatch_geometry_) : dispatch_geometry_;
-                }
-                auto const path = sample_path(sample_index);
+                if (not dispatch(campaign, sample)) return;
+                const auto index{sample_index(sample.address)};
+                const auto path{sample_path(sample.address)};
                 std::filesystem::create_directories(path);
-                campaign.run_sample(setup_index, seeds_[sample_index], path, std::move(geometry));
+                campaign.run_sample(sample.address.setup, seeds_[index], path, std::move(sample.geometry));
                 if (terminal_)
-                    terminal_->report(sample_index, sample::State::completed);
+                    terminal_->report(index, sample::State::completed);
                 record(sample::State::completed);
             }
             catch (std::exception const& exception)
             {
                 if (terminal_)
-                    terminal_->report(sample_index, sample::State::failed, exception.what());
+                    terminal_->report(sample_index(sample.address), sample::State::failed, exception.what());
                 record(sample::State::failed);
             }
         }
@@ -274,39 +275,37 @@ namespace batch
             std::print("[{:%T}] Postprocessing completed successfully.\n", WallClock::now());
     }
 
-    std::size_t Runner::sample_setup_index(std::size_t sample_index) const
+    Runner::Address Runner::sample_address(std::size_t index) const
     {
-        return sample_index % setup_count_;
+        return {index % setup_count_, index / setup_count_};
     }
 
-    std::size_t Runner::sample_replicate_index(std::size_t sample_index) const
+    std::size_t Runner::sample_index(Address address) const
     {
-        return sample_index / setup_count_;
+        return address.replicate * setup_count_ + address.setup;
     }
 
     static std::size_t index_width(std::size_t count) { return std::to_string(count - 1).size(); }
 
-    std::string Runner::sample_name(std::size_t sample_index) const
+    std::string Runner::sample_name(Address address) const
     {
         return std::format(
             "{:0{}}/{:0{}}",
-            sample_setup_index(sample_index),
+            address.setup,
             index_width(setup_count_),
-            sample_replicate_index(sample_index),
+            address.replicate,
             index_width(replicate_count_));
     }
 
-    std::filesystem::path Runner::sample_path(std::size_t sample_index) const
+    std::filesystem::path Runner::sample_path(Address address) const
     {
-        auto const setup_index{ sample_setup_index(sample_index) };
-        auto const setup_count{ setup_count_ };
-        auto const setup_path{ std::format("{:0{}}", setup_index, index_width(setup_count)) };
+        const auto setup_path{std::format("{:0{}}", address.setup, index_width(setup_count_))};
         auto path{ campaign_path_ / "setups" / setup_path };
 
         if (replicate_count_ > 1)
             path /= std::format(
                 "samples/{:0{}}",
-                sample_replicate_index(sample_index),
+                address.replicate,
                 index_width(replicate_count_));
 
         return path;

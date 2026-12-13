@@ -60,6 +60,10 @@ namespace
     };
 
     ut::suite<"viewer.session"> tests = [] {
+        "sample buffer rejects zero capacity"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] { viewer::SampleBuffer buffer{0}; }));
+        };
+
         "state transfer coalesces updates and handles partial words"_test = [] {
             viewer::StateBuffer<std::uint32_t> buffer{65};
             buffer.publish(0, 1);
@@ -84,7 +88,6 @@ namespace
                 return plan;
             }};
             ut::expect(session.algorithm_name().empty());
-            session.prepare();
             session.run({});
             ut::expect(session.completed());
             auto batch = session.samples().consume();
@@ -109,7 +112,6 @@ namespace
                 plan.add<simulation::limit::Attempts>().set_limit(10);
                 return plan;
             }};
-            session.prepare();
             session.run({});
             auto batch = session.samples().consume();
             ut::expect(batch.progress.has_value());
@@ -130,21 +132,20 @@ namespace
         };
 
         "viewer bindings configure the session once before execution"_test = [] {
+            bool bound{};
             viewer::Session<TestSimulation> session{{}, [](auto const&) {
                 simulation::AnalysisPlan<TestSimulation> plan;
                 plan.add<simulation::limit::Steps>().set_limit(2);
                 return plan;
-            }};
-            auto binding = [](TestSimulation const& sim, auto& plan) {
+            }, [&](TestSimulation const& sim, auto& plan) {
                 plan.template add<Measurement>("bound").set_resolution({1, 1.0});
-                return sim.step();
-            };
-            ut::expect(session.prepare(binding) == simulation::Step{0});
-            ut::expect(ut::throws<std::logic_error>([&] { session.prepare(binding); }));
+                bound = sim.step() == 0;
+            }};
+            ut::expect(bound);
             session.run({});
             viewer::ScientificHistory history;
             history.consume(session.samples().consume());
-            auto const& curve = history.panels.at({0, "Attempts"}).curves.at("Attempts");
+            auto const& curve = history.panels.at({1, "Attempts"}).curves.at("Attempts");
             ut::expect(curve.y == std::vector<double>{0, 2, 4});
         };
 

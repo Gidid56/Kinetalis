@@ -7,6 +7,7 @@
 #include <optional>
 #include <utility>
 #include <cstddef>
+#include <stdexcept>
 
 namespace viewer
 {
@@ -30,7 +31,10 @@ namespace viewer
     {
     public:
         explicit SampleBuffer(std::size_t capacity = 8192)
-            : capacity_{capacity ? capacity : 1} {}
+            : capacity_{capacity}
+        {
+            if (capacity == 0) throw std::invalid_argument{"Sample buffer capacity must be positive."};
+        }
 
         void publish(ScientificSample sample)
         {
