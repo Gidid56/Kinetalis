@@ -91,6 +91,7 @@ namespace
             ut::expect(batch.progress.has_value());
             ut::expect(batch.progress->coordinates.step == simulation::Step{5});
             ut::expect(batch.progress->coordinates.attempts == simulation::Step{10});
+            ut::expect(batch.progress->rejection_fraction == 0.5);
             ut::expect(not batch.progress->coordinates.time_seconds.has_value());
             viewer::ScientificHistory history;
             history.consume(std::move(batch));
@@ -116,6 +117,7 @@ namespace
             auto const& progress = *batch.progress;
             ut::expect(progress.coordinates.step == simulation::Step{0});
             ut::expect(progress.coordinates.attempts == simulation::Step{10});
+            ut::expect(progress.rejection_fraction == 1.0);
             bool found{};
             for (auto const& [key, value] : progress.properties)
                 if (key == "Performance")
