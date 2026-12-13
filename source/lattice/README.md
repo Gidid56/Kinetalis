@@ -65,7 +65,8 @@ auto second = first; // same immutable geometry
 
 Geometry lifetime follows shared ownership. Simulations may receive an existing
 `SharedGeometry`; the setup verifies its specification and required data.
-Batch execution constructs an independent geometry for each replicate.
+Batch execution shares one geometry per setup and releases its dispatch reference
+after the last replicate is assigned.
 
 ## Construction and numerical conventions
 

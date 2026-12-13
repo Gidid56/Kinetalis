@@ -1,5 +1,6 @@
 #pragma once
 #include "types.h"
+#include "lattice/types.h"
 #include "simulation/analysis_plan.h"
 #include "simulation/types.h"
 
@@ -7,6 +8,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -25,10 +27,12 @@ namespace batch
 
             virtual std::size_t setup_count() const = 0;
             virtual std::string_view setup_name(std::size_t index) const = 0;
-            virtual std::pair<std::string, std::string>
+            virtual std::tuple<std::string, std::string, lattice::geometry::Storage>
                 observer_settings(std::filesystem::path const& path) const = 0;
+            virtual lattice::SharedGeometry create_geometry(std::size_t index,
+                lattice::geometry::Storage observer_storage) const = 0;
             virtual void run_sample(std::size_t index, simulation::Seed const& sample_seed,
-                std::filesystem::path const& path) const = 0;
+                std::filesystem::path const& path, lattice::SharedGeometry geometry) const = 0;
 
             std::size_t sample_count() const { return setup_count() * replicate_count; }
         };
@@ -51,21 +55,29 @@ namespace batch
             return setups[index].name;
         }
 
-        std::pair<std::string, std::string>
+        std::tuple<std::string, std::string, lattice::geometry::Storage>
             observer_settings(std::filesystem::path const& path) const override
         {
             auto plan = analysis_plan(path);
-            return {plan.output_resolution(), plan.settings()};
+            return {plan.output_resolution(), plan.settings(), plan.geometry_storage()};
+        }
+
+        lattice::SharedGeometry create_geometry(std::size_t index,
+            lattice::geometry::Storage observer_storage) const override
+        {
+            auto setup = setups[index];
+            setup.prepare_geometry(observer_storage);
+            return setup.create_geometry();
         }
 
         void run_sample(std::size_t index, simulation::Seed const& sample_seed,
-            std::filesystem::path const& path) const override
+            std::filesystem::path const& path, lattice::SharedGeometry geometry) const override
         {
             auto setup = setups[index];
             setup.seed = sample_seed;
             auto plan = analysis_plan(path);
             setup.prepare_geometry(plan);
-            Simulation_ simulation{setup};
+            Simulation_ simulation{setup, std::move(geometry)};
             simulation.run(plan);
         }
     };

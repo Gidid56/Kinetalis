@@ -137,7 +137,8 @@ namespace batch
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
         file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
-        auto const [resolution, settings] = campaign.observer_settings(campaign_path_);
+        auto const [resolution, settings, data] = campaign.observer_settings(campaign_path_);
+        observer_storage_ = data;
         file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);
         file::write<txt>(campaign_path_ / "observer_settings", settings);
     }
@@ -211,6 +212,7 @@ namespace batch
         while (true)
         {
             std::size_t setup_index{}, sample_index{};
+            lattice::SharedGeometry geometry;
             try
             {
                 {
@@ -225,10 +227,18 @@ namespace batch
 
                     if (terminal_)
                         terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
+                    if (replicate_index == 0) dispatch_geometry_.reset();
+                    if (not dispatch_geometry_)
+                        dispatch_geometry_ = campaign.create_geometry(setup_index, observer_storage_);
+
+                    // Only the not-yet-dispatched replicates need the runner's
+                    // reference. Active simulations retain their own ownership.
+                    geometry = replicate_index + 1 == replicate_count_ ?
+                        std::move(dispatch_geometry_) : dispatch_geometry_;
                 }
                 auto const path = sample_path(sample_index);
                 std::filesystem::create_directories(path);
-                campaign.run_sample(setup_index, seeds_[sample_index], path);
+                campaign.run_sample(setup_index, seeds_[sample_index], path, std::move(geometry));
                 if (terminal_)
                     terminal_->report(sample_index, sample::State::completed);
                 record(sample::State::completed);
