@@ -25,6 +25,17 @@ namespace studies::catalysis
         using Descriptor = process::Category;
         static constexpr std::array values{categories...};
 
+    private:
+        // Category is a contiguous enum; zero denotes an inactive class.
+        static constexpr auto keys_ = [] {
+            std::array<kmc::RateClassKey, magic_enum::enum_count<Descriptor>()> result{};
+            for (std::size_t i{}; i < values.size(); ++i)
+                result[static_cast<std::size_t>(values[i])] = static_cast<kmc::RateClassKey>(i + 1);
+            return result;
+        }();
+
+    public:
+
         constexpr Descriptor classify(auto const& process, auto const&...) const
         {
             return process.category;
@@ -32,9 +43,10 @@ namespace studies::catalysis
 
         constexpr kmc::RateClassKey key(Descriptor descriptor) const
         {
-            for (std::size_t i{}; i < values.size(); ++i)
-                if (values[i] == descriptor) return static_cast<kmc::RateClassKey>(i + 1);
-            throw std::invalid_argument{"Unknown catalysis process."};
+            const auto index{static_cast<std::size_t>(descriptor)};
+            if (index >= keys_.size() or keys_[index] == 0)
+                throw std::invalid_argument{"Unknown catalysis process."};
+            return keys_[index];
         }
 
         constexpr Descriptor descriptor(kmc::RateClassKey key) const
@@ -78,7 +90,8 @@ namespace studies::catalysis
 
         kmc::Rate rate(Descriptor descriptor) const
         {
-            return rates_[values[key(descriptor) - 1]];
+            key(descriptor); // Reject categories without a rate in this model.
+            return rates_[descriptor];
         }
         std::string settings() const
         {

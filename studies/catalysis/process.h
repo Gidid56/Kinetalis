@@ -21,6 +21,7 @@ namespace studies::catalysis
         struct SiteTransition
         {
             static constexpr std::size_t slot_count{1};
+            static constexpr bool is_exchange{false};
 
             static constexpr int population_change(SpeciesId species)
             {
@@ -60,6 +61,7 @@ namespace studies::catalysis
         struct PairTransition : NeighborProcess
         {
             static constexpr bool symmetric{source_from == target_from and source_to == target_to};
+            static constexpr bool is_exchange{source_from == target_to and target_from == source_to};
 
             static constexpr int population_change(SpeciesId species)
             {
@@ -80,7 +82,7 @@ namespace studies::catalysis
 
             void execute(kmc::event::Location const& event, Microstate& state) const
             {
-                if constexpr (source_from == target_to and target_from == source_to)
+                if constexpr (is_exchange)
                     state.exchange(event.source(), event.sites()[1]);
                 else
                 {
@@ -130,6 +132,7 @@ namespace studies::catalysis
         struct Oxidation : PairTransition<co, oxygen, vacant, vacant>
         {
             static constexpr std::string_view name{"CO oxidation"};
+            static constexpr std::string_view activity_name{"CO2 production"};
             static constexpr auto category{Category::oxidation};
             std::string settings() const { return "CO* + O* -> CO2 + 2*"; }
         };

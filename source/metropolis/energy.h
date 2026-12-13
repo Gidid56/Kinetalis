@@ -1,6 +1,7 @@
 #pragma once
 #include "observer.h"
 #include "physics/literals.h"
+#include "physics/format.h"
 #include "utility/file.h"
 #include <concepts>
 #include <cstddef>
@@ -67,8 +68,8 @@ namespace metropolis
         {
             if (root_.empty()) return;
             utility::file::append<utility::file::Type::csv>(root_ / name(),
-                std::format("{},{},{},{}\n", sim.attempts(), sim.sweeps(),
-                    electron_volts(total_), electron_volts(mean())));
+                std::format("{},{},{:v:eV;.17g},{:v:eV;.17g}\n", sim.attempts(), sim.sweeps(),
+                    total_, mean()));
         }
 
         Quantity total_{};

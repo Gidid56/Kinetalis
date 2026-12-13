@@ -32,7 +32,8 @@ namespace studies::magnetism::hamiltonian
             if (not physics::isfinite(parameters.anisotropy) or
                 not physics::isfinite(parameters.dmi))
                 throw std::invalid_argument{"Anisotropy and DMI energies must be finite."};
-            exchange_.set_energy_parameters(EnergyParameter{.exchange = parameters.exchange});
+            if (not physics::isfinite(parameters.exchange))
+                throw std::invalid_argument{"Exchange coupling must be finite."};
             parameters_ = parameters;
             return *this;
         }
@@ -71,7 +72,7 @@ namespace studies::magnetism::hamiltonian
             const auto next{direction(trial)};
             const auto difference{next - old};
             const auto zeeman = zeeman_energy(field);
-            auto delta{exchange_.energy_change(state, index, trial) +
+            auto delta{exchange_energy_change(state, index, trial, parameters_.exchange) +
                 onsite(next, field.direction(), zeeman) - onsite(old, field.direction(), zeeman)};
             if constexpr (not std::same_as<typename State_::Value, microstate::spin::Ising>)
                 if (parameters_.dmi != Energy{})
@@ -88,7 +89,7 @@ namespace studies::magnetism::hamiltonian
         Energy energy(microstate::IsSpinMicrostate auto const& state,
             MagneticField const& field = MagneticField{}) const
         {
-            auto total{exchange_.energy(state)};
+            auto total{exchange_energy(state, parameters_.exchange)};
             const auto zeeman = zeeman_energy(field);
             if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
@@ -103,10 +104,9 @@ namespace studies::magnetism::hamiltonian
                     {
                         const auto index{static_cast<lattice::Index>(i)};
                         const auto spin{direction(state.spin(index))};
-                        for (auto neighbor : state.geometry().neighbors(index))
-                            if (neighbor > index)
-                                sum += bond_direction(state.geometry(), index, neighbor)
-                                    .dot(spin.cross(direction(state.spin(neighbor))));
+                        for (auto neighbor : lattice::forward_neighbors(state.geometry(), index))
+                            sum += bond_direction(state.geometry(), index, neighbor)
+                                .dot(spin.cross(direction(state.spin(neighbor))));
                     }
                     total -= parameters_.dmi * sum;
                 }
@@ -117,13 +117,7 @@ namespace studies::magnetism::hamiltonian
         template <microstate::spin::IsValue Value_>
         static Direction direction(Value_ const& spin)
         {
-            const auto precise{microstate::spin::precise(spin)};
-            if constexpr (std::same_as<Value_, microstate::spin::Ising>)
-                return {physics::Factor{}, physics::Factor{}, precise};
-            else if constexpr (std::same_as<Value_, microstate::spin::XY>)
-                return {precise.x(), precise.y(), physics::Factor{}};
-            else
-                return precise;
+            return microstate::spin::cartesian<Value_>(microstate::spin::precise(spin));
         }
 
         static Direction bond_direction(lattice::Geometry const& geometry,
@@ -132,8 +126,7 @@ namespace studies::magnetism::hamiltonian
             // Canonical orientation also enforces antisymmetry for minimum-image ties.
             const auto forward = from < to;
             const auto displacement{forward ? geometry.displacement(from, to) : geometry.displacement(to, from)};
-            const auto unit{displacement.values().normalized()};
-            const Direction result{unit.x(), unit.y(), unit.z()};
+            const Direction result{displacement.normalized()};
             return forward ? result : -result;
         }
 
@@ -144,7 +137,6 @@ namespace studies::magnetism::hamiltonian
                 zeeman * spin.dot(field_direction);
         }
 
-        Exchange exchange_{};
         EnergyParameter parameters_{};
         Direction axis_{Direction::unit_z()};
         physics::quantity::MagneticMoment moment_{physics::constant::bohr_magneton};

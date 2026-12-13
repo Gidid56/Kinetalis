@@ -59,12 +59,7 @@ namespace studies::magnetism
 
         static math::Vector<3> components(Total const& value)
         {
-            if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                return {0., 0., value.value()};
-            else if constexpr (std::same_as<Value, microstate::spin::XY>)
-                return {value.x().value(), value.y().value(), 0.};
-            else
-                return value.values();
+            return microstate::spin::cartesian<Value>(value).values();
         }
 
         void initialize(Simulation_ const& simulation) override

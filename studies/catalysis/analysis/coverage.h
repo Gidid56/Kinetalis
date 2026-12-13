@@ -3,6 +3,8 @@
 #include "kmc/observer.h"
 #include "physics/functions.h"
 #include "physics/constants.h"
+#include "physics/prefix.h"
+#include "physics/units.h"
 #include <array>
 #include "utility/file.h"
 #include "utility/enums.h"
@@ -11,6 +13,8 @@
 #include <filesystem>
 #include <format>
 #include <limits>
+#include <string>
+#include <utility>
 
 namespace studies::catalysis::analysis
 {
@@ -21,14 +25,30 @@ namespace studies::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{requires { Kinetics::arbitrary_time; }};
 
-        struct PopulationChange { int co, oxygen; };
+        struct Reaction
+        {
+            process::Category category;
+            int co, oxygen;
+            std::string_view activity;
+        };
+
+        template <class Process_>
+        static constexpr std::string_view activity_name()
+        {
+            if constexpr (Process_::is_exchange) return {};
+            else if constexpr (requires { Process_::activity_name; }) return Process_::activity_name;
+            else return Process_::name;
+        }
 
         template <class... Processes_>
-        static constexpr auto population_changes(kmc::Processes<Processes_...> const*)
+        static constexpr auto reactions(kmc::Processes<Processes_...> const*)
         {
-            return std::array{PopulationChange{Processes_::population_change(co),
-                Processes_::population_change(oxygen)}...};
+            return std::array{Reaction{Processes_::category, Processes_::population_change(co),
+                Processes_::population_change(oxygen), activity_name<Processes_>()}...};
         }
+
+        static constexpr auto reactions_{reactions(
+            static_cast<typename Simulation_::Model::Processes const*>(nullptr))};
 
         static void apply_change(std::size_t& population, int change)
         {
@@ -69,14 +89,10 @@ namespace studies::catalysis::analysis
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            constexpr auto categories{Simulation_::Model::Processes::categories()};
-            const auto category{categories.at(event.process - 1)};
-            ++counts_[category];
-            constexpr auto changes{population_changes(
-                static_cast<typename Simulation_::Model::Processes const*>(nullptr))};
-            const auto change{changes.at(event.process - 1)};
-            apply_change(n_co_, change.co);
-            apply_change(n_o_, change.oxygen);
+            const auto& reaction{reactions_.at(event.process - 1)};
+            ++counts_[reaction.category];
+            apply_change(n_co_, reaction.co);
+            apply_change(n_o_, reaction.oxygen);
         }
 
         double co_fraction() const noexcept { return fraction(n_co_); }
@@ -113,22 +129,10 @@ namespace studies::catalysis::analysis
             auto& activity{nominal_time ? out.history("Mean activity", "Events per reactant impingement")
                 : out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
-            constexpr auto categories{Simulation_::Model::Processes::categories()};
-            for (auto category : categories)
-            {
-                std::string_view label;
-                switch (category)
-                {
-                    case process::Category::co_adsorption: label = "CO adsorption"; break;
-                    case process::Category::co_desorption: label = "CO desorption"; break;
-                    case process::Category::oxygen_adsorption: label = "O2 adsorption"; break;
-                    case process::Category::oxygen_desorption: label = "O2 desorption"; break;
-                    case process::Category::oxidation: label = "CO2 production"; break;
-                    case process::Category::co2_adsorption: label = "CO2 dissociation"; break;
-                    default: continue; // Diffusion does not transform chemical species.
-                }
-                activity.curves.push_back({std::string{label}, {}, {display_activity(count(category))}});
-            }
+            for (auto const& reaction : reactions_)
+                if (not reaction.activity.empty())
+                    activity.curves.push_back({std::string{reaction.activity}, {},
+                        {display_activity(count(reaction.category))}});
         }
 
     private:
@@ -140,7 +144,7 @@ namespace studies::catalysis::analysis
         // Total molar transformation rate for the simulated surface.
         physics::quantity::CatalyticActivity activity_rate(simulation::Step count) const noexcept
         {
-            if (elapsed_.value() <= 0.)
+            if (elapsed_ <= physics::quantity::Duration{})
                 return physics::quantity::CatalyticActivity{std::numeric_limits<double>::quiet_NaN()};
             return physics::Number{static_cast<double>(count)} / physics::constant::N_A / elapsed_;
         }
@@ -149,7 +153,7 @@ namespace studies::catalysis::analysis
         double reported_activity(simulation::Step count) const noexcept
         {
             if constexpr (nominal_time)
-                return sites_ and elapsed_.value() > 0. ? static_cast<double>(count) / sites_ / elapsed_.value()
+                return sites_ and elapsed_ > physics::quantity::Duration{} ? static_cast<double>(count) / sites_ / elapsed_.value()
                     : std::numeric_limits<double>::quiet_NaN();
             else return activity_rate(count).value();
         }
@@ -162,24 +166,23 @@ namespace studies::catalysis::analysis
 
         void select_activity_unit(physics::quantity::CatalyticActivity reference)
         {
-            using namespace physics::unit::literals;
-            using Activity = physics::quantity::CatalyticActivity;
-            struct Unit { Activity scale; std::string_view label; };
-            constexpr std::array units{
-                Unit{1_kat, "kat"}, Unit{1_mkat, "mkat"}, Unit{1_ukat, "µkat"},
-                Unit{1_nkat, "nkat"}, Unit{1_pkat, "pkat"}, Unit{1_fkat, "fkat"},
-                Unit{1_akat, "akat"}, Unit{1_zkat, "zkat"}, Unit{1_ykat, "ykat"},
-                Unit{1_rkat, "rkat"}, Unit{1_qkat, "qkat"}};
-            // Select once: changing a history's scale mid-session would mix units.
-            activity_scale_ = units.back().scale;
-            activity_unit_ = units.back().label;
-            for (auto const& unit : units)
-                if (reference >= unit.scale)
+            using namespace physics;
+            using Activity = quantity::CatalyticActivity;
+            // Fix the display unit for the whole session. Preserve the range
+            // kat through qkat and use the shared SI prefix catalogue.
+            auto selected{Prefix::quecto};
+            for (auto prefix : prefix::values)
+            {
+                const auto exponent{std::to_underlying(prefix)};
+                if (exponent > 0 or exponent % 3 != 0) continue;
+                if (reference >= Activity{static_cast<double>(prefix::factor(prefix))})
                 {
-                    activity_scale_ = unit.scale;
-                    activity_unit_ = unit.label;
+                    selected = prefix;
                     break;
                 }
+            }
+            activity_scale_ = Activity{static_cast<double>(prefix::factor(selected))};
+            activity_unit_ = std::format("{}{}", prefix::symbol(selected), unit::symbol(Unit::katal));
         }
 
         std::size_t sites_{}, n_co_{}, n_o_{};
@@ -188,7 +191,7 @@ namespace studies::catalysis::analysis
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{1.};
-        std::string_view activity_unit_{"kat"};
+        std::string activity_unit_{"kat"};
         std::filesystem::path root_;
     };
 }
