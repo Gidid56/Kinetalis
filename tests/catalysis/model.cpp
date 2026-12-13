@@ -14,18 +14,35 @@ namespace
 {
     using namespace studies::catalysis;
 
+    static_assert(ZGBModel::geometry_data == lattice::GeometryData::none);
+    static_assert(RuO2Model::geometry_data == lattice::GeometryData::basis_indices);
+    static_assert(PdOModel::geometry_data == lattice::GeometryData::basis_indices);
+
     template <class Simulation_>
-    void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree, std::size_t sites)
+    void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,
+        std::size_t sites, lattice::Representation representation)
     {
         using enum process::Category;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-        Simulation_ sim{setup};
-        auto const& state{sim.microstate()};
-        ut::expect(state.size() == sites);
-        for (auto site : state.sites()) ut::expect(site.max_neighbors() == degree);
+        setup.geometry->representation = representation;
         simulation::AnalysisPlan<Simulation_> plan;
         auto& coverage{plan.template add<analysis::Coverage>()};
         plan.template add<simulation::limit::Steps>().set_limit(1000);
+        ut::expect(plan.geometry_data() == lattice::GeometryData::none);
+        setup.prepare_geometry(plan);
+        ut::expect(not setup.geometry->retain_positions);
+        constexpr bool basis_required{lattice::requires_data(
+            Simulation_::Model::geometry_data, lattice::GeometryData::basis_indices)};
+        ut::expect(setup.geometry->retain_basis_indices == basis_required);
+        Simulation_ sim{setup};
+        auto const& state{sim.microstate()};
+        ut::expect(state.geometry().representation() == representation);
+        ut::expect(state.geometry().stored_position_count() == 0u);
+        ut::expect(state.geometry().stored_coordinate_count() == 0u);
+        if (representation == lattice::Representation::explicit_storage)
+            ut::expect(state.geometry().has_basis_indices() == basis_required);
+        ut::expect(state.size() == sites);
+        for (auto site : state.sites()) ut::expect(site.max_neighbors() == degree);
         sim.run(plan);
         ut::expect(sim.step() == 1000u);
         ut::expect(sim.rejections() == 0u);
@@ -65,7 +82,8 @@ namespace
             ut::expect(std::abs(kinetics.rate(oxygen_adsorption).value() - .275) < 1e-14);
             ut::expect(kinetics.rate(oxidation) == 1.e15_Hz);
             ut::expect(kinetics.rate(co_desorption) == 1.e-13_Hz);
-            check_benchmark<ZGBSimulation>(setups::zgb(.45, 12), 4, 144);
+            for (auto representation : {lattice::Representation::explicit_storage, lattice::Representation::implicit})
+                check_benchmark<ZGBSimulation>(setups::zgb(.45, 12), 4, 144, representation);
         };
 
         "RuO2 and PdO basis-dependent rates and topology"_test = [] {
@@ -79,8 +97,11 @@ namespace
             const auto d{pd.descriptor(pd.key({oxygen_diffusion, 1, 0, -28}))};
             ut::expect(d.category == oxygen_diffusion);
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
-            check_benchmark<RuO2Simulation>(setups::ruo2({}, 8), 4, 128);
-            check_benchmark<PdOSimulation>(setups::pdo({}, 8), 6, 128);
+            for (auto representation : {lattice::Representation::explicit_storage, lattice::Representation::implicit})
+            {
+                check_benchmark<RuO2Simulation>(setups::ruo2({}, 8), 4, 128, representation);
+                check_benchmark<PdOSimulation>(setups::pdo({}, 8), 6, 128, representation);
+            }
         };
 
         "tutorial rate laws and independent-site equilibrium"_test = [] {

@@ -37,6 +37,10 @@ namespace
         "all construction inputs participate in specification identity"_test = [] {
             auto const original{ specification() };
 
+            auto changed_representation{ original };
+            changed_representation.representation = Representation::implicit;
+            ut::expect(not (changed_representation == original));
+
             auto changed_scale{ original };
             changed_scale.scale = Parameters::all(2000_pm);
             ut::expect(not (changed_scale == original));

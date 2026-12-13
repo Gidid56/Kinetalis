@@ -208,6 +208,35 @@ namespace
     }
 
     ut::suite<"magnetism.model"> tests = [] {
+        "exchange sampling works without stored geometry data"_test = [] {
+            using Model = magnetic::Model<spin::Ising>;
+            using Simulation = magnetic::Simulation<Model>;
+            static_assert(Model::geometry_data == lattice::GeometryData::none);
+            static_assert(magnetic::Model<spin::Heisenberg, Classical>::geometry_data ==
+                lattice::GeometryData::positions);
+            const Model model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
+            for (auto representation : {lattice::Representation::explicit_storage, lattice::Representation::implicit})
+            {
+                auto setup{magnetic::setups::random(model, specification())};
+                setup.geometry->representation = representation;
+                setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+                auto plan{magnetic::analysis::plans::statistics<Model>({})};
+                plan.add<simulation::limit::Attempts>().set_limit(100);
+                ut::expect(plan.geometry_data() == lattice::GeometryData::none);
+                setup.prepare_geometry(plan);
+                ut::expect(not setup.geometry->retain_positions and not setup.geometry->retain_basis_indices);
+                Simulation sim{setup};
+                ut::expect(sim.microstate().geometry().representation() == representation);
+                ut::expect(sim.microstate().geometry().stored_coordinate_count() == 0u);
+                ut::expect(sim.microstate().geometry().stored_basis_count() == 0u);
+                sim.run(plan);
+                ut::expect(sim.attempts() == simulation::Step{100});
+                const auto observed{plan.get<metropolis::Energy>().total()};
+                const auto actual{sim.model().energy(sim.microstate())};
+                ut::expect(std::abs((actual - observed).value()) < 1.e-28);
+            }
+        };
+
         "anisotropic exchange local differences agree with full energy"_test = [] {
             check_anisotropic<spin::Ising>();
             check_anisotropic<spin::XY>();
