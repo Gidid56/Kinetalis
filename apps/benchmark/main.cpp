@@ -33,6 +33,7 @@ namespace
     constexpr simulation::Step warmup_steps{1'000};
     constexpr std::size_t measured_runs{3};
     constexpr simulation::Seed seed{1, 2, 3, 4, 5, 6, 7, 8};
+    lattice::Representation representation{lattice::Representation::automatic};
 
     enum class Workload { minimal, analysis };
     constexpr std::string_view name(Workload workload)
@@ -61,13 +62,6 @@ namespace
         using Plan = simulation::AnalysisPlan<Simulation_>;
         constexpr bool attempt_based{simulation::sampling_step_name<Simulation_>() == "attempt"};
 
-        const auto start{Clock::now()};
-        lattice::GeometryCache cache;
-        auto const geometry{cache.get(*setup.geometry)};
-        const auto geometry_done{Clock::now()};
-        Simulation_ sim{setup, &cache};
-        const auto initialized{Clock::now()};
-
         Plan plan = workload == Workload::minimal ? Plan{} : factory(fs::path{});
         // All profiles have the same stopping condition and initial seed.
         if constexpr (attempt_based)
@@ -82,6 +76,15 @@ namespace
                 simulation::Observables data;
                 observer.describe(data);
             });
+
+        auto prepared{setup};
+        prepared.prepare_geometry(plan);
+        const auto start{Clock::now()};
+        lattice::GeometryCache cache;
+        auto const geometry{cache.get({*prepared.geometry, prepared.required_geometry_data()})};
+        const auto geometry_done{Clock::now()};
+        Simulation_ sim{prepared, &cache};
+        const auto initialized{Clock::now()};
 
         const auto status{sim.run(plan)};
         if (status != simulation::Status::analysed or simulation::sampling_step(sim) != target)
@@ -160,6 +163,7 @@ namespace
         using Simulation = typename Plan::Simulation;
         constexpr bool attempt_based{simulation::sampling_step_name<Simulation>() == "attempt"};
         setup.seed = seed;
+        setup.geometry->representation = representation;
         std::println("\n=== {} | {} | {} {}s/run ===", label, Simulation::algorithm_name, target,
             attempt_based ? "attempt" : "accepted step");
         std::println("  Geometry representation: {}", magic_enum::enum_name(setup.geometry->representation));
@@ -205,10 +209,19 @@ namespace
     }
 }
 
-int main()
+int main(int argc, char** argv)
 {
     try
     {
+        if (argc > 2) throw std::invalid_argument{"Usage: benchmark [automatic|explicit|implicit]"};
+        if (argc == 2)
+        {
+            const std::string_view mode{argv[1]};
+            if (mode == "explicit") representation = lattice::Representation::explicit_storage;
+            else if (mode == "implicit") representation = lattice::Representation::implicit;
+            else if (mode != "automatic")
+                throw std::invalid_argument{"Usage: benchmark [automatic|explicit|implicit]"};
+        }
         std::println("Kinetalis headless benchmarks\n{}", kinetalis::build_info());
         std::println("  {} measured runs; {} warm-up steps/attempts per profile; fixed seed 1..8",
             measured_runs, warmup_steps);

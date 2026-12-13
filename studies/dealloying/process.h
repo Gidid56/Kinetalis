@@ -59,10 +59,15 @@ namespace studies::dealloying::process
             return slot < source.max_neighbors();
         }
 
+        auto neighbor_location(auto const& source, lattice::Index target) const
+        {
+            return kmc::event::Location{source.index(), target};
+        }
+
         auto location(auto const& source, std::size_t slot,
             microstate::IsElementMicrostate auto const& crystal) const
         {
-            return kmc::event::Location{ source.index(), crystal.geometry().neighbors(source.index())[slot] };
+            return neighbor_location(source, crystal.geometry().neighbors(source.index())[slot]);
         }
 
         bool is_candidate(auto const& source) const

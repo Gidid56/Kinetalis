@@ -113,7 +113,8 @@ private:
     void update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index, bool eligible);
 
     template <class Process_, class Site_>
-    RateClassKey classify_process_slot(Process_ const&, ProcessId, Site_ const&, SlotId, RateClassKey& source_key);
+    RateClassKey classify_process_location(Process_ const&, ProcessId, Site_ const&,
+        event::Location const&, RateClassKey& source_key);
 
     Selection select_event_slot(Rate total_rate);
 

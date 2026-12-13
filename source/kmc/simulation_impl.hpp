@@ -180,30 +180,43 @@ namespace kmc
         std::remove_cvref_t<decltype(current)> next{};
         RateClassKey source_key{};
 
-        for (SlotId slot{}; slot < Process_::slot_count; ++slot)
-        {
-            const auto key{ eligible ?
-                classify_process_slot(process, id, source, slot, source_key) : RateClassKey{} };
-
+        auto store = [&](SlotId slot, RateClassKey key) {
             if (class_counts_enabled_)
                 update_class_count(current.key(slot), key);
-
             next.set(slot, static_cast<SlotKey>(key));
+        };
+
+        SlotId slot{};
+        if (eligible)
+        {
+            // Opt-in for processes whose slots are exactly the ordered neighbor
+            // list. Resolve the stencil once, not once per candidate slot.
+            if constexpr (requires { process.neighbor_location(source, lattice::Index{}); })
+            {
+                auto const neighbors{microstate_.geometry().neighbors(index)};
+                const auto count{std::min<std::size_t>(Process_::slot_count, neighbors.size())};
+                for (; slot < count; ++slot)
+                    store(slot, classify_process_location(process, id, source,
+                        process.neighbor_location(source, neighbors[slot]), source_key));
+            }
+            else
+                for (; slot < Process_::slot_count; ++slot)
+                    store(slot, kmc::has_slot(process, source, slot) ?
+                        classify_process_location(process, id, source,
+                            process.location(source, slot, microstate_), source_key) : RateClassKey{});
         }
+        for (; slot < Process_::slot_count; ++slot)
+            store(slot, RateClassKey{});
 
         current = next;
     }
 
     template <class Model_>
     template <class Process_, class Site_>
-    RateClassKey Simulation<Model_>::classify_process_slot(
-        Process_ const& process, ProcessId id, Site_ const& source, SlotId slot, RateClassKey& source_key)
+    RateClassKey Simulation<Model_>::classify_process_location(
+        Process_ const& process, ProcessId id, Site_ const& source,
+        event::Location const& location, RateClassKey& source_key)
     {
-        if (not kmc::has_slot(process, source, slot))
-            return {};
-
-        auto location{ process.location(source, slot, microstate_) };
-
         if (not kmc::is_location_candidate(process, location, microstate_))
             return {};
 

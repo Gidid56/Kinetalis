@@ -53,9 +53,14 @@ namespace studies::catalysis
                 return slot < source.max_neighbors();
             }
 
+            kmc::event::Location neighbor_location(Microstate::Site const& source, lattice::Index target) const
+            {
+                return kmc::event::Location{source.index(), target};
+            }
+
             kmc::event::Location location(Microstate::Site const& source, kmc::SlotId slot, Microstate const& state) const
             {
-                return kmc::event::Location{source.index(), state.geometry().neighbors(source.index())[slot]};
+                return neighbor_location(source, state.geometry().neighbors(source.index())[slot]);
             }
         };
 
