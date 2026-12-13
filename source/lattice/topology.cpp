@@ -10,18 +10,18 @@ using namespace lattice;
 
 namespace
 {
-    struct Bond { Cell cell; std::size_t basis; };
+    struct Bond { CellOffset offset; std::size_t basis; };
 
     auto neighbor_shifts(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,
         Cell const& cells, math::Axis periodic, Distance cutoff)
     {
         std::vector<std::vector<Bond>> bonds(basis.size());
-        Cell radius{};
+        CellOffset radius{};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
             const auto r{std::ceil((cutoff * tile.reciprocal_basis()[axis].norm()).value())};
             const auto open{(periodic & static_cast<math::Axis>(1u << axis)) == math::Axis::none};
-            radius[axis] = math::round<std::int64_t>(open ? std::min(r, static_cast<double>(cells[axis] - 1)) : r);
+            radius[axis] = math::round<std::ptrdiff_t>(open ? std::min(r, static_cast<double>(cells[axis] - 1)) : r);
         }
         const auto cutoff_squared{math::square(cutoff)};
         Cell reach{};
@@ -34,7 +34,7 @@ namespace
                     if (delta.norm_squared() > cutoff_squared) continue;
                     bonds[a].push_back({shift, b});
                     for (std::size_t axis{}; axis < 3; ++axis)
-                        reach[axis] = std::max(reach[axis], std::abs(shift[axis]));
+                        reach[axis] = std::max(reach[axis], static_cast<std::size_t>(std::abs(shift[axis])));
                 }
         return std::pair{std::move(bonds), reach};
     }
@@ -57,7 +57,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
         Neighbors offsets;
         const auto i{index(source, b)};
         for (auto const& bond : bonds[b])
-            if (auto target{cell::neighbor(source, bond.cell, cells, periodic)})
+            if (auto target{cell::neighbor(source, bond.offset, cells, periodic)})
             {
                 const auto j{index(*target, bond.basis)};
                 if (j != missing and j != i) offsets.push_back(j - i);
@@ -72,7 +72,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     for (std::size_t axis{}; axis < 3; ++axis)
     {
         axes[axis] = cell::classify(cells[axis], mapping.empty() ? reach[axis] : cells[axis]);
-        classes[axis] = static_cast<std::int64_t>(axes[axis].representatives.size());
+        classes[axis] = axes[axis].representatives.size();
     }
 
     // Intern equal offset lists, including those from distinct basis sites.

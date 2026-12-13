@@ -41,11 +41,11 @@ namespace
         for (std::size_t b{}; b < unit_cell.size(); ++b)
         {
             auto const& p{unit_cell.sites()[b]};
-            Cell lo{}, hi{};
+            CellOffset lo{}, hi{};
             for (std::size_t axis{}; axis < 3; ++axis)
             {
-                lo[axis] = math::round<std::int64_t>(std::floor(lower[axis] - p[axis]));
-                hi[axis] = math::round<std::int64_t>(std::ceil(upper[axis] - p[axis]));
+                lo[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - p[axis]));
+                hi[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - p[axis]));
             }
             for (auto shift : (hi + 1).cartesian_range<false>(lo))
             {
@@ -93,7 +93,7 @@ Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutof
         if (periodic and (not rectangular or not integral or shape_.parameters()[axis] <= 2 * cutoff))
             throw std::domain_error{"Periodic axes require a rectangular, commensurate domain exceeding twice the neighbor cutoff."};
         if (integral) factor = rounded;
-        cells[axis] = math::round<std::int64_t>(std::ceil(factor));
+        cells[axis] = math::round<std::size_t>(std::ceil(factor));
     }
 
     return cells;

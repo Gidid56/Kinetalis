@@ -93,7 +93,7 @@ namespace
 
     template <Bravais bravais>
     Geometry make_geometry(math::Axis periodic = math::Axis::none,
-        Parameters dimensions = Parameters::all(1600_pm), Indices orientation = Indices::unit_z())
+        Parameters dimensions = Parameters::all(1600_pm), MillerIndices orientation = MillerIndices::unit_z())
     {
         return Geometry{ Specification{
             .unit_cell = UnitCell::conventional<bravais>(400_pm),
@@ -193,7 +193,7 @@ namespace
                 });
                 check_stencils(Specification{
                     .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
-                    .orientation = Indices{1, 1, 1},
+                    .orientation = MillerIndices{1, 1, 1},
                     .scale = Coordinate{3., 3., 3.}, .periodic_boundaries = periodic
                 });
             }
@@ -361,14 +361,14 @@ namespace
         "axis-permuted fcc supercells preserve geometric nearest neighbors"_test = [] {
             using enum math::Axis;
             check_neighbor_graph(make_geometry<Bravais::cF>(none,
-                Parameters::all(1600_pm), Indices{ 1, 0, 0 }));
+                Parameters::all(1600_pm), MillerIndices{ 1, 0, 0 }));
             check_neighbor_graph(make_geometry<Bravais::cF>(x | y | z,
-                Parameters::all(1600_pm), Indices{ 1, 0, 0 }), 12);
+                Parameters::all(1600_pm), MillerIndices{ 1, 0, 0 }), 12);
         };
 
         "fcc [111] supercells have correct open and periodic neighbor graphs"_test = [] {
             using enum math::Axis;
-            auto const orientation{ Indices{ 1, 1, 1 } };
+            auto const orientation{ MillerIndices{ 1, 1, 1 } };
             auto const dimensions{ Parameters::all(1600_pm) };
 
             auto open{ make_geometry<Bravais::cF>(none, dimensions, orientation) };
@@ -384,7 +384,7 @@ namespace
         "higher-index periodic cells retain all nearest neighbors"_test = [] {
             using enum math::Axis;
             const auto cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
-            for (auto orientation : { Indices{ 2, 1, 1 }, Indices{ 3, 2, 1 } })
+            for (auto orientation : { MillerIndices{ 2, 1, 1 }, MillerIndices{ 3, 2, 1 } })
             {
                 Geometry geometry{ Specification{
                     .unit_cell = cell,

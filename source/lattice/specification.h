@@ -9,7 +9,7 @@ namespace lattice
     struct Specification
     {
         UnitCell const unit_cell;
-        Indices orientation{ Indices::unit_z() };
+        MillerIndices orientation{ MillerIndices::unit_z() };
         std::variant<Parameters, math::Vector<3>> scale{ math::Vector<3>::all(1.0) };
         math::Axis periodic_boundaries{ math::Axis::none };
         Distance neighbor_cutoff{ unit_cell.nearest_neighbor_distance() };

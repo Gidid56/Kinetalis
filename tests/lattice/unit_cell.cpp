@@ -42,7 +42,7 @@ namespace
     }());
     static_assert([] {
         const auto cell = UnitCell::conventional<Bravais::cF>(400_pm);
-        const auto oriented = cell.oriented_periodic_supercell(Indices{ 1, 1, 1 });
+        const auto oriented = cell.oriented_periodic_supercell(MillerIndices{ 1, 1, 1 });
         return physics::is_close(oriented.volume(), cell.volume() * 6);
     }());
 
@@ -108,8 +108,8 @@ namespace
 
         "fcc [111] supercell has the correct orthogonal basis and volume"_test = [] {
             auto const cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
-            auto const shape{ cell.oriented_periodic_supercell(Indices{ 1, 1, 1 }) };
-            auto const equivalent{ cell.oriented_periodic_supercell(Indices{ 2, 2, 2 }) };
+            auto const shape{ cell.oriented_periodic_supercell(MillerIndices{ 1, 1, 1 }) };
+            auto const equivalent{ cell.oriented_periodic_supercell(MillerIndices{ 2, 2, 2 }) };
 
             constexpr std::array expected{
                 std::array{ -1, 1, 0 },
@@ -134,7 +134,7 @@ namespace
         "zero Miller indices are rejected"_test = [] {
             auto const cell{ UnitCell::conventional<Bravais::cF>(400_pm) };
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)cell.oriented_periodic_supercell(Indices{ 0, 0, 0 });
+                (void)cell.oriented_periodic_supercell(MillerIndices{ 0, 0, 0 });
             }));
         };
     };

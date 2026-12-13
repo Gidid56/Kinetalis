@@ -155,14 +155,14 @@ public:
         return *this;
     }
 
-    constexpr ReciprocalVector miller_plane(Indices const& miller_indices) const
+    constexpr ReciprocalVector miller_plane(MillerIndices const& miller_indices) const
     {
         return reciprocal_basis_.transpose_dot(miller_indices);
     }
 
     constexpr shape::Parallelepiped oriented_periodic_supercell(
-        Indices const& new_z,
-        Indices const& old_z = Indices::unit_z()) const;
+        MillerIndices const& new_z,
+        MillerIndices const& old_z = MillerIndices::unit_z()) const;
 
     constexpr Coordinate multiples_to_cover(Shape const& shape) const;
 
@@ -194,7 +194,7 @@ public:
 namespace lattice
 {
     constexpr shape::Parallelepiped
-    UnitCell::oriented_periodic_supercell(Indices const& new_z, Indices const& old_z) const
+    UnitCell::oriented_periodic_supercell(MillerIndices const& new_z, MillerIndices const& old_z) const
     {
         if (new_z.is_zero())
             throw std::invalid_argument{ "Miller indices must not all be zero." };
@@ -202,8 +202,8 @@ namespace lattice
         const auto divisor{
             std::gcd(std::gcd(std::abs(new_z.x()), std::abs(new_z.y())), std::abs(new_z.z()))
         };
-        const Indices direction{ new_z / divisor };
-        const Indices new_x{ old_z.cross(direction) };
+        const MillerIndices direction{ new_z / divisor };
+        const MillerIndices new_x{ old_z.cross(direction) };
 
         if (new_x.is_zero())
             return shape();
@@ -213,7 +213,7 @@ namespace lattice
                 "Rotated periodic Miller supercells currently require a cubic unit cell."
             };
 
-        Indices new_y{ direction.cross(new_x) };
+        MillerIndices new_y{ direction.cross(new_x) };
         math::Matrix<3, 3, int> new_vectors{ new_x, new_y, direction };
 
         // The lattice parameters are nonnegative magnitudes; the oriented basis

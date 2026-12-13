@@ -91,8 +91,10 @@ No Hilbert ordering or per-site spatial neighbor search is needed.
 
 Requested Cartesian positions and original basis indices share the same site
 order. `position()` and `positions()` return constant references; `sites()`
-provides indexed site iteration. Site indices use `std::size_t`; signed cell coordinates use `std::int64_t`.
-Cell counts and their products must fit the native signed addressing range. There is no separate fixed limit on the basis size or stencil-table count.
+provides indexed site iteration. Site indices (`Index`), cell addresses and counts (`Cell`) use `std::size_t`.
+Relative cell translations (`CellOffset`) use `std::ptrdiff_t`, and crystallographic
+orientations (`MillerIndices`) use `int`. Cell coordinates involved in signed
+neighbor arithmetic must fit the native signed addressing range. There is no separate fixed limit on the basis size or stencil-table count.
 
 ### Data requirements
 

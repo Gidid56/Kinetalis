@@ -19,7 +19,7 @@ void PoreExtent::initialize(Simulation const& kmc)
     auto const& crystal{ kmc.microstate() };
     auto const& lattice{ crystal.geometry() };
     if (lattice.unit_cell().bravais() != lattice::Bravais::cF or
-        lattice.orientation() != lattice::Indices::unit_z() or
+        lattice.orientation() != lattice::MillerIndices::unit_z() or
         not lattice.shape().is_rectangular() or
         lattice.periodic_boundaries() != (math::Axis::x | math::Axis::y | math::Axis::z))
         throw std::invalid_argument{

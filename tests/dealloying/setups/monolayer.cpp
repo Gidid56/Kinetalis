@@ -22,8 +22,8 @@ namespace
         "minimal slab retains a complete mobile neighbor shell"_test = [] {
             using enum chemistry::Element;
             constexpr std::array orientations{
-                lattice::Indices{1,1,1}, lattice::Indices{0,0,1},
-                lattice::Indices{1,1,0}, lattice::Indices{2,2,2}
+                lattice::MillerIndices{1,1,1}, lattice::MillerIndices{0,0,1},
+                lattice::MillerIndices{1,1,0}, lattice::MillerIndices{2,2,2}
             };
             constexpr std::array expected_coordination{9,8,7,9};
             constexpr std::array supporting_planes{1,1,2,1};

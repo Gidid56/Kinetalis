@@ -22,7 +22,7 @@ namespace
     constexpr auto test_seed = "00000001-00000002-00000003-00000004-"
                                "00000005-00000006-00000007-00000008";
 
-    void check_film(lattice::Indices orientation)
+    void check_film(lattice::MillerIndices orientation)
     {
         constexpr auto side{ 4_nm };
         constexpr auto box_height{ 6_nm };
@@ -71,11 +71,11 @@ namespace
 
     ut::suite<"lattice.thin_film"> thin_film_tests = [] {
         "film has bottom Au substrate and open upper vacuum along [001]"_test = [] {
-            check_film(lattice::Indices::unit_z());
+            check_film(lattice::MillerIndices::unit_z());
         };
 
         "film geometry supports the [111] surface orientation"_test = [] {
-            check_film(lattice::Indices{ 1, 1, 1 });
+            check_film(lattice::MillerIndices{ 1, 1, 1 });
         };
 
         "film dimensions and composition are validated"_test = [] {

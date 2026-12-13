@@ -19,7 +19,7 @@ namespace studies::dealloying::projects::monolayer
     namespace
     {
         Setup layer(physics::Fraction x0, ElectricPotential potential,
-            Length side, bool gas, lattice::Indices surface_orientation)
+            Length side, bool gas, lattice::MillerIndices surface_orientation)
         {
             if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
                 throw std::invalid_argument{"Monolayer Au fraction must be between 0 and 1."};
@@ -68,13 +68,13 @@ namespace studies::dealloying::projects::monolayer
     }
 
     Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side,
-        lattice::Indices surface_orientation)
+        lattice::MillerIndices surface_orientation)
     {
         return layer(x0,potential,side,false,surface_orientation);
     }
 
     Setup gas(physics::Fraction coverage, Length side,
-        lattice::Indices surface_orientation)
+        lattice::MillerIndices surface_orientation)
     {
         return layer(coverage,0_V,side,true,surface_orientation);
     }

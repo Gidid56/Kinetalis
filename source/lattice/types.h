@@ -11,8 +11,9 @@
 namespace lattice
 {
     using Index = std::size_t;
-    using Indices = math::Vector<3, int>;
-    using Cell = math::Vector<3, std::int64_t>;
+    using Cell = math::Vector<3, std::size_t>;
+    using CellOffset = math::Vector<3, std::ptrdiff_t>;
+    using MillerIndices = math::Vector<3, int>;
 
     using Neighbors = std::vector<Index>;
 

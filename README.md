@@ -106,7 +106,7 @@ using namespace lattice;
 using namespace physics::unit::literals;
 
 auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
-const Indices orientation{ 1, 1, 1 };
+const MillerIndices orientation{ 1, 1, 1 };
 
 auto atomic_volume = cell.volume() / cell.size();
 auto plane_spacing = 1 / cell.miller_plane(orientation).norm(); // ~236 pm

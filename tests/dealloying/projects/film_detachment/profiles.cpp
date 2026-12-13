@@ -25,7 +25,7 @@ namespace
             {
                 simulation::RNG rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
                 auto film{ setups::thin_film(0, 12_nm, 10_nm, 1_nm,
-                    lattice::Indices::unit_z(), profile).create_microstate(rng) };
+                    lattice::MillerIndices::unit_z(), profile).create_microstate(rng) };
                 const auto half_height{ film.geometry().shape().parameters().z().value() / 2 };
                 std::size_t lower{}, upper{}, lower_au{}, upper_au{};
                 for (auto const& site : film.sites())

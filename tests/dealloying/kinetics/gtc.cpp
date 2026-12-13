@@ -409,7 +409,7 @@ namespace
 
         "sparse canonical masks are bijective for every hop and rotated boundaries"_test = [] {
             using kinetics::gtc::FccEnvironment;
-            for (auto indices : {lattice::Indices{0,0,1}, lattice::Indices{1,1,1}})
+            for (auto indices : {lattice::MillerIndices{0,0,1}, lattice::MillerIndices{1,1,1}})
             {
                 Elements lattice{ lattice::Specification{
                     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),

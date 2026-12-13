@@ -60,7 +60,7 @@ namespace studies::dealloying::setups
         Length side,
         Length box_height,
         Length substrate_thickness,
-        Indices surface_orientation,
+        MillerIndices surface_orientation,
         FillFunction composition_profile)
     {
         x0.validate();
@@ -185,7 +185,7 @@ namespace studies::dealloying::setups
             Length height;
         };
 
-        MonolayerDimensions monolayer_dimensions(Indices orientation)
+        MonolayerDimensions monolayer_dimensions(MillerIndices orientation)
         {
             const auto divisor{ std::gcd(std::gcd(std::abs(orientation.x()),
                 std::abs(orientation.y())), std::abs(orientation.z())) };
@@ -214,12 +214,12 @@ namespace studies::dealloying::setups
         }
     }
 
-    Length monolayer_spacing(Indices surface_orientation)
+    Length monolayer_spacing(MillerIndices surface_orientation)
     {
         return monolayer_dimensions(surface_orientation).spacing;
     }
 
-    Setup monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
+    Setup monolayer(chemistry::Composition composition, Length side, MillerIndices surface_orientation)
     {
         using enum chemistry::Element;
         side.validate<physics::Domain::positive>();
@@ -288,7 +288,7 @@ namespace studies::dealloying::setups
         Length side,
         Length box_height,
         Length substrate_thickness,
-        Indices surface_orientation)
+        MillerIndices surface_orientation)
     {
         auto setup{ thin_film(x0, side, box_height, substrate_thickness, surface_orientation) };
 

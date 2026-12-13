@@ -7,21 +7,21 @@ namespace lattice::cell
 {
     constexpr std::size_t site_count(Cell const& counts, std::size_t basis_count = 1)
     {
-        return basis_count * static_cast<std::size_t>(counts.product());
+        return basis_count * counts.product();
     }
 
     constexpr std::size_t address(Cell const& c, Cell const& counts, std::size_t basis_count, std::size_t b)
     {
-        return b + basis_count * static_cast<std::size_t>(c.x() + counts.x() * (c.y() + counts.y() * c.z()));
+        return b + basis_count * (c.x() + counts.x() * (c.y() + counts.y() * c.z()));
     }
 
-    constexpr std::optional<Cell> neighbor(Cell const& source, Cell const& shift,
+    constexpr std::optional<Cell> neighbor(Cell const& source, CellOffset const& offset,
         Cell const& counts, math::Axis periodic)
     {
-        auto target{source + shift};
+        auto target{source.to<std::ptrdiff_t>() + offset};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
-            const auto n{counts[axis]};
+            const auto n{static_cast<std::ptrdiff_t>(counts[axis])};
             auto& coordinate{target[axis]};
             if (coordinate < 0 or coordinate >= n)
             {
@@ -31,26 +31,26 @@ namespace lattice::cell
                 if (coordinate < 0) coordinate += n;
             }
         }
-        return target;
+        return target.to<std::size_t>();
     }
 
     struct Classes
     {
-        std::vector<std::int64_t> representatives;
-        std::vector<std::int64_t> ids;
+        std::vector<std::size_t> representatives;
+        std::vector<std::size_t> ids;
     };
 
     // Cells within the neighbor reach of either boundary have distinct
     // representatives; all remaining cells share the interior representative.
-    inline Classes classify(std::int64_t count, std::int64_t reach)
+    inline Classes classify(std::size_t count, std::size_t reach)
     {
         Classes result;
-        result.ids.reserve(static_cast<std::size_t>(count));
-        for (std::int64_t i{}; i < count; ++i)
+        result.ids.reserve(count);
+        for (std::size_t i{}; i < count; ++i)
         {
-            if (i <= reach or i >= count - reach)
+            if (i <= reach or count - i <= reach)
                 result.representatives.push_back(i);
-            result.ids.push_back(static_cast<std::int64_t>(result.representatives.size() - 1));
+            result.ids.push_back(result.representatives.size() - 1);
         }
         return result;
     }
