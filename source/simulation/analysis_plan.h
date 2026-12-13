@@ -1,6 +1,7 @@
 #pragma once
 #include <ranges>
 #include "observer.h"
+#include "lattice/types.h"
 
 #include <algorithm>
 #include <concepts>
@@ -31,6 +32,7 @@ public:
     enum class Status { created, active, completed };
 
     Status status() const noexcept { return status_; }
+    lattice::GeometryData geometry_data() const noexcept { return geometry_data_; }
 
     void set_resolution(typename Observer::Resolution const& resolution)
     {
@@ -101,6 +103,9 @@ public:
 
         auto& result = *observer;
         observers_.push_back(std::move(observer));
+        geometry_data_ = geometry_data_ | lattice::geometry_data_of<Observer_>();
+        declared_data_ = declared_data_ |
+            lattice::geometry_data_of<Observer_>(lattice::GeometryData::none);
         return result;
     }
 
@@ -188,6 +193,8 @@ private:
             throw std::logic_error{ "Cannot configure an analysis plan after it starts." };
     }
 
+    lattice::GeometryData geometry_data_{lattice::GeometryData::none};
+    lattice::GeometryData declared_data_{lattice::GeometryData::none};
     Status status_{ Status::created };
     Simulation const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
@@ -203,6 +210,15 @@ void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& s
 {
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
+
+    if constexpr (requires { simulation.microstate().geometry().has_positions();
+        simulation.microstate().geometry().has_basis_indices(); })
+    {
+        auto const& geometry{simulation.microstate().geometry()};
+        if ((lattice::requires_data(declared_data_, lattice::GeometryData::positions) and not geometry.has_positions()) or
+            (lattice::requires_data(declared_data_, lattice::GeometryData::basis_indices) and not geometry.has_basis_indices()))
+            throw std::logic_error{"Analysis plan requires unavailable geometry data. Prepare the setup before constructing the simulation."};
+    }
 
     if (status_ == Status::active)
     {

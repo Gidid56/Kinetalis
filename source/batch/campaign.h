@@ -64,8 +64,9 @@ namespace batch
         {
             auto setup = setups[index];
             setup.seed = sample_seed;
-            Simulation_ simulation{setup, &geometry_cache};
             auto plan = analysis_plan(path);
+            setup.prepare_geometry(plan);
+            Simulation_ simulation{setup, &geometry_cache};
             simulation.run(plan);
         }
     };

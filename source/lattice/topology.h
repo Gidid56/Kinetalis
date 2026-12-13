@@ -31,7 +31,12 @@ public:
             first, offsets_[static_cast<std::size_t>(index) + 1] - first)};
     }
 
-    std::size_t degree(Index index) const { return neighbors(index).size(); }
+    std::size_t degree(Index index) const
+    {
+        if (index >= size()) throw std::out_of_range{"Invalid topology site index."};
+        if (uniform_degree_) return static_cast<std::size_t>(*uniform_degree_);
+        return neighbors(index).size();
+    }
     // The terminal offset (index == size()) is valid as well.
     Offset offset(Index index) const
     {

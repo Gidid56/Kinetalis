@@ -37,7 +37,7 @@ namespace viewer
 
         Session(typename Simulation::Setup const& setup,
             simulation::PlanFactory<Simulation> const& factory)
-            : simulation_{setup}, plan_{factory({})} {}
+            : plan_{factory({})}, simulation_{prepared_setup(setup, plan_)} {}
 
         std::string_view algorithm_name() const noexcept override
         {
@@ -95,6 +95,7 @@ namespace viewer
         class ProgressObserver final : public Observer
         {
         public:
+            static constexpr auto geometry_data{lattice::GeometryData::none};
             explicit ProgressObserver(Session& session) : session_{session} {}
             std::string_view name() const override { return "viewer_progress"; }
             void snapshot(Simulation const& sim) override { session_.publish_progress(sim); }
@@ -120,8 +121,16 @@ namespace viewer
             samples_.publish(std::move(result));
         }
 
-        Simulation simulation_;
+        static auto prepared_setup(typename Simulation::Setup const& setup, Plan const& plan)
+        {
+            auto result{setup};
+            // Physical adapters are attached after the simulation is created.
+            result.prepare_geometry(plan, lattice::GeometryData::all);
+            return result;
+        }
+
         Plan plan_;
+        Simulation simulation_;
         std::unordered_map<Observer const*, std::size_t> sources_;
         bool failed_{}, prepared_{};
     };
