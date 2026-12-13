@@ -1,4 +1,5 @@
 #include "lattice/geometry.h"
+#include "lattice/cell.h"
 
 #include <algorithm>
 #include <array>
@@ -28,6 +29,21 @@ namespace
     }
 
     ut::suite<"lattice.ordering"> ordering_tests = [] {
+        "signed cell coordinates preserve addressing and wrapping"_test = [] {
+            const Cell counts{3, 2, 4};
+            std::size_t next{};
+            cell::for_each(counts, [&](Cell const& c) {
+                for (std::size_t b{}; b < 2; ++b)
+                    ut::expect(cell::address(c, counts, 2, b) == next++);
+            });
+            ut::expect(next == cell::site_count(counts, 2));
+            const Cell origin{}, shift{-1, 0, 0};
+            ut::expect(not cell::neighbor(origin, shift, counts, math::Axis::none).has_value());
+            ut::expect(cell::neighbor(origin, shift, counts, math::Axis::x) == Cell{2, 0, 0});
+            ut::expect(cell::neighbor(Cell{2, 1, 3}, Cell{1, 1, 1}, counts,
+                math::Axis::x | math::Axis::y | math::Axis::z) == origin);
+        };
+
         "linear cell ordering preserves every fcc position exactly once"_test = [] {
             auto lattice{ make_fcc() };
             constexpr int half_cells{ 8 };

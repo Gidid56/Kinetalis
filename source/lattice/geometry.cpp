@@ -1,49 +1,17 @@
 #include "geometry.h"
+#include "cell.h"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <limits>
 #include <ranges>
 #include <utility>
 
 using namespace lattice;
-using namespace lattice::detail;
 
 namespace
 {
     constexpr auto tolerance{4 * math::default_relative_tolerance<double>()};
-    constexpr auto max_sites{std::size_t{std::numeric_limits<Index>::max()} - 1};
-    using Cell = std::array<std::size_t, 3>;
-    using Shift = std::array<std::int64_t, 3>;
-
-    void for_cells(Cell const& counts, auto&& visit)
-    {
-        for (std::size_t z{}; z < counts[2]; ++z)
-            for (std::size_t y{}; y < counts[1]; ++y)
-                for (std::size_t x{}; x < counts[0]; ++x)
-                    visit(Cell{x, y, z});
-    }
-
-    void for_shifts(Shift const& lo, Shift const& hi, auto&& visit)
-    {
-        for (auto x{lo[0]}; x <= hi[0]; ++x)
-            for (auto y{lo[1]}; y <= hi[1]; ++y)
-                for (auto z{lo[2]}; z <= hi[2]; ++z)
-                    visit(Shift{x, y, z});
-    }
-
-    std::size_t cell_address(Cell const& c, Cell const& cells, std::size_t basis_count, std::size_t b)
-    {
-        return b + basis_count * (c[0] + cells[0] * (c[1] + cells[1] * c[2]));
-    }
-
-    std::size_t multiply_sites(std::size_t a, std::size_t b)
-    {
-        if (b != 0 and a > max_sites / b)
-            throw std::overflow_error{"Increase lattice::Index size."};
-        return a * b;
-    }
 
     auto enumerate_basis(UnitCell const& unit_cell, shape::Parallelepiped const& domain,
         shape::Parallelepiped const& tile)
@@ -76,13 +44,13 @@ namespace
         for (std::size_t b{}; b < unit_cell.size(); ++b)
         {
             auto const& p{unit_cell.sites()[b]};
-            Shift lo{}, hi{};
+            Cell lo{}, hi{};
             for (std::size_t axis{}; axis < 3; ++axis)
             {
                 lo[axis] = math::round<std::int64_t>(std::floor(lower[axis] - p[axis]));
                 hi[axis] = math::round<std::int64_t>(std::ceil(upper[axis] - p[axis]));
             }
-            for_shifts(lo, hi, [&](Shift const& shift) {
+            cell::for_shifts(lo, hi, [&](Cell const& shift) {
                 const auto fraction{tile.reciprocal_basis().dot(
                     unit_cell.vectors().transpose_dot(p + Coordinate{shift[0], shift[1], shift[2]} - first)).values()};
                 if (not tile.contains(fraction)) return;
@@ -115,7 +83,6 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     const bool rectangular{tile.is_rectangular()};
     Cell cells{};
     bool complete{true};
-    std::size_t cell_count{1};
     for (std::size_t axis{}; axis < 3; ++axis)
     {
         const bool periodic{(periodic_boundaries() & static_cast<math::Axis>(1u << axis)) != math::Axis::none};
@@ -129,13 +96,13 @@ void Geometry::construct(shape::Parallelepiped const& tile)
         if (integral) factor = rounded;
         else complete = false;
         const auto n{std::ceil(factor)};
-        if (n > max_sites) throw std::overflow_error{"Increase lattice::Index size."};
-        cells[axis] = static_cast<std::size_t>(n);
-        cell_count = multiply_sites(cell_count, cells[axis]);
+        if (n > cell::max_sites) throw std::overflow_error{"Increase lattice::Index size."};
+        cells[axis] = static_cast<std::int64_t>(n);
     }
 
+    (void)cell::site_count(cells);
     auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile)};
-    const auto candidates{multiply_sites(cell_count, basis.size())};
+    const auto candidates{cell::site_count(cells, basis.size())};
     std::vector<Index> mapping;
     if (not complete) mapping.resize(candidates, std::numeric_limits<Index>::max());
     if (has_positions()) positions_.reserve(candidates);
@@ -145,14 +112,14 @@ void Geometry::construct(shape::Parallelepiped const& tile)
     const auto transform{rectangular ? shape_.reciprocal_basis().normalized_rows().values() : CoordinateBasis::identity()};
     Index next{};
     if (not complete or has_positions() or has_basis_indices())
-        for_cells(cells, [&](Cell const& c) {
+        cell::for_each(cells, [&](Cell const& c) {
             const Coordinate coordinate{c[0], c[1], c[2]};
             for (std::size_t b{}; b < basis.size(); ++b)
             {
                 if (not complete)
                 {
                     if (not shape_.contains((coordinate + basis[b]) / factors)) continue;
-                    mapping[cell_address(c, cells, basis.size(), b)] = next++;
+                    mapping[cell::address(c, cells, basis.size(), b)] = next++;
                 }
                 if (has_positions())
                 {
