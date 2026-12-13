@@ -118,6 +118,13 @@ namespace
 
     using Probes = kmc::Processes<SiteProbe, NeighborProbe, SparseProbe>;
     static_assert(Probes::slot_count == 10);
+    static_assert(not Probes::supports_rejection<Elements>);
+
+    struct RejectingProbe : SiteProbe
+    {
+        bool is_rejected(event::Location const&, Elements const&) const { return true; }
+    };
+    static_assert(kmc::Processes<NeighborProbe, RejectingProbe>::supports_rejection<Elements>);
 
     struct ProbeKinetics : Kinetics
     {
@@ -152,6 +159,7 @@ namespace
 
     using ProbeModel = Model<Elements, ProbeKinetics, Probes>;
     using ProbeSimulation = kmc::Simulation<ProbeModel>;
+    static_assert(not ProbeSimulation::supports_rejection);
     static_assert(ProbeSimulation::slot_storage_bytes_per_site == Probes::slot_count * sizeof(RateClassKey));
     static_assert(ProbeSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
 
