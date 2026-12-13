@@ -44,8 +44,8 @@ namespace
     {
     public:
         explicit TestSimulation(simulation::Setup<Model> const& setup,
-            lattice::GeometryCache* cache = nullptr)
-            : Base{ setup.seed }, state_{ setup.create_microstate(rng_, cache) } {}
+            lattice::SharedGeometry geometry = {})
+            : Base{setup.seed}, state_{setup.create_microstate(rng_, std::move(geometry))} {}
 
         State const& microstate() const noexcept { return state_; }
 
@@ -56,8 +56,9 @@ namespace
     ut::suite<"simulation.setup"> tests = [] {
         "seeded initialization and geometry sharing do not require KMC"_test = [] {
             auto setup{ make_setup() };
-            lattice::GeometryCache cache;
-            TestSimulation first{ setup, &cache }, second{ setup, &cache };
+            auto geometry{setup.create_geometry()};
+            TestSimulation first{setup, geometry}, second{setup, geometry};
+            geometry.reset();
             auto const& a{ first.microstate() };
             auto const& b{ second.microstate() };
             ut::expect(a.shared == b.shared);
@@ -81,6 +82,22 @@ namespace
             missing_initializer.initialize = {};
             ut::expect(ut::throws<std::logic_error>([&] {
                 (void)missing_initializer.create_microstate(rng);
+            }));
+        };
+
+        "shared geometry must match specification and required data"_test = [] {
+            auto setup{make_setup()};
+            setup.geometry->representation = lattice::Representation::explicit_storage;
+            auto geometry{setup.create_geometry()};
+            simulation::RNG rng{setup.seed};
+            auto changed{setup};
+            changed.geometry->scale = lattice::Parameters::all(2000_pm);
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                (void)changed.create_microstate(rng, geometry);
+            }));
+            auto compact{std::make_shared<lattice::Geometry const>(*setup.geometry, lattice::GeometryData::none)};
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                (void)setup.create_microstate(rng, compact);
             }));
         };
 

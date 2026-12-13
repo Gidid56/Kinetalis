@@ -37,12 +37,13 @@ namespace
             auto setup{ studies::dealloying::setups::internal_cavity(0.10, 5_nm) };
             simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
             simulation::RNG rng{ seed };
+            setup.geometry->representation = lattice::Representation::explicit_storage;
             auto const full{ setup.create_microstate(rng) };
             ut::expect(full.center_site().element() == none);
             ut::expect(count(full, none) == std::size_t{1});
 
-            setup.geometry->retain_positions = false;
-            setup.geometry->retain_basis_indices = false;
+            setup.initializer_geometry_data = lattice::GeometryData::none;
+            setup.prepare_geometry(lattice::GeometryData::none);
             simulation::RNG compact_rng{ seed };
             auto const compact{ setup.create_microstate(compact_rng) };
             ut::expect(compact.element(0) == none);
@@ -64,8 +65,7 @@ namespace
             {
                 auto const& setup{ campaign.setups[i] };
                 ut::expect(setup.geometry.has_value());
-                ut::expect(not setup.geometry->retain_positions);
-                ut::expect(not setup.geometry->retain_basis_indices);
+                ut::expect(setup.geometry->representation == lattice::Representation::automatic);
                 auto const& kinetics{ setup.model.kinetics() };
                 const auto expected{ first + increment * static_cast<double>(i) };
                 ut::expect(physics::abs(kinetics.potential() - expected) < 1_uV);

@@ -23,11 +23,10 @@ namespace
         };
     }
 
-    ut::suite<"lattice.geometry_cache"> tests = [] {
-        "equal specifications share an immutable geometry"_test = [] {
-            GeometryCache cache;
-            auto a{ cache.get(specification()) };
-            auto b{ cache.get(specification()) };
+    ut::suite<"lattice.specification"> tests = [] {
+        "a shared geometry preserves its construction specification"_test = [] {
+            auto a{std::make_shared<Geometry const>(specification())};
+            auto b{a};
             ut::expect(a == b);
             ut::expect(a->specification() == specification());
             ut::expect(not a->sites().empty());
@@ -71,21 +70,16 @@ namespace
             shifted.set_origin(Position{ 1_pm, 0_pm, 0_pm });
             ut::expect(not (with_cell(shifted) == original));
 
-            GeometryCache cache;
-            auto first{ cache.get(original) };
-            auto distinct{ original };
+            auto distinct{original};
             distinct.periodic_boundaries = math::Axis::none;
-            auto second{ cache.get(distinct) };
-            ut::expect(first != second);
+            ut::expect(not (original == distinct));
         };
 
-        "default and explicit nearest-neighbor cutoffs share geometry"_test = [] {
+        "default and explicit nearest-neighbor cutoffs compare equal"_test = [] {
             auto const implicit{ specification() };
             auto explicit_cutoff{ implicit };
             explicit_cutoff.neighbor_cutoff = implicit.unit_cell.nearest_neighbor_distance();
             ut::expect(implicit == explicit_cutoff);
-            GeometryCache cache;
-            ut::expect(cache.get(implicit) == cache.get(explicit_cutoff));
         };
     };
 }

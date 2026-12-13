@@ -41,7 +41,7 @@ kinetalis_add_test_suite(magnetism Kinetalis::magnetism
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
-    lattice/geometry_cache.cpp
+    lattice/specification.cpp
     lattice/ordering.cpp
 )
 kinetalis_add_test_suite(microstate Kinetalis::core
@@ -59,7 +59,6 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
     utility/sequence.cpp
-    utility/shared_cache.cpp
     utility/process.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch

@@ -575,16 +575,13 @@ namespace
                 .periodic_boundaries = x | y | z,
                 .representation = Representation::explicit_storage
             };
-            GeometryCache cache;
-            auto const full{ cache.get(specification) };
+            auto const full{std::make_shared<Geometry const>(specification)};
             for (bool positions : { false, true })
                 for (bool basis : { false, true })
                 {
                     const auto data{(positions ? GeometryData::positions : GeometryData::none) |
                         (basis ? GeometryData::basis_indices : GeometryData::none)};
-                    auto const geometry{cache.get({specification, data})};
-                    ut::expect(cache.get({specification, data}) == geometry);
-                    ut::expect((geometry == full) == positions);
+                    auto const geometry{std::make_shared<Geometry const>(specification, data)};
                     ut::expect(geometry->has_positions() == positions);
                     ut::expect(geometry->has_basis_indices() == (positions or basis));
                     ut::expect(geometry->stored_position_count() == 0u);

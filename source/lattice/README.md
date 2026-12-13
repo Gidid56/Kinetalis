@@ -57,13 +57,14 @@ lattice::Specification specification{
     .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
 };
 
-lattice::GeometryCache cache;
-auto first = cache.get(specification);
-auto second = cache.get(specification); // same immutable geometry
+auto first = std::make_shared<lattice::Geometry const>(specification);
+auto second = first; // same immutable geometry
 ~~~
 
-The cache compares specifications exactly, serializes lookup/construction with a mutex,
-and stores weak references. Geometry lifetime follows shared ownership. Cache requests compare both the physical specification and the required data. For direct construction, use `std::make_shared<lattice::Geometry const>(specification)`.
+Geometry lifetime follows shared ownership. Simulations may receive an existing
+`SharedGeometry`; the setup verifies its specification and required data.
+Batch execution shares one geometry per setup and releases its dispatch reference
+after the last replicate is assigned.
 
 ## Construction and numerical conventions
 
@@ -94,7 +95,7 @@ A 3D Hilbert key (21 bits per axis) orders sites for spatial locality. Neighbor 
 Models and observer types may declare a static `geometry_data` member of type
 `GeometryData`. The analysis plan combines the observer requirements, and
 `Setup::prepare_geometry(plan)` combines them with model and initializer
-requirements. Batch execution prepares the setup before retrieving shared geometry;
+requirements. Batch execution prepares the setup before constructing shared geometry;
 the viewer additionally requests physical visualization data. For direct simulation
 use, call `prepare_geometry` before construction if automatic retention is desired.
 Unknown components conservatively request all data. The explicit backend retains only

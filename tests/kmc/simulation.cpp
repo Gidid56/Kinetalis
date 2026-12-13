@@ -60,10 +60,10 @@ namespace
                     {Element::Au, physics::Fraction{0.5}}});
                 return crystal;
             };
-            lattice::GeometryCache cache;
+            auto geometry{setup.create_geometry()};
             simulation::RNG first_rng{ *setup.seed }, second_rng{ *setup.seed };
-            auto first{ setup.create_microstate(first_rng, &cache) };
-            auto second{ setup.create_microstate(second_rng, &cache) };
+            auto first{ setup.create_microstate(first_rng, geometry) };
+            auto second{ setup.create_microstate(second_rng, geometry) };
             ut::expect(&first.geometry() == &second.geometry());
             ut::expect(first_rng.state() == second_rng.state());
             for (auto site : first.sites())
@@ -467,9 +467,10 @@ namespace
                 static_assert(CachedSimulation::slot_storage_bytes_per_site ==
                     UncachedSimulation::slot_storage_bytes_per_site);
 
-                lattice::GeometryCache cache;
-                CachedSimulation cached{ make_setup<Kinetics_>(), &cache };
-                UncachedSimulation uncached{ make_setup<Kinetics_, NoCacheModel>(), &cache };
+                auto setup{make_setup<Kinetics_>()};
+                auto geometry{setup.create_geometry()};
+                CachedSimulation cached{setup, geometry};
+                UncachedSimulation uncached{make_setup<Kinetics_, NoCacheModel>(), geometry};
                 expect_same_state(cached, uncached);
 
                 for (simulation::Step target : { simulation::Step{1}, simulation::Step{20}, simulation::Step{120} })
@@ -508,9 +509,10 @@ namespace
             static_assert(CompactSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
             static_assert(std::same_as<TestSimulation::SlotKey, RateClassKey>);
 
-            lattice::GeometryCache cache;
-            TestSimulation reference{ make_setup(), &cache };
-            CompactSimulation compact{ make_setup<CompactKinetics>(), &cache };
+            auto setup{make_setup()};
+            auto geometry{setup.create_geometry()};
+            TestSimulation reference{setup, geometry};
+            CompactSimulation compact{make_setup<CompactKinetics>(), geometry};
             expect_same_state(reference, compact);
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> reference_plan;
@@ -595,11 +597,12 @@ namespace
 
         "shared geometry preserves independent state and seeded trajectories"_test = [] {
             auto setup{ make_setup() };
-            lattice::GeometryCache cache;
-            TestSimulation independent{ setup };
-            TestSimulation pooled{ setup, &cache };
-            auto another_setup{ setup };
-            TestSimulation another{ another_setup, &cache };
+            auto geometry{setup.create_geometry()};
+            TestSimulation independent{setup};
+            TestSimulation pooled{setup, geometry};
+            auto another_setup{setup};
+            TestSimulation another{another_setup, geometry};
+            geometry.reset();
 
             ut::expect(&pooled.microstate().geometry() == &another.microstate().geometry());
             ut::expect(&pooled.microstate().geometry() != &independent.microstate().geometry());

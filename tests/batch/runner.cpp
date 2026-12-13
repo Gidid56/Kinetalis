@@ -5,7 +5,10 @@
 #include "utility/file.h"
 #include "utility/build_info.h"
 #include "utility/csv.h"
+#include <array>
 #include <set>
+#include <mutex>
+#include <memory>
 #include <filesystem>
 #include <stdexcept>
 
@@ -142,6 +145,57 @@ namespace
             }) };
             ut::expect(success);
             ut::expect(order == std::vector<int>{0,0,0,1,1,1});
+        };
+
+        "replicates share geometry per setup and release it after execution"_test = [] {
+            auto const root{utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_batch_sharing_test")};
+            struct Cleanup
+            {
+                std::filesystem::path path;
+                ~Cleanup() { std::error_code ec; std::filesystem::remove_all(path, ec); }
+            } cleanup{root};
+
+            std::mutex mutex;
+            std::array<std::weak_ptr<lattice::Geometry const>, 2> seen;
+            std::array<unsigned, 2> counts{};
+            bool same_per_setup{true}, distinct_setups{true};
+            batch::Runner runner{root, 3, false};
+            const auto success{runner.run<TestSimulation>([&] {
+                batch::Campaign<TestSimulation> campaign;
+                campaign.name = "sharing";
+                campaign.replicate_count = 4;
+                for (std::size_t i{}; i < seen.size(); ++i)
+                {
+                    auto setup{make_batch_setup()};
+                    auto initialize{setup.initialize};
+                    setup.initialize = [&, i, initialize](lattice::SharedGeometry geometry, simulation::RNG& rng) {
+                        {
+                            std::scoped_lock lock{mutex};
+                            std::weak_ptr<lattice::Geometry const> current{geometry};
+                            auto same_owner = [](auto const& a, auto const& b) {
+                                return not a.owner_before(b) and not b.owner_before(a);
+                            };
+                            if (counts[i]++ == 0) seen[i] = current;
+                            else same_per_setup &= same_owner(seen[i], current);
+                            if (counts[1-i] != 0)
+                                distinct_setups &= not same_owner(seen[1-i], current);
+                        }
+                        return initialize(std::move(geometry), rng);
+                    };
+                    campaign.setups.push_back(std::move(setup));
+                }
+                campaign.analysis_plan = [](std::filesystem::path const&) {
+                    simulation::AnalysisPlan<TestSimulation> plan;
+                    plan.add<StopWithoutStepping>(false);
+                    return plan;
+                };
+                return campaign;
+            })};
+            ut::expect(success);
+            ut::expect(same_per_setup and distinct_setups);
+            ut::expect(counts[0] == 4u and counts[1] == 4u);
+            ut::expect(seen[0].expired() and seen[1].expired());
         };
 
         "a failed campaign factory consumes the single-use runner"_test = [] {
