@@ -23,37 +23,37 @@ namespace
         // Enumerate a single oriented cell using the phase of the entire domain.
         const auto origin{domain.position(Coordinate{})};
         const auto phase{unit_cell.position(-0.5 * unit_cell.multiples_to_cover(domain))};
-        const auto first{unit_cell.reciprocal_basis().dot(origin - phase).values()};
-        Coordinate lower{first}, upper{first};
+        const auto origin_coordinate{unit_cell.reciprocal_basis().dot(origin - phase).values()};
+        Coordinate lower{origin_coordinate}, upper{origin_coordinate};
         for (auto const& vector : tile.vectors())
         {
             const auto translation{unit_cell.reciprocal_basis().dot(vector).values()};
             for (std::size_t axis{}; axis < 3; ++axis)
             {
-                const auto v{translation[axis]};
-                lower[axis] += std::min(0., v);
-                upper[axis] += std::max(0., v);
+                const auto component{translation[axis]};
+                lower[axis] += std::min(0., component);
+                upper[axis] += std::max(0., component);
             }
         }
 
         std::vector<Coordinate> basis;
         std::vector<Index> originals;
-        for (std::size_t b{}; b < unit_cell.size(); ++b)
+        for (std::size_t basis_index{}; basis_index < unit_cell.size(); ++basis_index)
         {
-            auto const& p{unit_cell.sites()[b]};
-            CellOffset lo{}, hi{};
+            auto const& basis_coordinate{unit_cell.sites()[basis_index]};
+            CellOffset lower_shift{}, upper_shift{};
             for (std::size_t axis{}; axis < 3; ++axis)
             {
-                lo[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - p[axis]));
-                hi[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - p[axis]));
+                lower_shift[axis] = math::round<std::ptrdiff_t>(std::floor(lower[axis] - basis_coordinate[axis]));
+                upper_shift[axis] = math::round<std::ptrdiff_t>(std::ceil(upper[axis] - basis_coordinate[axis]));
             }
-            for (auto shift : (hi + 1).cartesian_range<false>(lo))
+            for (auto shift : (upper_shift + 1).cartesian_range<false>(lower_shift))
             {
                 const auto fraction{tile.reciprocal_basis().dot(
-                    unit_cell.vectors().transpose_dot(p + shift.to<double>() - first)).values()};
+                    unit_cell.vectors().transpose_dot(basis_coordinate + shift.to<double>() - origin_coordinate)).values()};
                 if (not tile.contains(fraction)) continue;
                 basis.push_back(fraction);
-                if (retain_basis_indices) originals.push_back(b);
+                if (retain_basis_indices) originals.push_back(basis_index);
             }
         }
         const auto expected{(tile.volume() / unit_cell.volume()).value() * unit_cell.size()};
@@ -103,7 +103,7 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
     Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
     std::span<Index const> originals)
 {
-    const bool complete{std::ranges::all_of(factors, [](double f) { return f == std::floor(f); })};
+    const bool complete{std::ranges::all_of(factors, [](double factor) { return factor == std::floor(factor); })};
     const auto candidates{cell::site_count(cells, basis.size())};
     std::vector<Index> mapping;
     if (not complete) mapping.resize(candidates, std::numeric_limits<Index>::max());
@@ -115,24 +115,24 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
     }
 
     const auto origin{shape_.position(Coordinate{})};
-    Index next{};
+    Index next_index{};
     if (not complete or has_positions() or has_basis_indices())
-        for (auto c : cells.cartesian_range())
+        for (auto cell_address : cells.cartesian_range())
         {
-            const auto coordinate{c.to<double>()};
-            for (std::size_t b{}; b < basis.size(); ++b)
+            const auto coordinate{cell_address.to<double>()};
+            for (std::size_t basis_index{}; basis_index < basis.size(); ++basis_index)
             {
                 if (not complete)
                 {
-                    if (not shape_.contains((coordinate + basis[b]) / factors)) continue;
-                    mapping[cell::address(c, cells, basis.size(), b)] = next++;
+                    if (not shape_.contains((coordinate + basis[basis_index]) / factors)) continue;
+                    mapping[cell::address(cell_address, cells, basis.size(), basis_index)] = next_index++;
                 }
                 if (has_positions())
-                    positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[b]));
-                if (has_basis_indices()) basis_indices_.push_back(originals[b]);
+                    positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[basis_index]));
+                if (has_basis_indices()) basis_indices_.push_back(originals[basis_index]);
             }
         }
-    return {std::move(mapping), complete ? candidates : next};
+    return {std::move(mapping), complete ? candidates : next_index};
 }
 
 void Geometry::align()

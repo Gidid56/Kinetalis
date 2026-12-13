@@ -10,9 +10,9 @@ namespace lattice::cell
         return basis_count * counts.product();
     }
 
-    constexpr std::size_t address(Cell const& c, Cell const& counts, std::size_t basis_count, std::size_t b)
+    constexpr std::size_t address(Cell const& cell_address, Cell const& counts, std::size_t basis_count, std::size_t basis_index)
     {
-        return b + basis_count * (c.x() + counts.x() * (c.y() + counts.y() * c.z()));
+        return basis_index + basis_count * (cell_address.x() + counts.x() * (cell_address.y() + counts.y() * cell_address.z()));
     }
 
     constexpr std::optional<Cell> neighbor(Cell const& source, CellOffset const& offset,
@@ -21,14 +21,14 @@ namespace lattice::cell
         auto target{source.to<std::ptrdiff_t>() + offset};
         for (std::size_t axis{}; axis < 3; ++axis)
         {
-            const auto n{static_cast<std::ptrdiff_t>(counts[axis])};
+            const auto extent{static_cast<std::ptrdiff_t>(counts[axis])};
             auto& coordinate{target[axis]};
-            if (coordinate < 0 or coordinate >= n)
+            if (coordinate < 0 or coordinate >= extent)
             {
                 if ((periodic & static_cast<math::Axis>(1u << axis)) == math::Axis::none)
                     return std::nullopt;
-                coordinate %= n;
-                if (coordinate < 0) coordinate += n;
+                coordinate %= extent;
+                if (coordinate < 0) coordinate += extent;
             }
         }
         return target.to<std::size_t>();
@@ -46,10 +46,10 @@ namespace lattice::cell
     {
         Classes result;
         result.ids.reserve(count);
-        for (std::size_t i{}; i < count; ++i)
+        for (std::size_t coordinate{}; coordinate < count; ++coordinate)
         {
-            if (i <= reach or count - i <= reach)
-                result.representatives.push_back(i);
+            if (coordinate <= reach or count - coordinate <= reach)
+                result.representatives.push_back(coordinate);
             result.ids.push_back(result.representatives.size() - 1);
         }
         return result;

@@ -31,9 +31,9 @@ namespace
         "cell addresses and signed offsets preserve addressing and wrapping"_test = [] {
             const Cell counts{3, 2, 4};
             std::size_t next{};
-            for (auto c : counts.cartesian_range())
-                for (std::size_t b{}; b < 2; ++b)
-                    ut::expect(cell::address(c, counts, 2, b) == next++);
+            for (auto cell_address : counts.cartesian_range())
+                for (std::size_t basis_index{}; basis_index < 2; ++basis_index)
+                    ut::expect(cell::address(cell_address, counts, 2, basis_index) == next++);
             ut::expect(next == cell::site_count(counts, 2));
             const Cell origin{};
             const CellOffset shift{-1, 0, 0};

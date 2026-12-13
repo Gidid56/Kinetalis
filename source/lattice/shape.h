@@ -101,10 +101,10 @@ public:
     constexpr auto& reciprocal_basis() const { return reciprocal_basis_; }
 
 protected:
-    static constexpr bool is_inside(double x)
+    static constexpr bool is_inside(double coordinate)
     {
         constexpr auto tolerance{ 4 * math::default_relative_tolerance<double>() };
-        return x >= -tolerance and x < 1. - tolerance;
+        return coordinate >= -tolerance and coordinate < 1. - tolerance;
     }
 
     static constexpr bool is_inside_radius(double distance_squared, double radius)
@@ -180,10 +180,10 @@ public:
     constexpr Area surface_area() const
     {
         constexpr auto p{ 1.6 };
-        const auto l{ ((parameters_ / 2u) / 1_m).values() };
+        const auto semiaxes{ ((parameters_ / 2u) / 1_m).values() };
 
         return 4u * physics::constant::pi * math::square(1_m) *
-               Ratio{ std::pow((std::pow(l.x() * l.y(), p) + std::pow(l.y() * l.z(), p) + std::pow(l.z() * l.x(), p)) / 3, 1 / p) };
+               Ratio{ std::pow((std::pow(semiaxes.x() * semiaxes.y(), p) + std::pow(semiaxes.y() * semiaxes.z(), p) + std::pow(semiaxes.z() * semiaxes.x(), p)) / 3, 1 / p) };
     }
 };
 

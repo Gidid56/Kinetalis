@@ -22,7 +22,7 @@ namespace lattice
             : offsets_{offsets}, source_{source} {}
 
         std::size_t size() const noexcept { return offsets_.size(); }
-        Index operator[](std::size_t i) const noexcept { return source_ + offsets_[i]; }
+        Index operator[](std::size_t index) const noexcept { return source_ + offsets_[index]; }
 
         class Iterator
         {
