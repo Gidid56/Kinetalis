@@ -1,5 +1,6 @@
 #pragma once
 #include "event.h"
+#include "lattice/geometry.h"
 #include "microstate/concepts.h"
 
 #include <array>
@@ -67,7 +68,7 @@ namespace kmc
     public:
         static constexpr std::size_t slot_count{ (Processes_::slot_count + ... + std::size_t{}) };
         static constexpr auto geometry_data{(lattice::geometry::Data::none | ... |
-            lattice::geometry_data_of<Processes_>())};
+            lattice::geometry::data_of<Processes_>)};
 
         template <class Microstate_>
         static constexpr bool compatible{ (IsProcess<Processes_, Microstate_> and ...) };

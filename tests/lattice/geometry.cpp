@@ -30,6 +30,11 @@ namespace
 
     using namespace lattice;
 
+    struct UnknownData {};
+    struct PositionData { static constexpr auto geometry_data{geometry::Data::positions}; };
+    static_assert(geometry::data_of<UnknownData> == geometry::Data::all);
+    static_assert(geometry::data_of<PositionData> == geometry::Data::positions);
+
     static_assert(std::same_as<Index, std::uint32_t>);
     using SiteRangeDifference = std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>;
     static_assert(std::signed_integral<SiteRangeDifference>);
@@ -181,6 +186,8 @@ namespace
 
         ut::expect(implicit_geometry.representation() == Representation::implicit);
         ut::expect(implicit_geometry.has_positions() and implicit_geometry.has_basis_indices());
+        ut::expect(implicit_geometry.data() == geometry::Data::all);
+        ut::expect(implicit_geometry.has_data(geometry::Data::all));
         ut::expect(implicit_geometry.stored_position_count() == 0u);
         ut::expect(implicit_geometry.stored_basis_count() == 0u);
         ut::expect(implicit_geometry.stored_coordinate_count() == 0u);
@@ -589,6 +596,10 @@ namespace
                     const auto data{(positions ? geometry::Data::positions : geometry::Data::none) |
                         (basis ? geometry::Data::basis_indices : geometry::Data::none)};
                     auto const geometry{std::make_shared<Geometry const>(specification, data)};
+                    ut::expect(geometry->has_data(data));
+                    ut::expect(geometry->has_data(geometry::Data::none));
+                    ut::expect(geometry->has_data(geometry::Data::all) == positions);
+                    ut::expect(geometry->data() == (positions ? geometry::Data::all : data));
                     ut::expect(geometry->has_positions() == positions);
                     ut::expect(geometry->has_basis_indices() == (positions or basis));
                     ut::expect(geometry->stored_position_count() == 0u);

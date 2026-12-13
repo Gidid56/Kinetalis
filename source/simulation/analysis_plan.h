@@ -1,7 +1,7 @@
 #pragma once
 #include <ranges>
 #include "observer.h"
-#include "lattice/types.h"
+#include "lattice/geometry.h"
 
 #include <algorithm>
 #include <concepts>
@@ -32,7 +32,10 @@ public:
     enum class Status { created, active, completed };
 
     Status status() const noexcept { return status_; }
-    lattice::geometry::Data geometry_data() const noexcept { return geometry_data_; }
+    lattice::geometry::Data geometry_data() const noexcept
+    {
+        return unknown_geometry_data_ ? lattice::geometry::Data::all : declared_data_;
+    }
 
     void set_resolution(typename Observer::Resolution const& resolution)
     {
@@ -103,9 +106,10 @@ public:
 
         auto& result = *observer;
         observers_.push_back(std::move(observer));
-        geometry_data_ = geometry_data_ | lattice::geometry_data_of<Observer_>();
-        declared_data_ = declared_data_ |
-            lattice::geometry_data_of<Observer_>(lattice::geometry::Data::none);
+        if constexpr (requires { Observer_::geometry_data; })
+            declared_data_ = declared_data_ | lattice::geometry::data_of<Observer_>;
+        else
+            unknown_geometry_data_ = true;
         return result;
     }
 
@@ -193,8 +197,8 @@ private:
             throw std::logic_error{ "Cannot configure an analysis plan after it starts." };
     }
 
-    lattice::geometry::Data geometry_data_{lattice::geometry::Data::none};
     lattice::geometry::Data declared_data_{lattice::geometry::Data::none};
+    bool unknown_geometry_data_{};
     Status status_{ Status::created };
     Simulation const* simulation_{};
     // Checkpoint at pause, to reject resumption after another session advances the simulation.
@@ -211,14 +215,9 @@ void simulation::AnalysisPlan<Simulation_>::validate_session(Simulation const& s
     if (status_ == Status::completed)
         throw std::logic_error{ "Analysis plan has already completed. Create a new plan." };
 
-    if constexpr (requires { simulation.microstate().geometry().has_positions();
-        simulation.microstate().geometry().has_basis_indices(); })
-    {
-        auto const& geometry{simulation.microstate().geometry()};
-        if (((declared_data_ & lattice::geometry::Data::positions) != lattice::geometry::Data::none and not geometry.has_positions()) or
-            ((declared_data_ & lattice::geometry::Data::basis_indices) != lattice::geometry::Data::none and not geometry.has_basis_indices()))
+    if constexpr (requires { simulation.microstate().geometry().has_data(declared_data_); })
+        if (not simulation.microstate().geometry().has_data(declared_data_))
             throw std::logic_error{"Analysis plan requires unavailable geometry data. Prepare the setup before constructing the simulation."};
-    }
 
     if (status_ == Status::active)
     {

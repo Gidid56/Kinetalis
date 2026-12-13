@@ -9,6 +9,17 @@
 #include "topology.h"
 #include "specification.h"
 
+namespace lattice::geometry
+{
+    // Unknown extension types retain all geometry data.
+    template <class T_>
+    inline constexpr Data data_of = Data::all;
+
+    template <class T_>
+    requires requires { T_::geometry_data; }
+    inline constexpr Data data_of<T_> = T_::geometry_data;
+}
+
 class lattice::Geometry
 {
 public:
@@ -33,8 +44,10 @@ public:
     {
         return topology_.is_implicit() ? Representation::implicit : Representation::explicit_;
     }
-    bool has_positions() const noexcept { return topology_.is_implicit() or (data_ & geometry::Data::positions) != geometry::Data::none; }
-    bool has_basis_indices() const noexcept { return topology_.is_implicit() or (data_ & geometry::Data::basis_indices) != geometry::Data::none; }
+    geometry::Data data() const noexcept { return topology_.is_implicit() ? geometry::Data::all : data_; }
+    bool has_data(geometry::Data required) const noexcept { return (data() & required) == required; }
+    bool has_positions() const noexcept { return has_data(geometry::Data::positions); }
+    bool has_basis_indices() const noexcept { return has_data(geometry::Data::basis_indices); }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
     std::size_t stored_coordinate_count() const noexcept { return packed_coordinates_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }

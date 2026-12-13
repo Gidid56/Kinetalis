@@ -1,4 +1,5 @@
 #include "simulation/setup.h"
+#include "simulation/analysis_plan.h"
 #include "simulation/base.h"
 
 #include <boost/ut.hpp>
@@ -23,6 +24,7 @@ namespace
     struct Model
     {
         using Microstate = State;
+        static constexpr auto geometry_data{lattice::geometry::Data::none};
     };
 
     simulation::Setup<Model> make_setup()
@@ -53,7 +55,40 @@ namespace
         State state_;
     };
 
+    struct UnknownObserver : simulation::Observer<TestSimulation>
+    {
+        std::string_view name() const override { return "unknown"; }
+    };
+
+    struct PositionObserver : UnknownObserver
+    {
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
+    };
+
     ut::suite<"simulation.setup"> tests = [] {
+        "only declared observer data is validated on an existing geometry"_test = [] {
+            using lattice::geometry::Data;
+            auto setup{make_setup()};
+            setup.geometry->representation = lattice::Representation::explicit_;
+            setup.initializer_geometry_data = Data::none;
+            setup.prepare_geometry(Data::none);
+            TestSimulation sim{setup};
+            ut::expect(sim.microstate().geometry().data() == Data::none);
+
+            simulation::AnalysisPlan<TestSimulation> plan;
+            plan.add<UnknownObserver>();
+            ut::expect(plan.geometry_data() == Data::all);
+            plan.validate_session(sim);
+
+            plan.add<PositionObserver>();
+            ut::expect(ut::throws<std::logic_error>([&] { plan.validate_session(sim); }));
+
+            setup.prepare_geometry(plan);
+            TestSimulation full{setup};
+            plan.validate_session(full);
+        };
+
+
         "seeded initialization and geometry sharing do not require KMC"_test = [] {
             auto setup{ make_setup() };
             auto geometry{setup.create_geometry()};

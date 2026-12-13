@@ -31,7 +31,7 @@ struct simulation::Setup
 
     lattice::geometry::Data required_geometry_data() const
     {
-        return lattice::geometry_data_of<Model>() | initializer_geometry_data | analysis_geometry_data;
+        return lattice::geometry::data_of<Model> | initializer_geometry_data | analysis_geometry_data;
     }
 
     void prepare_geometry(lattice::geometry::Data observers,
@@ -66,9 +66,7 @@ struct simulation::Setup
         {
             if (not (shared->specification() == *geometry))
                 throw std::invalid_argument{"Shared geometry does not match the setup specification."};
-            const auto data{required_geometry_data()};
-            if (((data & lattice::geometry::Data::positions) != lattice::geometry::Data::none and not shared->has_positions()) or
-                ((data & lattice::geometry::Data::basis_indices) != lattice::geometry::Data::none and not shared->has_basis_indices()))
+            if (not shared->has_data(required_geometry_data()))
                 throw std::invalid_argument{"Shared geometry does not provide the required site data."};
         }
 

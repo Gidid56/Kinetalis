@@ -51,6 +51,16 @@ namespace
         std::string_view name() const override { return "generic"; }
     };
 
+    struct PositionObserver : GenericObserver<First>
+    {
+        static constexpr auto geometry_data{lattice::geometry::Data::positions};
+    };
+
+    struct BasisObserver : GenericObserver<First>
+    {
+        static constexpr auto geometry_data{lattice::geometry::Data::basis_indices};
+    };
+
     struct LocalObserver : kmc::Observer<First>
     {
         std::string_view name() const override { return "local"; }
@@ -90,6 +100,23 @@ namespace
     static_assert(std::same_as<FirstPlan::Observer, simulation::Observer<First>>);
 
     ut::suite<"kmc.analysis_plan"> tests = [] {
+        "observer geometry data is combined with conservative defaults"_test = [] {
+            using lattice::geometry::Data;
+            FirstPlan plan;
+            ut::expect(plan.geometry_data() == Data::none);
+            plan.add<PositionObserver>();
+            ut::expect(plan.geometry_data() == Data::positions);
+            plan.add<BasisObserver>();
+            ut::expect(plan.geometry_data() == Data::all);
+
+            FirstPlan unknown;
+            unknown.add<GenericObserver>();
+            ut::expect(unknown.geometry_data() == Data::all);
+            unknown.add<PositionObserver>();
+            ut::expect(unknown.geometry_data() == Data::all);
+        };
+
+
         "generic recorder accepts a non-atomic format"_test = [] {
             ScalarPlan plan;
             auto const root{utility::file::create_unique_directory(

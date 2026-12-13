@@ -100,7 +100,10 @@ the viewer additionally requests physical visualization data. For direct simulat
 use, call `prepare_geometry` before construction if automatic retention is desired.
 Unknown components conservatively request all data. The explicit backend retains only
 requested data; implicit geometry reconstructs positions and basis identities regardless
-of requirements.
+of requirements. `Geometry::data()` reports the available data flags and
+`Geometry::has_data(required)` checks whether all requested flags are available.
+Analysis plans validate explicitly declared observer requirements, while undeclared
+requirements affect automatic retention only.
 
 ### Numerical boundaries
 

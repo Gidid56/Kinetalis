@@ -3,8 +3,6 @@
 #include "physics/physics.h"
 #include "utility/enums.h"
 
-#include <concepts>
-#include <type_traits>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -71,17 +69,6 @@ namespace lattice
         MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Data);
     }
 
-    // Unknown extension types are conservative for automatic retention.
-    template <class T_>
-    constexpr geometry::Data geometry_data_of(geometry::Data fallback = geometry::Data::all)
-    {
-        if constexpr (requires { T_::geometry_data; })
-        {
-            static_assert(std::same_as<std::remove_cv_t<decltype(T_::geometry_data)>, geometry::Data>);
-            return T_::geometry_data;
-        }
-        else return fallback;
-    }
     class NeighborRange;
     class Topology;
     class Site;
