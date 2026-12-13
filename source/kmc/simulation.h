@@ -31,6 +31,7 @@ public:
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Microstate = typename Model::Microstate;
     using SlotKey = typename Model::Kinetics::SlotKey;
+    static constexpr bool supports_rejection{ Model::Processes::template supports_rejection<Microstate> };
     static_assert(std::unsigned_integral<SlotKey> and not std::same_as<SlotKey, bool>);
     static_assert(std::numeric_limits<SlotKey>::max() <= std::numeric_limits<RateClassKey>::max());
 
