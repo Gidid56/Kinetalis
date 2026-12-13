@@ -12,6 +12,7 @@ namespace lattice
 {
     using Index = std::size_t;
     using Indices = math::Vector<3, int>;
+    using Cell = math::Vector<3, std::int64_t>;
 
     using Neighbors = std::vector<Index>;
 

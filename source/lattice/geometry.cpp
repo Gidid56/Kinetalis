@@ -47,13 +47,14 @@ namespace
                 lo[axis] = math::round<std::int64_t>(std::floor(lower[axis] - p[axis]));
                 hi[axis] = math::round<std::int64_t>(std::ceil(upper[axis] - p[axis]));
             }
-            cell::for_shifts(lo, hi, [&](Cell const& shift) {
+            for (auto shift : (hi + 1).cartesian_range<false>(lo))
+            {
                 const auto fraction{tile.reciprocal_basis().dot(
-                    unit_cell.vectors().transpose_dot(p + Coordinate{shift[0], shift[1], shift[2]} - first)).values()};
-                if (not tile.contains(fraction)) return;
+                    unit_cell.vectors().transpose_dot(p + shift.to<double>() - first)).values()};
+                if (not tile.contains(fraction)) continue;
                 basis.push_back(fraction);
                 if (retain_basis_indices) originals.push_back(b);
-            });
+            }
         }
         const auto expected{(tile.volume() / unit_cell.volume()).value() * unit_cell.size()};
         if (basis.empty() or std::abs(expected - static_cast<double>(basis.size())) > tolerance * std::max(1., expected))
@@ -116,8 +117,9 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
     const auto origin{shape_.position(Coordinate{})};
     Index next{};
     if (not complete or has_positions() or has_basis_indices())
-        cell::for_each(cells, [&](Cell const& c) {
-            const Coordinate coordinate{c[0], c[1], c[2]};
+        for (auto c : cells.cartesian_range())
+        {
+            const auto coordinate{c.to<double>()};
             for (std::size_t b{}; b < basis.size(); ++b)
             {
                 if (not complete)
@@ -129,7 +131,7 @@ std::pair<std::vector<Index>, std::size_t> Geometry::construct_sites(shape::Para
                     positions_.push_back(origin + tile.vectors().transpose_dot(coordinate + basis[b]));
                 if (has_basis_indices()) basis_indices_.push_back(originals[b]);
             }
-        });
+        }
     return {std::move(mapping), complete ? candidates : next};
 }
 

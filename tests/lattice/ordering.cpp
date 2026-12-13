@@ -31,10 +31,9 @@ namespace
         "signed cell coordinates preserve addressing and wrapping"_test = [] {
             const Cell counts{3, 2, 4};
             std::size_t next{};
-            cell::for_each(counts, [&](Cell const& c) {
+            for (auto c : counts.cartesian_range())
                 for (std::size_t b{}; b < 2; ++b)
                     ut::expect(cell::address(c, counts, 2, b) == next++);
-            });
             ut::expect(next == cell::site_count(counts, 2));
             const Cell origin{}, shift{-1, 0, 0};
             ut::expect(not cell::neighbor(origin, shift, counts, math::Axis::none).has_value());

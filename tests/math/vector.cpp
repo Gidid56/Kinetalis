@@ -147,6 +147,22 @@ namespace
                 << "mutating data() should mutate the vector";
         };
 
+        "Cartesian ranges traverse half-open integer boxes lazily"_test = [] {
+            constexpr Vector<3, int> upper{2, 1, 2};
+            constexpr Vector<3, int> lower{-1, 0, 0};
+            const std::array expected{
+                Vector{-1, 0, 0}, Vector{0, 0, 0}, Vector{1, 0, 0},
+                Vector{-1, 0, 1}, Vector{0, 0, 1}, Vector{1, 0, 1}
+            };
+            const std::array reverse{
+                Vector{-1, 0, 0}, Vector{-1, 0, 1}, Vector{0, 0, 0},
+                Vector{0, 0, 1}, Vector{1, 0, 0}, Vector{1, 0, 1}
+            };
+            ut::expect(std::ranges::equal(upper.cartesian_range(lower), expected));
+            ut::expect(std::ranges::equal(upper.cartesian_range<false>(lower), reverse));
+            ut::expect(std::ranges::empty(Vector{2, 0, 2}.cartesian_range()));
+        };
+
         "reductions produce familiar sums products means and extrema"_test = [] {
             constexpr Vector vector{ 4, 5, 6 };
 

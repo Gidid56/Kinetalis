@@ -27,14 +27,15 @@ namespace
         Cell reach{};
         for (std::size_t a{}; a < basis.size(); ++a)
             for (std::size_t b{}; b < basis.size(); ++b)
-                cell::for_shifts({-radius[0], -radius[1], -radius[2]}, radius, [&](Cell const& cell) {
-                    if (a == b and cell == Cell{}) return;
-                    const auto delta{tile.vectors().transpose_dot(basis[b] - basis[a] + Coordinate{cell[0], cell[1], cell[2]})};
-                    if (delta.norm_squared() > cutoff_squared) return;
-                    bonds[a].push_back({cell, b});
+                for (auto shift : (radius + 1).cartesian_range<false>(-radius))
+                {
+                    if (a == b and shift.is_zero()) continue;
+                    const auto delta{tile.vectors().transpose_dot(basis[b] - basis[a] + shift.to<double>())};
+                    if (delta.norm_squared() > cutoff_squared) continue;
+                    bonds[a].push_back({shift, b});
                     for (std::size_t axis{}; axis < 3; ++axis)
-                        reach[axis] = std::max(reach[axis], std::abs(cell[axis]));
-                });
+                        reach[axis] = std::max(reach[axis], std::abs(shift[axis]));
+                }
         return std::pair{std::move(bonds), reach};
     }
 }
@@ -78,7 +79,8 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     std::map<Neighbors, Index> unique;
     std::vector<Index> ids;
     ids.reserve(cell::site_count(classes, basis_count));
-    cell::for_each(classes, [&](Cell const& c) {
+    for (auto c : classes.cartesian_range())
+    {
         const Cell source{axes[0].representatives[c[0]],
             axes[1].representatives[c[1]], axes[2].representatives[c[2]]};
         for (std::size_t b{}; b < basis_count; ++b)
@@ -90,7 +92,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
             }
             ids.push_back(unique.try_emplace(stencil(source, b), unique.size()).first->second);
         }
-    });
+    }
 
     stencils_.resize(unique.size());
     while (not unique.empty())
@@ -103,7 +105,8 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     stencil_ids_ = utility::CompactIndices{stencils_.empty() ? 0 : stencils_.size() - 1};
     stencil_ids_.reserve(site_count);
     std::vector<std::size_t> populations(stencils_.size());
-    cell::for_each(cells, [&](Cell const& c) {
+    for (auto c : cells.cartesian_range())
+    {
         const Cell cls{axes[0].ids[c[0]], axes[1].ids[c[1]], axes[2].ids[c[2]]};
         for (std::size_t b{}; b < basis_count; ++b)
         {
@@ -112,7 +115,7 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
             stencil_ids_.push_back(id);
             ++populations[id];
         }
-    });
+    }
     for (std::size_t id{}; id < stencils_.size(); ++id)
         degree_histogram_[stencils_[id].size()] += populations[id];
     if (degree_histogram_.size() == 1) uniform_degree_ = degree_histogram_.begin()->first;

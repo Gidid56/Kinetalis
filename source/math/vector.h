@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <format>
 #include <functional>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -252,6 +253,22 @@ namespace math
                         cartesian_product[index++] = { x, y, z };
 
             return cartesian_product;
+        }
+
+        // Half-open integer bounds; x varies fastest by default.
+        template <bool x_fastest = true>
+        constexpr auto cartesian_range(Vector const& lower = {}) const
+            requires(N == 3 and std::integral<Scalar_>)
+        {
+            constexpr auto first{x_fastest ? 2 : 0};
+            constexpr auto last{x_fastest ? 0 : 2};
+            return std::views::cartesian_product(
+                std::views::iota(lower[first], data_[first]),
+                std::views::iota(lower[1], data_[1]),
+                std::views::iota(lower[last], data_[last]))
+                | std::views::transform([](auto const& point) {
+                    return Vector{std::get<first>(point), std::get<1>(point), std::get<last>(point)};
+                });
         }
 
         template <typename OtherScalar_, typename... Tolerances_>
