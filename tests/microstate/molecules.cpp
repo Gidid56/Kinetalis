@@ -115,7 +115,7 @@ namespace
         "setup initializer shares species and supplied geometry"_test = [] {
             auto table{definitions()};
             simulation::Setup<Model> setup;
-            setup.geometry = specification();
+            setup.geometry.emplace(specification());
             setup.initialize = [table](SharedGeometry geometry, simulation::RNG&) {
                 Molecules state{geometry, table};
                 state.set_species(0, co);
