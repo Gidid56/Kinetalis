@@ -59,6 +59,7 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
     utility/sequence.cpp
+    utility/compact_indices.cpp
     utility/process.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch

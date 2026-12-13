@@ -1,5 +1,6 @@
 #pragma once
 #include "cell.h"
+#include "utility/compact_indices.h"
 #include <iterator>
 #include <map>
 #include <optional>
@@ -65,8 +66,7 @@ public:
 
     std::size_t stencil_id_storage_bytes() const noexcept
     {
-        return stencil_ids8_.size() * sizeof(std::uint8_t) +
-            stencil_ids16_.size() * sizeof(std::uint16_t);
+        return stencil_ids_.storage_bytes();
     }
 
     NeighborRange neighbors(Index index) const
@@ -74,7 +74,7 @@ public:
         if (index >= size())
             throw std::out_of_range{ "Invalid topology site index." };
         if (is_implicit())
-            return {index, stencils_[stencil_ids8_.empty() ? stencil_ids16_[index] : stencil_ids8_[index]]};
+            return {index, stencils_[stencil_ids_[index]]};
         if (uniform_degree_)
             return NeighborRange{std::span<Index const>{ neighbors_ }.subspan(
                 static_cast<Offset>(index) * *uniform_degree_, *uniform_degree_)};
@@ -117,8 +117,7 @@ private:
         std::size_t basis_count, auto const& bonds, auto const& index, auto const& visit_neighbors);
 
     std::vector<Neighbors> stencils_;
-    std::vector<std::uint8_t> stencil_ids8_;
-    std::vector<std::uint16_t> stencil_ids16_;
+    utility::CompactIndices stencil_ids_;
     std::map<std::size_t, std::size_t> stencil_degree_histogram_;
     std::size_t site_count_{};
     std::optional<Offset> uniform_degree_{ 0 };

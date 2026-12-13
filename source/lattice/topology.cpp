@@ -4,7 +4,6 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
-#include <type_traits>
 #include <utility>
 
 using namespace lattice;
@@ -60,18 +59,14 @@ void Topology::store_stencils(Cell const& cells,
     uniform_degree_ = stencil_degree_histogram_.size() == 1
         ? std::optional<Offset>{stencil_degree_histogram_.begin()->first} : std::nullopt;
 
-    auto assign_ids = [&](auto& ids) {
-        using Id = typename std::remove_reference_t<decltype(ids)>::value_type;
-        ids.reserve(size());
-        cell::for_each(cells, [&](Cell const& c) {
-            const Cell cls{cell::boundary_class(c[0], cells[0], reach[0]),
-                cell::boundary_class(c[1], cells[1], reach[1]), cell::boundary_class(c[2], cells[2], reach[2])};
-            for (std::size_t b{}; b < basis_count; ++b)
-                ids.push_back(static_cast<Id>(cell::address(cls, classes, basis_count, b)));
-        });
-    };
-    if (tables <= 256) assign_ids(stencil_ids8_);
-    else assign_ids(stencil_ids16_);
+    stencil_ids_ = utility::CompactIndices{tables - 1};
+    stencil_ids_.reserve(size());
+    cell::for_each(cells, [&](Cell const& c) {
+        const Cell cls{cell::boundary_class(c[0], cells[0], reach[0]),
+            cell::boundary_class(c[1], cells[1], reach[1]), cell::boundary_class(c[2], cells[2], reach[2])};
+        for (std::size_t b{}; b < basis_count; ++b)
+            stencil_ids_.push_back(cell::address(cls, classes, basis_count, b));
+    });
 }
 
 void Topology::store_adjacency(Cell const& cells,

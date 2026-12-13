@@ -9,6 +9,7 @@ Shared, nonphysical implementation helpers used throughout Kinetalis. Include th
 | [Process memory](process.h) | OS-reported resident memory and lifetime peak for the current process (Windows and Linux). |
 | [Timers](timer.h) | Steady-clock timing and scoped `TimerGuard` objects that stop only the timing interval they own. |
 | [Sequences](sequence.h) | Checked linear parameter sequences with an inclusive final endpoint, including physical quantities. |
+| [Compact indices](compact_indices.h) | Fixed-width unsigned index vectors selecting 8, 16, 32 or 64 bits from the maximum index. |
 | [Enums](enums.h) | Enum-indexed arrays and flag iteration using magic_enum. |
 | [Colors](color.h) | RGB byte arrays and named color constants. |
 | [Build information](build_info.h) | Embedded build provenance. |
