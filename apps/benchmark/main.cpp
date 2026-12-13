@@ -83,16 +83,14 @@ namespace
                 observer.describe(data);
             });
 
-        const auto run_start{Clock::now()};
         const auto status{sim.run(plan)};
-        const auto run_end{Clock::now()};
         if (status != simulation::Status::analysed or simulation::sampling_step(sim) != target)
             throw std::runtime_error{"Benchmark stopped before reaching its sampling limit."};
 
         Measurement result{
             .geometry_seconds = std::chrono::duration<double>{geometry_done - start}.count(),
             .initialization_seconds = std::chrono::duration<double>{initialized - geometry_done}.count(),
-            .execution_seconds = std::chrono::duration<double>{run_end - run_start}.count(),
+            .execution_seconds = sim.run_duration().value(),
             .sites = geometry->size(),
             .resident_bytes = utility::process::memory().resident_bytes,
             .accepted = sim.step(),
@@ -128,7 +126,7 @@ namespace
         std::println("\n  {} | {} observers (including limit)", name(workload), first.observers);
         print_statistics("Geometry construction", samples, [](auto const& m) { return m.geometry_seconds; }, "s");
         print_statistics("Simulation initialization", samples, [](auto const& m) { return m.initialization_seconds; }, "s");
-        print_statistics("Execution", samples, [](auto const& m) { return m.execution_seconds; }, "s");
+        print_statistics("Simulation runtime", samples, [](auto const& m) { return m.execution_seconds; }, "s");
         print_statistics(attempt_based ? "Time per attempt" : "Time per accepted step", samples,
             [](auto const& m) { return 1.e9 * m.execution_seconds / m.target; }, "ns");
         if (not attempt_based)
