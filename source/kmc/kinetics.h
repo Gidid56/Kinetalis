@@ -3,6 +3,7 @@
 #include "event.h"
 
 #include <cmath>
+#include <cassert>
 #include <cstddef>
 #include <stdexcept>
 #include <vector>
@@ -81,6 +82,26 @@ namespace kmc
         Temperature temperature_{ standard_temperature };
 
     private:
+        template <class> friend class Simulation;
+
+        // A fixed catalogue has already been sized and its key width checked.
+        // Rates remain lazily initialized and are validated on first use.
+        template <class Calculate_>
+        RateClassKey register_fixed_class(RateClassKey key, ProcessId process, Calculate_&& calculate)
+        {
+            assert(key != RateClassKey{} and key < kinetic_classes_.size());
+            assert(process != ProcessId{});
+            auto& entry{kinetic_classes_[key]};
+            if (not entry.is_initialized())
+            {
+                entry.rate = checked_rate(calculate());
+                entry.process = process;
+            }
+            else
+                assert(entry.process == process);
+            return key;
+        }
+
         static Rate checked_rate(Rate rate)
         {
             rate.validate();

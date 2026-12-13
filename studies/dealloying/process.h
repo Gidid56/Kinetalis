@@ -35,6 +35,14 @@ namespace studies::dealloying::process
             crystal.set_element(location.source(), chemistry::Element::none);
         }
 
+        // The simulation already resolved the endpoint stencil for invalidation.
+        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal,
+            std::span<lattice::NeighborRange const> neighborhoods) const
+            requires requires { crystal.set_element(location.source(), chemistry::Element::none, neighborhoods[0]); }
+        {
+            crystal.set_element(location.source(), chemistry::Element::none, neighborhoods[0]);
+        }
+
         std::string settings() const
         {
             return std::format(
@@ -102,6 +110,13 @@ namespace studies::dealloying::process
         void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal) const
         {
             crystal.exchange(location.source(), location.sites()[1]);
+        }
+
+        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal,
+            std::span<lattice::NeighborRange const> neighborhoods) const
+            requires requires { crystal.exchange(location.source(), location.sites()[1], neighborhoods[0], neighborhoods[1]); }
+        {
+            crystal.exchange(location.source(), location.sites()[1], neighborhoods[0], neighborhoods[1]);
         }
 
         std::string settings() const

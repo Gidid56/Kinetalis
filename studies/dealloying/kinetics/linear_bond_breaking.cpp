@@ -33,8 +33,6 @@ LinearBondBreaking::Descriptor LinearBondBreaking::descriptor(RateClassKey key) 
     return { type, element, coordination };
 }
 
-std::size_t LinearBondBreaking::number_keys() const noexcept { return key_count; }
-
 Energy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
 {
     return bond_parameters_.bond_energy * desc.coordination;

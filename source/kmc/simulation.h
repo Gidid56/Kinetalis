@@ -102,6 +102,19 @@ private:
 
     Rate site_rate(lattice::Index) const;
     Rate block_rate(lattice::Index) const;
+    // A constexpr static key count describes a bounded, immutable catalogue.
+    static constexpr bool fixed_catalogue = requires {
+        typename std::integral_constant<std::size_t, Model::Kinetics::number_keys()>;
+    };
+
+    static_assert([] {
+        if constexpr (fixed_catalogue)
+            return Model::Kinetics::number_keys() > 0 and
+                Model::Kinetics::number_keys() - 1 <= std::numeric_limits<SlotKey>::max();
+        else
+            return true;
+    }(), "Fixed kinetic catalogue exceeds SlotKey capacity.");
+
     template <class Descriptor_>
     RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
@@ -110,7 +123,8 @@ private:
     void update_site_classes(lattice::Index);
 
     template <class Process_, class Site_>
-    void update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index, bool eligible);
+    void update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index, bool eligible,
+        std::optional<lattice::NeighborRange>&);
 
     template <class Process_, class Site_>
     RateClassKey classify_process_location(Process_ const&, ProcessId, Site_ const&,
@@ -119,7 +133,7 @@ private:
     Selection select_event_slot(Rate total_rate);
 
     void update_all_rates();
-    void update_affected_rates(event::Record const&);
+    void update_affected_rates(event::Record const&, std::span<lattice::NeighborRange const>);
     void update_site_rate(lattice::Index);
 
     template <std::size_t remaining_hops>

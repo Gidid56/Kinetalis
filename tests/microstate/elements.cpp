@@ -69,6 +69,35 @@ namespace
     static_assert(std::same_as<decltype(std::declval<Elements<> const&>().geometry()), Geometry const&>);
 
     ut::suite<"microstate.elements"> atomic_tests = [] {
+        "resolved neighborhoods preserve coordination during mutation"_test = [] {
+            auto compare = []<class Environment>() {
+                auto reference{make_fcc<Environment>()};
+                auto cached{reference};
+                const auto source{Index{0}};
+                const auto neighbors{cached.geometry().neighbors(source)};
+                const auto target{neighbors[0]};
+                const auto target_neighbors{cached.geometry().neighbors(target)};
+
+                reference.set_element(target, none);
+                cached.set_element(target, none, target_neighbors);
+                reference.set_element(source, Ag);
+                cached.set_element(source, Ag, neighbors);
+                reference.exchange(source, target);
+                cached.exchange(source, target, neighbors, target_neighbors);
+
+                expect_coordination_consistent(cached);
+                for (auto site : reference.sites())
+                {
+                    ut::expect(cached.element(site.index()) == site.element());
+                    ut::expect(cached.coordination(site.index()) == site.coordination());
+                    ut::expect(cached.coordination(site.index(), Ag) == site.coordination(Ag));
+                    ut::expect(cached.coordination(site.index(), Au) == site.coordination(Au));
+                }
+            };
+            compare.template operator()<microstate::element::Coordination>();
+            compare.template operator()<microstate::element::ElementCoordination<Ag, Au>>();
+        };
+
         "extended XYZ retains full-state coordination and lattice site identifiers"_test = [] {
             auto crystal{make_fcc()};
             crystal.set_element(0, none);

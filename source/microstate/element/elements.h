@@ -90,14 +90,18 @@ namespace microstate
         void set_element(Index index, Element element)
         {
             assert(index < size());
-            auto& state{ states_[index] };
-            if (state.element == element)
-                return;
+            auto& state{states_[index]};
+            if (state.element != element)
+                replace_element(state, element, geometry().neighbors(index));
+        }
 
-            for (auto neighbor : geometry().neighbors(index))
-                states_[neighbor].environment.update(state.element, element);
-
-            state.element = element;
+        // The range must refer to this site's immutable geometry.
+        void set_element(Index index, Element element, lattice::NeighborRange neighbors)
+        {
+            assert(index < size());
+            auto& state{states_[index]};
+            if (state.element != element)
+                replace_element(state, element, neighbors);
         }
 
         void exchange(Index first, Index second)
@@ -106,6 +110,15 @@ namespace microstate
             if (previous == next) return;
             set_element(first, next);
             set_element(second, previous);
+        }
+
+        void exchange(Index first, Index second, lattice::NeighborRange first_neighbors,
+            lattice::NeighborRange second_neighbors)
+        {
+            const auto previous{element(first)}, next{element(second)};
+            if (previous == next) return;
+            set_element(first, next, first_neighbors);
+            set_element(second, previous, second_neighbors);
         }
 
         void fill(Element);
@@ -139,6 +152,13 @@ namespace microstate
             Element element{};
             Environment environment{};
         };
+
+        void replace_element(State& state, Element element, lattice::NeighborRange neighbors)
+        {
+            for (auto neighbor : neighbors)
+                states_[neighbor].environment.update(state.element, element);
+            state.element = element;
+        }
 
         lattice::SharedGeometry geometry_;
         std::vector<State> states_;

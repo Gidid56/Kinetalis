@@ -515,6 +515,36 @@ namespace
             compare.template operator()<LocationKinetics>();
         };
 
+        "fixed kinetic catalogue preserves the seeded trajectory and class populations"_test = [] {
+            struct FixedKinetics : TestKinetics
+            {
+                static constexpr std::size_t number_keys() noexcept
+                {
+                    return 1 + 3 * elements.size() * max_coordination;
+                }
+            };
+            using FixedModel = Model<Elements, FixedKinetics, TestProcesses>;
+            using FixedSimulation = kmc::Simulation<FixedModel>;
+
+            auto setup{make_setup()};
+            auto geometry{setup.create_geometry()};
+            TestSimulation reference{setup, geometry};
+            FixedSimulation fixed{make_setup<FixedKinetics>(), geometry};
+
+            TestSimulation::AnalysisPlan reference_plan;
+            reference_plan.add<simulation::limit::Steps>().set_limit(120);
+            reference_plan.add<TrackClassCounts>();
+            reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
+            FixedSimulation::AnalysisPlan fixed_plan;
+            fixed_plan.add<simulation::limit::Steps>().set_limit(120);
+            fixed_plan.add<TrackClassCounts>();
+            fixed_plan.add<simulation::limit::Rejections>().set_limit(4096);
+
+            ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(fixed.run(fixed_plan) == simulation::Status::analysed);
+            expect_same_state(reference, fixed);
+        };
+
         "compact slot keys preserve the seeded trajectory and class populations"_test = [] {
             struct CompactKinetics : TestKinetics
             {

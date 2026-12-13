@@ -262,6 +262,8 @@ namespace
         "endpoint residual never selects zero or unallocated blocks"_test = [] {
             auto tree{ kmc::rate_tree::make_entry(4097) };
             tree->update_rate(0, Rate{1.0});
+            for (auto invalid : {Rate{-1.0}, Rate{std::numeric_limits<double>::quiet_NaN()}})
+                ut::expect(ut::throws<std::domain_error>([&] { (void)tree->index(invalid); }));
             for (double draw : {0.0, std::nextafter(1.0, 0.0), 1.0})
             {
                 Rate residual{draw};

@@ -56,9 +56,22 @@ namespace kmc
         {
             record_attempt(true);
 
-            model_.processes().execute(selection.slot, record.location(), microstate_);
-
-            update_affected_rates(record);
+            // Resolve immutable stencils only for accepted event endpoints.
+            if constexpr (Model::Kinetics::invalidation_hops > 0)
+            {
+                std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
+                const auto sites{record.sites()};
+                for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
+                    neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
+                const auto resolved{std::span{neighborhoods}.first(sites.size())};
+                model_.processes().execute(selection.slot, record.location(), microstate_, resolved);
+                update_affected_rates(record, resolved);
+            }
+            else
+            {
+                model_.processes().execute(selection.slot, record.location(), microstate_);
+                update_affected_rates(record, {});
+            }
 
             for (auto* observer : processed) observer->observe_processed(record);
         }
@@ -90,12 +103,20 @@ namespace kmc
     }
 
     template <class Model_>
-    void Simulation<Model_>::update_affected_rates(event::Record const& record)
+    void Simulation<Model_>::update_affected_rates(event::Record const& record,
+        std::span<lattice::NeighborRange const> neighborhoods)
     {
         updates_.clear();
 
-        for (auto site : record.sites())
-            collect_affected_sites<Model::Kinetics::invalidation_hops>(site);
+        const auto sites{record.sites()};
+        for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
+        {
+            if constexpr (Model::Kinetics::invalidation_hops > 0)
+                for (auto neighbor : neighborhoods[endpoint])
+                    collect_affected_sites<Model::Kinetics::invalidation_hops - 1>(neighbor);
+
+            collect_affected_sites<0>(sites[endpoint]);
+        }
 
         for (auto site : updates_.sites)
             update_site_rate(site);
@@ -145,11 +166,12 @@ namespace kmc
         auto const site{ microstate_.site(index) };
 
         bool is_candidate{};
+        std::optional<lattice::NeighborRange> neighbors;
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
             const bool eligible{ process.is_candidate(site) };
             is_candidate |= eligible;
-            update_process_slots(process, id, site, index, eligible);
+            update_process_slots(process, id, site, index, eligible, neighbors);
         });
 
         source_eligible_[index] = is_candidate;
@@ -158,7 +180,8 @@ namespace kmc
     template <class Model_>
     template <class Process_, class Site_>
     void Simulation<Model_>::update_process_slots(
-        Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index, bool eligible)
+        Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index, bool eligible,
+        std::optional<lattice::NeighborRange>& neighbors)
     {
         if (not eligible and not source_eligible_[index])
             return;
@@ -180,11 +203,12 @@ namespace kmc
             // list. Resolve the stencil once, not once per candidate slot.
             if constexpr (requires { process.neighbor_location(source, lattice::Index{}); })
             {
-                auto const neighbors{microstate_.geometry().neighbors(index)};
-                const auto count{std::min<std::size_t>(Process_::slot_count, neighbors.size())};
+                if (not neighbors)
+                    neighbors = microstate_.geometry().neighbors(index);
+                const auto count{std::min<std::size_t>(Process_::slot_count, neighbors->size())};
                 for (; slot < count; ++slot)
                     store(slot, classify_process_location(process, id, source,
-                        process.neighbor_location(source, neighbors[slot]), source_key));
+                        process.neighbor_location(source, (*neighbors)[slot]), source_key));
             }
             else
                 for (; slot < Process_::slot_count; ++slot)
@@ -280,18 +304,25 @@ namespace kmc
     {
         auto& kinetics{ model_.kinetics() };
         const auto key{ kinetics.key(descriptor) };
-        if constexpr (std::numeric_limits<SlotKey>::max() < std::numeric_limits<RateClassKey>::max())
-            if (key > std::numeric_limits<SlotKey>::max())
-                throw std::overflow_error{ "Kinetic class key exceeds SlotKey capacity." };
+        if constexpr (fixed_catalogue)
+            return kinetics.register_fixed_class(key, id, [&] {
+                return kinetics.rate(descriptor);
+            });
+        else
+        {
+            if constexpr (std::numeric_limits<SlotKey>::max() < std::numeric_limits<RateClassKey>::max())
+                if (key > std::numeric_limits<SlotKey>::max())
+                    throw std::overflow_error{"Kinetic class key exceeds SlotKey capacity."};
 
-        const auto registered{ kinetics.register_class(key, id, [&] {
-            return kinetics.rate(descriptor);
-        }) };
+            const auto registered{kinetics.register_class(key, id, [&] {
+                return kinetics.rate(descriptor);
+            })};
 
-        if (class_counts_.size() < kinetics.kinetic_classes().size())
-            class_counts_.resize(kinetics.kinetic_classes().size());
+            if (class_counts_.size() < kinetics.kinetic_classes().size())
+                class_counts_.resize(kinetics.kinetic_classes().size());
 
-        return registered;
+            return registered;
+        }
     }
 
     template <class Model_>

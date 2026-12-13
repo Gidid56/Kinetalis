@@ -147,6 +147,19 @@ namespace kmc
             });
         }
 
+        // Neighborhoods are resolved in location order from the immutable geometry.
+        void execute(SlotId slot, event::Location const& location, auto& microstate,
+            std::span<lattice::NeighborRange const> neighborhoods) const
+        {
+            assert(neighborhoods.size() == location.size());
+            visit(slot, [&](auto const& process, SlotId, ProcessId) {
+                if constexpr (requires { process.execute(location, microstate, neighborhoods); })
+                    process.execute(location, microstate, neighborhoods);
+                else
+                    process.execute(location, microstate);
+            });
+        }
+
         std::string name(ProcessId id) const
         {
             std::string result;

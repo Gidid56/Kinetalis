@@ -5,6 +5,7 @@
 #include "lattice/types.h"
 
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <memory>
 #include <limits>
@@ -32,8 +33,8 @@ namespace kmc::rate_tree
     // A positive residual at the upper endpoint is a rounding artifact.
     inline void bound_residual(Rate& residual, Rate total)
     {
-        total.validate<physics::Domain::positive>();
-        residual.validate();
+        assert(physics::isfinite(total) and total > Rate{});
+        assert(physics::isfinite(residual) and residual >= Rate{});
         if (residual >= total)
             residual = Rate{ std::nextafter(total.value(), 0.0) };
     }
@@ -215,7 +216,10 @@ namespace kmc::rate_tree
 
         Index index(Rate& selected_rate) const override
         {
-            bound_residual(selected_rate, branch.rate_sum());
+            const auto total{branch.rate_sum()};
+            total.validate<physics::Domain::positive>();
+            selected_rate.validate();
+            bound_residual(selected_rate, total);
             return branch.index(selected_rate);
         }
 

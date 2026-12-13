@@ -249,3 +249,9 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 - [KMC tests](../../tests/kmc/) — rate selection, processes, observers and simulation behavior.
 - [Dealloying study](../../studies/dealloying/) — physical processes and rate models.
 - [Simulation](../simulation/README.md), [KMC observers](../kmc/observers/README.md) and [batch](../batch/README.md).
+
+### Local update contracts
+
+A process whose execution also updates cached local environments may provide an additional `execute(location, microstate, neighborhoods)` overload. The span contains immutable neighbor ranges in event-location order; the standard two-argument execution remains available. When the kinetic invalidation radius is positive, the simulation resolves these ranges once for accepted events and shares them with rate invalidation. Neighbor-based processes also share a lazily resolved range during reclassification of a site.
+
+A static, constexpr `number_keys()` declares a fixed kinetic-class catalogue: all valid nonzero keys must lie below that count and consistently identify their associated process. Its capacity is checked at compile time. Non-static or non-constexpr counts retain checked, dynamically growing class registration. Both paths validate rates on first registration and refresh.
