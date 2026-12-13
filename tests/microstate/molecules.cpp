@@ -122,9 +122,9 @@ namespace
                 return state;
             };
             simulation::RNG rng;
-            GeometryCache cache;
-            auto first{setup.create_microstate(rng, &cache)};
-            auto second{setup.create_microstate(rng, &cache)};
+            auto geometry{setup.create_geometry()};
+            auto first{setup.create_microstate(rng, geometry)};
+            auto second{setup.create_microstate(rng, geometry)};
             ut::expect(first.shared_species() == table);
             ut::expect(first.shared_geometry() == second.shared_geometry());
             second.set_species(0, oxygen);

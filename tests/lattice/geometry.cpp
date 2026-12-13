@@ -567,7 +567,7 @@ namespace
             }));
         };
 
-        "site data retention is independent of topology and cache identity"_test = [] {
+        "site data retention is independent of topology"_test = [] {
             using enum math::Axis;
             Specification specification{
                 .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
