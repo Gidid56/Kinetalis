@@ -38,6 +38,7 @@ namespace
     static_assert(std::same_as<Index, std::size_t>);
     static_assert(std::ranges::random_access_range<decltype(std::declval<Geometry const&>().sites())>);
     static_assert(std::ranges::sized_range<decltype(std::declval<Geometry const&>().sites())>);
+    static_assert(std::same_as<std::ranges::range_difference_t<decltype(std::declval<Geometry const&>().sites())>, std::ptrdiff_t>);
     static_assert(not std::is_copy_constructible_v<Geometry>);
     static_assert(not std::is_move_constructible_v<Geometry>);
     static_assert(not std::is_copy_assignable_v<Geometry>);
@@ -533,7 +534,7 @@ namespace
                 const auto indices{site_indices(count)};
                 ut::expect(indices.size() == count);
                 ut::expect(indices.begin()[static_cast<std::ptrdiff_t>(source)] == source);
-                ut::expect(static_cast<Index>(std::ranges::distance(indices)) == count);
+                ut::expect(std::ranges::distance(indices) == static_cast<std::ptrdiff_t>(count));
                 const std::array<Index, 2> offsets{Index{} - 1, Index{1}};
                 const NeighborRange neighbors{source, offsets};
                 ut::expect(neighbors[0] == source - 1);
