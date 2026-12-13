@@ -225,6 +225,8 @@ namespace batch
                     const auto replicate_index{dispatch_index % replicate_count_};
                     sample_index = replicate_index * setup_count_ + setup_index;
 
+                    if (terminal_)
+                        terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                     if (replicate_index == 0) dispatch_geometry_.reset();
                     if (not dispatch_geometry_)
                         dispatch_geometry_ = campaign.create_geometry(setup_index, observer_data_);
@@ -234,8 +236,6 @@ namespace batch
                     geometry = replicate_index + 1 == replicate_count_ ?
                         std::move(dispatch_geometry_) : dispatch_geometry_;
                 }
-                if (terminal_)
-                    terminal_->report(sample_index, sample::State::running, sample_name(sample_index));
                 auto const path = sample_path(sample_index);
                 std::filesystem::create_directories(path);
                 campaign.run_sample(setup_index, seeds_[sample_index], path, std::move(geometry));
