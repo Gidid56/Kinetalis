@@ -174,7 +174,7 @@ The [Metropolis engine](source/metropolis/README.md) samples equilibrium configu
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned RNGs, hierarchical seed derivation, recorded sample seeds and build provenance.
 
-The [benchmark application](apps/benchmark/README.md) measures geometry construction, resident memory and headless KMC and Metropolis execution across dealloying, magnetism and catalysis, with paired minimal and scientific analysis workloads.
+The [benchmark application](apps/benchmark/README.md) measures headless KMC and Metropolis execution, rejection fractions and resident memory per site across dealloying, magnetism and catalysis, with paired minimal and scientific analysis workloads.
 
 ## Get started
 
@@ -258,6 +258,24 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 | `kinetalis_batch` | Parallel parameter studies, ensembles and automated analysis | [Batch](apps/batch/README.md) |
 | `kinetalis_viewer` | Interactive atomic and spin configurations | [Viewer](apps/viewer/README.md) |
 | `kinetalis_benchmark` | Controlled computational performance measurements | [Benchmark](apps/benchmark/README.md) |
+
+### Benchmark results
+
+Representative single-threaded results on the TUHH HPC cluster (GCC 14.2.0, optimized native Release build, three runs):
+
+| Model | Algorithm | Sites | Minimal (ns/step) | Analysis (ns/step) |
+| --- | --- | ---: | ---: | ---: |
+| Dealloying | KMC | 62,500 | 1,225.20 ± 0.57 | 1,460.96 ± 2.44 |
+| Dealloying | KMC | 500,000 | 1,306.33 ± 7.32 | 1,531.58 ± 2.49 |
+| Dealloying | KMC | 4,000,000 | 1,358.55 ± 0.68 | 1,592.78 ± 1.21 |
+| Heisenberg | Metropolis | 500,000 | 84.51 ± 1.64 | 84.78 ± 0.12 |
+| ZGB | KMC | 40,000 | 649.82 ± 0.54 | 651.93 ± 0.23 |
+| RuO₂ | KMC | 2,048 | 513.35 ± 0.57 | 517.14 ± 0.71 |
+| PdO | KMC | 2,048 | 2,183.00 ± 1.37 | 2,189.12 ± 0.69 |
+
+Timings are mean ± sample standard deviation per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, measured resident memory is 9.53 B/site in minimal mode and 9.65 B/site with scientific analysis. The exact CPU model of this reference run was not recorded.
+
+See the [complete benchmark results](apps/benchmark/RESULTS.md) for rejection fractions, memory measurements and measurement conditions, and the [benchmark guide](apps/benchmark/README.md) to reproduce the suite.
 
 ### Interactive viewer
 

@@ -159,6 +159,11 @@ int main()
     try
     {
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+        const auto hardware{ utility::process::hardware() };
+        std::println("Host: {} | CPU: {} | {} logical CPUs | {:.2f} GiB RAM",
+            hardware.host.empty() ? "unknown" : hardware.host,
+            hardware.processor.empty() ? "unknown" : hardware.processor,
+            hardware.logical_processors, hardware.memory_bytes / (1024. * 1024. * 1024.));
         std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12}",
             "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
         std::println("{}", std::string(93, '-'));

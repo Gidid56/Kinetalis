@@ -8,7 +8,7 @@ Reference suite measured on TUHH using the **TUHH HPC | Benchmark | Release** pr
 - Three measured runs per profile, 1,000 sampling-step warm-up per profile, fixed seed 1..8, alternating execution order.
 - 100,000 accepted KMC steps or 1,000,000 Metropolis attempts per measured run.
 - Dealloying: 25³, 50³ and 100³ conventional FCC cells, 10 at.% Au, 0.86 V, 300 K.
-- Remote Visual Studio execution; debugger use should be matched for comparisons. Exact node, CPU frequency, affinity and competing system load were not recorded.
+- Remote Visual Studio execution; debugger use should be matched for comparisons. Exact node, CPU model, CPU frequency, affinity and competing system load were not recorded. Subsequent benchmark versions report host hardware directly.
 
 User-supplied output, preserved without rounding or recalculation:
 

@@ -45,6 +45,8 @@ The dealloying statistics plan includes phases, event flux, surface, kinetic sta
 
 ## Reported metrics
 
+The header identifies the runtime host, processor model, reported logical processor count and physical memory. These are host-level values, not the process's CPU affinity or Slurm allocation.
+
 Each setup has two rows (minimal and analysis) in one table, identified by model, algorithm and lattice site count. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
 
 - Time per sampling step in ns, arithmetic mean ± sample standard deviation over the measured runs. Timing uses `sim.run_duration()`, excluding geometry construction, initialization and callbacks outside the timed loop.
@@ -53,7 +55,7 @@ Each setup has two rows (minimal and analysis) in one table, identified by model
 
 RSS includes executable and library pages, geometry, simulation, observers, allocator overhead and retained allocations from preceding runs. Consequently, bytes per site include fixed process overhead and can be large for small lattices. For independent memory comparisons, restrict the fixed suite in `main.cpp` and rebuild.
 
-For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the revision, build preset and compiler alongside the table. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
+For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the revision, build preset and compiler alongside the hardware header and result table. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
 
 See [benchmark reference measurements](RESULTS.md) for the fixed TUHH refactor and consolidation baseline and earlier historical Windows results.
 

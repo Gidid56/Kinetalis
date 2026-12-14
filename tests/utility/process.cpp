@@ -8,6 +8,17 @@ using namespace boost::ut::literals;
 namespace
 {
     ut::suite<"utility.process"> tests = [] {
+        "reports host hardware"_test = [] {
+            const auto hardware{ utility::process::hardware() };
+#if defined(_WIN32) || defined(__linux__)
+            ut::expect(not hardware.host.empty());
+            ut::expect(hardware.memory_bytes > 0u);
+#if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
+            ut::expect(not hardware.processor.empty());
+#endif
+#endif
+        };
+
         "reports current process resident memory"_test = [] {
 #if defined(_WIN32) || defined(__linux__)
             auto const first{ utility::process::memory() };
