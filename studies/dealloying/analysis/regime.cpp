@@ -102,7 +102,7 @@ void Regime::update_occupation(lattice::Index index, int change)
     const auto site{ crystal.site(index) };
     assert(site.is_occupied());
     const Count coordination{ site.coordination() };
-    const Count vacancies{ site.vacant_neighbors() };
+    const auto vacancies{ static_cast<Count>(site.vacant_neighbors()) };
 
     // Each same-phase bond contributes two ordered pairs.
     pore_sites_ -= change;
