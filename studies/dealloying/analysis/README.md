@@ -33,7 +33,7 @@ plan.add<Regime>("results")
     .set_stop_conditions(passivated);
 ~~~
 
-Bifurcation is detected from the volume-equivalent radius divided by a nearest-neighbor length proxy; passivation is detected from the released noble inventory relative to the number of surface sites. These operational indicators quantify pore shape and the noble inventory available for surface coverage. Porous, arrested and coarsening conditions are also represented in the interface.
+Bifurcation is detected from the volume-equivalent radius divided by a nearest-neighbor length proxy; passivation is detected from the released noble inventory relative to the number of surface sites. These operational indicators quantify pore shape and the noble inventory available for surface coverage. Porous, arrested and coarsening conditions are also represented in the interface. Regime tracks only its local structural counters and candidate dissolution flux; it does not own other observers. It reconstructs the full phase data at recorded conditions and finalization, preserving the regime-summary schema. Surface-site counts are maintained only when passivation is a requested condition. Use `set_save_pore_history(true)` for the compact `phases.csv` pore history, or add standalone Phases, Surface and EventFlux observers for detailed histories (do not enable both pore-history writers at the same destination).
 
 **Explore:** [regime observer](regime.h) · [physical definitions](#regime-detection) · [mechanism plans](../projects/mechanism/plans.cpp).
 

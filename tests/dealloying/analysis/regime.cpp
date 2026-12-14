@@ -3,6 +3,9 @@
 #include "simulation/analysis_plan.h"
 #include "simulation/limit.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/event_flux.h"
+#include "utility/csv.h"
+#include "physics/equations/geometry.h"
 #include "kmc/observers/surface.h"
 #include <boost/ut.hpp>
 #include <chrono>
@@ -86,33 +89,138 @@ namespace
             ut::expect(reference_regime.has_reached(Condition::passivated));
         };
 
-        "regime surface tracks events even without passivation detection"_test = [] {
-            using Regime = studies::dealloying::analysis::Regime;
-            auto setup{ make_setup() };
-            TestSimulation simulation{ setup };
+        "standalone regime agrees with phase, surface and flux observers"_test = [] {
+            using Regime = dealloying::analysis::Regime;
+            using Phases = dealloying::analysis::Phases;
+            using EventFlux = dealloying::analysis::EventFlux;
+            using enum Phases::Phase;
+            for (auto periodic : {math::Axis::none, math::Axis::x | math::Axis::y | math::Axis::z})
+                for (bool passivation : {false, true})
+                {
+                    auto setup{make_setup()};
+                    setup.geometry->periodic_boundaries = periodic;
+                    TestSimulation sim{setup}, minimal{setup};
+                    TestSimulation::AnalysisPlan plan, reference_plan;
+                    auto& phases{plan.add<Phases>().set_resolution({7, 1.0})};
+                    auto& surface{plan.add<kmc::observers::Surface>().set_resolution({7, 1.0})};
+                    auto& flux{plan.add<EventFlux>().set_resolution({7, 1.0})};
+                    auto& regime{plan.add<Regime>().set_resolution({7, 1.0})};
+                    regime.set_marker_conditions(Condition::arrested | Condition::porous | Condition::bifurcated)
+                        .set_threshold(Condition::arrested, 0.5)
+                        .set_threshold(Condition::porous, 0.99)
+                        .set_threshold(Condition::bifurcated, 1.0);
+                    if (passivation)
+                        regime.set_marker_conditions(Condition::passivated)
+                            .set_threshold(Condition::passivated, 0.005);
+                    plan.add<simulation::limit::Steps>().set_limit(40);
+                    plan.add<simulation::limit::Rejections>().set_limit(4096);
+                    reference_plan.add<simulation::limit::Steps>().set_limit(40);
+                    reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
 
-            const auto root{ std::filesystem::temp_directory_path() /
-                std::format("kinetalis-regime-surface-{}",
-                    std::chrono::steady_clock::now().time_since_epoch().count()) };
+                    const auto x0{sim.microstate().fraction(chemistry::Element::Au).value()};
+                    double maximum_excess{std::numeric_limits<double>::lowest()};
+                    enums::array<Condition, std::optional<Phases::Data>> expected{};
+                    auto same_data = [](Phases::Data const& actual, Phases::Data const& reference) {
+                        ut::expect(actual.step == reference.step);
+                        ut::expect(actual.time == reference.time);
+                        for (auto phase : Phases::active_phases)
+                        {
+                            ut::expect(actual.fractions[phase] == reference.fractions[phase]);
+                            ut::expect(actual.correlation_lengths[phase] == reference.correlation_lengths[phase]);
+                        }
+                    };
+                    std::stop_source stop;
+                    plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& simulation) {
+                        if (&observer != &regime) return;
+                        ut::expect(regime.pore_sites() == phases.count(pore));
+                        ut::expect(regime.pristine_sites() == phases.count(pristine));
+                        ut::expect(regime.pore_length() == phases.correlation_length(pore));
+                        ut::expect(regime.solid_length() == phases.correlation_length(solid));
+                        ut::expect(regime.broken_bonds() == surface.bonds());
+                        ut::expect(regime.surface_sites().has_value() == passivation);
+                        if (passivation)
+                            ut::expect(regime.surface_sites().value_or(0) == surface.sites());
+
+                        const auto& dissolution{flux.last_data()[dealloying::Event::dissolution]};
+                        ut::expect(regime.dissolution_flux() == dissolution.value);
+                        ut::expect(regime.maximum_dissolution_flux() == dissolution.maximum);
+                        const auto relative{flux.relative_flux(dealloying::Event::dissolution)};
+                        ut::expect(regime.relative_dissolution_flux() == relative);
+
+                        const auto volume{simulation.microstate().geometry().shape().volume() * phases.fraction(pore)};
+                        const auto ratio{physics::equations::sphere::radius(volume) / phases.correlation_length(pore)};
+                        const auto excess{ratio * 4. / 3. - 1.0};
+                        if (excess > maximum_excess) maximum_excess = excess.value();
+                        ut::expect(regime.maximum_surface_excess() == maximum_excess);
+
+                        auto mark = [&](Condition condition, bool reached) {
+                            if (reached and not expected[condition]) expected[condition] = phases.last_data();
+                            auto const& actual{regime.snapshots()[condition]};
+                            ut::expect(actual.has_value() == expected[condition].has_value());
+                            if (actual and expected[condition]) same_data(*actual, *expected[condition]);
+                        };
+                        mark(Condition::porous, phases.fraction(pristine) < 0.99);
+                        mark(Condition::bifurcated, ratio > 1.0);
+                        mark(Condition::arrested, relative and *relative < 0.5);
+                        mark(Condition::passivated, passivation and x0 < 1.0 and surface.sites() != 0 and
+                            x0 / (1.0 - x0) * static_cast<double>(phases.count(pore)) /
+                                static_cast<double>(surface.sites()) >= 0.005);
+                        if (simulation.step() == 14) stop.request_stop();
+                    });
+                    ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+                    ut::expect(sim.run(plan) == simulation::Status::analysed);
+                    ut::expect(minimal.run(reference_plan) == simulation::Status::analysed);
+                    ut::expect(sim.step() == 40u);
+                    ut::expect(sim.time() == minimal.time());
+                    ut::expect(sim.attempts() == minimal.attempts());
+                    ut::expect(sim.rng().state() == minimal.rng().state());
+                    auto terminal{phases.last_data()};
+                    terminal.time = sim.time();
+                    ut::expect(regime.snapshots()[Condition::none].has_value());
+                    if (regime.snapshots()[Condition::none])
+                        same_data(*regime.snapshots()[Condition::none], terminal);
+                }
+        };
+
+        "regime output keeps summary columns and optional pore history"_test = [] {
+            using Regime = dealloying::analysis::Regime;
+            const auto root{std::filesystem::temp_directory_path() /
+                std::format("kinetalis-regime-output-{}",
+                    std::chrono::steady_clock::now().time_since_epoch().count())};
             struct Cleanup
             {
                 std::filesystem::path path;
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
-            } cleanup{ root };
-
-            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
-            auto& regime{ plan.add<Regime>(root / "regime") };
-            auto& reference{ plan.add<kmc::observers::Surface>(root / "reference") };
-            plan.add<simulation::limit::Steps>().set_limit(40);
-            plan.add<simulation::limit::Rejections>().set_limit(4096);
-
-            ut::expect(not kmc::requires_class_counts(plan));
-            ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
-            ut::expect(ut::eq(regime.surface().sites(), reference.sites()));
-            ut::expect(ut::eq(regime.surface().bonds(), reference.bonds()));
-            ut::expect(ut::eq(regime.surface().sites(), simulation.microstate().surface_atoms()));
-            ut::expect(ut::eq(regime.surface().bonds(), simulation.microstate().broken_bonds()));
+            } cleanup{root};
+            for (bool history : {false, true})
+            {
+                const auto destination{root / (history ? "history" : "outcome")};
+                TestSimulation sim{make_setup()};
+                TestSimulation::AnalysisPlan plan;
+                auto& regime{plan.add<Regime>(destination).set_resolution({2, 1.0})};
+                regime.set_save_pore_history(history);
+                plan.add<simulation::limit::Steps>().set_limit(4);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
+                ut::expect(not kmc::requires_class_counts(plan));
+                ut::expect(sim.run(plan) == simulation::Status::analysed);
+                ut::expect(not regime.surface_sites().has_value());
+                ut::expect(std::filesystem::exists(destination / "phases.csv") == history);
+                ut::expect(not std::filesystem::exists(destination / "surface.csv"));
+                ut::expect(not std::filesystem::exists(destination / "event_flux.csv"));
+                const auto summary{utility::csv::Reader(destination / "regimes.csv").read()};
+                ut::expect(summary.rows_match_header());
+                ut::expect(summary.size() == 2u);
+                ut::expect(summary.front().size() == 11u);
+                ut::expect(std::filesystem::exists(destination / "surface_excess.csv"));
+                if (history)
+                {
+                    const auto data{utility::csv::Reader(destination / "phases.csv").read()};
+                    ut::expect(data.rows_match_header());
+                    ut::expect(data.size() == 4u);
+                    ut::expect(data.front()[2] == "pore_fraction");
+                    ut::expect(data.front()[3] == "pore_correlation_length/nm");
+                }
+            }
         };
 
         "incremental phase correlations agree with a full neighborhood scan"_test = [] {

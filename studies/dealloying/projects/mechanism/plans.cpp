@@ -2,6 +2,9 @@
 #include "plans.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/phases.h"
+#include "dealloying/analysis/event_flux.h"
+#include "kmc/observers/surface.h"
 #include "dealloying/analysis/pore_extent.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
@@ -44,7 +47,8 @@ namespace studies::dealloying::projects::mechanism::plans
         using enum analysis::Regime::Condition;
 
         plan.get<analysis::Regime>()
-            .set_stop_conditions(passivated | porous);
+            .set_stop_conditions(passivated | porous)
+            .set_save_pore_history(true);
 
         return plan;
     }
@@ -67,7 +71,13 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         AnalysisPlan plan = regime_outcome(path);
 
-        plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
+        auto& regime{plan.get<analysis::Regime>()};
+        regime.set_stop_conditions(analysis::Regime::Condition::none);
+
+        // Detailed morphology histories are explicitly selected for this study.
+        plan.add<analysis::Phases>(path).set_resolution(regime.resolution());
+        plan.add<kmc::observers::Surface>(path).set_resolution(regime.resolution());
+        plan.add<analysis::EventFlux>(path).set_resolution(regime.resolution());
 
         // Group kinetic-class activity without scanning all environments at each event.
         plan.add<kmc::observers::GroupedKineticActivity>(path);

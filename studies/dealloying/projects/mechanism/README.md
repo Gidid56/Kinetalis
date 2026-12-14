@@ -70,3 +70,5 @@ runner.run<studies::dealloying::Simulation>(studies::dealloying::projects::mecha
 ~~~
 
 See [batch usage](../../../../apps/batch/README.md). The spherical geometry scan covers positive radii from 0.5 to 29.5 nm in 0.5 nm increments for particles and cavities. For reproducible studies, record the source revision and associated calibration.
+
+The regime-outcome plan writes `regimes.csv` and `surface_excess.csv`, without implicitly recording detailed observer histories. The amplitude-profile plan also records the pore fraction and pore correlation length in `phases.csv` at the regime resolution. The geometry plan explicitly adds the full phase, surface and event-flux histories.
