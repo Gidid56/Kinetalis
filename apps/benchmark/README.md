@@ -45,7 +45,7 @@ The dealloying statistics plan includes phases, event flux, surface, kinetic sta
 
 ## Reported metrics
 
-The header identifies the runtime host, processor model, reported logical processor count and physical memory. These are host-level values, not the process's CPU affinity or Slurm allocation.
+The header identifies the executable's version, source revision and dirty status (when Git metadata is available), compiler, configuration, compiler flags and configured LTO status. It also reports the warm-up and sampling limits, runtime host, processor model, sockets, physical cores, logical processors, physical memory and aggregate L1/L2/L3 cache capacities. Cache totals count each shared cache once and include instruction and data caches. Hardware values describe the OS-visible host, not necessarily the process's CPU affinity or Slurm allocation. Missing hardware or Git metadata is reported as unknown; a remote source copy without a Git checkout cannot supply a revision.
 
 Each setup has two rows (minimal and analysis) in one table, identified by model, algorithm and lattice site count. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
 

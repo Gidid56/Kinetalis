@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -20,7 +21,9 @@ namespace utility::process
     {
         std::string host;
         std::string processor;
-        unsigned logical_processors{};
+        unsigned sockets{}, physical_cores{}, logical_processors{};
+        // Sum of distinct caches at each level, including instruction caches.
+        std::array<std::uint64_t, 3> cache_bytes{};
         std::uint64_t memory_bytes{};
     };
 

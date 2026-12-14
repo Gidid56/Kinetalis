@@ -9,13 +9,17 @@
 #include <windows.h>
 #include <psapi.h>
 #include <system_error>
+#include <vector>
 #if defined(_M_IX86) || defined(_M_X64)
 #include <intrin.h>
 #include <cstring>
 #endif
 #elif defined(__linux__)
 #include <unistd.h>
+#include <filesystem>
 #include <fstream>
+#include <set>
+#include <tuple>
 #include <limits>
 #include <sstream>
 #include <string>
@@ -38,6 +42,33 @@ namespace utility::process
         memory_status.dwLength = sizeof(memory_status);
         if (GlobalMemoryStatusEx(&memory_status))
             result.memory_bytes = memory_status.ullTotalPhys;
+
+        result.logical_processors = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+        DWORD bytes{};
+        GetLogicalProcessorInformationEx(RelationAll, nullptr, &bytes);
+        std::vector<unsigned char> topology(bytes);
+        if (bytes != 0 and GetLogicalProcessorInformationEx(RelationAll,
+            reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(topology.data()), &bytes))
+        {
+            for (DWORD offset{}; offset < bytes;)
+            {
+                auto const& entry{ *reinterpret_cast<PSYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX>(
+                    topology.data() + offset) };
+                switch (entry.Relationship)
+                {
+                    case RelationProcessorPackage: ++result.sockets; break;
+                    case RelationProcessorCore: ++result.physical_cores; break;
+                    case RelationCache:
+                        if (entry.Cache.Level >= 1 and entry.Cache.Level <= result.cache_bytes.size())
+                            result.cache_bytes[entry.Cache.Level - 1] += entry.Cache.CacheSize;
+                        break;
+                    default: break;
+                }
+                if (entry.Size == 0)
+                    break;
+                offset += entry.Size;
+            }
+        }
 
 #if defined(_M_IX86) || defined(_M_X64)
         int registers[4]{};
@@ -63,14 +94,72 @@ namespace utility::process
         if (pages > 0 and page_size > 0)
             result.memory_bytes = static_cast<std::uint64_t>(pages) * page_size;
 
+        std::set<unsigned> processors;
         std::ifstream cpuinfo{ "/proc/cpuinfo" };
         for (std::string line; std::getline(cpuinfo, line); )
-            if (line.starts_with("model name"))
+        {
+            const auto colon{ line.find(':') };
+            if (colon == std::string::npos)
+                continue;
+            if (result.processor.empty() and line.starts_with("model name"))
+                result.processor = line.substr(colon + 1);
+            if (line.starts_with("processor"))
             {
-                if (const auto colon{ line.find(':') }; colon != std::string::npos)
-                    result.processor = line.substr(colon + 1);
-                break;
+                unsigned cpu{};
+                if (std::istringstream{ line.substr(colon + 1) } >> cpu)
+                    processors.insert(cpu);
             }
+        }
+
+        if (not processors.empty())
+            result.logical_processors = static_cast<unsigned>(processors.size());
+
+        std::set<int> packages;
+        std::set<std::pair<int, int>> cores;
+        std::set<std::tuple<unsigned, std::string, std::string>> caches;
+        for (auto cpu : processors)
+        {
+            const auto root{ std::filesystem::path{ "/sys/devices/system/cpu" } /
+                ("cpu" + std::to_string(cpu)) };
+            int package{}, core{};
+            if ((std::ifstream{ root / "topology/physical_package_id" } >> package) and package >= 0)
+            {
+                packages.insert(package);
+                if ((std::ifstream{ root / "topology/core_id" } >> core) and core >= 0)
+                    cores.emplace(package, core);
+            }
+
+            for (unsigned index{}; ; ++index)
+            {
+                const auto cache{ root / "cache" / ("index" + std::to_string(index)) };
+                unsigned level{};
+                if (not (std::ifstream{ cache / "level" } >> level))
+                    break;
+                if (level == 0 or level > result.cache_bytes.size())
+                    continue;
+
+                std::string type, sharing;
+                std::uint64_t size{};
+                char unit{};
+                if (not (std::ifstream{ cache / "type" } >> type) or
+                    not (std::ifstream{ cache / "shared_cpu_list" } >> sharing) or
+                    not (std::ifstream{ cache / "size" } >> size >> unit))
+                    continue;
+
+                if (unit == 'K')
+                    size *= 1024;
+                else if (unit == 'M')
+                    size *= 1024 * 1024;
+                else
+                    continue;
+
+                // Shared caches occur in the sysfs directory of every sharing CPU.
+                if (caches.emplace(level, type, sharing).second)
+                    result.cache_bytes[level - 1] += size;
+            }
+        }
+        result.sockets = static_cast<unsigned>(packages.size());
+        result.physical_cores = static_cast<unsigned>(cores.size());
 #endif
 
         if (const auto first{ result.processor.find_first_not_of(" \t") }; first != std::string::npos)

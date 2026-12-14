@@ -15,16 +15,16 @@ function(kinetalis_embed_build_info target)
 
     # Configuration-dependent information is resolved by CMake, not at run time.
     file(GENERATE OUTPUT "${generated_dir}/settings.txt" CONTENT
-        "[Software]\nname = Kinetalis\nversion = ${PROJECT_VERSION}\n\n[Build]\ncompiler = ${CMAKE_CXX_COMPILER_ID}\ncompiler_version = ${CMAKE_CXX_COMPILER_VERSION}\nconfiguration = $<CONFIG>\nsystem = ${CMAKE_SYSTEM_NAME}\narchitecture = ${CMAKE_SYSTEM_PROCESSOR}\npointer_bytes = ${CMAKE_SIZEOF_VOID_P}\ncxx_standard = ${KINETALIS_CXX_STANDARD}\ncxx_flags = ${CMAKE_CXX_FLAGS} ${config_flags}\ncore_compile_options = $<JOIN:$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>, >\n")
+        "[Software]\nname = Kinetalis\nversion = ${PROJECT_VERSION}\n\n[Build]\ncompiler = ${CMAKE_CXX_COMPILER_ID}\ncompiler_version = ${CMAKE_CXX_COMPILER_VERSION}\nconfiguration = $<CONFIG>\nsystem = ${CMAKE_SYSTEM_NAME}\narchitecture = ${CMAKE_SYSTEM_PROCESSOR}\npointer_bytes = ${CMAKE_SIZEOF_VOID_P}\ncxx_standard = ${KINETALIS_CXX_STANDARD}\ncxx_flags = ${CMAKE_CXX_FLAGS} ${config_flags}\ncore_compile_options = $<JOIN:$<TARGET_PROPERTY:${target},COMPILE_OPTIONS>, >\nlto = $<IF:$<BOOL:$<TARGET_PROPERTY:${target},INTERPROCEDURAL_OPTIMIZATION>>,on,off>\n")
 
     set(settings_file "${generated_dir}/settings.txt")
     set(output_file "${generated_dir}/build_info.cpp")
     set(writer "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/WriteBuildInfo.cmake")
 
-    if(KINETALIS_BUILD_BATCH)
+    if(KINETALIS_BUILD_BATCH OR KINETALIS_BUILD_BENCHMARK)
         find_package(Git QUIET)
 
-        # Publication runs need the current revision and dirty status, even
+        # Publication and benchmark runs need the current revision and dirty status, even
         # when the rest of the build is up to date.
         add_custom_target(kinetalis_build_info_refresh
             COMMAND "${CMAKE_COMMAND}"

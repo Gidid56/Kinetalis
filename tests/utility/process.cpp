@@ -13,6 +13,10 @@ namespace
 #if defined(_WIN32) || defined(__linux__)
             ut::expect(not hardware.host.empty());
             ut::expect(hardware.memory_bytes > 0u);
+            if (hardware.physical_cores != 0 and hardware.logical_processors != 0)
+                ut::expect(hardware.physical_cores <= hardware.logical_processors);
+            if (hardware.sockets != 0 and hardware.physical_cores != 0)
+                ut::expect(hardware.sockets <= hardware.physical_cores);
 #if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
             ut::expect(not hardware.processor.empty());
 #endif

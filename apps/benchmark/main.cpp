@@ -29,9 +29,54 @@ namespace
     namespace fs = std::filesystem;
 
     constexpr simulation::Step target_steps{100'000};
+    constexpr simulation::Step metropolis_steps{1'000'000};
     constexpr simulation::Step warmup_steps{1'000};
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
+
+    void report_environment()
+    {
+        const auto info{ utility::process::build_info() };
+        const auto setting = [info](std::string_view key) -> std::string_view {
+            const auto prefix{ std::format("\n{} = ", key) };
+            const auto offset{ info.find(prefix) };
+            if (offset == std::string_view::npos)
+                return "unknown";
+            auto value{ info.substr(offset + prefix.size()) };
+            value = value.substr(0, value.find('\n'));
+            const auto first{ value.find_first_not_of(" \t") };
+            if (first == std::string_view::npos)
+                return "-";
+            return value.substr(first, value.find_last_not_of(" \t") - first + 1);
+        };
+
+        std::println("Source: Kinetalis {} | {} | modified={}",
+            setting("version"), setting("commit"), setting("modified"));
+        std::println("Build: {} {} | {} | C++{} | {} | LTO={}",
+            setting("compiler"), setting("compiler_version"), setting("configuration"),
+            setting("cxx_standard"), setting("cxx_flags"), setting("lto"));
+
+        const auto hardware{ utility::process::hardware() };
+        const auto count = [](unsigned value) {
+            return value != 0 ? std::to_string(value) : std::string{"unknown"};
+        };
+        const auto gib = [](std::uint64_t bytes) {
+            return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024. * 1024.)) : "unknown";
+        };
+        const auto mib = [](std::uint64_t bytes) {
+            return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024.)) : "unknown";
+        };
+
+        std::println("Host: {} | {} GiB RAM", hardware.host.empty() ? "unknown" : hardware.host,
+            gib(hardware.memory_bytes));
+        std::println("CPU: {} | {} sockets | {} cores | {} logical CPUs",
+            hardware.processor.empty() ? "unknown" : hardware.processor, count(hardware.sockets),
+            count(hardware.physical_cores), count(hardware.logical_processors));
+        std::println("Cache totals: L1 {} MiB | L2 {} MiB | L3 {} MiB",
+            mib(hardware.cache_bytes[0]), mib(hardware.cache_bytes[1]), mib(hardware.cache_bytes[2]));
+        std::println("Sampling: {} warm-up | {} KMC steps | {} Metropolis attempts | fixed seed 1..8",
+            warmup_steps, target_steps, metropolis_steps);
+    }
 
     enum class Workload { minimal, analysis };
     struct Measurement
@@ -159,11 +204,7 @@ int main()
     try
     {
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
-        const auto hardware{ utility::process::hardware() };
-        std::println("Host: {} | CPU: {} | {} logical CPUs | {:.2f} GiB RAM",
-            hardware.host.empty() ? "unknown" : hardware.host,
-            hardware.processor.empty() ? "unknown" : hardware.processor,
-            hardware.logical_processors, hardware.memory_bytes / (1024. * 1024. * 1024.));
+        report_environment();
         std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12}",
             "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
         std::println("{}", std::string(93, '-'));
@@ -182,7 +223,7 @@ int main()
         model.hamiltonian().set_energy_parameters(m::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
         benchmark("heisenberg", m::setups::random(model, m::setups::fcc(20_nm)),
-            m::analysis::plans::statistics<Model>, 1'000'000);
+            m::analysis::plans::statistics<Model>, metropolis_steps);
 
         namespace c = studies::catalysis;
         benchmark("zgb", c::setups::zgb(.45, 200), c::analysis::plans::zgb);
