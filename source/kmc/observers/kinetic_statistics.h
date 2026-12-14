@@ -62,7 +62,8 @@ namespace kmc::observers
         {
             for (auto outcome : magic_enum::enum_values<Outcome>())
             {
-                if (not enabled_[outcome]) continue;
+                if (not enabled_[outcome])
+                    continue;
                 auto const data = descriptor_counts(outcome);
                 auto title = std::string{magic_enum::enum_name(outcome)} + " kinetic populations";
                 if constexpr (requires(Descriptor const& d) { d.element; d.coordination; })
@@ -79,7 +80,7 @@ namespace kmc::observers
                     }
                     for (auto const& [label, counts] : groups)
                     {
-                        simulation::observable::Curve curve{label, {}, {}};
+                        simulation::observable::Curve curve{ label, {}, {}};
                         for (unsigned n{}; n <= maximum; ++n)
                         {
                             curve.x.push_back(n);
@@ -95,7 +96,7 @@ namespace kmc::observers
                     plot.log_y = true;
                     simulation::observable::Curve curve{"Population", {}, {}};
                     auto const& counts = counts_[outcome];
-                    for (std::size_t i{1}; i < counts.size(); ++i)
+                    for (std::size_t i{ 1 }; i < counts.size(); ++i)
                     {
                         curve.x.push_back(static_cast<double>(i));
                         curve.y.push_back(static_cast<double>(counts[i]));
@@ -179,7 +180,8 @@ namespace kmc::observers
                 active.assign(counts.begin(), counts.end());
             }
 
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             for (auto outcome : magic_enum::enum_values<Outcome>())
             {
                 if (not enabled_[outcome])

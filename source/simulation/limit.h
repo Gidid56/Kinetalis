@@ -26,7 +26,7 @@ private:
     std::string_view name() const override { return "step_limit"; }
     std::string settings() const override { return std::format("limit = {}", limit_); }
 
-    simulation::Step limit_{std::numeric_limits<simulation::Step>::max()};
+    simulation::Step limit_{ std::numeric_limits<simulation::Step>::max() };
 };
 
 template <class Simulation_>
@@ -47,7 +47,7 @@ private:
     std::string_view name() const override { return "attempt_limit"; }
     std::string settings() const override { return std::format("limit = {}", limit_); }
 
-    simulation::Step limit_{std::numeric_limits<simulation::Step>::max()};
+    simulation::Step limit_{ std::numeric_limits<simulation::Step>::max() };
 };
 
 // Stop after consecutive rejected attempts within the current analysis session.
@@ -75,7 +75,7 @@ private:
     std::string_view name() const override { return "rejection_limit"; }
     std::string settings() const override { return std::format("limit = {}", limit_); }
 
-    simulation::Step limit_{std::numeric_limits<simulation::Step>::max()}, initial_attempts_{};
+    simulation::Step limit_{ std::numeric_limits<simulation::Step>::max() }, initial_attempts_{};
 };
 
 template <class Simulation_>
@@ -104,6 +104,6 @@ private:
         return std::format("limit = {}\npoll_interval = {} attempts", limit_, interval_);
     }
 
-    physics::quantity::Duration limit_{std::numeric_limits<double>::max()};
-    Step interval_{1};
+    physics::quantity::Duration limit_{ std::numeric_limits<double>::max() };
+    Step interval_{ 1 };
 };

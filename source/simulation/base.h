@@ -45,7 +45,7 @@ public:
     {
         plan.validate_session(self);
         plan.refresh_subscriptions();
-        auto iterate{self.prepare_iteration(plan)};
+        auto iterate{ self.prepare_iteration(plan) };
 
         plan.observe_started(self);
         utility::TimerGuard guard{ self.timer_ };

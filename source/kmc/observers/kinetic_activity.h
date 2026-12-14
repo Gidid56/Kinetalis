@@ -50,7 +50,7 @@ namespace kmc::observers
             simulation::observable::Curve selected{"Attempt-weighted", {}, {}};
             simulation::observable::Curve weighted{"Time-weighted", {}, {}};
             if (last_data_.samples and last_data_.residence_time.value() > 0.0)
-                for (std::size_t i{1}; i < last_data_.classes.size(); ++i)
+                for (std::size_t i{ 1 }; i < last_data_.classes.size(); ++i)
                 {
                     selected.x.push_back(static_cast<double>(i));
                     weighted.x.push_back(static_cast<double>(i));
@@ -79,16 +79,17 @@ namespace kmc::observers
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
-            auto const& classes{simulation.kinetics().kinetic_classes()};
-            auto const& counts{simulation.class_counts()};
+            auto const& classes{ simulation.kinetics().kinetic_classes() };
+            auto const& counts{ simulation.class_counts() };
             states_.assign(classes.size(), {});
-            for (std::size_t key{1}; key < classes.size(); ++key)
+            for (std::size_t key{ 1 }; key < classes.size(); ++key)
                 states_[key].weight = (counts[key] * classes[key].rate).value();
             step_factor_ = time_factor_ = 0.0;
             class_header_.clear();
             class_columns_ = {};
 
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             class_header_ = header(simulation, *model_);
             class_columns_ = simulation.kinetics().kinetic_classes().size() - 1;
             utility::file::write<utility::file::Type::csv>(
@@ -131,12 +132,13 @@ namespace kmc::observers
 
         void observe_selected(kmc::event::Record const&) override
         {
-            const auto delta{simulation_->time() - last_time_};
+            const auto delta{ simulation_->time() - last_time_ };
             last_time_ = simulation_->time();
             // The scheduler already maintains the total pre-event intensity.
-            const double total{simulation_->rate_tree().rate_sum().value()};
-            if (not (total > 0.0)) return;
-            const double step{1.0 / total}, time{delta.value() / total};
+            const double total{ simulation_->rate_tree().rate_sum().value() };
+            if (not (total > 0.0))
+                return;
+            const double step{ 1.0 / total }, time{ delta.value() / total };
             const bool direct{not detail::usable_factor(step, 1.0) or
                 not detail::usable_factor(time, delta.value())};
             if (direct or not detail::can_accumulate(step_factor_, step) or
@@ -147,7 +149,7 @@ namespace kmc::observers
             {
                 for (auto& state : states_)
                 {
-                    const auto fraction{state.weight / total};
+                    const auto fraction{ state.weight / total };
                     state.accumulation.activity_fraction += fraction;
                     state.accumulation.activity_time += fraction * delta;
                 }
@@ -163,13 +165,13 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const&) override
         {
-            auto const& classes{simulation_->kinetics().kinetic_classes()};
-            auto const& counts{simulation_->class_counts()};
+            auto const& classes{ simulation_->kinetics().kinetic_classes() };
+            auto const& counts{ simulation_->class_counts() };
             if (states_.size() < classes.size())
                 states_.resize(classes.size());
             for (auto key : simulation_->changed_class_keys())
             {
-                auto& state{states_[key]};
+                auto& state{ states_[key] };
                 flush(state);
                 state.weight = (counts[key] * classes[key].rate).value();
             }
@@ -186,7 +188,8 @@ namespace kmc::observers
             accumulation_.residence_time = {};
             accumulation_.samples = {};
 
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
                 return;

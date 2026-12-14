@@ -35,7 +35,7 @@ public:
     Status status() const noexcept { return status_; }
     lattice::geometry::Storage geometry_storage() const noexcept
     {
-        auto data{lattice::geometry::Storage::none};
+        auto data{ lattice::geometry::Storage::none };
         for (auto const& observer : observers_)
             data = data | observer->geometry_storage_;
         return data;
@@ -66,9 +66,10 @@ private:
         stopping_.clear();
         for (auto const& observer : observers_)
         {
-            if (observer->observes_snapshots()) snapshots_.push_back(observer.get());
+            if (observer->observes_snapshots())
+                snapshots_.push_back(observer.get());
             if (observer->observes_stopping())
-                stopping_.push_back({observer.get(), std::max(Step{1}, observer->stopping_interval()), 0});
+                stopping_.push_back({ observer.get(), std::max(Step{ 1 }, observer->stopping_interval()), 0 });
         }
         refresh_snapshot_deadline();
     }
@@ -85,7 +86,8 @@ private:
 
     void observe_step(Simulation const& simulation, Step step)
     {
-        if (step < next_snapshot_step_ or snapshots_.empty()) return;
+        if (step < next_snapshot_step_ or snapshots_.empty())
+            return;
         for (auto* observer : snapshots_)
             if (observer->observe_step(simulation, step) and snapshot_consumer_)
                 snapshot_consumer_(*observer, simulation);
@@ -98,11 +100,13 @@ private:
     // queries remain exact. Refreshing subscriptions resets every deadline.
     bool poll_stopping(Simulation const& simulation)
     {
-        const auto attempts{simulation.attempts()};
+        const auto attempts{ simulation.attempts() };
         for (auto& entry : stopping_)
         {
-            if (attempts < entry.next_attempt) continue;
-            if (entry.observer->stop_requested(simulation)) return true;
+            if (attempts < entry.next_attempt)
+                continue;
+            if (entry.observer->stop_requested(simulation))
+                return true;
             if (entry.interval != 1)
                 entry.next_attempt = attempts +
                     std::min(entry.interval, std::numeric_limits<Step>::max() - attempts);
@@ -139,7 +143,7 @@ public:
         auto observer = std::make_unique<Observer_>(std::forward<Arguments_>(arguments)...);
 
         auto& result = *observer;
-        auto& base{static_cast<Observer&>(*observer)};
+        auto& base{ static_cast<Observer&>(*observer) };
         base.geometry_storage_ = base.geometry_storage_ | lattice::geometry::storage_of<Observer_>;
         observers_.push_back(std::move(observer));
         return result;
@@ -245,7 +249,7 @@ private:
     };
     std::vector<Observer*> snapshots_;
     std::vector<Stopping> stopping_;
-    Step next_snapshot_step_{std::numeric_limits<Step>::max()};
+    Step next_snapshot_step_{ std::numeric_limits<Step>::max() };
 };
 
 template <class Simulation_>

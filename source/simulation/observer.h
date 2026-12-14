@@ -73,7 +73,8 @@ public:
 
     bool observe_step(Simulation const& simulation, Step step)
     {
-        if (step < next_snapshot_step_) return false;
+        if (step < next_snapshot_step_)
+            return false;
         const bool captured = capture_snapshot(simulation, step);
         advance_schedule();
         return captured;
@@ -81,7 +82,7 @@ public:
 
 protected:
     // Configurable consumers may update their requirements before execution.
-    lattice::geometry::Storage geometry_storage_{lattice::geometry::Storage::none};
+    lattice::geometry::Storage geometry_storage_{ lattice::geometry::Storage::none };
 
 private:
     void advance_schedule()

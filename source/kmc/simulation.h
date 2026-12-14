@@ -93,11 +93,14 @@ private:
         for (auto const& observer : plan)
             if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
             {
-                if (events->observes_accepted_selection()) accepted.push_back(events);
+                if (events->observes_accepted_selection())
+                    accepted.push_back(events);
                 if constexpr (supports_rejection)
-                    if (events->observes_rejected_selection()) rejected.push_back(events);
-                if (events->observes_processed()) processed.push_back(events);
-                for (ProcessId id{1}; id < count_classes.size(); ++id)
+                    if (events->observes_rejected_selection())
+                        rejected.push_back(events);
+                if (events->observes_processed())
+                    processed.push_back(events);
+                for (ProcessId id{ 1 }; id < count_classes.size(); ++id)
                     count_classes[id] |= events->requires_class_counts(id);
             }
         configure_class_counts(count_classes);
@@ -203,11 +206,12 @@ private:
 
         void queue_block(lattice::Index index)
         {
-            constexpr auto mask{(lattice::Index{1} << rate_tree::base_level) - 1};
-            const auto block{index >> rate_tree::base_level};
-            if (block_queued[block]) return;
+            constexpr auto mask{ (lattice::Index{ 1 } << rate_tree::base_level) - 1 };
+            const auto block{ index >> rate_tree::base_level };
+            if (block_queued[block])
+                return;
             block_queued[block] = true;
-            blocks.push_back({index & ~mask, {}});
+            blocks.push_back({ index & ~mask, {}});
         }
     };
 

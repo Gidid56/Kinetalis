@@ -52,16 +52,19 @@ namespace kmc
 
         if (record.outcome == event::Outcome::accepted)
         {
-            for (auto* observer : accepted) observer->observe_selected(record);
+            for (auto* observer : accepted)
+                observer->observe_selected(record);
             record_attempt(true);
 
             execute_event(selection, record, source_neighbors);
 
-            for (auto* observer : processed) observer->observe_processed(record);
+            for (auto* observer : processed)
+                observer->observe_processed(record);
         }
         else if (record.outcome == event::Outcome::rejected)
         {
-            for (auto* observer : rejected) observer->observe_selected(record);
+            for (auto* observer : rejected)
+                observer->observe_selected(record);
             record_attempt(false);
         }
 
@@ -72,24 +75,24 @@ namespace kmc
     void Simulation<Model_>::execute_event(Selection const& selection, event::Record const& record,
         std::optional<lattice::NeighborRange> const& source_neighbors)
     {
-    // Resolve immutable stencils only for accepted event endpoints.
-    if constexpr (Model::invalidation_hops > 0)
-    {
-        std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
-        const auto sites{record.sites()};
-        neighborhoods[0] = source_neighbors ? *source_neighbors :
-            microstate_.geometry().neighbors(sites[0]);
-        for (std::size_t endpoint{1}; endpoint < sites.size(); ++endpoint)
-            neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
-        const auto resolved{std::span{neighborhoods}.first(sites.size())};
-        model_.processes().execute(selection.slot, record.location(), microstate_, resolved);
-        update_affected_rates(record, resolved);
-    }
-    else
-    {
-        model_.processes().execute(selection.slot, record.location(), microstate_);
-        update_affected_rates(record, {});
-    }
+        // Resolve immutable stencils only for accepted event endpoints.
+        if constexpr (Model::invalidation_hops > 0)
+        {
+            std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
+            const auto sites{ record.sites() };
+            neighborhoods[0] = source_neighbors ? *source_neighbors :
+                microstate_.geometry().neighbors(sites[0]);
+            for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
+                neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
+            const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };
+            model_.processes().execute(selection.slot, record.location(), microstate_, resolved);
+            update_affected_rates(record, resolved);
+        }
+        else
+        {
+            model_.processes().execute(selection.slot, record.location(), microstate_);
+            update_affected_rates(record, {});
+        }
     }
 
     template <class Model_>
@@ -98,7 +101,7 @@ namespace kmc
     {
         Rate selected_rate{ total_rate * rng_.fraction() };
         const auto block{ rate_tree_->index(selected_rate) };
-        constexpr auto block_size{ std::size_t{1} << rate_tree::base_level };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         assert(block < source_eligible_.size());
         const auto count{ std::min(block_size, source_eligible_.size() - block) };
         const auto site_index{ block + rate_tree::select_interval(
@@ -106,7 +109,7 @@ namespace kmc
 
         const auto selected{slot_storage_.select(site_index, selected_rate,
             model_.kinetics().kinetic_classes())};
-        return {site_index, selected.slot, selected.key};
+        return { site_index, selected.slot, selected.key };
     }
 
     template <class Model_>
@@ -152,7 +155,7 @@ namespace kmc
         }
         else
         {
-            [[maybe_unused]] const auto shell_ends{collect_affected_shells(sites, neighborhoods)};
+            [[maybe_unused]] const auto shell_ends{ collect_affected_shells(sites, neighborhoods) };
             if constexpr (Model::uniform_invalidation and not partial_invalidation)
             {
                 for (auto site : updates_.sites)
@@ -162,14 +165,14 @@ namespace kmc
             {
                 // Compile one reclassification path per shell.
                 auto update_shell = [&]<std::size_t shell>() {
-                    const auto begin{shell == 0 ? 0 : shell_ends[shell - 1]};
-                    const auto end{shell_ends[shell]};
+                    const auto begin{ shell == 0 ? 0 : shell_ends[shell - 1] };
+                    const auto end{ shell_ends[shell] };
                     if constexpr (partial_invalidation)
                         // Outside-in: remove the entire current shell so the
                         // existing flags identify precisely the inner shells.
-                        for (auto i{begin}; i < end; ++i)
+                        for (auto i{ begin }; i < end; ++i)
                             updates_.site_queued[updates_.sites[i]] = false;
-                    for (auto i{begin}; i < end; ++i)
+                    for (auto i{ begin }; i < end; ++i)
                         update_site.template operator()<shell>(updates_.sites[i]);
                 };
                 [&]<std::size_t... shells>(std::index_sequence<shells...>) {
@@ -178,7 +181,6 @@ namespace kmc
                 }(std::make_index_sequence<Model::invalidation_hops + 1>{});
             }
         }
-
     }
 
     template <class Model_>
@@ -219,11 +221,11 @@ namespace kmc
                     collect_affected_site(neighbor);
             shell_ends[1] = updates_.sites.size();
 
-            for (std::size_t shell{2}; shell <= Model::invalidation_hops; ++shell)
+            for (std::size_t shell{ 2 }; shell <= Model::invalidation_hops; ++shell)
             {
-                for (auto i{shell_ends[shell - 2]}; i < shell_ends[shell - 1]; ++i)
+                for (auto i{ shell_ends[shell - 2] }; i < shell_ends[shell - 1]; ++i)
                 {
-                    const auto site{updates_.sites[i]};
+                    const auto site{ updates_.sites[i] };
                     for (auto neighbor : microstate_.geometry().neighbors(site))
                         collect_affected_site(neighbor);
                 }
@@ -238,8 +240,8 @@ namespace kmc
     void Simulation<Model_>::update_site_rate(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
-        const auto old_rate{site_rate(index)};
-        const auto new_rate{update_site_classes<shell>(index, neighbors)};
+        const auto old_rate{ site_rate(index) };
+        const auto new_rate{ update_site_classes<shell>(index, neighbors) };
 
         if (new_rate != old_rate)
             updates_.queue_block(index);
@@ -252,8 +254,8 @@ namespace kmc
     Rate Simulation<Model_>::update_site_classes(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
-        const auto site{microstate_.site(index)};
-        const bool was_eligible{source_eligible_[index]};
+        const auto site{ microstate_.site(index) };
+        const bool was_eligible{ source_eligible_[index] };
         bool is_candidate{};
         Rate total{};
         std::optional<std::uint64_t> dirty_slots;
@@ -262,7 +264,7 @@ namespace kmc
             using Process = std::remove_cvref_t<decltype(process)>;
             if constexpr (shell <= kmc::invalidation_hops<typename Model::Kinetics, Process>())
             {
-                const bool eligible{process.is_candidate(site)};
+                const bool eligible{ process.is_candidate(site) };
                 is_candidate |= eligible;
                 if constexpr (partial_invalidation and shell > 0 and
                     shell == kmc::invalidation_hops<typename Model::Kinetics, Process>() and
@@ -278,10 +280,10 @@ namespace kmc
                         if (not dirty_slots)
                         {
                             dirty_slots = 0;
-                            const auto count{std::min<std::size_t>(64, neighbors->size())};
+                            const auto count{ std::min<std::size_t>(64, neighbors->size()) };
                             for (SlotId slot{}; slot < count; ++slot)
                                 if (updates_.site_queued[(*neighbors)[slot]])
-                                    *dirty_slots |= std::uint64_t{1} << slot;
+                                    *dirty_slots |= std::uint64_t{ 1 } << slot;
                         }
                         total += update_process_slots<true>(process, id, site, index,
                             eligible, was_eligible, neighbors, *dirty_slots);
@@ -322,19 +324,22 @@ namespace kmc
         if constexpr (partial)
         {
             if constexpr (Process_::slot_count < 64)
-                dirty_slots &= (std::uint64_t{1} << Process_::slot_count) - 1;
+                dirty_slots &= (std::uint64_t{ 1 } << Process_::slot_count) - 1;
             while (dirty_slots)
             {
-                const auto slot{static_cast<SlotId>(std::countr_zero(dirty_slots))};
+                const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
                 dirty_slots &= dirty_slots - 1;
                 const auto key{classify_process_location(process, id, source,
                     process.neighbor_location(source, (*neighbors)[slot]), source_key)};
-                const auto previous{current.key(slot)};
-                if (previous == key) continue;
+                const auto previous{ current.key(slot) };
+                if (previous == key)
+                    continue;
                 if (class_counts_enabled_[id])
                 {
-                    if (previous != RateClassKey{}) update_class_count(previous, -1);
-                    if (key != RateClassKey{}) update_class_count(key, 1);
+                    if (previous != RateClassKey{})
+                        update_class_count(previous, -1);
+                    if (key != RateClassKey{})
+                        update_class_count(key, 1);
                 }
                 if (key == RateClassKey{})
                     current.clear(slot);
@@ -358,7 +363,7 @@ namespace kmc
             {
                 if (not neighbors)
                     neighbors = microstate_.geometry().neighbors(index);
-                const auto count{std::min<std::size_t>(Process_::slot_count, neighbors->size())};
+                const auto count{ std::min<std::size_t>(Process_::slot_count, neighbors->size()) };
                 for (; slot < count; ++slot)
                     store(slot, classify_process_location(process, id, source,
                         process.neighbor_location(source, (*neighbors)[slot]), source_key));
@@ -375,7 +380,7 @@ namespace kmc
                 update_class_count(key, change);
             });
 
-        const auto rate{eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
+        const auto rate{ eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
         current = next;
         return rate;
     }
@@ -405,8 +410,8 @@ namespace kmc
     void Simulation<Model_>::update_class_count(RateClassKey key, std::ptrdiff_t change)
     {
         assert(key != RateClassKey{} and change != 0);
-        auto& count{class_counts_[key]};
-        auto& initial{updates_.initial_counts[key]};
+        auto& count{ class_counts_[key] };
+        auto& initial{ updates_.initial_counts[key] };
         if (not initial.has_value())
         {
             initial = count;
@@ -425,9 +430,9 @@ namespace kmc
     void Simulation<Model_>::finish_class_changes()
     {
         std::erase_if(updates_.classes, [this](RateClassKey key) {
-            auto& initial{updates_.initial_counts[key]};
+            auto& initial{ updates_.initial_counts[key] };
             assert(initial.has_value());
-            const bool unchanged{*initial == class_counts_[key]};
+            const bool unchanged{ *initial == class_counts_[key] };
             initial.reset();
             return unchanged;
         });
@@ -443,17 +448,20 @@ namespace kmc
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
         updates_.classes.clear();
         updates_.initial_counts.assign(class_counts_enabled() ? class_counts_.size() : 0, std::nullopt);
-        if (not class_counts_enabled()) return;
+        if (not class_counts_enabled())
+            return;
 
         for (lattice::Index index{}; index < source_eligible_.size(); ++index)
         {
-            if (not source_eligible_[index]) continue;
+            if (not source_eligible_[index])
+                continue;
             model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
-                if (not enabled[id]) return;
+                if (not enabled[id])
+                    return;
                 using Process = std::remove_cvref_t<decltype(process)>;
-                auto const& record{slot_storage_.template get<Process>(index)};
+                auto const& record{ slot_storage_.template get<Process>(index) };
                 for (SlotId slot{}; slot < Process::slot_count; ++slot)
-                    if (auto const key{record.key(slot)}; key != RateClassKey{})
+                    if (auto const key{ record.key(slot) }; key != RateClassKey{})
                         ++class_counts_[key];
             });
         }
@@ -505,7 +513,8 @@ namespace kmc
             if (class_counts_.size() < kinetics.kinetic_classes().size())
             {
                 class_counts_.resize(kinetics.kinetic_classes().size());
-                if (class_counts_enabled()) updates_.initial_counts.resize(class_counts_.size());
+                if (class_counts_enabled())
+                    updates_.initial_counts.resize(class_counts_.size());
             }
 
             return registered;

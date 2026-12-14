@@ -91,7 +91,7 @@ namespace kmc
         {
             assert(key != RateClassKey{} and key < kinetic_classes_.size());
             assert(process != ProcessId{});
-            auto& entry{kinetic_classes_[key]};
+            auto& entry{ kinetic_classes_[key] };
             if (not entry.is_initialized())
             {
                 entry.rate = checked_rate(calculate());

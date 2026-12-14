@@ -23,8 +23,8 @@ struct simulation::Setup
     std::optional<simulation::Seed> seed;
 
     // The initializer factory declares any required site data.
-    lattice::geometry::Storage initializer_geometry_storage{lattice::geometry::Storage::none};
-    lattice::geometry::Storage analysis_geometry_storage{lattice::geometry::Storage::none};
+    lattice::geometry::Storage initializer_geometry_storage{ lattice::geometry::Storage::none };
+    lattice::geometry::Storage analysis_geometry_storage{ lattice::geometry::Storage::none };
 
     lattice::geometry::Storage required_geometry_storage(
         lattice::geometry::Storage additional = lattice::geometry::Storage::none) const
@@ -69,7 +69,7 @@ struct simulation::Setup
                 throw std::invalid_argument{"Shared geometry does not provide the required site data."};
         }
 
-        auto state{initialize(shared, rng)};
+        auto state{ initialize(shared, rng) };
         if (&state.geometry() != shared.get())
             throw std::logic_error{ "Initialization must use the supplied geometry." };
         return state;

@@ -33,10 +33,13 @@ namespace kmc
         {
             for (SlotId slot{}; slot < slot_count; ++slot)
             {
-                const auto old_key{keys_[slot]}, new_key{next.keys_[slot]};
-                if (old_key == new_key) continue;
-                if (old_key != Key_{}) change(old_key, std::ptrdiff_t{-1});
-                if (new_key != Key_{}) change(new_key, std::ptrdiff_t{1});
+                const auto old_key{ keys_[slot] }, new_key{ next.keys_[slot] };
+                if (old_key == new_key)
+                    continue;
+                if (old_key != Key_{})
+                    change(old_key, std::ptrdiff_t{ -1 });
+                if (new_key != Key_{})
+                    change(new_key, std::ptrdiff_t{ 1 });
             }
         }
 
@@ -56,12 +59,15 @@ namespace kmc
         {
             for (SlotId slot{}; slot < slot_count; ++slot)
             {
-                const auto key{keys_[slot]};
-                if (key == Key_{}) continue;
-                const auto rate{classes[key].rate};
-                if (rate <= Rate{}) continue;
-                last = {offset + slot, key};
-                if (residual < rate) return true;
+                const auto key{ keys_[slot] };
+                if (key == Key_{})
+                    continue;
+                const auto rate{ classes[key].rate };
+                if (rate <= Rate{})
+                    continue;
+                last = { offset + slot, key };
+                if (residual < rate)
+                    return true;
                 residual = (residual - rate).template as<Rate>();
             }
             return false;
@@ -101,7 +107,8 @@ namespace kmc
         {
             masks_[slot / bits] &= static_cast<Key_>(~bit(slot));
             for (auto mask : masks_)
-                if (mask != Key_{}) return;
+                if (mask != Key_{})
+                    return;
             class_key_ = {};
         }
 
@@ -109,10 +116,12 @@ namespace kmc
         {
             if (class_key_ == next.class_key_)
             {
-                if (masks_ == next.masks_) return;
+                if (masks_ == next.masks_)
+                    return;
                 const auto delta{static_cast<std::ptrdiff_t>(next.population()) -
                     static_cast<std::ptrdiff_t>(population())};
-                if (delta != 0) change(class_key_, delta);
+                if (delta != 0)
+                    change(class_key_, delta);
             }
             else
             {
@@ -133,17 +142,20 @@ namespace kmc
         bool select(Rate& residual, std::vector<KineticClass> const& classes,
             SlotId offset, SlotSelection& last) const
         {
-            if (class_key_ == Key_{}) return false;
-            const auto rate{classes[class_key_].rate};
-            if (rate <= Rate{}) return false;
+            if (class_key_ == Key_{})
+                return false;
+            const auto rate{ classes[class_key_].rate };
+            if (rate <= Rate{})
+                return false;
 
             // Visit only set bits, in the same order as the logical slot scan.
             for (auto mask : masks_)
             {
                 while (mask != Key_{})
                 {
-                    last = {offset + static_cast<SlotId>(std::countr_zero(mask)), class_key_};
-                    if (residual < rate) return true;
+                    last = { offset + static_cast<SlotId>(std::countr_zero(mask)), class_key_ };
+                    if (residual < rate)
+                        return true;
                     residual = (residual - rate).template as<Rate>();
                     mask &= static_cast<Key_>(mask - 1);
                 }

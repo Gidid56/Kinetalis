@@ -69,7 +69,7 @@ namespace kmc::rate_tree
         class Base
         {
         public:
-            static constexpr Index span{ Index{1} << level };
+            static constexpr Index span{ Index{ 1 } << level };
             static constexpr Index index_bit{ span };
 
             auto rate_sum() const { return rate_sum_; }
@@ -221,7 +221,7 @@ namespace kmc::rate_tree
 
         Index index(Rate& selected_rate) const override
         {
-            const auto total{branch.rate_sum()};
+            const auto total{ branch.rate_sum() };
             total.template validate<physics::Domain::positive>();
             selected_rate.validate();
             bound_residual(selected_rate, total);

@@ -98,7 +98,7 @@ namespace kmc
                 else
                     return Kinetics_::template rate_invalidation_hops<Process_>;
             }();
-            constexpr auto source{std::max<std::size_t>(Process_::source_invalidation_hops, rate_source)};
+            constexpr auto source{ std::max<std::size_t>(Process_::source_invalidation_hops, rate_source) };
             return Process_::slot_count <= 64 and source < invalidation_hops<Kinetics_, Process_>();
         }
         else
@@ -109,7 +109,7 @@ namespace kmc
     class Processes
     {
     public:
-        static constexpr std::size_t process_count{sizeof...(Processes_)};
+        static constexpr std::size_t process_count{ sizeof...(Processes_) };
         static constexpr std::size_t slot_count{ (Processes_::slot_count + ... + std::size_t{}) };
         static constexpr auto geometry_storage{(lattice::geometry::Storage::none | ... |
             lattice::geometry::storage_of<Processes_>)};
@@ -122,7 +122,7 @@ namespace kmc
 
         template <class Kinetics_>
         static constexpr std::size_t invalidation_hops{
-            std::max({std::size_t{}, kmc::invalidation_hops<Kinetics_, Processes_>()...})};
+            std::max({ std::size_t{}, kmc::invalidation_hops<Kinetics_, Processes_>()... })};
 
         template <class Kinetics_>
         static constexpr bool uniform_invalidation{
@@ -195,7 +195,7 @@ namespace kmc
         {
             neighbors.reset();
             std::optional<event::Record> record;
-            const auto site{microstate.site(source)};
+            const auto site{ microstate.site(source) };
             visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
                 assert(kmc::has_slot(process, site, local_slot));
                 const auto location = [&] {
@@ -207,7 +207,7 @@ namespace kmc
                     else
                         return process.location(site, local_slot, microstate);
                 }();
-                const bool rejected{kmc::is_rejected(process, location, microstate)};
+                const bool rejected{ kmc::is_rejected(process, location, microstate) };
                 record.emplace(location, id, rejected, class_key);
             });
             return std::move(*record);

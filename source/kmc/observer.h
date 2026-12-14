@@ -45,8 +45,9 @@ namespace kmc
         using Processes = typename Plan_::Simulation::Model::Processes;
         return std::ranges::any_of(plan, [](auto const& observer) {
             if (auto const* events = dynamic_cast<EventObserver const*>(observer.get()))
-                for (ProcessId id{1}; id <= Processes::process_count; ++id)
-                    if (events->requires_class_counts(id)) return true;
+                for (ProcessId id{ 1 }; id <= Processes::process_count; ++id)
+                    if (events->requires_class_counts(id))
+                        return true;
             return false;
         });
     }

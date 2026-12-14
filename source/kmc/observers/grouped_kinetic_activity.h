@@ -66,7 +66,8 @@ namespace kmc::observers
                     curve.x.push_back(static_cast<double>(key.coordination));
                     curve.y.push_back(value.activity_time / last_data_.residence_time.value());
                 }
-            for (auto& [_, curve] : curves) plot.curves.push_back(std::move(curve));
+            for (auto& [_, curve] : curves)
+                plot.curves.push_back(std::move(curve));
         }
 
     private:
@@ -86,7 +87,7 @@ namespace kmc::observers
 
         static Group group_of(typename Model::Kinetics::Descriptor const& descriptor)
         {
-            return {descriptor.event, descriptor.element, descriptor.coordination};
+            return { descriptor.event, descriptor.element, descriptor.coordination };
         }
 
         void initialize(Simulation_ const& simulation) override
@@ -100,19 +101,20 @@ namespace kmc::observers
             samples_ = 0;
             residence_time_ = {};
 
-            auto const& classes{simulation.kinetics().kinetic_classes()};
-            auto const& counts{simulation.class_counts()};
+            auto const& classes{ simulation.kinetics().kinetic_classes() };
+            auto const& counts{ simulation.class_counts() };
             states_.resize(classes.size());
-            for (std::size_t key{1}; key < classes.size(); ++key)
+            for (std::size_t key{ 1 }; key < classes.size(); ++key)
                 if (counts[key] != 0)
                 {
-                    auto& state{states_[key]};
+                    auto& state{ states_[key] };
                     state.weight = (counts[key] * classes[key].rate).value();
                     state.group = group_of(simulation.model().kinetics().descriptor(
                         static_cast<kmc::RateClassKey>(key)));
                 }
 
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             utility::file::write<utility::file::Type::csv>((root_ / name()),
                 "key:step,time/s,key:event,key:element,key:coordination,"
                 "activity_fraction,time_weighted_activity\n");
@@ -141,12 +143,13 @@ namespace kmc::observers
 
         void observe_selected(kmc::event::Record const&) override
         {
-            const auto delta{simulation_->time() - last_time_};
+            const auto delta{ simulation_->time() - last_time_ };
             last_time_ = simulation_->time();
             // The scheduler already maintains the total pre-event intensity.
-            const double total{simulation_->rate_tree().rate_sum().value()};
-            if (not (total > 0.0)) return;
-            const double step{1.0 / total}, time{delta.value() / total};
+            const double total{ simulation_->rate_tree().rate_sum().value() };
+            if (not (total > 0.0))
+                return;
+            const double step{ 1.0 / total }, time{ delta.value() / total };
             const bool direct{not detail::usable_factor(step, 1.0) or
                 not detail::usable_factor(time, delta.value())};
             if (direct or not detail::can_accumulate(step_factor_, step) or
@@ -157,7 +160,7 @@ namespace kmc::observers
             {
                 for (auto& state : states_)
                 {
-                    const auto fraction{state.weight / total};
+                    const auto fraction{ state.weight / total };
                     state.accumulation.activity_fraction += fraction;
                     state.accumulation.activity_time += fraction * delta.value();
                 }
@@ -173,13 +176,13 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const&) override
         {
-            auto const& classes{simulation_->kinetics().kinetic_classes()};
-            auto const& counts{simulation_->class_counts()};
+            auto const& classes{ simulation_->kinetics().kinetic_classes() };
+            auto const& counts{ simulation_->class_counts() };
             if (states_.size() < classes.size())
                 states_.resize(classes.size());
             for (auto key : simulation_->changed_class_keys())
             {
-                auto& state{states_[key]};
+                auto& state{ states_[key] };
                 flush(state);
                 state.weight = (counts[key] * classes[key].rate).value();
                 if (not state.group and counts[key] != 0)
@@ -198,7 +201,7 @@ namespace kmc::observers
                 if (state.group and (state.accumulation.activity_fraction != 0.0 or
                     state.accumulation.activity_time != 0.0))
                 {
-                    auto& group{snapshot.groups[*state.group]};
+                    auto& group{ snapshot.groups[*state.group] };
                     group.activity_fraction += state.accumulation.activity_fraction;
                     group.activity_time += state.accumulation.activity_time;
                 }
@@ -208,7 +211,8 @@ namespace kmc::observers
             samples_ = 0;
             residence_time_ = {};
 
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             if (last_data_.samples == 0 or
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
                 return;
