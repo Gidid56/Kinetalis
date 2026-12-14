@@ -14,7 +14,7 @@ cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ~~~
 
-The executable runs every case sequentially, with both clean and analysis profiles. It accepts no runtime options. To change the suite, edit `main.cpp` and rebuild. A Release build is essential for meaningful comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; the viewer is not required.
+The executable runs every case sequentially, with both minimal and analysis profiles. It accepts no runtime options. To change the suite, edit `main.cpp` and rebuild. A Release build is essential for meaningful comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; the viewer is not required.
 
 ## Physical workloads
 
@@ -38,22 +38,22 @@ Each case/profile uses a separate 1,000-step (or attempt) warm-up and three meas
 
 | Profile | Stopping criterion | Scientific observers | Observable construction | Disk output |
 |---|---|---|---|---|
-| clean | Yes | No | No | No |
+| minimal | Yes | No | No | No |
 | analysis | Yes | Study statistics plan | Yes | No |
 
-The clean profile measures the simulation engine with the fixed stopping condition. The analysis profile measures normal event subscriptions, class counting where required, snapshot calculations and scientific observable construction. It does not retain or render plot histories. Observers receive an empty output path; calculations dedicated exclusively to file output may be skipped.
+The minimal profile measures the simulation engine with the fixed stopping condition. The analysis profile measures normal event subscriptions, class counting where required, snapshot calculations and scientific observable construction. It does not retain or render plot histories. Observers receive an empty output path; calculations dedicated exclusively to file output may be skipped.
 
 The dealloying statistics plan includes phases, event flux, surface, kinetic statistics and composition, in addition to basic diagnostics. The magnetism statistics plan tracks energy, acceptance and magnetization. The catalysis plans track coverage and process activity. Observer sampling resolutions are unchanged from the study plans. All profiles add exactly one fixed step or attempt limit, without additional physical stopping conditions.
 
 ## Reported metrics
 
-Each case has two rows (clean and analysis) in one table. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
+Each case has two rows (minimal and analysis) in one table. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
 
 - Time per sampling step in ns, arithmetic mean ± sample standard deviation over the measured runs. Timing uses `sim.run_duration()`, excluding geometry construction, initialization and callbacks outside the timed loop.
 - Rejection fraction in percent. Repeated and paired runs have identical accepted and attempted counts; zero denotes no rejected proposals.
-- Maximum sampled process resident memory (RSS) in MiB, taken after execution while the simulation remains alive.
+- Maximum sampled process resident memory (RSS) divided by the lattice site count, in bytes per site. RSS is sampled after execution while the simulation remains alive.
 
-RSS includes executable and library pages, geometry, simulation, observers, allocator overhead and retained allocations from preceding runs. For independent memory comparisons, restrict the fixed suite in `main.cpp` and rebuild.
+RSS includes executable and library pages, geometry, simulation, observers, allocator overhead and retained allocations from preceding runs. Consequently, bytes per site include fixed process overhead and can be large for small lattices. For independent memory comparisons, restrict the fixed suite in `main.cpp` and rebuild.
 
 For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the revision, build preset and compiler alongside the table. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
 

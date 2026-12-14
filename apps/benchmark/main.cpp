@@ -33,7 +33,7 @@ namespace
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
-    enum class Workload { clean, analysis };
+    enum class Workload { minimal, analysis };
     struct Measurement
     {
         double ns_per_step{};
@@ -49,14 +49,14 @@ namespace
         using Plan = simulation::AnalysisPlan<Simulation_>;
         constexpr bool attempt_based{simulation::sampling_step_name<Simulation_>() == "attempt"};
 
-        Plan plan = workload == Workload::clean ? Plan{} : factory(fs::path{});
+        Plan plan = workload == Workload::minimal ? Plan{} : factory(fs::path{});
         // All profiles have the same stopping condition and initial seed.
         if constexpr (attempt_based)
             plan.template add<simulation::limit::Attempts>().set_limit(target);
         else
             plan.template add<simulation::limit::Steps>().set_limit(target);
 
-        if (workload != Workload::clean)
+        if (workload != Workload::minimal)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
                 // Exercise scientific observable construction, but not history
                 // storage, GUI synchronization, rendering or disk output.
@@ -85,7 +85,7 @@ namespace
         return result;
     }
 
-    void report(std::string_view label, bool attempt_based, Workload workload,
+    void report(std::string_view label, Workload workload,
         std::vector<Measurement> const& samples)
     {
         const auto mean{ std::accumulate(samples.begin(), samples.end(), 0.,
@@ -106,11 +106,10 @@ namespace
             : "-" };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
 
-        std::println("{:<15} {:>10} {:<9} {:<9} {:>21} {:>10} {:>11}",
-            label, first.sites, attempt_based ? "attempt" : "accepted",
-            workload == Workload::clean ? "clean" : "analysis",
+        std::println("{:<15} {:>10} {:<9} {:>21} {:>10} {:>12.2f}",
+            label, first.sites, workload == Workload::minimal ? "minimal" : "analysis",
             std::format("{:.2f} +/- {:.2f}", mean, deviation),
-            rejection, std::format("{:.2f}", resident / (1024. * 1024.)));
+            rejection, static_cast<double>(resident) / first.sites);
     }
 
     void verify_same_trajectory(Measurement const& a, Measurement const& b)
@@ -127,9 +126,8 @@ namespace
     {
         using Plan = decltype(factory(fs::path{}));
         using Simulation = typename Plan::Simulation;
-        constexpr bool attempt_based{simulation::sampling_step_name<Simulation>() == "attempt"};
         setup.seed = seed;
-        constexpr std::array profiles{ Workload::clean, Workload::analysis };
+        constexpr std::array profiles{ Workload::minimal, Workload::analysis };
         std::array<std::vector<Measurement>, profiles.size()> samples;
         // Each workload gets a disposable warm-up on the same geometry.
         // Measured runs restart from the original seeded state.
@@ -152,7 +150,7 @@ namespace
         }
 
         for (std::size_t i{}; i < profiles.size(); ++i)
-            report(label, attempt_based, profiles[i], samples[i]);
+            report(label, profiles[i], samples[i]);
     }
 }
 
@@ -160,10 +158,10 @@ int main()
 {
     try
     {
-        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD | RSS max", measured_runs);
-        std::println("{:<15} {:>10} {:<9} {:<9} {:>21} {:>10} {:>11}",
-            "Case", "Sites", "Sampling", "Mode", "ns/step", "Reject (%)", "RSS (MiB)");
-        std::println("{}", std::string(91, '-'));
+        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+        std::println("{:<15} {:>10} {:<9} {:>21} {:>10} {:>12}",
+            "Case", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(82, '-'));
 
         namespace d = studies::dealloying;
         benchmark("dealloying-5", d::setups::internal_cavity(.10, .86_V, 300_K, 5_nm),
