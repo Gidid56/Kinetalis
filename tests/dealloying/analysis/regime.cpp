@@ -379,7 +379,7 @@ namespace
                 enums::array<Event, kmc::Rate> value{}, maximum{};
                 std::string_view name() const override { return "direct_flux"; }
                 bool observes_selected() const override { return true; }
-                bool requires_class_counts() const override { return true; }
+                bool requires_class_counts(kmc::ProcessId) const override { return true; }
                 void initialize(TestSimulation const& simulation) override
                 {
                     sim = &simulation;
@@ -474,7 +474,8 @@ namespace
             for (lattice::Index index{}; index < simulation.microstate().size(); ++index)
                 for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
                     if (auto key = simulation.slot_class_key(index, slot); key != 0)
-                        ++counts.at(key);
+                        if (simulation.class_counts_enabled(simulation.kinetics().kinetic_classes()[key].process))
+                            ++counts.at(key);
             ut::expect(counts == simulation.class_counts());
         };
     };

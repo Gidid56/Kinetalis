@@ -19,7 +19,7 @@ class studies::dealloying::analysis::Regime : public kmc::Observer<Simulation>
 {
 public:
     using Model = dealloying::Model;
-    using Count = std::size_t;
+    using Count = std::int64_t;
 
     enum class Condition : std::uint8_t
     {
@@ -131,8 +131,7 @@ private:
 
     Length correlation_length(Count population, Count correlation) const;
     Phases::Data capture_phases(Simulation const&) const;
-    template <bool insert>
-    void update_occupation(lattice::Index);
+    void update_occupation(lattice::Index, int change);
 
     bool meets(Condition, double radius_to_length) const;
     bool is_porous() const;
@@ -148,7 +147,7 @@ private:
     Simulation const* simulation_{};
     std::vector<bool> pristine_;
     Count site_count_{}, pore_sites_{}, pristine_sites_{}, broken_bonds_{};
-    Count total_degree_{}, solid_degree_{};
+    Count pore_pairs_{}, solid_pairs_{};
     std::optional<Count> surface_sites_;
     lattice::Distance neighbor_cutoff_{};
     kmc::Snapshot last_snapshot_{};

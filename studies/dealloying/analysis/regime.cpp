@@ -51,29 +51,29 @@ void Regime::initialize(Simulation const& kmc)
     snapshots_ = {};
     history_.clear();
 
-    site_count_ = crystal.size();
+    site_count_ = static_cast<Count>(crystal.size());
     neighbor_cutoff_ = crystal.geometry().neighbor_cutoff();
     lattice_volume_ = crystal.geometry().shape().volume();
     pristine_.assign(site_count_, false);
-    pore_sites_ = pristine_sites_ = broken_bonds_ = total_degree_ = solid_degree_ = 0;
+    pore_sites_ = pristine_sites_ = 0;
+    pore_pairs_ = solid_pairs_ = broken_bonds_ = 0;
     surface_sites_.reset();
     if (((marker_conditions_ | stop_conditions_) & Condition::passivated) != Condition::none)
         surface_sites_ = 0;
     Count gold{};
     for (auto site : crystal.sites())
     {
-        const auto degree{ site.max_neighbors() };
-        total_degree_ += degree;
+        const auto vacancies{ site.vacant_neighbors() };
         if (site.is_vacant())
         {
             ++pore_sites_;
+            pore_pairs_ += vacancies;
             continue;
         }
         pristine_[site.index()] = true;
         ++pristine_sites_;
         gold += site.element() == chemistry::Element::Au;
-        solid_degree_ += degree;
-        const auto vacancies{ degree - site.coordination() };
+        solid_pairs_ += site.coordination();
         broken_bonds_ += vacancies;
         if (surface_sites_)
             *surface_sites_ += vacancies != 0;
@@ -96,54 +96,34 @@ void Regime::initialize(Simulation const& kmc)
             "key:step,time/s,pore_fraction,pore_correlation_length/nm\n");
 }
 
-template <bool insert>
-void Regime::update_occupation(lattice::Index index)
+void Regime::update_occupation(lattice::Index index, int change)
 {
     auto const& crystal{ simulation_->microstate() };
     const auto site{ crystal.site(index) };
     assert(site.is_occupied());
-    const auto coordination{ site.coordination() };
-    const auto degree{ site.max_neighbors() };
-    const auto vacancies{ degree - coordination };
+    const Count coordination{ site.coordination() };
+    const Count vacancies{ site.vacant_neighbors() };
 
-    if constexpr (insert)
+    // Each same-phase bond contributes two ordered pairs.
+    pore_sites_ -= change;
+    pore_pairs_ -= 2 * change * vacancies;
+    solid_pairs_ += 2 * change * coordination;
+    broken_bonds_ += change * (vacancies - coordination);
+
+    if (change < 0 and pristine_[index])
     {
-        --pore_sites_;
-        solid_degree_ += degree;
-        broken_bonds_ += vacancies;
-        broken_bonds_ -= coordination;
-    }
-    else
-    {
-        ++pore_sites_;
-        solid_degree_ -= degree;
-        broken_bonds_ += coordination;
-        broken_bonds_ -= vacancies;
-        if (pristine_[index])
-        {
-            pristine_[index] = false;
-            --pristine_sites_;
-        }
+        pristine_[index] = false;
+        --pristine_sites_;
     }
 
-    // Surface-site populations are required only for passivation. Common
-    // neighbors of a diffusion event pass through the same empty reference.
     if (surface_sites_)
     {
         Count bulk_neighbors{};
         if (coordination != 0)
             for (auto neighbor : crystal.neighbors(site))
                 bulk_neighbors += neighbor.is_occupied() and neighbor.is_bulk();
-        if constexpr (insert)
-        {
-            *surface_sites_ += vacancies != 0;
-            *surface_sites_ -= bulk_neighbors;
-        }
-        else
-        {
-            *surface_sites_ += bulk_neighbors;
-            *surface_sites_ -= vacancies != 0;
-        }
+
+        *surface_sites_ += change * ((vacancies != 0) - bulk_neighbors);
     }
 }
 
@@ -153,13 +133,13 @@ void Regime::observe_selected(kmc::event::Record const& record)
         return;
     const auto source{ record.location().source() };
     if (simulation_->microstate().site(source).is_occupied())
-        update_occupation<false>(source);
+        update_occupation(source, -1);
 }
 
 void Regime::observe_processed(kmc::event::Record const& record)
 {
     if (record.sites().size() == 2)
-        update_occupation<true>(record.sites()[1]);
+        update_occupation(record.sites()[1], +1);
 
     if (detects_arrest())
         fluxes_.update();
@@ -267,8 +247,8 @@ auto Regime::lookback(Condition condition) const
 void Regime::snapshot(Simulation const& kmc)
 {
     last_snapshot_ = kmc::Snapshot::capture(kmc);
-    pore_length_ = correlation_length(pore_sites_, total_degree_ - solid_degree_ - broken_bonds_);
-    solid_length_ = correlation_length(site_count_ - pore_sites_, solid_degree_ - broken_bonds_);
+    pore_length_ = correlation_length(pore_sites_, pore_pairs_);
+    solid_length_ = correlation_length(site_count_ - pore_sites_, solid_pairs_);
     if (detects_arrest())
         fluxes_.snapshot();
 
