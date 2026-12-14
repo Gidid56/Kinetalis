@@ -48,7 +48,7 @@ public:
 
 
 private:
-    bool requires_class_counts() const override { return true; }
+    bool requires_class_counts(kmc::ProcessId) const override { return true; }
 
     std::string_view name() const override { return "event_flux"; }
 

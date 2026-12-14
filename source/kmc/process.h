@@ -109,6 +109,7 @@ namespace kmc
     class Processes
     {
     public:
+        static constexpr std::size_t process_count{sizeof...(Processes_)};
         static constexpr std::size_t slot_count{ (Processes_::slot_count + ... + std::size_t{}) };
         static constexpr auto geometry_storage{(lattice::geometry::Storage::none | ... |
             lattice::geometry::storage_of<Processes_>)};

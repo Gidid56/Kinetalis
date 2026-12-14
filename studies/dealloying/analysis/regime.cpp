@@ -98,7 +98,7 @@ void Regime::initialize(Simulation const& kmc)
     dissolution_integral_ = {};
     dissolution_flux_.reset();
     maximum_dissolution_flux_ = {};
-    if (requires_class_counts())
+    if (detects_arrest())
     {
         auto const& counts{kmc.class_counts()};
         for (std::size_t key{1}; key < populations_.size(); ++key)
@@ -175,7 +175,7 @@ void Regime::observe_processed(kmc::event::Record const& record)
     if (record.sites().size() == 2)
         update_occupation<true>(record.sites()[1]);
 
-    if (requires_class_counts())
+    if (detects_arrest())
     {
         const auto time{simulation_->time()};
         auto const& counts{simulation_->class_counts()};
@@ -315,7 +315,7 @@ void Regime::snapshot(Simulation const& kmc)
     last_snapshot_ = kmc::Snapshot::capture(kmc);
     pore_length_ = correlation_length(pore_sites_, total_degree_ - solid_degree_ - broken_bonds_);
     solid_length_ = correlation_length(site_count_ - pore_sites_, solid_degree_ - broken_bonds_);
-    if (requires_class_counts()) update_dissolution_flux(kmc.time());
+    if (detects_arrest()) update_dissolution_flux(kmc.time());
 
     if (save_pore_history_ and not root_.empty())
         append<csv>(root_ / "phases", std::format("{},{:v:},{},{:v:nm}\n",

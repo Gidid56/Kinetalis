@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <concepts>
@@ -53,8 +55,17 @@ public:
     auto const& kinetics() const noexcept { return model_.kinetics(); }
 
     Time time() const noexcept { return time_; }
+    // Populations of unsubscribed processes remain zero.
     auto const& class_counts() const noexcept { return class_counts_; }
-    bool class_counts_enabled() const noexcept { return class_counts_enabled_; }
+    bool class_counts_enabled(ProcessId id) const noexcept
+    {
+        assert(id < class_counts_enabled_.size());
+        return class_counts_enabled_[id];
+    }
+    bool class_counts_enabled() const noexcept
+    {
+        return std::ranges::any_of(class_counts_enabled_, [](bool enabled) { return enabled; });
+    }
 
     // The model and rate tree are coupled to the stored event classes.
     Model const& model() const noexcept { return model_; }
@@ -69,7 +80,7 @@ public:
     bool source_eligible(lattice::Index index) const { assert(index < source_eligible_.size()); return source_eligible_[index]; }
     bool site_update_queued(lattice::Index index) const { assert(index < updates_.site_queued.size()); return updates_.site_queued[index]; }
     bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return updates_.block_queued[index >> rate_tree::base_level]; }
-    // Unique keys with a net population change in the most recent accepted
+    // Unique subscribed keys with a net population change in the most recent accepted
     // event, in first-change order. Available after accepted processing.
     auto const& changed_class_keys() const noexcept { return updates_.classes; }
 
@@ -78,7 +89,7 @@ private:
     auto prepare_iteration(AnalysisPlan& plan)
     {
         std::vector<EventObserver*> accepted, rejected, processed;
-        bool count_classes{};
+        decltype(class_counts_enabled_) count_classes{};
         for (auto const& observer : plan)
             if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
             {
@@ -86,7 +97,8 @@ private:
                 if constexpr (supports_rejection)
                     if (events->observes_rejected_selection()) rejected.push_back(events);
                 if (events->observes_processed()) processed.push_back(events);
-                count_classes |= events->requires_class_counts();
+                for (ProcessId id{1}; id < count_classes.size(); ++id)
+                    count_classes[id] |= events->requires_class_counts(id);
             }
         configure_class_counts(count_classes);
         // Observer pointers are retained only for this invocation of run().
@@ -124,7 +136,8 @@ private:
     template <class Descriptor_>
     RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
     void update_class_count(RateClassKey key, std::ptrdiff_t change);
-    void configure_class_counts(bool);
+    using ClassCountSelection = std::array<bool, Model::Processes::process_count + 1>;
+    void configure_class_counts(ClassCountSelection const&);
     void finish_class_changes();
 
     template <std::size_t shell = 0>
@@ -156,7 +169,7 @@ private:
 
     Time time_{};
     std::vector<std::size_t> class_counts_;
-    bool class_counts_enabled_{};
+    ClassCountSelection class_counts_enabled_{};
     Microstate microstate_;
     Model model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;

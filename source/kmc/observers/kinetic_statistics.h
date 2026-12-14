@@ -117,7 +117,7 @@ namespace kmc::observers
         }
 
         std::string_view name() const override { return "kinetic_statistics"; }
-        bool requires_class_counts() const override { return enabled_[Outcome::active]; }
+        bool requires_class_counts(kmc::ProcessId) const override { return enabled_[Outcome::active]; }
 
         std::string settings() const override
         {

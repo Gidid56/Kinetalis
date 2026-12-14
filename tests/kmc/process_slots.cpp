@@ -238,7 +238,7 @@ namespace
             struct StopAndCount final : kmc::Observer<ProbeSimulation>
             {
             std::string_view name() const override { return "stop-and-count"; }
-            bool requires_class_counts() const override { return true; }
+            bool requires_class_counts(kmc::ProcessId) const override { return true; }
             bool observes_stopping() const override { return true; }
             bool stop_requested(ProbeSimulation const&) const override { return true; }
             };

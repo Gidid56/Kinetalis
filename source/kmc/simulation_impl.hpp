@@ -311,7 +311,7 @@ namespace kmc
                     process.neighbor_location(source, (*neighbors)[slot]), source_key)};
                 const auto previous{current.key(slot)};
                 if (previous == key) continue;
-                if (class_counts_enabled_)
+                if (class_counts_enabled_[id])
                 {
                     if (previous != RateClassKey{}) update_class_count(previous, -1);
                     if (key != RateClassKey{}) update_class_count(key, 1);
@@ -352,7 +352,7 @@ namespace kmc
         }
         // Unfilled slots are already zero. Only population tracking needs
         // to compare the previous and new records, including removed slots.
-        if (class_counts_enabled_)
+        if (class_counts_enabled_[id])
             current.population_changes(next, [this](RateClassKey key, std::ptrdiff_t change) {
                 update_class_count(key, change);
             });
@@ -416,20 +416,29 @@ namespace kmc
     }
 
     template <class Model_>
-    void Simulation<Model_>::configure_class_counts(bool enabled)
+    void Simulation<Model_>::configure_class_counts(ClassCountSelection const& enabled)
     {
         if (class_counts_enabled_ == enabled)
             return;
 
+        class_counts_enabled_ = enabled;
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
         updates_.classes.clear();
-        updates_.initial_counts.assign(enabled ? class_counts_.size() : 0, std::nullopt);
-        if (enabled)
-            for (lattice::Index index{}; index < source_eligible_.size(); ++index)
-                for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
-                    if (auto const key{ slot_storage_.key(index, slot) }; key != RateClassKey{})
+        updates_.initial_counts.assign(class_counts_enabled() ? class_counts_.size() : 0, std::nullopt);
+        if (not class_counts_enabled()) return;
+
+        for (lattice::Index index{}; index < source_eligible_.size(); ++index)
+        {
+            if (not source_eligible_[index]) continue;
+            model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
+                if (not enabled[id]) return;
+                using Process = std::remove_cvref_t<decltype(process)>;
+                auto const& record{slot_storage_.template get<Process>(index)};
+                for (SlotId slot{}; slot < Process::slot_count; ++slot)
+                    if (auto const key{record.key(slot)}; key != RateClassKey{})
                         ++class_counts_[key];
-        class_counts_enabled_ = enabled;
+            });
+        }
     }
 
     template <class Model_>
@@ -478,7 +487,7 @@ namespace kmc
             if (class_counts_.size() < kinetics.kinetic_classes().size())
             {
                 class_counts_.resize(kinetics.kinetic_classes().size());
-                if (class_counts_enabled_) updates_.initial_counts.resize(class_counts_.size());
+                if (class_counts_enabled()) updates_.initial_counts.resize(class_counts_.size());
             }
 
             return registered;

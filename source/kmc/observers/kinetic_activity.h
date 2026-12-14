@@ -70,7 +70,7 @@ namespace kmc::observers
         };
 
         std::string_view name() const override { return "kinetic_activity"; }
-        bool requires_class_counts() const override { return true; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
 
         void initialize(Simulation_ const& simulation) override
         {

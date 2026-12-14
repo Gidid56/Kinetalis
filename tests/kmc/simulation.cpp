@@ -433,6 +433,29 @@ namespace
             counting_again.add<StopWithoutStepping>(true);
             ut::expect(simulation.run(counting_again) == simulation::Status::analysed);
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
+
+            // Reconfigure an already populated catalogue without taking a step.
+            for (auto process : {ProcessId{1}, ProcessId{2}})
+            {
+                TestSimulation::AnalysisPlan selective;
+                selective.add<StopWithoutStepping>(true, process);
+                ut::expect(kmc::requires_class_counts(selective));
+                ut::expect(simulation.run(selective) == simulation::Status::analysed);
+                ut::expect(simulation.class_counts_enabled(process));
+                ut::expect(not simulation.class_counts_enabled(ProcessId{3} - process));
+                expect_reference_state(simulation, setup.model.processes(), simulation.step());
+            }
+
+            // Independent observer subscriptions are combined by union.
+            TestSimulation::AnalysisPlan combined;
+            combined.add<StopWithoutStepping>(true, ProcessId{1});
+            combined.add<TrackClassCounts>();
+            ut::expect(simulation.run(combined) == simulation::Status::analysed);
+            ut::expect(simulation.class_counts_enabled(1));
+            ut::expect(simulation.class_counts_enabled(2));
+            expect_reference_state(simulation, setup.model.processes(), simulation.step());
+            ut::expect(logical_slot_keys(simulation) == keys_before);
+            ut::expect(simulation.rate_tree().rate_sum() == rate_before);
         };
 
         "changed class keys contain exactly the net population changes"_test = [] {
@@ -445,7 +468,12 @@ namespace
                 bool observes_snapshots() const override { return false; }
                 bool observes_selected() const override { return true; }
                 bool observes_processed() const override { return true; }
-                bool requires_class_counts() const override { return true; }
+                explicit Verify(ProcessId process) : process_{process} {}
+                ProcessId process_{};
+                bool requires_class_counts(kmc::ProcessId id) const override
+                {
+                    return process_ == ProcessId{} or process_ == id;
+                }
                 void initialize(TestSimulation const& simulation) override { sim = &simulation; }
                 void observe_selected(event::Record const& record) override
                 {
@@ -463,16 +491,38 @@ namespace
                     auto actual{sim->changed_class_keys()};
                     std::ranges::sort(actual);
                     ut::expect(actual == expected);
+                    for (auto key : actual)
+                        ut::expect(requires_class_counts(sim->kinetics().kinetic_classes()[key].process));
+                    expect_reference_state(*sim, sim->model().processes(), sim->step());
                     ++events;
                 }
             };
-            TestSimulation simulation{make_setup()};
-            TestSimulation::AnalysisPlan plan;
-            auto& verify{plan.add<Verify>()};
-            plan.add<simulation::limit::Steps>().set_limit(40);
-            plan.add<simulation::limit::Rejections>().set_limit(4096);
-            ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(verify.events == 40u);
+            auto setup{make_setup()};
+            TestSimulation reference{setup};
+            TestSimulation::AnalysisPlan plain;
+            plain.add<simulation::limit::Steps>().set_limit(40);
+            plain.add<simulation::limit::Rejections>().set_limit(4096);
+            ut::expect(reference.run(plain) == simulation::Status::analysed);
+
+            for (auto process : {ProcessId{0}, ProcessId{1}, ProcessId{2}})
+            {
+                TestSimulation simulation{setup};
+                TestSimulation::AnalysisPlan plan;
+                auto& verify{plan.add<Verify>(process)};
+                plan.add<simulation::limit::Steps>().set_limit(40);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(verify.events == 40u);
+                for (ProcessId id{1}; id <= TestModel::Processes::process_count; ++id)
+                    ut::expect(simulation.class_counts_enabled(id) ==
+                        (process == ProcessId{} or process == id));
+                ut::expect(simulation.time() == reference.time());
+                ut::expect(simulation.attempts() == reference.attempts());
+                ut::expect(simulation.rng().state() == reference.rng().state());
+                ut::expect(logical_slot_keys(simulation) == logical_slot_keys(reference));
+                for (auto site : simulation.microstate().sites())
+                    ut::expect(site.element() == reference.microstate().element(site.index()));
+            }
         };
 
         "initial static kinetic-class tables and block rates match a full reconstruction"_test = [] {

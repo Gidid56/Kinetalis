@@ -108,9 +108,13 @@ public:
 
 private:
     std::string_view name() const override { return "regime"; }
-    bool requires_class_counts() const override
+    bool detects_arrest() const
     {
         return (marker_conditions_ & Condition::arrested) != Condition::none;
+    }
+    bool requires_class_counts(kmc::ProcessId id) const override
+    {
+        return detects_arrest() and Model::Processes::categories()[id - 1] == Event::dissolution;
     }
     std::string settings() const override;
 

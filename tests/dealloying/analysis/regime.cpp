@@ -99,19 +99,26 @@ namespace
                 {
                     auto setup{make_setup()};
                     setup.geometry->periodic_boundaries = periodic;
-                    TestSimulation sim{setup}, minimal{setup};
-                    TestSimulation::AnalysisPlan plan, reference_plan;
+                    TestSimulation sim{setup}, minimal{setup}, selective{setup};
+                    TestSimulation::AnalysisPlan plan, reference_plan, selective_plan;
                     auto& phases{plan.add<Phases>().set_resolution({7, 1.0})};
                     auto& surface{plan.add<kmc::observers::Surface>().set_resolution({7, 1.0})};
                     auto& flux{plan.add<EventFlux>().set_resolution({7, 1.0})};
                     auto& regime{plan.add<Regime>().set_resolution({7, 1.0})};
-                    regime.set_marker_conditions(Condition::arrested | Condition::porous | Condition::bifurcated)
-                        .set_threshold(Condition::arrested, 0.5)
-                        .set_threshold(Condition::porous, 0.99)
-                        .set_threshold(Condition::bifurcated, 1.0);
-                    if (passivation)
-                        regime.set_marker_conditions(Condition::passivated)
-                            .set_threshold(Condition::passivated, 0.005);
+                    auto configure = [passivation](Regime& observer) {
+                        observer.set_marker_conditions(Condition::arrested | Condition::porous | Condition::bifurcated)
+                            .set_threshold(Condition::arrested, 0.5)
+                            .set_threshold(Condition::porous, 0.99)
+                            .set_threshold(Condition::bifurcated, 1.0);
+                        if (passivation)
+                            observer.set_marker_conditions(Condition::passivated)
+                                .set_threshold(Condition::passivated, 0.005);
+                    };
+                    configure(regime);
+                    auto& selective_regime{selective_plan.add<Regime>().set_resolution({7, 1.0})};
+                    configure(selective_regime);
+                    selective_plan.add<simulation::limit::Steps>().set_limit(40);
+                    selective_plan.add<simulation::limit::Rejections>().set_limit(4096);
                     plan.add<simulation::limit::Steps>().set_limit(40);
                     plan.add<simulation::limit::Rejections>().set_limit(4096);
                     reference_plan.add<simulation::limit::Steps>().set_limit(40);
@@ -179,6 +186,25 @@ namespace
                     ut::expect(regime.snapshots()[Condition::none].has_value());
                     if (regime.snapshots()[Condition::none])
                         same_data(*regime.snapshots()[Condition::none], terminal);
+
+                    ut::expect(selective.run(selective_plan) == simulation::Status::analysed);
+                    for (kmc::ProcessId id{1}; id <= Model::Processes::process_count; ++id)
+                        ut::expect(selective.class_counts_enabled(id) ==
+                            (Model::Processes::categories()[id - 1] == dealloying::Event::dissolution));
+                    ut::expect(selective.time() == sim.time());
+                    ut::expect(selective.attempts() == sim.attempts());
+                    ut::expect(selective.rng().state() == sim.rng().state());
+                    ut::expect(selective_regime.dissolution_flux() == regime.dissolution_flux());
+                    ut::expect(selective_regime.maximum_dissolution_flux() == regime.maximum_dissolution_flux());
+                    ut::expect(selective_regime.maximum_surface_excess() == regime.maximum_surface_excess());
+                    ut::expect(selective_regime.reached_conditions() == regime.reached_conditions());
+                    for (auto condition : magic_enum::enum_values<Condition>())
+                    {
+                        auto const& actual{selective_regime.snapshots()[condition]};
+                        auto const& reference{regime.snapshots()[condition]};
+                        ut::expect(actual.has_value() == reference.has_value());
+                        if (actual and reference) same_data(*actual, *reference);
+                    }
                 }
         };
 

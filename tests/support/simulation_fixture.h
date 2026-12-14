@@ -322,7 +322,7 @@ namespace test::simulation_fixture
         auto const& counts{ simulation.class_counts() };
         ut::expect(ut::eq(counts.size(), classes.size()));
         for (std::size_t key{}; key < counts.size(); ++key)
-            if (simulation.class_counts_enabled())
+            if (simulation.class_counts_enabled(classes[key].process))
                 ut::expect(ut::eq(counts[key], expected_counts[key]))
                     << "kinetic class count key " << key << ", step " << step;
             else
@@ -355,7 +355,7 @@ namespace test::simulation_fixture
         { this->set_resolution({1, 1.0}); }
 
         std::string_view name() const override { return "kmc-integration-test"; }
-        bool requires_class_counts() const override { return true; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
         bool observes_stopping() const override { return true; }
         bool stop_requested(Simulation_ const&) const override { return last_step_ >= target_; }
 
@@ -451,7 +451,7 @@ namespace test::simulation_fixture
     template <class Simulation_>
     struct TrackClassCounts final : kmc::Observer<Simulation_>
     {
-        bool requires_class_counts() const override { return true; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
         bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "track-class-counts"; }
     };
@@ -459,15 +459,20 @@ namespace test::simulation_fixture
     template <class Simulation_>
     struct StopWithoutStepping final : kmc::Observer<Simulation_>
     {
-        explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }
+        explicit StopWithoutStepping(bool track_counts, kmc::ProcessId process = {})
+            : track_counts_{track_counts}, process_{process} {}
 
-        bool requires_class_counts() const override { return track_counts_; }
+        bool requires_class_counts(kmc::ProcessId id) const override
+        {
+            return track_counts_ and (process_ == kmc::ProcessId{} or process_ == id);
+        }
         bool observes_stopping() const override { return true; }
         bool stop_requested(Simulation_ const&) const override { return true; }
         std::string_view name() const override { return "stop-without-stepping"; }
 
     private:
         bool track_counts_{};
+        kmc::ProcessId process_{};
     };
 
     template <class Simulation_>

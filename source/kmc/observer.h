@@ -19,7 +19,8 @@ namespace kmc
         virtual bool observes_accepted_selection() const { return observes_selected(); }
         virtual bool observes_rejected_selection() const { return observes_selected(); }
         virtual bool observes_processed() const { return false; }
-        virtual bool requires_class_counts() const { return false; }
+        // Request populations for a one-based process ID.
+        virtual bool requires_class_counts(ProcessId) const { return false; }
     };
 
     struct Snapshot
@@ -38,11 +39,15 @@ namespace kmc
     };
 
     // A configuration query does not require constructing event dispatch lists.
-    inline bool requires_class_counts(auto const& plan)
+    template <class Plan_>
+    bool requires_class_counts(Plan_ const& plan)
     {
+        using Processes = typename Plan_::Simulation::Model::Processes;
         return std::ranges::any_of(plan, [](auto const& observer) {
-            auto const* events = dynamic_cast<EventObserver const*>(observer.get());
-            return events and events->requires_class_counts();
+            if (auto const* events = dynamic_cast<EventObserver const*>(observer.get()))
+                for (ProcessId id{1}; id <= Processes::process_count; ++id)
+                    if (events->requires_class_counts(id)) return true;
+            return false;
         });
     }
 }

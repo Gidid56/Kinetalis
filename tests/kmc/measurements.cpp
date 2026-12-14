@@ -319,7 +319,7 @@ namespace
                     typename Activity::Data activity{}, last_activity{};
                     std::string_view name() const override { return "direct_observer_integration"; }
                     bool observes_selected() const override { return true; }
-                    bool requires_class_counts() const override { return true; }
+                    bool requires_class_counts(kmc::ProcessId) const override { return true; }
 
                     void initialize(Sim const& simulation) override
                     {
