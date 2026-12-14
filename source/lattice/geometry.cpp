@@ -207,8 +207,7 @@ std::format_context::iterator std::formatter<lattice::Geometry>::format(
         "Shape vectors\n{:nm}\n"
         "\n[Neighbor counts]\n",
         geometry.unit_cell(), geometry.orientation(),
-        geometry.periodic_boundaries() == math::Axis::none
-            ? std::string{ "none" } : std::string{ magic_enum::enum_flags_name(geometry.periodic_boundaries()) },
+        magic_enum::enum_flags_name(geometry.periodic_boundaries()),
         geometry.neighbor_cutoff(), geometry.size(),
         geometry.has_positions(), geometry.has_basis_indices(),
         geometry.shape().center(), geometry.shape().parameters(), geometry.shape().vectors()) };

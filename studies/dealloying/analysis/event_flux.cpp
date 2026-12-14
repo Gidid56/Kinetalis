@@ -23,9 +23,7 @@ void EventFlux::initialize(Simulation const& simulation)
         if (event != Event::none)
             std::format_to(
                 std::back_inserter(header),
-                ",{}_flux/Hz,{}_relative_flux",
-                magic_enum::enum_name(event),
-                magic_enum::enum_name(event));
+                ",{0}_flux/Hz,{0}_relative_flux", event);
 
     header += '\n';
 

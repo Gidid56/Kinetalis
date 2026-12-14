@@ -28,23 +28,23 @@ namespace kmc::observers
 
         void finalize(Simulation_ const& simulation) override
         {
-            if (root_.empty()) return;
-            auto const& kinetics{
-                simulation
-                    .model().kinetics()
-            };
+            if (root_.empty())
+                return;
+
+            auto const& kinetics{ simulation.kinetics() };
+            auto const& classes{ kinetics.kinetic_classes() };
 
             std::string csv{ std::format("key:class,{},rate/Hz\n",
                 DescriptorFormat<Descriptor>::header()) };
-            for (std::size_t i{ 1 }; i < kinetics.kinetic_classes().size(); ++i)
+            for (std::size_t i{ 1 }; i < classes.size(); ++i)
             {
                 auto const key{ static_cast<kmc::RateClassKey>(i) };
-                if (not kinetics.kinetic_classes()[i].is_initialized())
+                if (not classes[i].is_initialized())
                     continue;
 
                 std::format_to(std::back_inserter(csv), "{},{},{:v:Hz}\n",
                     i, DescriptorFormat<Descriptor>::row(kinetics.descriptor(key)),
-                    kinetics.kinetic_classes()[i].rate);
+                    classes[i].rate);
             }
             utility::file::write<utility::file::Type::csv>((root_ / name()), csv);
         }

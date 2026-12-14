@@ -25,7 +25,7 @@ namespace kmc::observers
             std::size_t samples{};
         };
 
-        void reset(Time time, std::size_t size)
+        void reset(kmc::Time time, std::size_t size)
         {
             last_time_ = time;
             states_.assign(size, {});
@@ -47,7 +47,7 @@ namespace kmc::observers
             state.weight = intensity;
         }
 
-        void sample(Time time, Rate intensity)
+        void sample(kmc::Time time, Rate intensity)
         {
             const auto delta{ time - last_time_ };
             last_time_ = time;
@@ -134,7 +134,7 @@ namespace kmc::observers
             step_factor_ = time_factor_ = 0.0;
         }
 
-        Time last_time_{};
+        kmc::Time last_time_{};
         std::vector<State> states_;
         double step_factor_{}, time_factor_{};
         physics::quantity::TimeDifference residence_time_{};

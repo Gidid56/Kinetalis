@@ -121,7 +121,7 @@ namespace utility::file
     {
         std::vector<std::filesystem::path> result;
 
-        auto const extension{ std::format(".{}", magic_enum::enum_name(type)) };
+        auto const extension{ std::format(".{}", type) };
 
         for (auto const& entry : std::filesystem::recursive_directory_iterator{ root })
             if (entry.is_regular_file() and entry.path().extension() == extension)

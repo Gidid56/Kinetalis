@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "regime.h"
+#include <algorithm>
 #include <cassert>
 
 #include "kmc/simulation.h"
@@ -19,28 +20,20 @@ using enum Phases::Phase;
 
 std::string Regime::settings() const
 {
-    auto format_conditions = [](Condition conditions) {
-        return conditions == Condition::none ? std::string{ magic_enum::enum_name(conditions) }
-                                             : magic_enum::enum_flags_name(conditions);
-    };
-    auto text = std::format(
+    auto text{ std::format(
         "stop_conditions = {}\n"
         "marker_conditions = {}\n",
-        format_conditions(stop_conditions_),
-        format_conditions(marker_conditions_));
+        magic_enum::enum_flags_name(stop_conditions_),
+        magic_enum::enum_flags_name(marker_conditions_)) };
 
     auto append_parameters = [&](std::string_view name, auto const& parameters) {
-        bool first{ true };
+        std::string entries;
         for (auto condition : magic_enum::enum_values<Condition>())
             if (auto const& value{ parameters[condition] })
-            {
-                if (first)
-                {
-                    text += std::format("{}:\n", name);
-                    first = false;
-                }
-                text += std::format("  {} = {}\n", condition, *value);
-            }
+                std::format_to(std::back_inserter(entries), "  {} = {}\n", condition, *value);
+
+        if (not entries.empty())
+            text += std::format("{}:\n{}", name, entries);
     };
 
     append_parameters("thresholds", thresholds_);
@@ -288,8 +281,7 @@ void Regime::snapshot(Simulation const& kmc)
     auto const pore_volume{ lattice_volume_ * pore_fraction() };
     const auto radius_to_length{ sphere::radius(pore_volume) / pore_length_ };
     const auto surface_excess{ radius_to_length * 4. / 3. - 1.0 };
-    if (surface_excess > max_surface_excess_)
-        max_surface_excess_ = surface_excess.value();
+    max_surface_excess_ = std::max(max_surface_excess_, surface_excess.value());
 
     update_conditions(kmc, radius_to_length.value());
     update_history();
@@ -310,10 +302,7 @@ void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
 
 void Regime::update_history()
 {
-    std::optional<Fraction> max_lookback;
-    for (auto const& period : lookback_periods_)
-        if (period and (not max_lookback or *period > *max_lookback))
-            max_lookback = period;
+    const auto max_lookback{ std::ranges::max(lookback_periods_) };
 
     if (not max_lookback)
         return;
@@ -349,7 +338,7 @@ void Regime::finalize(Simulation const& kmc)
         std::format_to(
             std::back_inserter(text),
             "{},{},{:v:}",
-            magic_enum::enum_name(condition),
+            condition,
             data.step,
             data.time);
 
@@ -414,10 +403,8 @@ bool Regime::is_passivated() const
 
 bool Regime::is_arrested() const
 {
-    if (auto relative{ relative_dissolution_flux() })
-        return *relative < thresholds_.at(Condition::arrested).value();
-
-    return false;
+    const auto relative{ relative_dissolution_flux() };
+    return relative and *relative < thresholds_.at(Condition::arrested).value();
 }
 
 void Regime::record(Condition condition, Phases::Data const& data)

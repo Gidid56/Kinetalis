@@ -23,7 +23,10 @@ namespace kmc::observers
     class KineticStatistics : public kmc::Observer<Simulation_>
     {
     public:
-        explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root } {}
+        explicit KineticStatistics(std::filesystem::path const& root = {}) : root_{ root }
+        {
+            enabled_.fill(true);
+        }
         using Model = typename Simulation_::Model;
 
         using Outcome = kmc::event::Outcome;
@@ -122,18 +125,13 @@ namespace kmc::observers
 
         std::string settings() const override
         {
-            std::string result{ "outcomes =" };
-            bool first{ true };
+            std::string outcomes;
             for (auto outcome : magic_enum::enum_values<Outcome>())
                 if (enabled_[outcome])
-                {
-                    std::format_to(std::back_inserter(result),
-                        "{}{}", first ? " " : ", ", magic_enum::enum_name(outcome));
-                    first = false;
-                }
-            if (first)
-                result += " none";
-            return result;
+                    std::format_to(std::back_inserter(outcomes),
+                        "{}{}", outcomes.empty() ? "" : ", ", outcome);
+
+            return std::format("outcomes = {}", outcomes.empty() ? "none" : outcomes);
         }
 
         void initialize(Simulation_ const& simulation) override
@@ -174,11 +172,7 @@ namespace kmc::observers
         void snapshot(Simulation_ const& simulation) override
         {
             if (enabled_[Outcome::active])
-            {
-                auto& active{ counts_[Outcome::active] };
-                auto const& counts{ simulation.class_counts() };
-                active.assign(counts.begin(), counts.end());
-            }
+                counts_[Outcome::active] = simulation.class_counts();
 
             if (root_.empty())
                 return;
@@ -199,12 +193,7 @@ namespace kmc::observers
         }
 
         Model const* model_{};
-        enums::array<Outcome, bool> enabled_ = [] {
-            enums::array<Outcome, bool> enabled{};
-            for (auto outcome : magic_enum::enum_values<Outcome>())
-                enabled[outcome] = true;
-            return enabled;
-        }();
+        enums::array<Outcome, bool> enabled_{};
         enums::array<Outcome, std::vector<std::size_t>> counts_{};
         std::filesystem::path root_;
     };

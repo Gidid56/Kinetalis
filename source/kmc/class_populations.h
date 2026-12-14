@@ -77,7 +77,7 @@ namespace kmc
         {
             std::erase_if(changes_, [this](RateClassKey key) {
                 auto& initial{ initial_[key] };
-                assert(initial.has_value());
+                assert(initial);
                 const bool unchanged{ *initial == counts_[key] };
                 initial.reset();
                 return unchanged;

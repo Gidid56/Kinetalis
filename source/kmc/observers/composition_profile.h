@@ -25,7 +25,7 @@ namespace kmc::observers
         void describe(simulation::Observables& out) const override
         {
             using namespace physics::unit::literals;
-            auto& plot = out.profile("Composition profile", "Site fraction", "", std::string{magic_enum::enum_flags_name(axis_)}, "nm");
+            auto& plot = out.profile("Composition profile", "Site fraction", "", magic_enum::enum_flags_name(axis_), "nm");
             auto add = [&](Element element, std::string label) {
                 simulation::observable::Curve curve{std::move(label), {}, {}};
                 for (auto const& layer : layers_)
