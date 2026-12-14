@@ -85,7 +85,7 @@ namespace
         return result;
     }
 
-    void report(std::string_view label, Workload workload,
+    void report(std::string_view model, std::string_view algo, Workload workload,
         std::vector<Measurement> const& samples)
     {
         const auto mean{ std::accumulate(samples.begin(), samples.end(), 0.,
@@ -106,8 +106,8 @@ namespace
             : "-" };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
 
-        std::println("{:<15} {:>10} {:<9} {:>21} {:>10} {:>12.2f}",
-            label, first.sites, workload == Workload::minimal ? "minimal" : "analysis",
+        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12.2f}",
+            model, algo, first.sites, workload == Workload::minimal ? "minimal" : "analysis",
             std::format("{:.2f} +/- {:.2f}", mean, deviation),
             rejection, static_cast<double>(resident) / first.sites);
     }
@@ -121,7 +121,7 @@ namespace
 
     // Factory return type determines the simulation; no runtime model registry.
     template <class Model_, class Factory_>
-    void benchmark(std::string_view label, simulation::Setup<Model_> setup, Factory_ factory,
+    void benchmark(std::string_view model, simulation::Setup<Model_> setup, Factory_ factory,
         simulation::Step target = target_steps)
     {
         using Plan = decltype(factory(fs::path{}));
@@ -150,7 +150,7 @@ namespace
         }
 
         for (std::size_t i{}; i < profiles.size(); ++i)
-            report(label, profiles[i], samples[i]);
+            report(model, Simulation::algorithm_name, profiles[i], samples[i]);
     }
 }
 
@@ -159,17 +159,14 @@ int main()
     try
     {
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
-        std::println("{:<15} {:>10} {:<9} {:>21} {:>10} {:>12}",
-            "Case", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
-        std::println("{}", std::string(82, '-'));
+        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12}",
+            "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(93, '-'));
 
         namespace d = studies::dealloying;
-        benchmark("dealloying-5", d::setups::internal_cavity(.10, .86_V, 300_K, 5_nm),
-            d::analysis::plans::statistics);
-        benchmark("dealloying-10", d::setups::internal_cavity(.10, .86_V, 300_K, 10_nm),
-            d::analysis::plans::statistics);
-        benchmark("dealloying-20", d::setups::internal_cavity(.10, .86_V, 300_K, 20_nm),
-            d::analysis::plans::statistics);
+        for (auto size : { 20_nm, 40_nm, 80_nm })
+            benchmark("dealloying", d::setups::internal_cavity(.10, .86_V, 300_K, size),
+                d::analysis::plans::statistics);
 
         namespace m = studies::magnetism;
         using Model = m::Model<microstate::spin::Heisenberg, m::hamiltonian::Classical>;

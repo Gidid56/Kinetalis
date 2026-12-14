@@ -20,11 +20,9 @@ The executable runs every case sequentially, with both minimal and analysis prof
 
 The benchmark uses existing study setup and analysis-plan factories. It does not duplicate physical models.
 
-| Case | Setup | Sampling limit per run |
+| Model | Setup | Sampling limit per run |
 |---|---|---:|
-| dealloying-5 | Ag–Au internal cavity, 5 nm | 100,000 accepted steps |
-| dealloying-10 | Ag–Au internal cavity, 10 nm | 100,000 accepted steps |
-| dealloying-20 | Ag–Au internal cavity, 20 nm | 100,000 accepted steps |
+| dealloying | Ag–Au internal cavity, 20, 40 and 80 nm | 100,000 accepted steps each |
 | heisenberg | Classical chiral Heisenberg, 20 nm FCC | 1,000,000 attempts |
 | zgb | 200 × 200 square lattice, CO fraction 0.45 | 100,000 accepted steps |
 | ruo2 | RuO₂(110), 32 × 32 two-site cells | 100,000 accepted steps |
@@ -47,7 +45,7 @@ The dealloying statistics plan includes phases, event flux, surface, kinetic sta
 
 ## Reported metrics
 
-Each case has two rows (minimal and analysis) in one table. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
+Each setup has two rows (minimal and analysis) in one table, identified by model, algorithm and lattice site count. The sampling coordinate is an accepted KMC step or a Metropolis attempt.
 
 - Time per sampling step in ns, arithmetic mean ± sample standard deviation over the measured runs. Timing uses `sim.run_duration()`, excluding geometry construction, initialization and callbacks outside the timed loop.
 - Rejection fraction in percent. Repeated and paired runs have identical accepted and attempted counts; zero denotes no rejected proposals.
