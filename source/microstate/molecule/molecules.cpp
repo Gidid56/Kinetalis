@@ -53,7 +53,8 @@ namespace microstate
         std::size_t atom_count{};
         for (auto id : occupations_)
         {
-            if (id == molecule::vacant) continue;
+            if (id == molecule::vacant)
+                continue;
             atom_count += species_->definition(id).sites().size();
         }
 
@@ -65,7 +66,8 @@ namespace microstate
         for (std::size_t index{}; index < size(); ++index)
         {
             const auto id{ occupations_[index] };
-            if (id == molecule::vacant) continue;
+            if (id == molecule::vacant)
+                continue;
             auto const atoms{ species_->definition(id).sites() };
             for (std::size_t atom_index{}; atom_index < atoms.size(); ++atom_index)
             {

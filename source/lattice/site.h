@@ -22,9 +22,9 @@ namespace lattice
             constexpr Index operator*() const noexcept { return static_cast<Index>(position); }
             constexpr Index operator[](difference_type offset) const noexcept { return *(*this + offset); }
             constexpr SiteIndexIterator& operator++() noexcept { ++position; return *this; }
-            constexpr SiteIndexIterator operator++(int) noexcept { auto old{*this}; ++*this; return old; }
+            constexpr SiteIndexIterator operator++(int) noexcept { auto old{ *this }; ++*this; return old; }
             constexpr SiteIndexIterator& operator--() noexcept { --position; return *this; }
-            constexpr SiteIndexIterator operator--(int) noexcept { auto old{*this}; --*this; return old; }
+            constexpr SiteIndexIterator operator--(int) noexcept { auto old{ *this }; --*this; return old; }
             constexpr SiteIndexIterator& operator+=(difference_type offset) noexcept { position += offset; return *this; }
             constexpr SiteIndexIterator& operator-=(difference_type offset) noexcept { position -= offset; return *this; }
             friend constexpr SiteIndexIterator operator+(SiteIndexIterator iterator, difference_type offset) noexcept { return iterator += offset; }
@@ -39,7 +39,7 @@ namespace lattice
     constexpr auto site_indices(Index count) noexcept
     {
         return std::ranges::subrange{detail::SiteIndexIterator{},
-            detail::SiteIndexIterator{static_cast<std::ptrdiff_t>(count)}};
+            detail::SiteIndexIterator{ static_cast<std::ptrdiff_t>(count) }};
     }
 }
 

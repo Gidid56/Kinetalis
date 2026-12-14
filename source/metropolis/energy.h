@@ -26,7 +26,7 @@ namespace metropolis
         using Microstate = typename Simulation_::Microstate;
         using Proposal = typename Simulation_::Model::Proposal;
 
-        explicit Energy(std::filesystem::path const& root = {}) : root_{root} {}
+        explicit Energy(std::filesystem::path const& root = {}) : root_{ root } {}
 
         Quantity total() const noexcept { return total_; }
 
@@ -47,7 +47,7 @@ namespace metropolis
         static double electron_volts(Quantity energy)
         {
             using namespace physics::unit::literals;
-            return (energy / Quantity{1_eV}).value();
+            return (energy / Quantity{ 1_eV }).value();
         }
 
         void initialize(Simulation_ const& sim) override
@@ -67,7 +67,8 @@ namespace metropolis
 
         void snapshot(Simulation_ const& sim) override
         {
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             utility::file::append<utility::file::Type::csv>(root_ / name(),
                 std::format("{},{},{:v:eV;.17g},{:v:eV;.17g}\n", sim.attempts(), sim.sweeps(),
                     total_, mean()));

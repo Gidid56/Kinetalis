@@ -27,9 +27,9 @@ namespace batch
     using enum file::Type;
 
     Runner::Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose)
-        : results_path_{std::move(results_path)},
-          concurrency_count_{concurrency_count},
-          verbose_{verbose}
+        : results_path_{ std::move(results_path) },
+          concurrency_count_{ concurrency_count },
+          verbose_{ verbose }
     {
         if (concurrency_count == 0)
             throw std::invalid_argument{"Batch concurrency must be positive."};
@@ -99,7 +99,7 @@ namespace batch
             for (std::size_t replicate_index{}; replicate_index < replicate_count_;
                 ++replicate_index)
             {
-                seeds_[sample_index({setup_index, replicate_index})] = replicate_rng.generate_seed();
+                seeds_[sample_index({ setup_index, replicate_index })] = replicate_rng.generate_seed();
             }
         }
     }
@@ -159,7 +159,7 @@ namespace batch
 
         for (std::size_t index{}; index < seeds_.size(); ++index)
         {
-            const auto address{sample_address(index)};
+            const auto address{ sample_address(index) };
             std::format_to(
                 std::back_inserter(text),
                 "{},{},{},{}\n",
@@ -208,17 +208,19 @@ namespace batch
 
     bool Runner::dispatch(campaign::Base const& campaign, Sample& sample)
     {
-        std::scoped_lock lock{dispatch_mutex_};
-        if (next_sample_ >= sample_count()) return false;
+        std::scoped_lock lock{ dispatch_mutex_ };
+        if (next_sample_ >= sample_count())
+            return false;
 
         // Dispatch setup-major while preserving sample IDs and seed ordering.
-        const auto dispatch_index{next_sample_++};
-        sample.address = {dispatch_index / replicate_count_, dispatch_index % replicate_count_};
-        const auto address{sample.address};
+        const auto dispatch_index{ next_sample_++ };
+        sample.address = { dispatch_index / replicate_count_, dispatch_index % replicate_count_ };
+        const auto address{ sample.address };
 
         if (terminal_)
             terminal_->report(sample_index(address), sample::State::running, sample_name(address));
-        if (address.replicate == 0) dispatch_geometry_.reset();
+        if (address.replicate == 0)
+            dispatch_geometry_.reset();
         if (not dispatch_geometry_)
             dispatch_geometry_ = campaign.create_geometry(address.setup, observer_storage_);
 
@@ -235,9 +237,10 @@ namespace batch
             Sample sample;
             try
             {
-                if (not dispatch(campaign, sample)) return;
-                const auto index{sample_index(sample.address)};
-                const auto path{sample_path(sample.address)};
+                if (not dispatch(campaign, sample))
+                    return;
+                const auto index{ sample_index(sample.address) };
+                const auto path{ sample_path(sample.address) };
                 std::filesystem::create_directories(path);
                 campaign.run_sample(sample.address.setup, seeds_[index], path, std::move(sample.geometry));
                 if (terminal_)
@@ -277,7 +280,7 @@ namespace batch
 
     Runner::Address Runner::sample_address(std::size_t index) const
     {
-        return {index % setup_count_, index / setup_count_};
+        return { index % setup_count_, index / setup_count_ };
     }
 
     std::size_t Runner::sample_index(Address address) const

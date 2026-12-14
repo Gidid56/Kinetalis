@@ -7,7 +7,7 @@
 namespace microstate
 {
     template <spin::IsValue Spin_>
-    Spins<Spin_>::Spins(lattice::SharedGeometry geometry) : geometry_{std::move(geometry)}
+    Spins<Spin_>::Spins(lattice::SharedGeometry geometry) : geometry_{ std::move(geometry) }
     {
         if (not geometry_)
             throw std::invalid_argument{"Spin microstate requires a geometry."};
@@ -16,7 +16,7 @@ namespace microstate
 
     template <spin::IsValue Spin_>
     Spins<Spin_>::Spins(lattice::Specification specification)
-        : Spins{std::make_shared<lattice::Geometry const>(std::move(specification))} {}
+        : Spins{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
 
     template <spin::IsValue Spin_>
     void Spins<Spin_>::fill(Value value)
@@ -30,7 +30,7 @@ namespace microstate
         for (auto& value : spins_)
         {
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                value = rng.coin_flip() ? Value{1} : Value{-1};
+                value = rng.coin_flip() ? Value{ 1 } : Value{ -1 };
             else
                 value = rng.direction<Value::size(), float>();
         }
@@ -40,27 +40,27 @@ namespace microstate
     std::string Spins<Spin_>::to_xyz_file(std::size_t precision) const
     {
         using namespace physics::unit::literals;
-        constexpr auto unit{0.1_nm};
-        auto const& positions{geometry().positions()};
+        constexpr auto unit{ 0.1_nm };
+        auto const& positions{ geometry().positions() };
         std::string text;
         text.reserve(256 + 96 * size());
         xyz::append_header(text, geometry(), size(),
             "species:S:1:pos:R:3:id:I:1:spin:R:3", label_, precision);
-        auto output{std::back_inserter(text)};
+        auto output{ std::back_inserter(text) };
         for (std::size_t i{}; i < size(); ++i)
         {
             std::format_to(output, "X\t");
             for (const double coordinate : (positions[i] / unit).values())
                 std::format_to(output, "{:.{}g} ", coordinate, precision);
 
-            auto const& value{spins_[i]};
+            auto const& value{ spins_[i] };
             math::Vector<3> vector;
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                vector = math::Vector<3>{0., 0., static_cast<double>(value)};
+                vector = math::Vector<3>{ 0., 0., static_cast<double>(value) };
             else if constexpr (std::same_as<Value, microstate::spin::XY>)
-                vector = math::Vector<3>{value.x().value(), value.y().value(), 0.};
+                vector = math::Vector<3>{ value.x().value(), value.y().value(), 0. };
             else
-                vector = math::Vector<3>{value.values()};
+                vector = math::Vector<3>{ value.values() };
 
             std::format_to(output, "{} {:.{}g} {:.{}g} {:.{}g}\n", i,
                 vector.x(), precision, vector.y(), precision, vector.z(), precision);

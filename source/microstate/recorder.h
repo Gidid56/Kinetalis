@@ -18,11 +18,11 @@ namespace microstate::format
 {
     struct XYZ
     {
-        static constexpr auto file_type{utility::file::Type::xyz};
-        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
+        static constexpr auto file_type{ utility::file::Type::xyz };
+        static constexpr auto geometry_storage{ lattice::geometry::Storage::positions };
 
         bool save_bulk{};
-        std::size_t precision{6};
+        std::size_t precision{ 6 };
 
         std::string settings() const
         {
@@ -44,7 +44,8 @@ namespace microstate::format
         // Always retain a full terminal state if regular snapshots omit bulk.
         std::optional<std::string> serialize_final(IsElementMicrostate auto const& state) const
         {
-            if (save_bulk) return std::nullopt;
+            if (save_bulk)
+                return std::nullopt;
             return state.to_xyz_file(true, precision);
         }
     };
@@ -68,7 +69,7 @@ namespace microstate
 
         template <class Format_>
         requires IsFormatFor<Format_, Microstate>
-        explicit Recorder(std::filesystem::path const& root, Format_ format) : root_{root}
+        explicit Recorder(std::filesystem::path const& root, Format_ format) : root_{ root }
         {
             std::string settings{std::format("format = {}", magic_enum::enum_name(Format_::file_type))};
             if constexpr (requires { format.settings(); })
@@ -81,7 +82,7 @@ namespace microstate
                 else if constexpr (requires {
                     { format.serialize_final(state) } -> std::same_as<std::optional<std::string>>;
                 })
-                    if (auto output{format.serialize_final(state)})
+                    if (auto output{ format.serialize_final(state) })
                         utility::file::write<Format_::file_type>(path, *output);
             };
             settings_ = std::move(settings);
@@ -100,7 +101,8 @@ namespace microstate
 
         void snapshot(Simulation_ const& simulation) override
         {
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             write_((root_ / name()) / utility::file::snapshot_name(this->snapshot_index(), ::simulation::sampling_step(simulation),
                 ::simulation::sampling_step_name<Simulation_>()),
                 simulation.microstate(), false);
@@ -108,7 +110,8 @@ namespace microstate
 
         void finalize(Simulation_ const& simulation) override
         {
-            if (root_.empty()) return;
+            if (root_.empty())
+                return;
             write_((root_ / name()) / "final", simulation.microstate(), true);
         }
 

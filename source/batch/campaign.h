@@ -65,7 +65,7 @@ namespace batch
             observer_settings(std::filesystem::path const& path) const override
         {
             auto plan = analysis_plan(path);
-            return {plan.output_resolution(), plan.settings(), plan.geometry_storage()};
+            return { plan.output_resolution(), plan.settings(), plan.geometry_storage() };
         }
 
         lattice::SharedGeometry create_geometry(std::size_t index,
@@ -80,7 +80,7 @@ namespace batch
             auto setup = setups[index];
             setup.seed = sample_seed;
             auto plan = analysis_plan(path);
-            Simulation_ simulation{setup, std::move(geometry)};
+            Simulation_ simulation{ setup, std::move(geometry) };
             simulation.run(plan);
         }
     };

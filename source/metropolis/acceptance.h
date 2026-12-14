@@ -17,7 +17,7 @@ namespace metropolis
     class Acceptance final : public simulation::Observer<Simulation_>
     {
     public:
-        explicit Acceptance(std::filesystem::path const& root = {}) : root_{root} {}
+        explicit Acceptance(std::filesystem::path const& root = {}) : root_{ root } {}
 
         std::optional<physics::Fraction> interval() const noexcept { return interval_; }
         std::optional<physics::Fraction> cumulative() const noexcept { return cumulative_; }
@@ -39,13 +39,14 @@ namespace metropolis
 
             static Counters capture(Simulation_ const& sim)
             {
-                return {sim.step(), sim.attempts()};
+                return { sim.step(), sim.attempts() };
             }
 
             std::optional<physics::Fraction> since(Counters const& previous) const
             {
-                const auto count{attempts - previous.attempts};
-                if (not count) return std::nullopt;
+                const auto count{ attempts - previous.attempts };
+                if (not count)
+                    return std::nullopt;
                 return physics::Fraction{
                     static_cast<double>(accepted - previous.accepted) /
                     static_cast<double>(count)};
@@ -70,7 +71,7 @@ namespace metropolis
 
         void snapshot(Simulation_ const& sim) override
         {
-            const auto current{Counters::capture(sim)};
+            const auto current{ Counters::capture(sim) };
             interval_ = current.since(previous_);
             cumulative_ = current.since(start_);
             previous_ = current;

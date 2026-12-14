@@ -79,7 +79,7 @@ namespace microstate
             if (element == Element::none)
                 return static_cast<Count>(geometry().neighbor_count(index) - environment.occupied());
 
-            if (auto const count{environment.cached_count(element)})
+            if (auto const count{ environment.cached_count(element) })
                 return *count;
 
             // Uncached species remain valid occupations.
@@ -90,7 +90,7 @@ namespace microstate
         void set_element(Index index, Element element)
         {
             assert(index < size());
-            auto& state{states_[index]};
+            auto& state{ states_[index] };
             if (state.element != element)
                 replace_element(state, element, geometry().neighbors(index));
         }
@@ -99,15 +99,16 @@ namespace microstate
         void set_element(Index index, Element element, lattice::NeighborRange neighbors)
         {
             assert(index < size());
-            auto& state{states_[index]};
+            auto& state{ states_[index] };
             if (state.element != element)
                 replace_element(state, element, neighbors);
         }
 
         void exchange(Index first, Index second)
         {
-            const auto previous{element(first)}, next{element(second)};
-            if (previous == next) return;
+            const auto previous{ element(first) }, next{ element(second) };
+            if (previous == next)
+                return;
             set_element(first, next);
             set_element(second, previous);
         }
@@ -115,8 +116,9 @@ namespace microstate
         void exchange(Index first, Index second, lattice::NeighborRange first_neighbors,
             lattice::NeighborRange second_neighbors)
         {
-            const auto previous{element(first)}, next{element(second)};
-            if (previous == next) return;
+            const auto previous{ element(first) }, next{ element(second) };
+            if (previous == next)
+                return;
             set_element(first, next, first_neighbors);
             set_element(second, previous, second_neighbors);
         }
@@ -358,7 +360,7 @@ namespace microstate
     std::string Elements<Environment_>::to_xyz_file(bool bulk, std::size_t precision) const
     {
         return microstate::element::to_xyz(geometry(), label_, bulk, precision, [this](Index index) {
-            return std::pair{element(index), coordination(index)};
+            return std::pair{ element(index), coordination(index) };
         });
     }
 }

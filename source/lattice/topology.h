@@ -20,7 +20,7 @@ namespace lattice
     public:
         NeighborRange() = default;
         NeighborRange(Index source, std::span<Index const> offsets)
-            : offsets_{offsets}, source_{source} {}
+            : offsets_{ offsets }, source_{ source } {}
 
         std::size_t size() const noexcept { return offsets_.size(); }
         Index operator[](std::size_t index) const noexcept { return source_ + offsets_[index]; }
@@ -37,15 +37,15 @@ namespace lattice
             using iterator_category = std::forward_iterator_tag;
 
             Iterator() = default;
-            Iterator(Index const* offset, Index source) : offset_{offset}, source_{source} {}
+            Iterator(Index const* offset, Index source) : offset_{ offset }, source_{ source } {}
             Index operator*() const noexcept { return source_ + *offset_; }
             Iterator& operator++() noexcept { ++offset_; return *this; }
-            Iterator operator++(int) noexcept { auto old{*this}; ++*this; return old; }
+            Iterator operator++(int) noexcept { auto old{ *this }; ++*this; return old; }
             bool operator==(Iterator const&) const = default;
         };
 
-        Iterator begin() const noexcept { return {offsets_.data(), source_}; }
-        Iterator end() const noexcept { return {offsets_.data() + offsets_.size(), source_}; }
+        Iterator begin() const noexcept { return { offsets_.data(), source_ }; }
+        Iterator end() const noexcept { return { offsets_.data() + offsets_.size(), source_ }; }
     };
 }
 
@@ -67,7 +67,7 @@ public:
     NeighborRange neighbors(Index index) const
     {
         assert(index < size());
-        return {index, stencils_[stencil_ids_[index]]};
+        return { index, stencils_[stencil_ids_[index]] };
     }
 
     // Both ranges share the same ordered stencil and remain valid for the
@@ -75,15 +75,16 @@ public:
     auto neighbors_with_directions(Index index) const
     {
         assert(index < size() and not directions_.empty());
-        const auto id{stencil_ids_[index]};
-        return std::pair{NeighborRange{index, stencils_[id]},
-            std::span<BondDirection const>{directions_[id]}};
+        const auto id{ stencil_ids_[index] };
+        return std::pair{NeighborRange{ index, stencils_[id] },
+            std::span<BondDirection const>{ directions_[id] }};
     }
 
     std::size_t stored_bond_direction_count() const noexcept
     {
         std::size_t count{};
-        for (auto const& directions : directions_) count += directions.size();
+        for (auto const& directions : directions_)
+            count += directions.size();
         return count;
     }
 

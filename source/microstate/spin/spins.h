@@ -37,21 +37,21 @@ namespace microstate::spin
     constexpr Precise<Value_> precise(Value_ const& value)
     {
         if constexpr (std::same_as<Value_, Ising>)
-            return physics::Factor{static_cast<double>(value)};
+            return physics::Factor{ static_cast<double>(value) };
         else
-            return Precise<Value_>{value};
+            return Precise<Value_>{ value };
     }
 
     // Embed scalar Ising and planar XY spin algebra in Cartesian space.
     // Also applies to accumulated spin totals, which need not be normalized.
     constexpr math::Vector<3, physics::Factor> cartesian(physics::Factor value)
     {
-        return {physics::Factor{}, physics::Factor{}, value};
+        return { physics::Factor{}, physics::Factor{}, value };
     }
 
     constexpr math::Vector<3, physics::Factor> cartesian(math::Vector<2, physics::Factor> const& value)
     {
-        return {value.x(), value.y(), physics::Factor{}};
+        return { value.x(), value.y(), physics::Factor{}};
     }
 
     constexpr math::Vector<3, physics::Factor> cartesian(math::Vector<3, physics::Factor> const& value)
@@ -91,7 +91,8 @@ namespace microstate
     private:
         static constexpr Value default_spin()
         {
-            if constexpr (std::same_as<Value, microstate::spin::Ising>) return 1;
+            if constexpr (std::same_as<Value, microstate::spin::Ising>)
+                return 1;
             else if constexpr (std::same_as<Value, microstate::spin::XY>) return Value::unit_x();
             else return Value::unit_z();
         }
@@ -105,8 +106,8 @@ namespace microstate
             }
             else
             {
-                const double norm_squared{microstate::spin::precise(value).norm_squared().value()};
-                constexpr double tolerance{8.0 * std::numeric_limits<float>::epsilon()};
+                const double norm_squared{ microstate::spin::precise(value).norm_squared().value() };
+                constexpr double tolerance{ 8.0 * std::numeric_limits<float>::epsilon() };
                 if (not std::isfinite(norm_squared) or std::abs(norm_squared - 1.0) > tolerance)
                     throw std::invalid_argument{"Spin must be finite and of unit length."};
             }
