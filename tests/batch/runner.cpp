@@ -3,7 +3,7 @@
 #include "kmc/observers/time.h"
 #include "batch/runner.h"
 #include "utility/file.h"
-#include "utility/build_info.h"
+#include "utility/process.h"
 #include "utility/csv.h"
 #include <array>
 #include <set>
@@ -76,7 +76,7 @@ namespace
             ut::expect(runner.sample_count() == 12u);
             ut::expect(runner.worker_count() == 1u);
             ut::expect(std::filesystem::exists(root / "seeds" / "provenance.txt"));
-            ut::expect(kinetalis::build_info().find("version = ") != std::string_view::npos);
+            ut::expect(utility::process::build_info().find("version = ") != std::string_view::npos);
             const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
             ut::expect(std::filesystem::exists(sample / "provenance.txt"));
             ut::expect(std::filesystem::exists(sample / "geometry.txt"));

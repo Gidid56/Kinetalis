@@ -3,7 +3,7 @@
 #include "kmc/observer.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
-#include "utility/build_info.h"
+#include "utility/process.h"
 #include <format>
 
 namespace kmc::observers
@@ -27,7 +27,7 @@ namespace kmc::observers
             utility::file::write<utility::file::Type::txt>(root_ / "microstate", std::format("{}", microstate));
             utility::file::write<utility::file::Type::txt>(root_ / "rng", std::format("{}", kmc.rng()));
             utility::file::write<utility::file::Type::txt>(root_ / "processes", kmc.process_settings());
-            utility::file::write<utility::file::Type::txt>(root_ / "provenance", kinetalis::build_info());
+            utility::file::write<utility::file::Type::txt>(root_ / "provenance", utility::process::build_info());
         }
         std::filesystem::path root_;
     };

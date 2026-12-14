@@ -3,7 +3,7 @@
 #include "batch/runner.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "options.h"
-#include "utility/build_info.h"
+#include "utility/process.h"
 
 using namespace studies;
 
@@ -28,7 +28,7 @@ int main(int const argc, char* argv[])
 
         if (options.show_version)
         {
-            std::print("{}", kinetalis::build_info());
+            std::print("{}", utility::process::build_info());
             return EXIT_SUCCESS;
         }
 

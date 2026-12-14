@@ -13,7 +13,7 @@
 #include "simulation/rng.h"
 #include "utility/csv.h"
 #include "utility/file.h"
-#include "utility/build_info.h"
+#include "utility/process.h"
 
 #include <algorithm>
 #include <exception>
@@ -132,7 +132,7 @@ namespace batch
     void Runner::write_campaign(campaign::Base const& campaign)
     {
         file::write<txt>(campaign_path_ / "campaign", campaign_info());
-        file::write<txt>(campaign_path_ / "provenance", kinetalis::build_info());
+        file::write<txt>(campaign_path_ / "provenance", utility::process::build_info());
         auto const [resolution, settings, data] = campaign.observer_settings(campaign_path_);
         observer_storage_ = data;
         file::write<file::Type::csv>(campaign_path_ / "observer_resolution", resolution);

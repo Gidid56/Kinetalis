@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace utility::process
 {
@@ -25,4 +26,7 @@ namespace utility::process
 
     // Hardware visible to the running process, not the build machine.
     Hardware hardware();
+
+    // Immutable build-time metadata embedded in the linked executable.
+    std::string_view build_info() noexcept;
 }
