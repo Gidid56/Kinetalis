@@ -465,9 +465,7 @@ bool Regime::is_arrested() const
 
 void Regime::record(Condition condition, Phases::Data const& data)
 {
-    if (has_reached(condition))
-        return;
-
+    assert(not has_reached(condition));
     reached_conditions_ |= condition;
     snapshots_[condition] = data;
 

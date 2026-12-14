@@ -262,32 +262,35 @@ namespace kmc
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
             using Process = std::remove_cvref_t<decltype(process)>;
-            if constexpr (shell <= kmc::invalidation_hops<typename Model::Kinetics, Process>())
+            constexpr auto hops{ kmc::invalidation_hops<typename Model::Kinetics, Process>() };
+
+            if constexpr (shell <= hops)
             {
                 const bool eligible{ process.is_candidate(site) };
                 is_candidate |= eligible;
                 if constexpr (partial_invalidation and shell > 0 and
-                    shell == kmc::invalidation_hops<typename Model::Kinetics, Process>() and
+                    shell == hops and
                     kmc::partial_invalidation<typename Model::Kinetics, Process>())
                 {
                     static_assert(requires { process.neighbor_location(site, lattice::Index{}); },
                         "Partial invalidation requires ordered nearest-neighbor slots.");
                     // Source eligibility cannot change at this distance.
-                    if (eligible)
+                    if (not eligible)
+                        return;
+
+                    if (not neighbors)
+                        neighbors = microstate_.geometry().neighbors(index);
+                    if (not dirty_slots)
                     {
-                        if (not neighbors)
-                            neighbors = microstate_.geometry().neighbors(index);
-                        if (not dirty_slots)
-                        {
-                            dirty_slots = 0;
-                            const auto count{ std::min<std::size_t>(64, neighbors->size()) };
-                            for (SlotId slot{}; slot < count; ++slot)
-                                if (updates_.site_queued[(*neighbors)[slot]])
-                                    *dirty_slots |= std::uint64_t{ 1 } << slot;
-                        }
-                        total += update_process_slots<true>(process, id, site, index,
-                            eligible, was_eligible, neighbors, *dirty_slots);
+                        dirty_slots = 0;
+                        const auto count{ std::min<std::size_t>(64, neighbors->size()) };
+                        for (SlotId slot{}; slot < count; ++slot)
+                            if (updates_.site_queued[(*neighbors)[slot]])
+                                *dirty_slots |= std::uint64_t{ 1 } << slot;
                     }
+
+                    total += update_process_slots<true>(process, id, site, index,
+                        eligible, was_eligible, neighbors, *dirty_slots);
                 }
                 else
                     total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
@@ -329,7 +332,7 @@ namespace kmc
             {
                 const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
                 dirty_slots &= dirty_slots - 1;
-                const auto key{classify_process_location(process, id, source,
+                const auto key{classify(process, id, source,
                     process.neighbor_location(source, (*neighbors)[slot]), source_key)};
                 const auto previous{ current.key(slot) };
                 if (previous == key)
@@ -365,13 +368,13 @@ namespace kmc
                     neighbors = microstate_.geometry().neighbors(index);
                 const auto count{ std::min<std::size_t>(Process_::slot_count, neighbors->size()) };
                 for (; slot < count; ++slot)
-                    store(slot, classify_process_location(process, id, source,
+                    store(slot, classify(process, id, source,
                         process.neighbor_location(source, (*neighbors)[slot]), source_key));
             }
             else
                 for (; slot < Process_::slot_count; ++slot)
                     store(slot, kmc::has_slot(process, source, slot) ?
-                        classify_process_location(process, id, source,
+                        classify(process, id, source,
                             process.location(source, slot, microstate_), source_key) : RateClassKey{});
         }
         // Population differences include slots that cease to be eligible.
@@ -387,7 +390,7 @@ namespace kmc
 
     template <class Model_>
     template <class Process_, class Site_>
-    RateClassKey Simulation<Model_>::classify_process_location(
+    RateClassKey Simulation<Model_>::classify(
         Process_ const& process, ProcessId id, Site_ const& source,
         event::Location const& location, RateClassKey& source_key)
     {
@@ -399,11 +402,11 @@ namespace kmc
         if constexpr (Model::Kinetics::classification == Classification::source)
         {
             if (source_key == RateClassKey{})
-                source_key = register_descriptor(id, kinetics.classify(process, source));
+                source_key = register_class(id, kinetics.classify(process, source));
             return source_key;
         }
         else
-            return register_descriptor(id, kinetics.classify(process, location, microstate_));
+            return register_class(id, kinetics.classify(process, location, microstate_));
     }
 
     template <class Model_>
@@ -491,7 +494,7 @@ namespace kmc
 
     template <class Model_>
     template <class Descriptor_>
-    RateClassKey Simulation<Model_>::register_descriptor(
+    RateClassKey Simulation<Model_>::register_class(
         ProcessId id, Descriptor_ const& descriptor)
     {
         auto& kinetics{ model_.kinetics() };

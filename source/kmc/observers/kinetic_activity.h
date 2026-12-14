@@ -75,7 +75,6 @@ namespace kmc::observers
         void initialize(Simulation_ const& simulation) override
         {
             simulation_ = &simulation;
-            model_ = &simulation.model();
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
@@ -90,7 +89,7 @@ namespace kmc::observers
 
             if (root_.empty())
                 return;
-            class_header_ = header(simulation, *model_);
+            class_header_ = header(simulation);
             class_columns_ = simulation.kinetics().kinetic_classes().size() - 1;
             utility::file::write<utility::file::Type::csv>(
                 (root_ / name()) / "activity", class_header_ + '\n');
@@ -197,7 +196,7 @@ namespace kmc::observers
             if constexpr (not fixed_class_range)
             {
                 // Only dynamically assigned keys require schema growth.
-                auto const new_header{ header(simulation, *model_) };
+                auto const new_header{ header(simulation) };
                 if (new_header != class_header_)
                 {
                     auto const new_columns{ simulation.kinetics().kinetic_classes().size() - 1 };
@@ -240,7 +239,7 @@ namespace kmc::observers
                 (root_ / name()) / "time_weighted_activity", weighted + '\n');
         }
 
-        static std::string header(Simulation_ const& simulation, Model const& model)
+        static std::string header(Simulation_ const& simulation)
         {
             std::string text{ "key:step,time/s" };
             auto const& classes{ simulation.kinetics().kinetic_classes() };
@@ -255,7 +254,7 @@ namespace kmc::observers
 
                 std::format_to(std::back_inserter(text), ",{}",
                     DescriptorFormat<Descriptor>::label(
-                        model.kinetics().descriptor(static_cast<kmc::RateClassKey>(key))));
+                        simulation.kinetics().descriptor(static_cast<kmc::RateClassKey>(key))));
             }
             return text;
         }
@@ -288,7 +287,6 @@ namespace kmc::observers
         }
 
         Simulation_ const* simulation_{};
-        Model const* model_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
         std::vector<ClassState> states_;

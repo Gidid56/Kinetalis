@@ -137,7 +137,7 @@ private:
     }(), "Fixed kinetic catalogue exceeds SlotKey capacity.");
 
     template <class Descriptor_>
-    RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
+    RateClassKey register_class(ProcessId, Descriptor_ const&);
     void update_class_count(RateClassKey key, std::ptrdiff_t change);
     using ClassCountSelection = std::array<bool, Model::Processes::process_count + 1>;
     void configure_class_counts(ClassCountSelection const&);
@@ -156,7 +156,7 @@ private:
         std::uint64_t dirty_slots = 0);
 
     template <class Process_, class Site_>
-    RateClassKey classify_process_location(Process_ const&, ProcessId, Site_ const&,
+    RateClassKey classify(Process_ const&, ProcessId, Site_ const&,
         event::Location const&, RateClassKey& source_key);
 
     Selection select_event_slot(Rate total_rate);
