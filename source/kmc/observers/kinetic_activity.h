@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 #include "kmc/observer.h"
+#include "integration.h"
 #include "kmc/types.h"
 #include "kmc/simulation.h"
 #include "utility/file.h"
@@ -78,7 +79,12 @@ namespace kmc::observers
             last_time_ = simulation.time();
             last_data_ = {};
             accumulation_ = {};
-            accumulation_.classes.resize(simulation.kinetics().kinetic_classes().size());
+            auto const& classes{simulation.kinetics().kinetic_classes()};
+            auto const& counts{simulation.class_counts()};
+            states_.assign(classes.size(), {});
+            for (std::size_t key{1}; key < classes.size(); ++key)
+                states_[key].weight = (counts[key] * classes[key].rate).value();
+            step_factor_ = time_factor_ = 0.0;
             class_header_.clear();
             class_columns_ = {};
 
@@ -92,44 +98,90 @@ namespace kmc::observers
         }
 
         bool observes_selected() const override { return true; }
+        bool observes_processed() const override { return true; }
+
+        struct ClassState
+        {
+            double weight{};
+            double last_step{}, last_time{};
+            Accumulation accumulation{};
+        };
+
+        void flush(ClassState& state)
+        {
+            if (state.weight != 0.0)
+            {
+                state.accumulation.activity_fraction += state.weight * (step_factor_ - state.last_step);
+                state.accumulation.activity_time += physics::quantity::TimeDifference{
+                    state.weight * (time_factor_ - state.last_time)};
+            }
+            state.last_step = step_factor_;
+            state.last_time = time_factor_;
+        }
+
+        void flush_all()
+        {
+            for (auto& state : states_)
+            {
+                flush(state);
+                state.last_step = state.last_time = 0.0;
+            }
+            step_factor_ = time_factor_ = 0.0;
+        }
 
         void observe_selected(kmc::event::Record const&) override
         {
-            auto const& simulation{ *simulation_ };
-            auto const delta{ simulation.time() - last_time_ };
-            last_time_ = simulation.time();
+            const auto delta{simulation_->time() - last_time_};
+            last_time_ = simulation_->time();
+            // The scheduler already maintains the total pre-event intensity.
+            const double total{simulation_->rate_tree().rate_sum().value()};
+            if (not (total > 0.0)) return;
+            const double step{1.0 / total}, time{delta.value() / total};
+            const bool direct{not detail::usable_factor(step, 1.0) or
+                not detail::usable_factor(time, delta.value())};
+            if (direct or not detail::can_accumulate(step_factor_, step) or
+                not detail::can_accumulate(time_factor_, time))
+                flush_all();
 
-            auto const& classes{ simulation.kinetics().kinetic_classes() };
-            auto const& counts{ simulation.class_counts() };
-            kmc::Rate total{};
-
-            for (std::size_t i{ 1 }; i < classes.size(); ++i)
-                if (counts[i] != 0)
-                    total += counts[i] * classes[i].rate;
-
-            if (total <= kmc::Rate{})
-                return;
-
-            accumulation_.classes.resize(classes.size());
-            for (std::size_t i{ 1 }; i < classes.size(); ++i)
+            if (direct)
             {
-                auto const& kinetic_class{ classes[i] };
-                if (counts[i] == 0 or not kinetic_class.is_initialized())
-                    continue;
-
-                auto const fraction{ counts[i] * kinetic_class.rate / total };
-                auto& value{ accumulation_.classes[i] };
-                value.activity_fraction += fraction.value();
-                value.activity_time += fraction * delta;
+                for (auto& state : states_)
+                {
+                    const auto fraction{state.weight / total};
+                    state.accumulation.activity_fraction += fraction;
+                    state.accumulation.activity_time += fraction * delta;
+                }
             }
-
+            else
+            {
+                step_factor_ += step;
+                time_factor_ += time;
+            }
             accumulation_.residence_time += delta;
             ++accumulation_.samples;
         }
 
+        void observe_processed(kmc::event::Record const&) override
+        {
+            auto const& classes{simulation_->kinetics().kinetic_classes()};
+            auto const& counts{simulation_->class_counts()};
+            if (states_.size() < classes.size())
+                states_.resize(classes.size());
+            for (auto key : simulation_->changed_class_keys())
+            {
+                auto& state{states_[key]};
+                flush(state);
+                state.weight = (counts[key] * classes[key].rate).value();
+            }
+        }
+
         void snapshot(Simulation_ const& simulation) override
         {
+            flush_all();
             std::swap(last_data_, accumulation_);
+            last_data_.classes.resize(states_.size());
+            for (std::size_t key{}; key < states_.size(); ++key)
+                last_data_.classes[key] = std::exchange(states_[key].accumulation, {});
             accumulation_.classes.clear();
             accumulation_.residence_time = {};
             accumulation_.samples = {};
@@ -236,6 +288,8 @@ namespace kmc::observers
         Model const* model_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};
+        std::vector<ClassState> states_;
+        double step_factor_{}, time_factor_{};
         std::string class_header_;
         std::size_t class_columns_{};
         std::filesystem::path root_;

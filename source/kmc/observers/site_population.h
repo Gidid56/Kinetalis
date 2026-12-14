@@ -1,5 +1,8 @@
 #pragma once
 #include "lattice/types.h"
+#include "integration.h"
+#include <array>
+#include <cassert>
 #include <cstddef>
 #include <format>
 #include <iterator>
@@ -35,8 +38,8 @@ namespace kmc::observers
                 for (std::size_t n{}; n < max_coordination_; ++n)
                 {
                     curve.x.push_back(static_cast<double>(n));
-                    auto it = counts_.find({element, static_cast<microstate::element::Count>(n)});
-                    curve.y.push_back(it == counts_.end() ? 0.0 : static_cast<double>(it->second));
+                    auto const& bins{populations_[std::to_underlying(element)]};
+                    curve.y.push_back(bins.empty() ? 0.0 : static_cast<double>(bins[n].count));
                 }
                 plot.curves.push_back(std::move(curve));
             }
@@ -86,7 +89,19 @@ namespace kmc::observers
         };
 
         auto const& last_data() const noexcept { return last_data_; }
-        auto const& counts() const noexcept { return counts_; }
+        // Materialize the ordered public representation only when requested.
+        // The dense bins, not this view, are updated by event callbacks.
+        Counts const& counts() const
+        {
+            if (counts_dirty_)
+            {
+                for_each_bin([&](SiteKey key, Bin const& bin) {
+                    if (bin.seen) counts_[key] = bin.count;
+                });
+                counts_dirty_ = false;
+            }
+            return counts_;
+        }
 
     private:
         std::string_view name() const override { return "site_population"; }
@@ -99,17 +114,19 @@ namespace kmc::observers
             last_data_ = {};
             accumulation_ = {};
             counts_.clear();
+            counts_dirty_ = true;
+            for (auto& bins : populations_) bins.clear();
+            total_ = 0;
+            prefix_ = {};
 
             std::set<chemistry::Element> encountered;
-            max_coordination_ = 0;
+            max_coordination_ = crystal_->geometry().topology().maximum_degree();
             for (auto site : crystal_->sites())
-            {
-                max_coordination_ = std::max(max_coordination_, site.max_neighbors());
                 if (site.is_occupied())
+                {
                     encountered.insert(site.element());
-                if (auto const key{ classify_site(site) })
-                    ++counts_[*key];
-            }
+                    adjust(site, site.coordination(), true);
+                }
             if (elements_.empty())
                 elements_.assign(encountered.begin(), encountered.end());
 
@@ -135,24 +152,7 @@ namespace kmc::observers
             auto const delta{ simulation_->time() - last_time_ };
             last_time_ = simulation_->time();
 
-            std::size_t total{};
-            for (auto const& [_, count] : counts_)
-                total += count;
-
-            for (auto const& [site, count] : counts_)
-            {
-                if (count == 0)
-                    continue;
-
-                auto const population{ static_cast<double>(count) / total };
-                auto& value{ accumulation_.sites[site] };
-                value.count += count;
-                value.population_fraction += population;
-                value.count_time += static_cast<double>(count) * delta;
-                value.population_time += population * delta;
-            }
-            accumulation_.residence_time += delta;
-            ++accumulation_.samples;
+            accumulate(delta);
 
             if (record.outcome == kmc::event::Outcome::accepted)
                 update(record.sites(), false);
@@ -165,7 +165,13 @@ namespace kmc::observers
 
         void snapshot(Simulation_ const& simulation) override
         {
+            flush_all();
             last_data_ = std::exchange(accumulation_, {});
+            for_each_bin([&](SiteKey key, Bin& bin) {
+                if (bin.observed) last_data_.sites.emplace(key, bin.accumulation);
+                bin.accumulation = {};
+                bin.observed = false;
+            });
 
             if (root_.empty()) return;
             if (last_data_.samples == 0 or
@@ -208,28 +214,121 @@ namespace kmc::observers
                 (root_ / name()) / "time_weighted_population", weighted_population + '\n');
         }
 
-        Microstate const* crystal_{};
-        static std::optional<SiteKey> classify_site(auto const& site)
+        struct Prefix
         {
-            if (not site.is_occupied() or not site.is_surface())
-                return std::nullopt;
-            return SiteKey{ site.element(), site.coordination() };
+            std::size_t samples{};
+            double time{}, fraction{}, fraction_time{};
+        };
+
+        struct Bin
+        {
+            std::size_t count{};
+            Prefix last{};
+            Accumulation accumulation{};
+            bool seen{}, observed{};
+        };
+
+        // Allocate coordination bins only for elements actually encountered.
+        static constexpr auto element_count{std::size_t{1} + std::to_underlying(chemistry::Element::Og)};
+        std::array<std::vector<Bin>, element_count> populations_{};
+
+        void for_each_bin(this auto& self, auto&& function)
+        {
+            for (std::size_t element{}; element < self.populations_.size(); ++element)
+            {
+                auto& bins{self.populations_[element]};
+                for (std::size_t coordination{}; coordination < bins.size(); ++coordination)
+                    function(SiteKey{static_cast<chemistry::Element>(element),
+                        static_cast<microstate::element::Count>(coordination)}, bins[coordination]);
+            }
         }
+
+        void flush(Bin& bin)
+        {
+            const auto samples{prefix_.samples - bin.last.samples};
+            if (bin.count != 0 and samples != 0)
+            {
+                const double count{static_cast<double>(bin.count)};
+                bin.accumulation.count += count * static_cast<double>(samples);
+                bin.accumulation.count_time += physics::quantity::TimeDifference{count * (prefix_.time - bin.last.time)};
+                bin.accumulation.population_fraction += count * (prefix_.fraction - bin.last.fraction);
+                bin.accumulation.population_time += physics::quantity::TimeDifference{count * (prefix_.fraction_time - bin.last.fraction_time)};
+                bin.observed = true;
+            }
+            bin.last = prefix_;
+        }
+
+        void flush_all()
+        {
+            for_each_bin([&](SiteKey, Bin& bin) {
+                flush(bin);
+                bin.last = {};
+            });
+            prefix_ = {};
+        }
+
+        void accumulate(physics::quantity::TimeDifference delta)
+        {
+            const double dt{delta.value()};
+            const double fraction{total_ ? 1.0 / static_cast<double>(total_) : 0.0};
+            const double weighted{dt * fraction};
+            const bool direct{total_ != 0 and not detail::usable_factor(weighted, dt)};
+            if (direct or not detail::can_accumulate(prefix_.time, dt) or
+                not detail::can_accumulate(prefix_.fraction, fraction) or
+                not detail::can_accumulate(prefix_.fraction_time, weighted))
+                flush_all();
+
+            if (direct)
+            {
+                // Divide the population before multiplying by an extreme dt.
+                for_each_bin([&](SiteKey, Bin& bin) {
+                    if (bin.count == 0) return;
+                    const double count{static_cast<double>(bin.count)};
+                    const double population{count / static_cast<double>(total_)};
+                    bin.accumulation.count += count;
+                    bin.accumulation.population_fraction += population;
+                    bin.accumulation.count_time += count * delta;
+                    bin.accumulation.population_time += population * delta;
+                    bin.observed = true;
+                });
+            }
+            else
+            {
+                ++prefix_.samples;
+                prefix_.time += dt;
+                prefix_.fraction += fraction;
+                prefix_.fraction_time += weighted;
+            }
+            accumulation_.residence_time += delta;
+            ++accumulation_.samples;
+        }
+
+        Microstate const* crystal_{};
 
         void adjust(auto const& site, microstate::element::Count coordination, bool add)
         {
             if (coordination == site.max_neighbors())
                 return;
-            const SiteKey key{ site.element(), coordination };
+            const auto element{std::to_underlying(site.element())};
+            assert(element < populations_.size());
+            auto& bins{populations_[element]};
+            if (bins.empty()) bins.resize(max_coordination_);
+            auto& bin{bins[coordination]};
+            flush(bin);
+            bin.seen = true;
             if (add)
-                ++counts_[key];
+            {
+                ++bin.count;
+                ++total_;
+            }
             else
             {
-                auto& count{ counts_.at(key) };
-                if (count == 0)
-                    throw std::logic_error{ "Site population counter underflow." };
-                --count;
+                if (bin.count == 0)
+                    throw std::logic_error{"Site population counter underflow."};
+                --bin.count;
+                --total_;
             }
+            counts_dirty_ = true;
         }
 
         // Remove the initial occupation and insert the final occupation.
@@ -260,7 +359,10 @@ namespace kmc::observers
 
         std::vector<chemistry::Element> elements_;
         std::size_t max_coordination_{};
-        Counts counts_;
+        mutable Counts counts_;
+        mutable bool counts_dirty_{true};
+        std::size_t total_{};
+        Prefix prefix_{};
         Simulation_ const* simulation_{};
         kmc::Time last_time_{};
         Data last_data_{}, accumulation_{};

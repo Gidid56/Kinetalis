@@ -9,6 +9,8 @@
 #include "kmc/observers/surface.h"
 #include "utility/csv.h"
 #include <chrono>
+#include <cmath>
+#include <stop_token>
 #include <filesystem>
 #include <format>
 #include <fstream>
@@ -291,6 +293,171 @@ namespace
                 ut::expect(ut::eq(simulation.step(), simulation::Step{8}));
                 ut::expect(ut::eq(verify.events, std::size_t{8}));
             }
+        };
+
+        "lazy surface populations and class activities match direct integration"_test = [] {
+            // Force the runtime catalogue to grow rather than reserving the
+            // full key range. The physical rates and descriptor mapping agree.
+            struct GrowingKinetics : TestKinetics
+            {
+                std::size_t number_keys() const noexcept { return 1; }
+            };
+
+            auto check = []<class Kinetics_>() {
+                using Model = kmc::Model<Elements, Kinetics_, TestProcesses>;
+                using Sim = kmc::Simulation<Model>;
+                using Population = kmc::observers::SitePopulation<Sim>;
+                using Activity = kmc::observers::KineticActivity<Sim>;
+
+                struct Direct : kmc::Observer<Sim>
+                {
+                    Sim const* sim{};
+                    kmc::Time previous{};
+                    typename Population::Data population{}, last_population{};
+                    typename Activity::Data activity{}, last_activity{};
+                    std::string_view name() const override { return "direct_observer_integration"; }
+                    bool observes_selected() const override { return true; }
+                    bool requires_class_counts() const override { return true; }
+
+                    void initialize(Sim const& simulation) override
+                    {
+                        sim = &simulation;
+                        previous = sim->time();
+                    }
+
+                    void observe_selected(event::Record const&) override
+                    {
+                        const auto dt{sim->time() - previous};
+                        previous = sim->time();
+                        typename Population::Counts counts;
+                        std::size_t total_sites{};
+                        for (auto site : sim->microstate().sites())
+                            if (site.is_occupied() and site.is_surface())
+                            {
+                                ++counts[{site.element(), site.coordination()}];
+                                ++total_sites;
+                            }
+                        for (auto const& [key, count] : counts)
+                        {
+                            const auto fraction{static_cast<double>(count) / total_sites};
+                            auto& value{population.sites[key]};
+                            value.count += count;
+                            value.population_fraction += fraction;
+                            value.count_time += static_cast<double>(count) * dt;
+                            value.population_time += fraction * dt;
+                        }
+                        population.residence_time += dt;
+                        ++population.samples;
+
+                        auto const& classes{sim->kinetics().kinetic_classes()};
+                        auto const& class_counts{sim->class_counts()};
+                        kmc::Rate total{};
+                        for (std::size_t key{1}; key < classes.size(); ++key)
+                            if (class_counts[key] != 0)
+                                total += class_counts[key] * classes[key].rate;
+                        if (total <= kmc::Rate{}) return;
+                        activity.classes.resize(classes.size());
+                        for (std::size_t key{1}; key < classes.size(); ++key)
+                            if (class_counts[key] != 0 and classes[key].is_initialized())
+                            {
+                                const auto fraction{class_counts[key] * classes[key].rate / total};
+                                activity.classes[key].activity_fraction += fraction.value();
+                                activity.classes[key].activity_time += fraction * dt;
+                            }
+                        activity.residence_time += dt;
+                        ++activity.samples;
+                    }
+
+                    void snapshot(Sim const& simulation) override
+                    {
+                        last_population = std::exchange(population, {});
+                        last_activity = std::exchange(activity, {});
+                        last_activity.classes.resize(simulation.kinetics().kinetic_classes().size());
+                    }
+                };
+
+                auto setup{make_setup<Kinetics_>()};
+                setup.model.processes().template get<ClusterRule>().min_target_coordination = 0;
+                Sim sim{setup}, reference{setup};
+                typename Sim::AnalysisPlan plan, minimal;
+                auto& direct{plan.template add<Direct>().set_resolution({7, 1.0})};
+                auto& populations{plan.template add<Population>().set_resolution({7, 1.0})};
+                auto& activity{plan.template add<Activity>().set_resolution({7, 1.0})};
+                plan.template add<simulation::limit::Steps>().set_limit(40);
+                plan.template add<simulation::limit::Rejections>().set_limit(4096);
+                minimal.template add<simulation::limit::Steps>().set_limit(40);
+                minimal.template add<simulation::limit::Rejections>().set_limit(4096);
+
+                auto close = [](double actual, double expected) {
+                    return std::abs(actual - expected) <=
+                        1.e-9 * std::max(std::abs(actual), std::abs(expected));
+                };
+                std::stop_source stop;
+                std::size_t snapshots{};
+                plan.set_snapshot_consumer([&](auto const& observer, Sim const& simulation) {
+                    if (&observer == &populations)
+                    {
+                        auto const& data{populations.last_data()};
+                        auto const& expected{direct.last_population};
+                        ut::expect(data.samples == expected.samples);
+                        ut::expect(data.residence_time == expected.residence_time);
+                        ut::expect(data.sites.size() == expected.sites.size());
+                        for (auto const& [key, value] : expected.sites)
+                        {
+                            auto it{data.sites.find(key)};
+                            ut::expect(it != data.sites.end());
+                            if (it == data.sites.end()) continue;
+                            auto const& actual{it->second};
+                            ut::expect(close(actual.count, value.count));
+                            ut::expect(close(actual.population_fraction, value.population_fraction));
+                            ut::expect(close(actual.count_time.value(), value.count_time.value()));
+                            ut::expect(close(actual.population_time.value(), value.population_time.value()));
+                        }
+
+                        typename Population::Counts current;
+                        for (auto site : simulation.microstate().sites())
+                            if (site.is_occupied() and site.is_surface())
+                                ++current[{site.element(), site.coordination()}];
+                        for (auto const& [key, count] : populations.counts())
+                            ut::expect(count == current[key]);
+                        for (auto const& [key, count] : current)
+                            if (count != 0)
+                                ut::expect(populations.counts().contains(key) and
+                                    populations.counts().at(key) == count);
+                    }
+                    else if (&observer == &activity)
+                    {
+                        auto const& data{activity.last_data()};
+                        auto const& expected{direct.last_activity};
+                        ut::expect(data.samples == expected.samples);
+                        ut::expect(data.residence_time == expected.residence_time);
+                        ut::expect(data.classes.size() == expected.classes.size());
+                        for (std::size_t key{}; key < std::min(data.classes.size(), expected.classes.size()); ++key)
+                        {
+                            ut::expect(close(data.classes[key].activity_fraction,
+                                expected.classes[key].activity_fraction));
+                            ut::expect(close(data.classes[key].activity_time.value(),
+                                expected.classes[key].activity_time.value()));
+                        }
+                        ++snapshots;
+                        if (simulation.step() == 14) stop.request_stop();
+                    }
+                });
+
+                const auto initial_classes{sim.kinetics().kinetic_classes().size()};
+                ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+                ut::expect(sim.run(plan) == simulation::Status::analysed);
+                ut::expect(reference.run(minimal) == simulation::Status::analysed);
+                ut::expect(sim.step() == 40u);
+                ut::expect(sim.attempts() == reference.attempts());
+                ut::expect(sim.time() == reference.time());
+                ut::expect(sim.rng().state() == reference.rng().state());
+                ut::expect(snapshots == 7u);
+                if constexpr (std::same_as<Kinetics_, GrowingKinetics>)
+                    ut::expect(sim.kinetics().kinetic_classes().size() >= initial_classes);
+            };
+            check.template operator()<TestKinetics>();
+            check.template operator()<GrowingKinetics>();
         };
 
         "legacy output observers write consistent predefined CSV columns"_test = [] {
