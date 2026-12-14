@@ -71,13 +71,15 @@ void GUI::draw()
 {
     auto* session = viewer_.session();
     auto* physical = viewer_.physical();
-    if (session) history_.consume(session->samples().consume());
+    if (session)
+        history_.consume(session->samples().consume());
     newFrame();
 
     set_next_panel(false, session != nullptr);
     if (ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
-        if (session) show_simulation();
+        if (session)
+            show_simulation();
         if (physical)
         {
             show_geometry(physical->geometry());
@@ -104,7 +106,8 @@ void GUI::show_simulation()
     const auto algorithm = viewer_.session()->algorithm_name();
     const auto title = algorithm.empty() ? std::string{"Simulation###Simulation"}
         : std::format("{} simulation###Simulation", algorithm);
-    if (not CollapsingHeader(title.c_str(), opened)) return;
+    if (not CollapsingHeader(title.c_str(), opened))
+        return;
     auto& controller = viewer_.controller();
     auto selected = static_cast<int>(controller.task());
     constexpr std::pair<char const*, Task> tasks[]{
@@ -138,7 +141,8 @@ void GUI::show_simulation()
         if (coordinates.sweeps)
             property_row("Sweeps", std::format("{:.5g}", *coordinates.sweeps));
         property_row("Runtime", std::format("{:.5g} s", coordinates.runtime_seconds));
-        for (auto const& [key, value] : progress.properties) property_row(key, value);
+        for (auto const& [key, value] : progress.properties)
+            property_row(key, value);
         EndTable();
     }
     const auto error = controller.error();
@@ -155,7 +159,7 @@ void GUI::show_view()
     visibility.push_back({"Boundary", &show_frame_});
     visibility.push_back({"Scene", &show_scene_});
     std::sort(visibility.begin(), visibility.end(), [](auto const& lhs, auto const& rhs) {
-        return std::string_view{lhs.label} < std::string_view{rhs.label};
+        return std::string_view{ lhs.label } < std::string_view{ rhs.label };
     });
     centered_controls(visibility.size(),
         [&](auto i) { return control_width(visibility[i].label); },
@@ -204,11 +208,13 @@ void GUI::show_observables()
 {
     for (auto const& [source, data] : history_.scalars)
     {
-        if (data.second.empty()) continue;
+        if (data.second.empty())
+            continue;
         PushID(static_cast<int>(source));
         if (begin_properties("Scalars", true))
         {
-            for (auto const& [name, value] : data.second) property_row(name, value);
+            for (auto const& [name, value] : data.second)
+                property_row(name, value);
             EndTable();
         }
         PopID();

@@ -29,9 +29,9 @@ namespace
 }
 
 View::View(Geometry const& geometry, Read read, Export save, bool planar)
-    : geometry_{geometry}, read_{std::move(read)}, export_{std::move(save)},
-      states_{geometry.size()}, glyphs_{positions(geometry)}, controls_{geometry},
-      arrow_length_{.85f * controls_.spacing()}, sphere_diameter_{controls_.spacing()}
+    : geometry_{ geometry }, read_{ std::move(read) }, export_{ std::move(save) },
+      states_{ geometry.size() }, glyphs_{ positions(geometry) }, controls_{ geometry },
+      arrow_length_{ .85f * controls_.spacing() }, sphere_diameter_{ controls_.spacing() }
 {
     style_.color = planar ? rendering::OrientationColor::azimuth : rendering::OrientationColor::projection;
     for (std::size_t i{}; i < geometry.size(); ++i)
@@ -56,7 +56,8 @@ void View::draw(Camera3D& camera, bool picking)
 
 void View::select(ObjectId id)
 {
-    if (id and id <= states_.size()) style_.selected = id;
+    if (id and id <= states_.size())
+        style_.selected = id;
 }
 
 void View::clear_selection() { style_.selected = 0; }
@@ -141,7 +142,7 @@ void View::show_export_controls(Task task)
 #ifdef _WIN32
             const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
             auto selected = dialog::show_save_file_dialog_windows(L"Export spins", L"microstate", L"xyz", filters, 1);
-            const auto path = selected ? std::filesystem::path{*selected} : std::filesystem::path{};
+            const auto path = selected ? std::filesystem::path{ *selected } : std::filesystem::path{};
 #else
             const std::filesystem::path path{"microstate"};
 #endif

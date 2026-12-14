@@ -19,9 +19,9 @@ namespace viewer
         static_assert(std::atomic<Packed_>::is_always_lock_free);
     public:
         explicit StateBuffer(std::size_t size)
-            : size_{size}, words_{size / 64 + (size % 64 != 0)},
-              states_{std::make_unique<std::atomic<Packed_>[]>(size)},
-              dirty_{std::make_unique<std::atomic<std::uint64_t>[]>(words_)} {}
+            : size_{ size }, words_{ size / 64 + (size % 64 != 0) },
+              states_{ std::make_unique<std::atomic<Packed_>[]>(size) },
+              dirty_{ std::make_unique<std::atomic<std::uint64_t>[]>(words_) } {}
 
         std::size_t size() const noexcept { return size_; }
         Packed_ state(std::size_t index) const noexcept
@@ -50,7 +50,7 @@ namespace viewer
         void mark(std::size_t index) noexcept
         {
             assert(index < size_);
-            dirty_[index / 64].fetch_or(std::uint64_t{1} << (index % 64),
+            dirty_[index / 64].fetch_or(std::uint64_t{ 1 } << (index % 64),
                 std::memory_order_release);
         }
 
@@ -60,7 +60,8 @@ namespace viewer
             bool changed{};
             for (std::size_t word{}; word < words_; ++word)
             {
-                if (dirty_[word].load(std::memory_order_acquire) == 0) continue;
+                if (dirty_[word].load(std::memory_order_acquire) == 0)
+                    continue;
                 auto bits = dirty_[word].exchange(0, std::memory_order_acquire);
                 while (bits)
                 {

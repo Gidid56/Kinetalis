@@ -23,7 +23,7 @@ namespace viewer
             replay_ = replay;
             request_ = Task::none;
             rate_.store(0, std::memory_order_relaxed);
-            std::scoped_lock lock{error_mutex_};
+            std::scoped_lock lock{ error_mutex_ };
             error_.clear();
         }
 
@@ -35,36 +35,43 @@ namespace viewer
         void consume_request()
         {
             auto const requested = std::exchange(request_, Task::none);
-            if (requested != Task::none) set_task(requested);
+            if (requested != Task::none)
+                set_task(requested);
         }
 
         void set_task(Task requested)
         {
             if (requested == Task::pause) { stop(); return; }
-            if (not session_ or requested == Task::none) return;
-            if (requested == task() and worker_.joinable()) return;
+            if (not session_ or requested == Task::none)
+                return;
+            if (requested == task() and worker_.joinable())
+                return;
             stop();
-            if (requested == Task::run and session_->completed()) return;
-            if (requested == Task::replay and not can_replay()) return;
+            if (requested == Task::run and session_->completed())
+                return;
+            if (requested == Task::replay and not can_replay())
+                return;
             task_.store(requested, std::memory_order_release);
             worker_ = std::jthread{[this, requested](std::stop_token token) {
                 try
                 {
                     if (requested == Task::run)
                     {
-                        if (replay_) replay_->restore_latest(token);
-                        if (not token.stop_requested()) session_->run(token);
+                        if (replay_)
+                            replay_->restore_latest(token);
+                        if (not token.stop_requested())
+                            session_->run(token);
                     }
                     else replay_->play(token, rate_);
                 }
                 catch (std::exception const& exception)
                 {
-                    std::scoped_lock lock{error_mutex_};
+                    std::scoped_lock lock{ error_mutex_ };
                     error_ = exception.what();
                 }
                 catch (...)
                 {
-                    std::scoped_lock lock{error_mutex_};
+                    std::scoped_lock lock{ error_mutex_ };
                     error_ = "Unknown worker failure.";
                 }
                 task_.store(Task::pause, std::memory_order_release);
@@ -83,7 +90,7 @@ namespace viewer
 
         std::string error() const
         {
-            std::scoped_lock lock{error_mutex_};
+            std::scoped_lock lock{ error_mutex_ };
             return error_;
         }
 
@@ -96,7 +103,7 @@ namespace viewer
         SessionInterface* session_{};
         Replay* replay_{};
         std::jthread worker_;
-        std::atomic<Task> task_{Task::pause};
+        std::atomic<Task> task_{ Task::pause };
         Task request_{Task::none}; // Rendering thread only.
         std::atomic<int> rate_{};
         mutable std::mutex error_mutex_;

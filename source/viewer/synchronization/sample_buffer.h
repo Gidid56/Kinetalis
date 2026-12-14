@@ -31,14 +31,14 @@ namespace viewer
     {
     public:
         explicit SampleBuffer(std::size_t capacity = 8192)
-            : capacity_{capacity}
+            : capacity_{ capacity }
         {
             if (capacity == 0) throw std::invalid_argument{"Sample buffer capacity must be positive."};
         }
 
         void publish(ScientificSample sample)
         {
-            std::scoped_lock lock{mutex_};
+            std::scoped_lock lock{ mutex_ };
             if (pending_.size() == capacity_)
             {
                 pending_.pop_front();
@@ -49,7 +49,7 @@ namespace viewer
 
         void publish(Progress progress)
         {
-            std::scoped_lock lock{mutex_};
+            std::scoped_lock lock{ mutex_ };
             progress_ = std::move(progress);
         }
 
@@ -62,7 +62,7 @@ namespace viewer
 
         Batch consume()
         {
-            std::scoped_lock lock{mutex_};
+            std::scoped_lock lock{ mutex_ };
             Batch result;
             result.progress = std::exchange(progress_, std::nullopt);
             result.samples.swap(pending_);

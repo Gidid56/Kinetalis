@@ -59,10 +59,10 @@ namespace viewer
                 }
             }
 
-            auto x_name = historical ? std::string{axis_names[static_cast<int>(panel.axis)]} : descriptor.x_label;
+            auto x_name = historical ? std::string{ axis_names[static_cast<int>(panel.axis)] } : descriptor.x_label;
             const std::string_view x_unit = historical
                 ? (panel.axis == Coordinate::runtime or panel.axis == Coordinate::physical_time ? "s" : "")
-                : std::string_view{descriptor.x_unit};
+                : std::string_view{ descriptor.x_unit };
             auto x_label = label_with_unit(x_name, x_unit);
             auto y_label = label_with_unit(descriptor.y_label, descriptor.y_unit);
 
@@ -83,12 +83,13 @@ namespace viewer
                     for (std::size_t i{}; i < curve.y.size(); ++i)
                     {
                         const auto raw_x = historical ? coordinate(curve.coordinates[i], panel.axis) :
-                            std::optional<double>{curve.x[i]};
+                            std::optional<double>{ curve.x[i] };
                         const auto px = plot_value(raw_x.value_or(std::numeric_limits<double>::quiet_NaN()), panel.log_x);
                         const auto py = plot_value(curve.y[i], panel.log_y);
                         if (descriptor.kind == simulation::observable::Kind::distribution)
                         {
-                            if (not std::isfinite(px) or not std::isfinite(py)) continue;
+                            if (not std::isfinite(px) or not std::isfinite(py))
+                                continue;
                             x.push_back(px + offset);
                         }
                         else x.push_back(px);

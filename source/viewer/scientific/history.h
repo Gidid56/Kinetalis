@@ -39,7 +39,7 @@ namespace viewer
         {
             simulation::observable::Plot descriptor;
             std::map<std::string, Curve> curves;
-            Coordinate axis{Coordinate::steps};
+            Coordinate axis{ Coordinate::steps };
             bool log_x{}, log_y{};
             std::size_t decimated{};
         };
@@ -58,14 +58,15 @@ namespace viewer
 
         void consume(SampleBuffer::Batch batch)
         {
-            if (batch.progress) progress = std::move(*batch.progress);
+            if (batch.progress)
+                progress = std::move(*batch.progress);
             dropped += batch.dropped;
             for (auto& sample : batch.samples)
             {
-                scalars[sample.source] = {sample.observer, std::move(sample.data.scalars)};
+                scalars[sample.source] = { sample.observer, std::move(sample.data.scalars) };
                 for (auto& plot : sample.data.plots)
                 {
-                    Key key{sample.source, plot.name};
+                    Key key{ sample.source, plot.name };
                     auto [it, inserted] = panels.try_emplace(key);
                     auto& panel = it->second;
                     const auto kind = plot.kind;
@@ -87,13 +88,14 @@ namespace viewer
                         auto& dest = panel.curves[curve.label];
                         if (kind == simulation::observable::Kind::history)
                         {
-                            if (curve.y.size() != 1) continue;
+                            if (curve.y.size() != 1)
+                                continue;
                             if (dest.y.size() >= limit_)
                             {
                                 // Keep the first, alternate interior samples and
                                 // the newest endpoint. Never alter measurement data.
-                                std::size_t write{1};
-                                for (std::size_t read{2}; read + 1 < dest.y.size(); read += 2)
+                                std::size_t write{ 1 };
+                                for (std::size_t read{ 2 }; read + 1 < dest.y.size(); read += 2)
                                 {
                                     dest.y[write] = dest.y[read];
                                     dest.coordinates[write++] = dest.coordinates[read];

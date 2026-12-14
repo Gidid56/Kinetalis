@@ -15,7 +15,7 @@ class viewer::Viewer : public Magnum::Platform::Application
     static char** argv;
 
 public:
-    explicit Viewer(const Arguments& = {argc, argv});
+    explicit Viewer(const Arguments& = { argc, argv });
     ~Viewer();
 
     Viewer& load(std::unique_ptr<PhysicalView>);

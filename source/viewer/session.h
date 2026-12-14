@@ -66,7 +66,7 @@ namespace viewer
         class ProgressObserver final : public Observer
         {
         public:
-            explicit ProgressObserver(Session& session) : session_{session} {}
+            explicit ProgressObserver(Session& session) : session_{ session } {}
             std::string_view name() const override { return "viewer_progress"; }
             void snapshot(Simulation const& sim) override { session_.publish_progress(sim); }
             void finalize(Simulation const& sim) override { session_.publish_progress(sim); }
@@ -76,10 +76,10 @@ namespace viewer
 
         void publish_progress(Simulation const& sim)
         {
-            Progress result{simulation::observable::Coordinates::capture(sim), {}, {}};
+            Progress result{ simulation::observable::Coordinates::capture(sim), {}, {}};
             if constexpr (Simulation::supports_rejection)
                 result.rejection_fraction = sim.rejection_fraction().value();
-            const auto count{simulation::sampling_step(sim)};
+            const auto count{ simulation::sampling_step(sim) };
             constexpr auto coordinate = simulation::sampling_step_name<Simulation>();
             if (count)
                 result.properties.emplace_back("Performance",
@@ -93,7 +93,7 @@ namespace viewer
 
         template <class Bind_>
         Session(typename Simulation::Setup const& setup, Plan plan, Bind_&& bind)
-            : simulation_{create_simulation(setup, plan)}, plan_{std::move(plan)}
+            : simulation_{ create_simulation(setup, plan) }, plan_{ std::move(plan) }
         {
             std::invoke(std::forward<Bind_>(bind), std::as_const(simulation_), plan_);
             configure();
@@ -106,14 +106,14 @@ namespace viewer
                 return Simulation{setup, setup.create_geometry(
                     plan.geometry_storage() | lattice::geometry::Storage::positions)};
             else
-                return Simulation{setup};
+                return Simulation{ setup };
         }
 
         void configure()
         {
             // Keep each scientific observer's configured resolution.
             plan_.template add<ProgressObserver>(*this)
-                .set_resolution({100, 1.05});
+                .set_resolution({ 100, 1.05 });
             for (auto const& observer : plan_)
                 sources_.emplace(observer.get(), sources_.size());
 
@@ -122,9 +122,9 @@ namespace viewer
                 observer.describe(data);
                 if (not data.empty())
                 {
-                    const auto source{sources_.at(&observer)};
+                    const auto source{ sources_.at(&observer) };
                     samples_.publish(ScientificSample{source,
-                        std::string{observer.name()}, simulation::observable::Coordinates::capture(sim),
+                        std::string{ observer.name() }, simulation::observable::Coordinates::capture(sim),
                         std::move(data)});
                 }
             });

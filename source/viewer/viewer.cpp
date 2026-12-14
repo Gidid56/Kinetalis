@@ -128,7 +128,7 @@ Viewer& Viewer::align_camera_to(math::Vector<3> axis)
                      Magnum::Math::tan(camera_->field_of_view() / 2) };
     const auto center{ to_magnum(geometry_->shape().center()) };
 
-    constexpr float alignment_distance_scale{0.85f};
+    constexpr float alignment_distance_scale{ 0.85f };
     camera_->set_view_parameters(center + alignment_distance_scale * to_magnum(top_surface), center, to_magnum(up_axis));
 
     return *this;
@@ -136,7 +136,8 @@ Viewer& Viewer::align_camera_to(math::Vector<3> axis)
 
 void Viewer::drawEvent()
 {
-    if (physical_) physical_->synchronize(controller_.task());
+    if (physical_)
+        physical_->synchronize(controller_.task());
     camera_->update();
 
     defaultFramebuffer.clear(FramebufferClear::Color | FramebufferClear::Depth).bind();
@@ -148,7 +149,8 @@ void Viewer::drawEvent()
         frame_->draw(camera_->camera());
     if (gui_->show_axes() and physical_)
     {
-        if (not axes_) axes_ = std::make_unique<scene::Axes>(physical_->geometry().shape());
+        if (not axes_)
+            axes_ = std::make_unique<scene::Axes>(physical_->geometry().shape());
         axes_->draw(camera_->camera());
     }
 
@@ -240,14 +242,17 @@ void Viewer::pointerReleaseEvent(PointerEvent& event)
 
 void Viewer::double_click_event(PointerEvent& event)
 {
-    if (not physical_ or not gui_->show_scene()) return;
+    if (not physical_ or not gui_->show_scene())
+        return;
 
     const auto size = index_buffer_.viewport().size();
     const auto window = windowSize();
-    if (window.x() <= 0 or window.y() <= 0 or size.x() <= 0 or size.y() <= 0) return;
-    const Vector2 position = event.position() * Vector2{size} / Vector2{window};
-    if (position.x() < 0 or position.y() < 0 or position.x() >= size.x() or position.y() >= size.y()) return;
-    auto pixel = Vector2i{position};
+    if (window.x() <= 0 or window.y() <= 0 or size.x() <= 0 or size.y() <= 0)
+        return;
+    const Vector2 position = event.position() * Vector2{ size } / Vector2{ window };
+    if (position.x() < 0 or position.y() < 0 or position.x() >= size.x() or position.y() >= size.y())
+        return;
+    auto pixel = Vector2i{ position };
     pixel.y() = size.y() - pixel.y() - 1;
 
     physical_->synchronize(controller_.task());
@@ -258,12 +263,13 @@ void Viewer::double_click_event(PointerEvent& event)
     index_buffer_.bind();
     index_buffer_.clearColor(0, Magnum::Vector4ui{}).clear(FramebufferClear::Depth);
     physical_->draw(camera_->camera(), true);
-    const auto image = index_buffer_.read(Magnum::Range2Di::fromSize(pixel, {1, 1}),
-        {Magnum::PixelFormat::R32UI});
+    const auto image = index_buffer_.read(Magnum::Range2Di::fromSize(pixel, { 1, 1 }),
+        { Magnum::PixelFormat::R32UI });
     const auto id = image.pixels<Magnum::UnsignedInt>()[0][0];
     defaultFramebuffer.bind();
     Renderer::enable(Renderer::Feature::Blending);
-    if (id) physical_->select(id);
+    if (id)
+        physical_->select(id);
 }
 
 void Viewer::keyPressEvent(KeyEvent& event)

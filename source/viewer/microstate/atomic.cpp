@@ -211,20 +211,23 @@ namespace
 {
     Color4 site_color(State state, ViewMode mode, lattice::Index index, std::size_t max_neighbors)
     {
-        if (mode == ViewMode::elements) return Color4{color_element(state.element), 1.f};
-        if (mode == ViewMode::id) return Color4{color_id(index), 1.f};
-        return Color4{color_neighbors(state.coordination, max_neighbors), 1.f};
+        if (mode == ViewMode::elements)
+            return Color4{ color_element(state.element), 1.f };
+        if (mode == ViewMode::id)
+            return Color4{ color_id(index), 1.f };
+        return Color4{ color_neighbors(state.coordination, max_neighbors), 1.f };
     }
 
 }
 
 View::View(Microstate const& live, Overlay overlay)
-    : live_{live}, displayed_{&live}, overlay_{std::move(overlay)}, states_{live.size()},
-      highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()},
-      controls_{live.geometry()}, diameter_{controls_.spacing()}
+    : live_{ live }, displayed_{ &live }, overlay_{ std::move(overlay) }, states_{ live.size() },
+      highlighted_{ std::make_unique<std::atomic_bool[]>(live.size()) }, spheres_{ live.size() },
+      controls_{ live.geometry() }, diameter_{ controls_.spacing() }
 {
     // Initialize even zero-valued sites: the renderer has not seen them yet.
-    for (auto site : live.sites()) states_.publish(site.index(), pack(capture(site)));
+    for (auto site : live.sites())
+        states_.publish(site.index(), pack(capture(site)));
     states_.consume([this](std::size_t index, std::uint16_t value) {
         update(static_cast<lattice::Index>(index), unpack(value));
     });
@@ -235,13 +238,14 @@ View::~View() = default;
 viewer::Replay* View::replay() noexcept { return replay_.get(); }
 viewer::atomic::Replay& View::enable_replay(std::size_t limit)
 {
-    if (not replay_) replay_ = std::make_unique<viewer::atomic::Replay>(live_, *this, limit);
+    if (not replay_)
+        replay_ = std::make_unique<viewer::atomic::Replay>(live_, *this, limit);
     return *replay_;
 }
 
 State View::capture(Microstate::Site const& site) noexcept
 {
-    return {site.element(), site.coordination()};
+    return { site.element(), site.coordination() };
 }
 
 std::uint16_t View::pack(State state) noexcept
@@ -276,15 +280,17 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
         }
         const auto selected = selected_.load(std::memory_order_relaxed);
         // Spheres validates the mesh count against the signed GPU draw-count limit.
-        const auto first_id{static_cast<ObjectId>(sites[0] + 1)};
-        const auto second_id{static_cast<ObjectId>(sites[1] + 1)};
-        if (selected == first_id) selected_.store(second_id, std::memory_order_release);
+        const auto first_id{ static_cast<ObjectId>(sites[0] + 1) };
+        const auto second_id{ static_cast<ObjectId>(sites[1] + 1) };
+        if (selected == first_id)
+            selected_.store(second_id, std::memory_order_release);
         else if (selected == second_id) selected_.store(first_id, std::memory_order_release);
     }
     for (auto index : sites)
     {
         publish(state.site(index));
-        for (auto neighbor : state.neighbors(index)) publish(neighbor);
+        for (auto neighbor : state.neighbors(index))
+            publish(neighbor);
     }
     // Highlight transport is a presentation change even for identical species.
     if (highlights_changed)
@@ -297,7 +303,7 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
 void View::update(lattice::Index index, State state)
 {
     ui::add_element(elements_, state.element);
-    const auto max_neighbors{geometry().neighbor_count(index)};
+    const auto max_neighbors{ geometry().neighbor_count(index) };
     if (state.element == chemistry::Element::none or
         (not show_bulk_ and state.is_bulk(max_neighbors)))
     {
@@ -306,14 +312,16 @@ void View::update(lattice::Index index, State state)
     }
     const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
     auto color = site_color(state, mode_, index, max_neighbors);
-    if (highlighted) color *= 1.5f;
+    if (highlighted)
+        color *= 1.5f;
     spheres_.set(index, {to_magnum(geometry().position(index)),
         controls_.spacing() * .5f, color, static_cast<ObjectId>(index + 1)});
 }
 
 void View::update_all()
 {
-    for (std::size_t i{}; i < states_.size(); ++i) update(static_cast<lattice::Index>(i), unpack(states_.state(i)));
+    for (std::size_t i{}; i < states_.size(); ++i)
+        update(static_cast<lattice::Index>(i), unpack(states_.state(i)));
 }
 
 void View::update_overlays()
@@ -329,7 +337,8 @@ void View::update_overlays()
         if (not highlighted_sites_.empty())
             overlay_(*displayed_, highlighted_sites_, overlays, paths);
     }
-    for (auto& sphere : overlays) sphere.id = 0;
+    for (auto& sphere : overlays)
+        sphere.id = 0;
     spheres_.set_overlays(overlays);
     paths_.set(paths);
     overlays_dirty_ = false;
@@ -345,8 +354,10 @@ void View::synchronize(Task task)
     if (states_.consume([this](std::size_t index, std::uint16_t value) {
         update(static_cast<lattice::Index>(index), unpack(value));
     }))
-        if (task_ == Task::pause) overlays_dirty_ = true;
-    if (overlays_dirty_) update_overlays();
+        if (task_ == Task::pause)
+            overlays_dirty_ = true;
+    if (overlays_dirty_)
+        update_overlays();
 }
 
 void View::draw(Camera3D& camera, bool picking)
@@ -354,12 +365,14 @@ void View::draw(Camera3D& camera, bool picking)
     const auto slice = controls_.slice();
     spheres_.draw(camera, picking, diameter_ / controls_.spacing(), slice);
     // Process paths are annotations, not sites; hide them in slab mode.
-    if (not picking and task_ == Task::pause and not slice.enabled()) paths_.draw(camera);
+    if (not picking and task_ == Task::pause and not slice.enabled())
+        paths_.draw(camera);
 }
 
 void View::select(ObjectId id)
 {
-    if (id == 0 or id > states_.size()) return;
+    if (id == 0 or id > states_.size())
+        return;
     // Read-only inspection is independent of tracking and safe during execution.
     if (task_ != Task::pause)
     {
@@ -371,7 +384,8 @@ void View::select(ObjectId id)
     const bool highlighted = not highlighted_[index].load(std::memory_order_relaxed);
     highlighted_[index].store(highlighted, std::memory_order_release);
     selected_.store(highlighted ? id : 0, std::memory_order_release);
-    if (highlighted) inspected_site_.reset();
+    if (highlighted)
+        inspected_site_.reset();
     else inspected_site_ = id; // Turning off a highlight does not dismiss inspection.
     states_.mark(index);
     overlays_dirty_ = true;
@@ -381,11 +395,12 @@ void View::clear_selection()
 {
     if (task_ != Task::pause)
     {
-        inspected_site_ = ObjectId{0};
+        inspected_site_ = ObjectId{ 0 };
         return;
     }
     for (std::size_t i{}; i < states_.size(); ++i)
-        if (highlighted_[i].exchange(false)) states_.mark(i);
+        if (highlighted_[i].exchange(false))
+            states_.mark(i);
     selected_.store(0, std::memory_order_release);
     inspected_site_.reset();
     overlays_dirty_ = true;
@@ -418,7 +433,7 @@ void View::show_export_controls(Task task)
 #ifdef _WIN32
             const COMDLG_FILTERSPEC filters[] = {{L"XYZ Files (*.xyz)", L"*.xyz"}};
             auto selected = dialog::show_save_file_dialog_windows(L"Export microstate", L"microstate", L"xyz", filters, 1);
-            const auto path = selected ? std::filesystem::path{*selected} : std::filesystem::path{};
+            const auto path = selected ? std::filesystem::path{ *selected } : std::filesystem::path{};
 #else
             const std::filesystem::path path{"microstate"};
 #endif
@@ -460,12 +475,14 @@ void View::show_controls()
                 mode_ = mode;
                 update_all();
             }
-            if (selected) ImGui::SetItemDefaultFocus();
+            if (selected)
+                ImGui::SetItemDefaultFocus();
         }
         ImGui::EndCombo();
     }
     controls_.show(diameter_, controls_.spacing());
-    if (mode_ == ViewMode::elements) ui::show_element_colors(elements_);
+    if (mode_ == ViewMode::elements)
+        ui::show_element_colors(elements_);
 }
 
 std::vector<PhysicalView::VisibilityControl> View::visibility_controls()

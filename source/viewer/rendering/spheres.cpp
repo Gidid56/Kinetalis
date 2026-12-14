@@ -17,14 +17,14 @@ namespace
 }
 
 Spheres::Spheres(std::size_t count)
-    : spheres_(checked_count(count)), count_{count}, mesh_{MeshPrimitive::Points}
+    : spheres_(checked_count(count)), count_{ count }, mesh_{ MeshPrimitive::Points }
 {
 
     mesh_.addVertexBuffer(buffer_, 0, GenericGL3D::Position{},
         Attribute<1, Magnum::Float>{}, GenericGL3D::Color4{},
         Attribute<3, Magnum::UnsignedInt>{});
-    shader_.set_ambient_color(Color3{0.15f})
-        .set_specular_color(Color3{0.15f}).set_light_intensity(0.75f)
+    shader_.set_ambient_color(Color3{ 0.15f })
+        .set_specular_color(Color3{ 0.15f }).set_light_intensity(0.75f)
         .set_shininess(10.0f);
 }
 
@@ -32,7 +32,8 @@ void Spheres::set(std::size_t index, Sphere const& sphere)
 {
     auto& current = spheres_.at(index);
     // Hidden slots carry no visible attributes and need no GPU update.
-    if (current.radius == 0.f and sphere.radius == 0.f) return;
+    if (current.radius == 0.f and sphere.radius == 0.f)
+        return;
     current = sphere;
     first_dirty_ = std::min(first_dirty_, index);
     end_dirty_ = std::max(end_dirty_, index + 1);

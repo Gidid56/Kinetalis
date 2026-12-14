@@ -15,8 +15,10 @@ namespace viewer::ui
         {
             using namespace physics::unit::literals;
             spacing_ = static_cast<float>((geometry.unit_cell().nearest_neighbor_distance() / 1_nm).value());
-            if (not std::isfinite(spacing_) or spacing_ <= 0.f) spacing_ = .3f;
-            if (geometry.size()) minimum_ = maximum_ = to_magnum(geometry.position(0));
+            if (not std::isfinite(spacing_) or spacing_ <= 0.f)
+                spacing_ = .3f;
+            if (geometry.size())
+                minimum_ = maximum_ = to_magnum(geometry.position(0));
             for (auto const& position : geometry.positions())
             {
                 const auto p = to_magnum(position);
@@ -32,8 +34,8 @@ namespace viewer::ui
 
         bool supports_slicing() const noexcept
         {
-            const auto extent{maximum_ - minimum_};
-            return std::min({extent.x(), extent.y(), extent.z()}) >= .5f * spacing_;
+            const auto extent{ maximum_ - minimum_ };
+            return std::min({ extent.x(), extent.y(), extent.z() }) >= .5f * spacing_;
         }
 
         static float label_width()
@@ -52,11 +54,12 @@ namespace viewer::ui
 
         rendering::Slice slice() const noexcept
         {
-            if (not enabled_ or not supports_slicing()) return {};
+            if (not enabled_ or not supports_slicing())
+                return {};
             const auto extent = maximum_[axis_] - minimum_[axis_];
             const auto center = minimum_[axis_] + center_ * extent;
             const auto half_width = .5f * width_ * extent;
-            return {axis_, center - half_width, center + half_width};
+            return { axis_, center - half_width, center + half_width };
         }
 
         void show(float& size, float default_size)
@@ -69,7 +72,8 @@ namespace viewer::ui
             size = default_size;
 #endif
 
-            if (not supports_slicing()) return;
+            if (not supports_slicing())
+                return;
 
             constexpr char const* axes[]{"X", "Y", "Z"};
             const auto available = GetContentRegionAvail().x;
@@ -100,7 +104,7 @@ namespace viewer::ui
         Vector3 minimum_{}, maximum_{};
         float spacing_{};
         bool enabled_{};
-        int axis_{2};
-        float center_{.5f}, width_{.1f};
+        int axis_{ 2 };
+        float center_{ .5f }, width_{ .1f };
     };
 }
