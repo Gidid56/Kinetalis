@@ -190,11 +190,10 @@ namespace kmc
                     if (not dirty_slots)
                         dirty_slots = affected_sites_.dirty_slots(*neighbors);
 
-                    total += update_process_slots<true>(process, id, site, index,
-                        eligible, was_eligible, neighbors, *dirty_slots);
+                    total += update_slots(process, id, site, index, *neighbors, *dirty_slots);
                 }
                 else
-                    total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
+                    total += rebuild_slots(process, id, site, index, eligible, was_eligible, neighbors);
             }
             else if (was_eligible)
             {
@@ -213,53 +212,61 @@ namespace kmc
     }
 
     template <class Model_>
-    template <bool partial, class Process_, class Site_>
-    Rate Simulation<Model_>::update_process_slots(
-        Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index,
-        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>& neighbors,
+    template <class Process_, class Site_>
+    Rate Simulation<Model_>::update_slots(Process_ const& process, ProcessId id,
+        Site_ const& source, lattice::Index index, lattice::NeighborRange neighbors,
         std::uint64_t dirty_slots)
+    {
+        auto& current{ slot_storage_.template get<Process_>(index) };
+        RateClassKey source_key{};
+
+        if constexpr (Process_::slot_count < 64)
+            dirty_slots &= (std::uint64_t{ 1 } << Process_::slot_count) - 1;
+
+        while (dirty_slots)
+        {
+            const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
+            dirty_slots &= dirty_slots - 1;
+            const auto key{ classify(process, id, source,
+                process.neighbor_location(source, neighbors[slot]), source_key) };
+            const auto previous{ current.key(slot) };
+            if (previous == key)
+                continue;
+
+            if (populations_.enabled(id))
+            {
+                if (previous != RateClassKey{})
+                    populations_.update(previous, -1);
+                if (key != RateClassKey{})
+                    populations_.update(key, 1);
+            }
+
+            if (key == RateClassKey{})
+                current.clear(slot);
+            else
+                current.set(slot, static_cast<SlotKey>(key));
+        }
+
+        return current.rate(model_.kinetics().kinetic_classes());
+    }
+
+    template <class Model_>
+    template <class Process_, class Site_>
+    Rate Simulation<Model_>::rebuild_slots(Process_ const& process, ProcessId id,
+        Site_ const& source, lattice::Index index, bool eligible, bool was_eligible,
+        std::optional<lattice::NeighborRange>& neighbors)
     {
         if (not eligible and not was_eligible)
             return {};
 
         auto& current{ slot_storage_.template get<Process_>(index) };
         RateClassKey source_key{};
-
-        if constexpr (partial)
-        {
-            if constexpr (Process_::slot_count < 64)
-                dirty_slots &= (std::uint64_t{ 1 } << Process_::slot_count) - 1;
-            while (dirty_slots)
-            {
-                const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
-                dirty_slots &= dirty_slots - 1;
-                const auto key{classify(process, id, source,
-                    process.neighbor_location(source, (*neighbors)[slot]), source_key)};
-                const auto previous{ current.key(slot) };
-                if (previous == key)
-                    continue;
-                if (populations_.enabled(id))
-                {
-                    if (previous != RateClassKey{})
-                        populations_.update(previous, -1);
-                    if (key != RateClassKey{})
-                        populations_.update(key, 1);
-                }
-                if (key == RateClassKey{})
-                    current.clear(slot);
-                else
-                    current.set(slot, static_cast<SlotKey>(key));
-            }
-            return current.rate(model_.kinetics().kinetic_classes());
-        }
-
         std::remove_cvref_t<decltype(current)> next{};
 
         auto store = [&](SlotId slot, RateClassKey key) {
             next.set(slot, static_cast<SlotKey>(key));
         };
 
-        SlotId slot{};
         if (eligible)
         {
             // Neighbor slots follow the order of the geometry stencil.
@@ -268,12 +275,12 @@ namespace kmc
                 if (not neighbors)
                     neighbors = microstate_.geometry().neighbors(index);
                 const auto count{ std::min<std::size_t>(Process_::slot_count, neighbors->size()) };
-                for (; slot < count; ++slot)
+                for (SlotId slot{}; slot < count; ++slot)
                     store(slot, classify(process, id, source,
                         process.neighbor_location(source, (*neighbors)[slot]), source_key));
             }
             else
-                for (; slot < Process_::slot_count; ++slot)
+                for (SlotId slot{}; slot < Process_::slot_count; ++slot)
                     store(slot, kmc::has_slot(process, source, slot) ?
                         classify(process, id, source,
                             process.location(source, slot, microstate_), source_key) : RateClassKey{});

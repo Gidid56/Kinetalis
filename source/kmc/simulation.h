@@ -145,10 +145,13 @@ private:
     static constexpr bool partial_invalidation{fixed_catalogue and
         Model::Processes::template partial_invalidation<typename Model::Kinetics>};
 
-    template <bool partial = false, class Process_, class Site_>
-    Rate update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
-        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&,
-        std::uint64_t dirty_slots = 0);
+    template <class Process_, class Site_>
+    Rate rebuild_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
+        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&);
+
+    template <class Process_, class Site_>
+    Rate update_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
+        lattice::NeighborRange, std::uint64_t dirty_slots);
 
     template <class Process_, class Site_>
     RateClassKey classify(Process_ const&, ProcessId, Site_ const&,
