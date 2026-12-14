@@ -227,7 +227,7 @@ int main()
         model.hamiltonian().set_energy_parameters(m::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
         benchmark("heisenberg", m::setups::random(model, m::setups::fcc(20_nm)),
-            m::analysis::plans::statistics<Model>);
+            m::analysis::plans::statistics<Model>, 1'000'000);
 
         namespace c = studies::catalysis;
         benchmark("zgb", c::setups::zgb(.45, 200), c::analysis::plans::zgb);
