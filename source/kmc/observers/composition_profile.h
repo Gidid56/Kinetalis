@@ -78,6 +78,7 @@ namespace kmc::observers
         bool uses_direct_indexing() const noexcept { return direct_; }
 
         bool observes_selected() const override { return true; }
+        bool observes_rejected_selection() const override { return false; }
         bool observes_processed() const override { return true; }
 
         void initialize(Simulation_ const& sim) override

@@ -7,6 +7,10 @@ function(kinetalis_add_test_suite suite library)
     add_library(${objects} OBJECT ${ARGN})
     target_link_libraries(${objects} PUBLIC ${library})
     kinetalis_target_defaults(${objects})
+    if(MSVC)
+        # Template-heavy test suites can exceed the standard COFF section limit.
+        target_compile_options(${objects} PRIVATE /bigobj)
+    endif()
 
     add_executable(${executable} "${PROJECT_SOURCE_DIR}/tests/main.cpp")
     target_link_libraries(${executable} PRIVATE ${objects})

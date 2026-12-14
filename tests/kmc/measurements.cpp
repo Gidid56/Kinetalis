@@ -4,6 +4,7 @@
 #include "simulation/limit.h"
 #include "kmc/observers/composition.h"
 #include "kmc/observers/kinetic_activity.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
 #include "kmc/observers/kinetic_statistics.h"
 #include "kmc/observers/site_population.h"
 #include "kmc/observers/surface.h"
@@ -308,6 +309,7 @@ namespace
                 using Sim = kmc::Simulation<Model>;
                 using Population = kmc::observers::SitePopulation<Sim>;
                 using Activity = kmc::observers::KineticActivity<Sim>;
+                using Grouped = kmc::observers::GroupedKineticActivity<Sim>;
 
                 struct Direct : kmc::Observer<Sim>
                 {
@@ -383,6 +385,7 @@ namespace
                 auto& direct{plan.template add<Direct>().set_resolution({7, 1.0})};
                 auto& populations{plan.template add<Population>().set_resolution({7, 1.0})};
                 auto& activity{plan.template add<Activity>().set_resolution({7, 1.0})};
+                auto& grouped{plan.template add<Grouped>().set_resolution({7, 1.0})};
                 plan.template add<simulation::limit::Steps>().set_limit(40);
                 plan.template add<simulation::limit::Rejections>().set_limit(4096);
                 minimal.template add<simulation::limit::Steps>().set_limit(40);
@@ -441,6 +444,34 @@ namespace
                         }
                         ++snapshots;
                         if (simulation.step() == 14) stop.request_stop();
+                    }
+                    else if (&observer == &grouped)
+                    {
+                        auto const& data{grouped.last_data()};
+                        auto const& expected{direct.last_activity};
+                        ut::expect(data.samples == expected.samples);
+                        ut::expect(data.residence_time == expected.residence_time);
+                        std::map<typename Grouped::Group, typename Grouped::Accumulation> groups;
+                        for (std::size_t key{1}; key < expected.classes.size(); ++key)
+                        {
+                            auto const& entry{expected.classes[key]};
+                            if (entry.activity_fraction == 0.0 and entry.activity_time.value() == 0.0)
+                                continue;
+                            const auto descriptor{simulation.kinetics().descriptor(
+                                static_cast<kmc::RateClassKey>(key))};
+                            auto& value{groups[{descriptor.event, descriptor.element, descriptor.coordination}]};
+                            value.activity_fraction += entry.activity_fraction;
+                            value.activity_time += entry.activity_time.value();
+                        }
+                        ut::expect(data.groups.size() == groups.size());
+                        for (auto const& [key, entry] : groups)
+                        {
+                            const auto it{data.groups.find(key)};
+                            ut::expect(it != data.groups.end());
+                            if (it == data.groups.end()) continue;
+                            ut::expect(close(it->second.activity_fraction, entry.activity_fraction));
+                            ut::expect(close(it->second.activity_time, entry.activity_time));
+                        }
                     }
                 });
 

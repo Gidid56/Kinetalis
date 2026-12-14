@@ -446,8 +446,8 @@ bool Regime::is_passivated() const
 
 bool Regime::is_arrested() const
 {
-    if (auto relative_dissolution_flux{ relative_dissolution_flux() })
-        return *relative_dissolution_flux < thresholds_.at(Condition::arrested).value();
+    if (auto relative{relative_dissolution_flux()})
+        return *relative < thresholds_.at(Condition::arrested).value();
 
     return false;
 }

@@ -24,8 +24,9 @@ namespace simulation
             if (root_.empty()) return;
             const auto step{sampling_step(sim)};
             if (not step) return;
+            const auto runtime{sim.run_duration()};
             utility::file::append<utility::file::Type::csv>((root_ / name()),
-                std::format("{},{:v:},{:v:ns}\n", step, sim.run_duration(), sim.run_duration() / step));
+                std::format("{},{:v:},{:v:ns}\n", step, runtime, runtime / step));
         }
         std::filesystem::path root_;
     };
