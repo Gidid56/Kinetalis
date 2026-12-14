@@ -37,7 +37,8 @@ void PoreExtent::initialize(Simulation const& kmc)
     boundary_reached_ = false;
     last_data_ = {};
 
-    if (root_.empty()) return;
+    if (root_.empty())
+        return;
     std::string header{ "key:step,time/s" };
     header += ",valid";
     for (auto const& direction : directions)
@@ -87,7 +88,8 @@ void PoreExtent::snapshot(Simulation const& kmc)
         last_data_.valid = found;
     }();
 
-    if (root_.empty()) return;
+    if (root_.empty())
+        return;
     std::string line{ std::format("{},{:v:},{}", kmc.step(), kmc.time(),
         static_cast<int>(last_data_.valid)) };
     for (auto const& radius : last_data_.radii)

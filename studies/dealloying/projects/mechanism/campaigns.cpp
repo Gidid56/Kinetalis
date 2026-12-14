@@ -89,7 +89,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
         campaign.replicate_count = 1;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
-        campaign.setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, {0.10});
+        campaign.setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, { 0.10 });
         campaign.analysis_plan = plans::geometry;
 
         return campaign;

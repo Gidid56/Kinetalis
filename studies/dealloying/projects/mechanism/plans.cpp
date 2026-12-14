@@ -71,7 +71,7 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         AnalysisPlan plan = regime_outcome(path);
 
-        auto& regime{plan.get<analysis::Regime>()};
+        auto& regime{ plan.get<analysis::Regime>() };
         regime.set_stop_conditions(analysis::Regime::Condition::none);
 
         // Detailed morphology histories are explicitly selected for this study.

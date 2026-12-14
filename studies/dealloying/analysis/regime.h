@@ -17,7 +17,6 @@
 class studies::dealloying::analysis::Regime : public kmc::Observer<Simulation>
 {
 public:
-
     using Model = dealloying::Model;
     using Count = std::size_t;
 
@@ -168,8 +167,7 @@ private:
     std::optional<kmc::Rate> dissolution_flux_;
     kmc::Rate maximum_dissolution_flux_{};
 
-    Condition stop_conditions_{}, marker_conditions_{},
-        observer_conditions_{}, reached_conditions_{};
+    Condition stop_conditions_{}, marker_conditions_{}, reached_conditions_{};
 
     enums::array<Condition, std::optional<Phases::Data>> snapshots_{};
 

@@ -64,7 +64,8 @@ void Phases::initialize(Simulation const& kmc)
     counts_[pristine] = counts_[solid];
     correlation_[pristine] = correlation_[solid];
 
-    if (root_.empty()) return;
+    if (root_.empty())
+        return;
     std::string header{ "key:step,time/s" };
 
     for (auto phase : active_phases)
@@ -86,7 +87,8 @@ void Phases::snapshot(Simulation const& kmc)
         last_data_.correlation_lengths[phase] = calculate_correlation_length(phase);
     }
 
-    if (root_.empty()) return;
+    if (root_.empty())
+        return;
     std::string text{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 
     for (auto phase : active_phases)
@@ -105,15 +107,15 @@ void Phases::observe_selected(kmc::event::Record const& record)
         return;
 
     using enum Phase;
-    const auto sites{record.sites()};
-    const auto source{crystal_->site(sites[0])};
-    const bool diffusion{sites.size() == 2};
+    const auto sites{ record.sites() };
+    const auto source{ crystal_->site(sites[0]) };
+    const bool diffusion{ sites.size() == 2 };
 
     // Dissolution removes one occupation; diffusion exchanges an atom and
     // a vacancy. Remove their old directed bond contributions.
     if (diffusion)
     {
-        const auto target{crystal_->site(sites[1])};
+        const auto target{ crystal_->site(sites[1]) };
         assert(source.is_occupied() and target.is_vacant());
         correlation_[pore] -= 2 * target.vacant_neighbors();
     }
@@ -127,14 +129,16 @@ void Phases::observe_selected(kmc::event::Record const& record)
     {
         ++counts_[pore];
         --counts_[solid];
-        if (source.element() == chemistry::Element::Ag) --counts_[silver];
+        if (source.element() == chemistry::Element::Ag)
+            --counts_[silver];
     }
 
     correlation_[solid] -= 2 * source.coordination();
 
-    const bool was_pristine{pristine_[source.index()]};
-    const bool was_silver{source.element() == chemistry::Element::Ag};
-    if (was_pristine) --counts_[pristine];
+    const bool was_pristine{ pristine_[source.index()] };
+    const bool was_silver{ source.element() == chemistry::Element::Ag };
+    if (was_pristine)
+        --counts_[pristine];
     if (was_pristine and was_silver)
     {
         Count pristine_neighbors{}, silver_neighbors{};
@@ -160,15 +164,15 @@ void Phases::observe_selected(kmc::event::Record const& record)
 void Phases::observe_processed(kmc::event::Record const& record)
 {
     using enum Phase;
-    const auto sites{record.sites()};
-    const auto source{crystal_->site(sites[0])};
+    const auto sites{ record.sites() };
+    const auto source{ crystal_->site(sites[0]) };
     assert(source.is_vacant());
     pristine_[sites[0]] = false;
     correlation_[pore] += 2 * source.vacant_neighbors();
 
     if (sites.size() == 2)
     {
-        const auto target{crystal_->site(sites[1])};
+        const auto target{ crystal_->site(sites[1]) };
         assert(target.is_occupied());
         pristine_[sites[1]] = false;
         correlation_[solid] += 2 * target.coordination();

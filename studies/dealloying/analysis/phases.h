@@ -69,13 +69,13 @@ public:
     {
         auto& fractions = out.history("Phase fractions", "Fraction");
         for (auto phase : active_phases)
-            fractions.curves.push_back({std::string{magic_enum::enum_name(phase)}, {}, {fraction(phase).value()}});
+            fractions.curves.push_back({ std::string{ magic_enum::enum_name(phase) }, {}, { fraction(phase).value() }});
         auto& lengths = out.history("Phase correlation lengths", "Correlation length", "nm");
         lengths.log_x = true;
         lengths.log_y = true;
         for (auto phase : active_phases)
-            lengths.curves.push_back({std::string{magic_enum::enum_name(phase)}, {},
-                {correlation_length(phase).value() / 1e-9}});
+            lengths.curves.push_back({std::string{ magic_enum::enum_name(phase) }, {},
+                { correlation_length(phase).value() / 1e-9 }});
     }
 
 
