@@ -16,7 +16,7 @@ namespace studies::dealloying
     {
         using BaseModel::BaseModel;
 
-        static constexpr bool cache_site_rates{ true };
+        static constexpr bool cache_site_rates{ false };
     };
 
     using Setup = simulation::Setup<Model>;

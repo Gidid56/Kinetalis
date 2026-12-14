@@ -18,7 +18,7 @@ int run_dealloying()
 {
     using namespace studies::dealloying;
 
-    Viewer viewer{ setups::internal_cavity(0.10, 0.85_V, 300_K),
+    Viewer viewer{ setups::internal_cavity(0.10, 0.88_V, 300_K, 40_nm),
         projects::mechanism::plans::regime_outcome };
     return viewer.run().exec();
 }
@@ -28,11 +28,11 @@ int run_magnetism()
     using namespace studies::magnetism;
     using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
-    SpinModel model{ 50_K };
+    SpinModel model{ 20_K };
     model.hamiltonian().set_energy_parameters(energy_parameter::chiral);
     model.set_magnetic_field(1_T);
 
-    Viewer viewer{ setups::random(model, setups::fcc(20_nm)),
+    Viewer viewer{ setups::random(model, setups::fcc(10_nm)),
         analysis::plans::statistics<SpinModel> };
     return viewer.run().exec();
 }

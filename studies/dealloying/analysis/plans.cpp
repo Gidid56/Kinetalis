@@ -23,7 +23,6 @@ namespace studies::dealloying::analysis::plans
         plan.add<kmc::observers::Settings>(path);
         plan.add<kmc::observers::RateClasses>(path);
         plan.add<simulation::Performance>(path);
-        plan.add<kmc::observers::Time>(path);
 
         return plan;
     }

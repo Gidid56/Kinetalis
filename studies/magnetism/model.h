@@ -1,3 +1,4 @@
+
 #pragma once
 #include "microstate/spin/spins.h"
 #include "lattice/geometry.h"

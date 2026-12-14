@@ -149,7 +149,7 @@ namespace studies::dealloying::projects::mechanism
         auto setups{ internal_cavity_scan(
             BoxSizePreset::bifurcation,
             small_overpotential_range, // critical_overpotential_range,
-            { 0.10 }) };
+            { 0.02 }) };
 
         Campaign campaign;
         campaign.name = "critical potential validation";
@@ -159,7 +159,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.setups = std::move(setups);
         campaign.analysis_plan = [](std::filesystem::path const& path) {
             auto plan{ plans::regime_outcome(path) };
-            plan.get<simulation::limit::Runtime>().set_limit(5_min);
+            plan.get<simulation::limit::Runtime>().set_limit(8_h);
             return plan;
         };
 
