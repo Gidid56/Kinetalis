@@ -108,16 +108,13 @@ cmake --preset tuhh-hpc-batch-release
 cmake --build --preset build-tuhh-hpc-batch-release --parallel 8
 ~~~
 
-For a controlled benchmark comparison, the two HPC benchmark presets use the same Release workload and compiler. The baseline uses `-O3 -DNDEBUG` without LTO; the optimized preset additionally enables x86-64-v3 architecture targeting and LTO.
+The `tuhh-hpc-benchmark-release` preset builds the benchmark executable with the same compiler and optimization settings as the HPC batch release.
 
 ~~~sh
-cmake --preset tuhh-hpc-benchmark-baseline
-cmake --build --preset build-tuhh-hpc-benchmark-baseline --parallel 8
-
 cmake --preset tuhh-hpc-benchmark-release
 cmake --build --preset build-tuhh-hpc-benchmark-release --parallel 8
 ~~~
 
-Run both executables on the same allocated compute node, using the same CPU allocation and alternating runs. No fast-math flags are enabled.
+Run the benchmark on an allocated compute node for representative HPC measurements. No fast-math flags are enabled.
 
 **Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/README.md#5-statistical-aggregation-of-replicates) · [output observers](../../source/kmc/observers/README.md) · [simulation and seeds](../../source/simulation/README.md).
