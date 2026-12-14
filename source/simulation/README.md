@@ -73,7 +73,7 @@ auto planar = rng.direction<2>(); // typed unit vector on the circle
 auto position = rng.position(lattice::shape::sphere(5_nm));
 ~~~
 
-Directions use double-precision `physics::SignedFraction` components (signed ratios in [-1, 1]) and angles sampled as `physics::constant::full_turn * rng.fraction()`. Use `.values()` to extract raw components or `.to<float>()` to retain quantity semantics at single precision. The 2D sampler consumes one fraction draw; 3D consumes one fraction and one signed fraction.
+By default directions use double-precision `physics::SignedFraction` components and the trigonometric sampler: one fraction draw in 2D, one fraction and one signed fraction in 3D. `rng.direction<2, float>()` and `rng.direction<3, float>()` return float-backed signed fractions directly. The float sampler uses two independent-coordinate midpoint grids from disjoint 24-bit fields in the upper 48 bits of one engine word, rejecting samples outside the unit disk. The planar double-angle transformation uses a reciprocal; the spherical Marsaglia transformation uses a square root. Both avoid trigonometry and consume about 4/pi engine words per direction on average. Sampling remains symmetric and uniform in the continuous limit; finite-precision rounding and disk discretization limit exact isotropy. Use `.values()` to extract raw components. The two precision paths consume different random streams.
 
 Element sampling respects physical site fractions, including implicit vacancies. Position sampling selects a point inside the given shape.
 

@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -219,15 +220,58 @@ namespace
             }
         };
 
+        "packed float directions use the high 48 bits of one word per disk trial"_test = [] {
+            using Component = decltype(physics::SignedFraction{}.as<float>());
+            static_assert(std::same_as<decltype(std::declval<RNG&>().direction<2, float>()),
+                math::Vector<2, Component>>);
+            static_assert(std::same_as<decltype(std::declval<RNG&>().direction<3, float>()),
+                math::Vector<3, Component>>);
+
+            RNG planar{seed_text}, sphere{seed_text}, reference{seed_text};
+            std::size_t draws{};
+            constexpr std::size_t count{20'000};
+            for (std::size_t i{}; i < count; ++i)
+            {
+                float u, v, q;
+                do
+                {
+                    const auto word{reference.integer(UINT64_MAX)};
+                    ++draws;
+                    u = (static_cast<float>(word >> 40) - 8388607.5f) * 0x1.0p-23f;
+                    v = (static_cast<float>((word >> 16) & UINT64_C(0xFFFFFF)) - 8388607.5f) * 0x1.0p-23f;
+                    q = u * u + v * v;
+                } while (q >= 1.0f);
+                const auto a{planar.direction<2, float>()};
+                const auto b{sphere.direction<3, float>()};
+                ut::expect(planar.state() == reference.state());
+                ut::expect(sphere.state() == reference.state());
+                const double r2{static_cast<double>(u) * u + static_cast<double>(v) * v};
+                const auto factor{2.0 * std::sqrt(std::max(0.0, 1.0 - r2))};
+                ut::expect(std::abs(a.x().value() - (static_cast<double>(u) * u - static_cast<double>(v) * v) / r2) < 1.e-6);
+                ut::expect(std::abs(a.y().value() - 2.0 * u * v / r2) < 1.e-6);
+                // Float q loses relative precision close to the disk edge.
+                ut::expect(std::abs(b.x().value() - u * factor) < 5.e-4);
+                ut::expect(std::abs(b.y().value() - v * factor) < 5.e-4);
+                ut::expect(std::abs(b.z().value() - (1.0 - 2.0 * r2)) < 1.e-6);
+                for (auto component : a) ut::expect(std::abs(component.value()) <= 1.0f);
+                for (auto component : b) ut::expect(std::abs(component.value()) <= 1.0f);
+                ut::expect(std::abs(a.to<double>().norm_squared().value() - 1.0) <
+                    8.0 * std::numeric_limits<float>::epsilon());
+                ut::expect(std::abs(b.to<double>().norm_squared().value() - 1.0) <
+                    8.0 * std::numeric_limits<float>::epsilon());
+            }
+            ut::expect(std::abs(static_cast<double>(draws) / count - 4.0 / std::numbers::pi) < .04);
+        };
+
         "random directions have isotropic component moments"_test = [] {
-            auto check = []<std::size_t N>() {
+            auto check = []<std::size_t N, class Scalar_>() {
                 RNG rng{seed_text};
                 constexpr std::size_t count{20'000};
                 math::Vector<N> sum{};
                 std::array<std::array<double, N>, N> products{};
                 for (std::size_t k{}; k < count; ++k)
                 {
-                    const auto direction{rng.direction<N>().values()};
+                    const auto direction{rng.direction<N, Scalar_>().template to<double>().values()};
                     sum += direction;
                     for (std::size_t i{}; i < N; ++i)
                         for (std::size_t j{}; j < N; ++j)
@@ -241,8 +285,10 @@ namespace
                             (i == j ? 1. / N : 0.)) < 0.02);
                 }
             };
-            check.template operator()<2>();
-            check.template operator()<3>();
+            check.template operator()<2, double>();
+            check.template operator()<3, double>();
+            check.template operator()<2, float>();
+            check.template operator()<3, float>();
         };
 
         "random directions are normalized and positions stay inside the shape"_test = [] {

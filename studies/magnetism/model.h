@@ -88,7 +88,7 @@ namespace studies::magnetism
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 return {index, static_cast<Value>(-state.spin(index))};
             else
-                return {index, rng.direction<Value::size()>().template to<float>()};
+                return {index, rng.direction<Value::size(), float>()};
         }
 
         Energy energy_change(Microstate const& state, Proposal const& proposal) const

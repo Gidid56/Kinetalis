@@ -58,25 +58,6 @@ Seed RNG::generate_seed() noexcept
     return seed;
 }
 
-template <std::size_t N>
-requires (N == 2 or N == 3)
-math::Vector<N, physics::SignedFraction> RNG::direction()
-{
-    const auto angle{physics::constant::full_turn * fraction()};
-
-    if constexpr (N == 2)
-        return {physics::cos(angle), physics::sin(angle)};
-    else
-    {
-        const auto z{signed_fraction()};
-        const auto radius{physics::sqrt(physics::complement(z.square()))};
-        return {physics::cos(angle) * radius, physics::sin(angle) * radius, z};
-    }
-}
-
-template math::Vector<2, physics::SignedFraction> RNG::direction<2>();
-template math::Vector<3, physics::SignedFraction> RNG::direction<3>();
-
 chemistry::Element RNG::element(chemistry::Composition const& composition)
 {
     using enum chemistry::Element;

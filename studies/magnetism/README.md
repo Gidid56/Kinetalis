@@ -1,6 +1,6 @@
 # Classical magnetism
 
-The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry with a statically selected Hamiltonian. The default [exchange Hamiltonian](hamiltonian/exchange.h) is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn from uniform planar or spherical orientations and converted to their stored representation before energy evaluation.
+The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry with a statically selected Hamiltonian. The default [exchange Hamiltonian](hamiltonian/exchange.h) is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn using the RNG's float-backed disk sampler. Proposals are generated directly in their stored representation before energy evaluation.
 
 ~~~cpp
 #include "magnetism/setups/setups.h"

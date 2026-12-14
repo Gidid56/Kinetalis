@@ -2,6 +2,7 @@
 #include <array>
 #include <bit>
 #include <concepts>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -22,6 +23,7 @@ class simulation::RNG
 {
 public:
     static_assert(std::numeric_limits<double>::is_iec559 and std::numeric_limits<double>::digits == 53);
+    static_assert(std::numeric_limits<float>::is_iec559 and std::numeric_limits<float>::digits == 24);
     static constexpr std::size_t state_words{ 4 };
     using State = std::array<std::uint64_t, state_words>;
 
@@ -77,9 +79,63 @@ public:
     }
 
     // Uniform direction on the unit circle or sphere; default is 3D.
-    template <std::size_t N = 3>
-    requires (N == 2 or N == 3)
-    math::Vector<N, physics::SignedFraction> direction();
+    // Preserve the binary64 trigonometric reference sampler. Binary32
+    // directions use disk rejection and two midpoint fractions per word.
+    template <std::size_t N = 3, class Scalar_ = double>
+    requires ((N == 2 or N == 3) and
+        (std::same_as<Scalar_, double> or std::same_as<Scalar_, float>))
+    auto direction() -> math::Vector<N, decltype(physics::SignedFraction{}.as<Scalar_>())>
+    {
+        if constexpr (std::same_as<Scalar_, double>)
+        {
+            const auto angle{physics::constant::full_turn * fraction()};
+            if constexpr (N == 2)
+                return {physics::cos(angle), physics::sin(angle)};
+            else
+            {
+                const auto z{signed_fraction()};
+                const auto radius{physics::sqrt(physics::complement(z.square()))};
+                return {physics::cos(angle) * radius, physics::sin(angle) * radius, z};
+            }
+        }
+        else
+        {
+            // Map disjoint high 24-bit fields onto the exact symmetric
+            // midpoint grid in (-1, 1). The low 16 bits are unused.
+            const auto midpoint = [](State::value_type bits) {
+                return (static_cast<float>(bits) - 0x1.fffffep+22f) * 0x1.0p-23f;
+            };
+            float u, v, uu, vv, q;
+            do
+            {
+                const auto word{next()};
+                u = midpoint(word >> 40);
+                v = midpoint((word >> 16) & 0xFFFFFFu);
+                uu = u * u;
+                vv = v * v;
+                q = uu + vv;
+            }
+            while (q >= 1.0f);
+
+            using Component = decltype(physics::SignedFraction{}.as<float>());
+            if constexpr (N == 2)
+            {
+                // Double-angle mapping: uniform azimuth without sqrt or trig.
+                // Clamp only roundoff at the unit-interval boundaries.
+                const float inverse{1.0f / q};
+                return {Component{std::clamp((uu - vv) * inverse, -1.0f, 1.0f)},
+                    Component{std::clamp((2.0f * u * v) * inverse, -1.0f, 1.0f)}};
+            }
+            else
+            {
+                // Marsaglia's equal-area mapping from the disk to the sphere.
+                const float factor{2.0f * std::sqrt(1.0f - q)};
+                return {Component{std::clamp(u * factor, -1.0f, 1.0f)},
+                    Component{std::clamp(v * factor, -1.0f, 1.0f)},
+                    Component{1.0f - 2.0f * q}};
+            }
+        }
+    }
 
     // Samples site occupation fractions; unassigned probability selects Element::none.
     chemistry::Element element(chemistry::Composition const&);

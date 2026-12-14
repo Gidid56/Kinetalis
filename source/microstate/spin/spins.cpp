@@ -32,7 +32,7 @@ namespace microstate
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 value = rng.coin_flip() ? Value{1} : Value{-1};
             else
-                value = rng.direction<Value::size()>().template to<float>();
+                value = rng.direction<Value::size(), float>();
         }
     }
 
