@@ -101,6 +101,23 @@ This runs two independently seeded samples, each capped at 1,000 accepted steps.
 
 Each run creates a unique campaign directory. Campaign metadata records the software build, setup descriptions, sample seeds and measurement protocol; individual results remain available alongside aggregated data. A failed sample prevents automatic postprocessing and causes the application to return a failure exit code.
 
-For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner executes independent samples concurrently using threads within one process. Submit the executable through the HPC scheduler for cluster execution. The repository also provides a site-specific `tuhh-hpc-batch-release` preset.
+For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner executes independent samples concurrently using threads within one process. Submit the executable through the HPC scheduler for cluster execution. The repository also provides a site-specific `tuhh-hpc-batch-release` preset. It enables GCC `-O3 -DNDEBUG -march=native` and CMake interprocedural optimization (LTO). Configure and build on a compute node representative of the intended execution hardware: native compilation targets the build host's CPU, not the CPU of a subsequent Slurm job. Use a portable baseline or an explicit compatible architecture for heterogeneous nodes.
+
+~~~sh
+cmake --preset tuhh-hpc-batch-release
+cmake --build --preset build-tuhh-hpc-batch-release --parallel 8
+~~~
+
+For a controlled benchmark comparison, the two HPC benchmark presets use the same Release workload and compiler. The baseline uses `-O3 -DNDEBUG` without LTO; the optimized preset additionally enables native architecture targeting and LTO.
+
+~~~sh
+cmake --preset tuhh-hpc-benchmark-baseline
+cmake --build --preset build-tuhh-hpc-benchmark-baseline --parallel 8
+
+cmake --preset tuhh-hpc-benchmark-release
+cmake --build --preset build-tuhh-hpc-benchmark-release --parallel 8
+~~~
+
+Run both executables on the same allocated compute node, using the same CPU allocation and alternating runs. No fast-math flags are enabled.
 
 **Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/README.md#5-statistical-aggregation-of-replicates) · [output observers](../../source/kmc/observers/README.md) · [simulation and seeds](../../source/simulation/README.md).

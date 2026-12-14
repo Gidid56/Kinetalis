@@ -45,6 +45,15 @@
       }
     },
     {
+      "name": "tuhh-hpc-optimized",
+      "hidden": true,
+      "inherits": "tuhh-hpc",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -march=native",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
       "name": "batch-base",
       "inherits": "base",
       "cacheVariables": {
@@ -117,8 +126,8 @@
       }
     },
     {
-      "name": "windows-benchmark-release",
-      "displayName": "Windows | Benchmark | Release",
+      "name": "benchmark-base",
+      "hidden": true,
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -128,6 +137,11 @@
         "KINETALIS_BUILD_VIEWER": "OFF",
         "KINETALIS_ENABLE_CLANG_TIDY": "OFF"
       }
+    },
+    {
+      "name": "windows-benchmark-release",
+      "displayName": "Windows | Benchmark | Release",
+      "inherits": "benchmark-base"
     },
     {
       "name": "ubuntu-batch-release",
@@ -150,7 +164,27 @@
       "displayName": "TUHH HPC | Batch | Release",
       "inherits": [
         "batch-base",
+        "tuhh-hpc-optimized"
+      ]
+    },
+    {
+      "name": "tuhh-hpc-benchmark-baseline",
+      "displayName": "TUHH HPC | Benchmark | Baseline",
+      "inherits": [
+        "benchmark-base",
         "tuhh-hpc"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "OFF"
+      }
+    },
+    {
+      "name": "tuhh-hpc-benchmark-release",
+      "displayName": "TUHH HPC | Benchmark | Release",
+      "inherits": [
+        "benchmark-base",
+        "tuhh-hpc-optimized"
       ]
     }
   ],
@@ -233,6 +267,22 @@
       "configurePreset": "tuhh-hpc-batch-release",
       "targets": [
         "kinetalis_batch"
+      ]
+    },
+    {
+      "name": "build-tuhh-hpc-benchmark-baseline",
+      "displayName": "TUHH HPC | Benchmark | Baseline",
+      "configurePreset": "tuhh-hpc-benchmark-baseline",
+      "targets": [
+        "kinetalis_benchmark"
+      ]
+    },
+    {
+      "name": "build-tuhh-hpc-benchmark-release",
+      "displayName": "TUHH HPC | Benchmark | Release",
+      "configurePreset": "tuhh-hpc-benchmark-release",
+      "targets": [
+        "kinetalis_benchmark"
       ]
     }
   ],
