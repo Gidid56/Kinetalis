@@ -58,7 +58,7 @@ namespace
     template <class Simulation_>
     struct TrackClassCounts final : kmc::Observer<Simulation_>
     {
-        bool requires_class_counts() const override { return true; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
         bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "track-class-counts"; }
     };
