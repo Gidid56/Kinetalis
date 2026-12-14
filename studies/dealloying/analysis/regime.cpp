@@ -94,18 +94,9 @@ void Regime::initialize(Simulation const& kmc)
     last_snapshot_ = kmc::Snapshot::capture(kmc);
     pore_length_ = solid_length_ = {};
 
-    populations_ = {};
-    interval_start_ = kmc.time();
-    dissolution_integral_ = {};
-    dissolution_flux_.reset();
-    maximum_dissolution_flux_ = {};
+    fluxes_ = {};
     if (detects_arrest())
-    {
-        auto const& counts{ kmc.class_counts() };
-        for (std::size_t key{ 1 }; key < populations_.size(); ++key)
-            if (kmc.kinetics().descriptor(static_cast<kmc::RateClassKey>(key)).event == Event::dissolution)
-                populations_[key] = { counts[key], interval_start_, true };
-    }
+        fluxes_.initialize(kmc);
 
     if (save_pore_history_ and not root_.empty())
         write<csv>(root_ / "phases",
@@ -178,47 +169,12 @@ void Regime::observe_processed(kmc::event::Record const& record)
         update_occupation<true>(record.sites()[1]);
 
     if (detects_arrest())
-    {
-        const auto time{ simulation_->time() };
-        auto const& counts{ simulation_->class_counts() };
-        for (auto key : simulation_->changed_class_keys())
-            if (populations_[key].dissolution)
-            {
-                integrate_dissolution(key, time);
-                populations_[key].count = counts[key];
-            }
-    }
-}
-
-void Regime::integrate_dissolution(kmc::RateClassKey key, kmc::Time time)
-{
-    auto& population{ populations_[key] };
-    if (population.count != 0)
-        dissolution_integral_ += population.count *
-            simulation_->kinetics().kinetic_classes()[key].rate * (time - population.last_change);
-    population.last_change = time;
-}
-
-void Regime::update_dissolution_flux(kmc::Time time)
-{
-    dissolution_flux_.reset();
-    const auto elapsed{ time - interval_start_ };
-    if (elapsed <= physics::quantity::TimeDifference{})
-        return;
-    for (std::size_t key{ 1 }; key < populations_.size(); ++key)
-        if (populations_[key].dissolution)
-            integrate_dissolution(static_cast<kmc::RateClassKey>(key), time);
-    dissolution_flux_ = (dissolution_integral_ / elapsed).as<kmc::Rate>();
-    maximum_dissolution_flux_ = std::max(maximum_dissolution_flux_, *dissolution_flux_);
-    dissolution_integral_ = {};
-    interval_start_ = time;
+        fluxes_.update();
 }
 
 std::optional<double> Regime::relative_dissolution_flux() const
 {
-    if (not dissolution_flux_ or maximum_dissolution_flux_ <= kmc::Rate{})
-        return std::nullopt;
-    return (*dissolution_flux_ / maximum_dissolution_flux_).value();
+    return fluxes_[Event::dissolution].relative();
 }
 
 Fraction Regime::pore_fraction() const
@@ -290,7 +246,7 @@ void Regime::describe(simulation::Observables& out) const
     lengths.curves.push_back({"Solid", {}, {solid_length_.value() / 1e-9}});
     out.series("Broken bonds", "", static_cast<double>(broken_bonds_));
     if (surface_sites_) out.series("Surface sites", "", static_cast<double>(*surface_sites_));
-    if (dissolution_flux_) out.series("Dissolution flux", "Hz", dissolution_flux_->value());
+    if (fluxes_[Event::dissolution].value) out.series("Dissolution flux", "Hz", fluxes_[Event::dissolution].value->value());
     if (const auto relative{ relative_dissolution_flux() })
         out.series("Relative dissolution flux", "", *relative);
 }
@@ -322,7 +278,7 @@ void Regime::snapshot(Simulation const& kmc)
     pore_length_ = correlation_length(pore_sites_, total_degree_ - solid_degree_ - broken_bonds_);
     solid_length_ = correlation_length(site_count_ - pore_sites_, solid_degree_ - broken_bonds_);
     if (detects_arrest())
-        update_dissolution_flux(kmc.time());
+        fluxes_.snapshot();
 
     if (save_pore_history_ and not root_.empty())
         append<csv>(root_ / "phases", std::format("{},{:v:},{},{:v:nm}\n",

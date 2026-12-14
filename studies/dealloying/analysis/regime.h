@@ -10,6 +10,7 @@
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "phases.h"
+#include "fluxes.h"
 #include "utility/enums.h"
 
 #include <optional>
@@ -95,8 +96,8 @@ public:
     Fraction pristine_fraction() const;
     Length pore_length() const;
     Length solid_length() const;
-    auto dissolution_flux() const noexcept { return dissolution_flux_; }
-    auto maximum_dissolution_flux() const noexcept { return maximum_dissolution_flux_; }
+    auto dissolution_flux() const noexcept { return fluxes_[Event::dissolution].value; }
+    auto maximum_dissolution_flux() const noexcept { return fluxes_[Event::dissolution].maximum; }
     std::optional<double> relative_dissolution_flux() const;
     double maximum_surface_excess() const noexcept { return max_surface_excess_; }
 
@@ -132,8 +133,6 @@ private:
     Phases::Data capture_phases(Simulation const&) const;
     template <bool insert>
     void update_occupation(lattice::Index);
-    void integrate_dissolution(kmc::RateClassKey, kmc::Time);
-    void update_dissolution_flux(kmc::Time);
 
     bool meets(Condition, double radius_to_length) const;
     bool is_porous() const;
@@ -155,17 +154,7 @@ private:
     kmc::Snapshot last_snapshot_{};
     Length pore_length_{}, solid_length_{};
 
-    struct Population
-    {
-        Count count{};
-        kmc::Time last_change{};
-        bool dissolution{};
-    };
-    std::array<Population, Model::Kinetics::number_keys()> populations_{};
-    kmc::Time interval_start_{};
-    physics::SignedNumber dissolution_integral_{};
-    std::optional<kmc::Rate> dissolution_flux_;
-    kmc::Rate maximum_dissolution_flux_{};
+    Fluxes<Event::dissolution> fluxes_;
 
     Condition stop_conditions_{}, marker_conditions_{}, reached_conditions_{};
 
