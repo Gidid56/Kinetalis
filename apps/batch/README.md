@@ -108,13 +108,13 @@ cmake --preset tuhh-hpc-batch-release
 cmake --build --preset build-tuhh-hpc-batch-release --parallel 8
 ~~~
 
-The `tuhh-hpc-benchmark-release` preset builds the benchmark executable with the same compiler and optimization settings as the HPC batch release.
+The `tuhh-hpc-benchmark-release` preset uses the same compiler and LTO as the HPC batch release, but targets the build host with `-march=native`. This allows fully optimized benchmarks on the compilation server. Build and execute on the same host, or on CPUs with compatible instruction sets; do not submit the native benchmark binary to arbitrary compute nodes.
 
 ~~~sh
 cmake --preset tuhh-hpc-benchmark-release
 cmake --build --preset build-tuhh-hpc-benchmark-release --parallel 8
 ~~~
 
-Run the benchmark on an allocated compute node for representative HPC measurements. No fast-math flags are enabled.
+Run the benchmark on the compilation server for stable local comparisons, or build and run on an allocated compute node for representative HPC measurements. No fast-math flags are enabled.
 
 **Further documentation:** [batch features and data layout](../../source/batch/README.md) · [statistical semantics](../../source/batch/README.md#5-statistical-aggregation-of-replicates) · [output observers](../../source/kmc/observers/README.md) · [simulation and seeds](../../source/simulation/README.md).
