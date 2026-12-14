@@ -297,14 +297,18 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
 void View::update(lattice::Index index, State state)
 {
     ui::add_element(elements_, state.element);
-    const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
     const auto max_neighbors{geometry().neighbor_count(index)};
+    if (state.element == chemistry::Element::none or
+        (not show_bulk_ and state.is_bulk(max_neighbors)))
+    {
+        spheres_.set(index, {});
+        return;
+    }
+    const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
     auto color = site_color(state, mode_, index, max_neighbors);
     if (highlighted) color *= 1.5f;
-    const auto radius = (state.element == chemistry::Element::none or
-        (not show_bulk_ and state.is_bulk(max_neighbors))) ? 0.f :
-        controls_.spacing() * .5f;
-    spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, static_cast<ObjectId>(index + 1)});
+    spheres_.set(index, {to_magnum(geometry().position(index)),
+        controls_.spacing() * .5f, color, static_cast<ObjectId>(index + 1)});
 }
 
 void View::update_all()

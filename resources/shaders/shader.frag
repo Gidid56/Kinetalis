@@ -13,19 +13,14 @@ flat in uint objectId;
 layout(location = 0) out uint fragmentId;
 #else
 flat in highp vec4 diffuseColor;
+flat in highp vec3 eyeDirection;
 out highp vec4 fragmentColor;
 
 vec3 phongShading(vec3 normal)
 {
-	const vec3 eyeDirection = normalize(-viewPosition.xyz);
-	const vec3 lightDirection = eyeDirection;
-	const vec3 halfDirection = normalize(lightDirection + eyeDirection);
-
-	const float diffuse =
-		max(dot(lightDirection, normal), 0.0);
-
-	const float specular =
-		pow(max(dot(halfDirection, normal), 0.0), shininess_);
+	// The light is at the eye, so diffuse and specular use the same cosine.
+	const float diffuse = max(dot(eyeDirection, normal), 0.0);
+	const float specular = pow(diffuse, shininess_);
 
 	return ambientColor_
 		+ lightIntensity_ * diffuse * diffuseColor.rgb
@@ -37,11 +32,6 @@ vec3 phongShading(vec3 normal)
 
 void main()
 {
-    if (sphereRadius <= 0.0) discard;
-#ifdef PICKING
-    if (objectId == 0u) discard;
-#endif
-
     highp vec3 sphereCoordinate;
     sphereCoordinate.xy = gl_PointCoord.xy * vec2(2, -2) + vec2(-1, 1);
     const highp float radius = dot(sphereCoordinate.xy, sphereCoordinate.xy);

@@ -30,7 +30,10 @@ Spheres::Spheres(std::size_t count)
 
 void Spheres::set(std::size_t index, Sphere const& sphere)
 {
-    spheres_.at(index) = sphere;
+    auto& current = spheres_.at(index);
+    // Hidden slots carry no visible attributes and need no GPU update.
+    if (current.radius == 0.f and sphere.radius == 0.f) return;
+    current = sphere;
     first_dirty_ = std::min(first_dirty_, index);
     end_dirty_ = std::max(end_dirty_, index + 1);
 }
@@ -39,7 +42,13 @@ void Spheres::set_overlays(std::span<Sphere const> spheres)
 {
     if (spheres.size() > static_cast<std::size_t>(std::numeric_limits<Magnum::Int>::max()) - count_)
         throw std::length_error{"Too many overlay spheres."};
-    if (spheres_.size() == count_ + spheres.size() and spheres.empty()) return;
+    if (spheres_.size() == count_ + spheres.size())
+    {
+        // With unchanged storage size, update only the overlay tail.
+        for (std::size_t i{}; i < spheres.size(); ++i)
+            set(count_ + i, spheres[i]);
+        return;
+    }
     spheres_.resize(count_ + spheres.size());
     std::copy(spheres.begin(), spheres.end(), spheres_.begin() + count_);
     reallocate_ = true;
