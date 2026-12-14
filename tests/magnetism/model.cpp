@@ -465,8 +465,10 @@ namespace
             ut::expect(ut::throws<std::invalid_argument>([] {
                 Exchange exchange{magnetic::EnergyParameter{.exchange = Energy{std::numeric_limits<double>::infinity()}}};
             }));
-            ut::expect(ut::throws<std::invalid_argument>([] {
-                magnetic::Model<spin::Ising> model{physics::quantity::AbsoluteTemperature{-1.}, Exchange{magnetic::energy_parameter::ferromagnetic}};
+            ut::expect(ut::throws<std::domain_error>([] {
+                using Model = magnetic::Model<spin::Ising>;
+                Model model{physics::quantity::AbsoluteTemperature{-1.}, Exchange{magnetic::energy_parameter::ferromagnetic}};
+                magnetic::Simulation<Model> simulation{magnetic::setups::aligned(model, specification())};
             }));
         };
         "aligned exchange energy counts each graph bond once"_test = [] {

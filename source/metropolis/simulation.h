@@ -33,6 +33,12 @@ namespace metropolis
             const auto t{temperature()};
             t.template validate<physics::Domain::non_negative>();
             thermal_energy_ = physics::equations::kinetics::thermal_energy(t);
+            if (thermal_energy_ > physics::quantity::Energy{})
+            {
+                const auto inverse{1.0 / thermal_energy_};
+                if (physics::isfinite(inverse))
+                    inverse_thermal_energy_ = inverse;
+            }
         }
 
         Microstate const& microstate() const noexcept { return microstate_; }
@@ -54,8 +60,12 @@ namespace metropolis
             delta.validate();
             if (delta <= physics::quantity::Energy{}) return true;
             if (thermal_energy_ == physics::quantity::Energy{}) return false;
-            return rng_.probability() <
-                physics::equations::kinetics::boltzmann_factor(delta, thermal_energy_);
+            // Fall back to division for extremely small positive thermal
+            // energies whose reciprocal is not representable.
+            if (inverse_thermal_energy_ == decltype(inverse_thermal_energy_){})
+                return rng_.probability() <
+                    physics::equations::kinetics::boltzmann_factor(delta, thermal_energy_);
+            return rng_.probability() < physics::exp(-delta * inverse_thermal_energy_);
         }
 
         auto prepare_iteration(AnalysisPlan& plan)
@@ -88,5 +98,6 @@ namespace metropolis
         Microstate microstate_;
         Model model_;
         physics::quantity::Energy thermal_energy_{};
+        decltype(1.0 / physics::quantity::Energy{}) inverse_thermal_energy_{};
     };
 }

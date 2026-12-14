@@ -76,9 +76,6 @@ namespace studies::magnetism::hamiltonian
             Energy delta{};
             if (parameters_.anisotropy != Energy{})
                 delta -= parameters_.anisotropy * (next.dot(axis_).square() - old.dot(axis_).square());
-            if (zeeman != Energy{})
-                delta -= zeeman * difference.dot(field.direction());
-
             // Both bond contributions are linear in the spin change.
             // s_j x r_ij gives the DMI contribution to the local field.
             Direction exchange{}, dmi{};
@@ -92,17 +89,18 @@ namespace studies::magnetism::hamiltonian
                         exchange += spin;
                         dmi += spin.cross(bonds[slot]);
                     }
-                    return delta - parameters_.exchange * difference.dot(exchange)
-                        - parameters_.dmi * difference.dot(dmi);
+                    // Apply the combined local interaction tensor without
+                    // constructing a matrix per bond or retaining local fields.
+                    const auto effective_field{exchange * parameters_.exchange
+                        + dmi * parameters_.dmi + field.direction() * zeeman};
+                    return delta - difference.dot(effective_field);
                 }
 
-            if (parameters_.exchange != Energy{})
-            {
-                for (auto neighbor : state.geometry().neighbors(index))
-                    exchange += direction(state.spin(neighbor));
-                delta -= parameters_.exchange * difference.dot(exchange);
-            }
-            return delta;
+            // Preserve scalar Ising and planar XY exchange arithmetic when
+            // DMI is absent. No three-dimensional neighbor embedding is needed.
+            if (zeeman != Energy{})
+                delta -= zeeman * difference.dot(field.direction());
+            return delta + exchange_energy_change(state, index, trial, parameters_.exchange);
         }
 
         Energy energy(microstate::IsSpinMicrostate auto const& state,

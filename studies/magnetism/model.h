@@ -7,6 +7,7 @@
 #include "physics/literals.h"
 #include "metropolis/simulation.h"
 #include "batch/campaign.h"
+#include <cassert>
 #include <cmath>
 #include <concepts>
 #include <stdexcept>
@@ -81,7 +82,8 @@ namespace studies::magnetism
 
         Proposal propose(Microstate const& state, simulation::RNG& rng) const
         {
-            if (state.size() == 0) throw std::logic_error{"Cannot propose a spin on an empty lattice."};
+            // Metropolis checks exhaustion before proposing a move.
+            assert(state.size() != 0);
             const auto index{rng.integer(static_cast<Index>(state.size() - 1))};
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
                 return {index, static_cast<Value>(-state.spin(index))};

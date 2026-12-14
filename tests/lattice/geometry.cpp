@@ -618,13 +618,17 @@ namespace
             auto const full{std::make_shared<Geometry const>(specification)};
             for (bool positions : { false, true })
                 for (bool basis : { false, true })
+                for (bool directions : { false, true })
                 {
                     const auto data{(positions ? geometry::Storage::positions : geometry::Storage::none) |
-                        (basis ? geometry::Storage::basis_indices : geometry::Storage::none)};
+                        (basis ? geometry::Storage::basis_indices : geometry::Storage::none) |
+                        (directions ? geometry::Storage::bond_directions : geometry::Storage::none)};
                     auto const geometry{std::make_shared<Geometry const>(specification, data)};
                     ut::expect(geometry->has_storage(data));
                     ut::expect(geometry->has_storage(geometry::Storage::none));
-                    ut::expect(geometry->has_storage(geometry::Storage::all) == (positions and basis));
+                    ut::expect(geometry->has_storage(geometry::Storage::all) == (positions and basis and directions));
+                    ut::expect(geometry->has_bond_directions() == directions);
+                    ut::expect((geometry->topology().stored_bond_direction_count() != 0) == directions);
                     ut::expect(geometry->storage() == data);
                     ut::expect(geometry->has_positions() == positions);
                     ut::expect(geometry->has_basis_indices() == basis);
@@ -632,7 +636,8 @@ namespace
                     ut::expect(geometry->stored_basis_count() == (basis ? geometry->size() : 0u));
                     ut::expect(geometry->size() == full->size());
                     ut::expect(geometry->sites().size() == full->size());
-                    ut::expect(geometry->topology().stencil_count() == full->topology().stencil_count());
+                    if (directions)
+                        ut::expect(geometry->topology().stencil_count() == full->topology().stencil_count());
 
                     for (auto site : geometry->sites())
                     {

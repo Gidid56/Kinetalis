@@ -343,6 +343,25 @@ namespace
             ut::expect(sim.microstate().spin(0) == (accepted % 2 == 0 ? 1 : -1));
         };
 
+        "uphill acceptance handles an unrepresentable reciprocal thermal energy"_test = [] {
+            const Temperature temperature{1.e-290};
+            const Energy delta{physics::equations::kinetics::thermal_energy(temperature)};
+            ut::expect(delta > Energy{});
+            if (delta == Energy{}) return;
+            ut::expect(not std::isfinite(1.0 / delta.value()));
+            Simulation sim{setup(delta, temperature)};
+            simulation::RNG reference{seed};
+            const auto probability{physics::equations::kinetics::boltzmann_factor(delta, temperature)};
+            Step accepted{};
+            for (Step i{}; i < 100; ++i)
+                if (reference.probability() < probability) ++accepted;
+            Plan plan;
+            plan.add<simulation::limit::Attempts>().set_limit(100);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.step() == accepted);
+            ut::expect(sim.rng().state() == reference.state());
+        };
+
         "pause and resume preserve attempt sampling and the observer lifecycle"_test = [] {
             Simulation sim{setup(1_eV, 0_K)};
             std::stop_source stop;

@@ -101,7 +101,7 @@ namespace
             plan.add<PositionObserver>();
             ut::expect(plan.geometry_storage() == Storage::positions);
             plan.add<BasisObserver>();
-            ut::expect(plan.geometry_storage() == Storage::all);
+            ut::expect(plan.geometry_storage() == (Storage::positions | Storage::basis_indices));
 
             FirstPlan unknown;
             unknown.add<GenericObserver>();
