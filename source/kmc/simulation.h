@@ -19,6 +19,7 @@
 #include "rate_tree.h"
 #include "simulation/setup.h"
 #include "slot_storage.h"
+#include "class_populations.h"
 #include "observer.h"
 #include "simulation/analysis_plan.h"
 
@@ -56,16 +57,9 @@ public:
 
     Time time() const noexcept { return time_; }
     // Populations of unsubscribed processes remain zero.
-    auto const& class_counts() const noexcept { return class_counts_; }
-    bool class_counts_enabled(ProcessId id) const noexcept
-    {
-        assert(id < class_counts_enabled_.size());
-        return class_counts_enabled_[id];
-    }
-    bool class_counts_enabled() const noexcept
-    {
-        return std::ranges::any_of(class_counts_enabled_, [](bool enabled) { return enabled; });
-    }
+    auto const& class_counts() const noexcept { return populations_.counts(); }
+    bool class_counts_enabled(ProcessId id) const noexcept { return populations_.enabled(id); }
+    bool class_counts_enabled() const noexcept { return populations_.enabled(); }
 
     // The model and rate tree are coupled to the stored event classes.
     Model const& model() const noexcept { return model_; }
@@ -82,14 +76,17 @@ public:
     bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return updates_.block_queued[index >> rate_tree::base_level]; }
     // Unique subscribed keys with a net population change in the most recent accepted
     // event, in first-change order. Available after accepted processing.
-    auto const& changed_class_keys() const noexcept { return updates_.classes; }
+    auto const& changed_class_keys() const noexcept { return populations_.changes(); }
 
 private:
     friend class simulation::Base;
+    using Populations = ClassPopulations<Model::Processes::process_count>;
+    using ClassCountSelection = typename Populations::Selection;
+
     auto prepare_iteration(AnalysisPlan& plan)
     {
         std::vector<EventObserver*> accepted, rejected, processed;
-        decltype(class_counts_enabled_) count_classes{};
+        ClassCountSelection count_classes{};
         for (auto const& observer : plan)
             if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
             {
@@ -138,10 +135,7 @@ private:
 
     template <class Descriptor_>
     RateClassKey register_class(ProcessId, Descriptor_ const&);
-    void update_class_count(RateClassKey key, std::ptrdiff_t change);
-    using ClassCountSelection = std::array<bool, Model::Processes::process_count + 1>;
     void configure_class_counts(ClassCountSelection const&);
-    void finish_class_changes();
 
     template <std::size_t shell = 0>
     Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
@@ -174,18 +168,13 @@ private:
         std::span<lattice::NeighborRange const>);
 
     Time time_{};
-    std::vector<std::size_t> class_counts_;
-    ClassCountSelection class_counts_enabled_{};
+    Populations populations_;
     Microstate microstate_;
     Model model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     SlotStorage<Model> slot_storage_;
     struct RateUpdates
     {
-        std::vector<RateClassKey> classes;
-        // Only allocated when class populations are requested. A populated
-        // entry records the count before this event's first change.
-        std::vector<std::optional<std::size_t>> initial_counts;
         std::vector<rate_tree::BlockUpdate> blocks;
         std::vector<lattice::Index> sites;
         std::vector<bool> site_queued;
@@ -193,7 +182,6 @@ private:
 
         void clear()
         {
-            classes.clear();
             blocks.clear();
             sites.clear();
         }

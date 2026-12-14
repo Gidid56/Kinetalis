@@ -27,7 +27,7 @@ namespace kmc
         updates_.block_queued.resize((site_count + block_size - 1) / block_size);
         slot_storage_.resize(site_count);
         model_.kinetics().resize_classes(model_.kinetics().number_keys());
-        class_counts_.resize(model_.kinetics().kinetic_classes().size());
+        populations_.resize(model_.kinetics().kinetic_classes().size());
 
         update_all_rates();
     }
@@ -116,12 +116,11 @@ namespace kmc
     void Simulation<Model_>::update_affected_rates(event::Record const& record,
         std::span<lattice::NeighborRange const> neighborhoods)
     {
+        populations_.begin_event();
         updates_.clear();
         update_affected_sites(record.sites(), neighborhoods);
         update_affected_blocks();
-
-        if (not updates_.classes.empty())
-            finish_class_changes();
+        populations_.finish_event();
     }
 
     template <class Model_>
@@ -337,12 +336,12 @@ namespace kmc
                 const auto previous{ current.key(slot) };
                 if (previous == key)
                     continue;
-                if (class_counts_enabled_[id])
+                if (populations_.enabled(id))
                 {
                     if (previous != RateClassKey{})
-                        update_class_count(previous, -1);
+                        populations_.update(previous, -1);
                     if (key != RateClassKey{})
-                        update_class_count(key, 1);
+                        populations_.update(key, 1);
                 }
                 if (key == RateClassKey{})
                     current.clear(slot);
@@ -378,9 +377,9 @@ namespace kmc
                             process.location(source, slot, microstate_), source_key) : RateClassKey{});
         }
         // Population differences include slots that cease to be eligible.
-        if (class_counts_enabled_[id])
+        if (populations_.enabled(id))
             current.population_changes(next, [this](RateClassKey key, std::ptrdiff_t change) {
-                update_class_count(key, change);
+                populations_.update(key, change);
             });
 
         const auto rate{ eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
@@ -410,48 +409,9 @@ namespace kmc
     }
 
     template <class Model_>
-    void Simulation<Model_>::update_class_count(RateClassKey key, std::ptrdiff_t change)
-    {
-        assert(key != RateClassKey{} and change != 0);
-        auto& count{ class_counts_[key] };
-        auto& initial{ updates_.initial_counts[key] };
-        if (not initial.has_value())
-        {
-            initial = count;
-            updates_.classes.push_back(key);
-        }
-        if (change < 0)
-        {
-            assert(count >= static_cast<std::size_t>(-change));
-            count -= static_cast<std::size_t>(-change);
-        }
-        else
-            count += static_cast<std::size_t>(change);
-    }
-
-    template <class Model_>
-    void Simulation<Model_>::finish_class_changes()
-    {
-        std::erase_if(updates_.classes, [this](RateClassKey key) {
-            auto& initial{ updates_.initial_counts[key] };
-            assert(initial.has_value());
-            const bool unchanged{ *initial == class_counts_[key] };
-            initial.reset();
-            return unchanged;
-        });
-    }
-
-    template <class Model_>
     void Simulation<Model_>::configure_class_counts(ClassCountSelection const& enabled)
     {
-        if (class_counts_enabled_ == enabled)
-            return;
-
-        class_counts_enabled_ = enabled;
-        class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
-        updates_.classes.clear();
-        updates_.initial_counts.assign(class_counts_enabled() ? class_counts_.size() : 0, std::nullopt);
-        if (not class_counts_enabled())
+        if (not populations_.configure(enabled) or not populations_.enabled())
             return;
 
         for (lattice::Index index{}; index < source_eligible_.size(); ++index)
@@ -465,7 +425,7 @@ namespace kmc
                 auto const& record{ slot_storage_.template get<Process>(index) };
                 for (SlotId slot{}; slot < Process::slot_count; ++slot)
                     if (auto const key{ record.key(slot) }; key != RateClassKey{})
-                        ++class_counts_[key];
+                        populations_.count(key);
             });
         }
     }
@@ -513,12 +473,8 @@ namespace kmc
                 return kinetics.rate(descriptor);
             })};
 
-            if (class_counts_.size() < kinetics.kinetic_classes().size())
-            {
-                class_counts_.resize(kinetics.kinetic_classes().size());
-                if (class_counts_enabled())
-                    updates_.initial_counts.resize(class_counts_.size());
-            }
+            if (populations_.counts().size() < kinetics.kinetic_classes().size())
+                populations_.resize(kinetics.kinetic_classes().size());
 
             return registered;
         }
