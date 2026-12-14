@@ -261,19 +261,19 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 
 ### Benchmark results
 
-Representative single-threaded results on the TUHH HPC cluster (GCC 14.2.0, optimized native Release build, three runs):
+Representative single-threaded results on the TUHH HPC cluster (`hpc3`, AMD EPYC 9124, two sockets, 32 physical cores, 64 logical CPUs, GCC 14.2.0, native Release build with LTO, three runs):
 
 | Model | Algorithm | Sites | Minimal (ns/step) | Analysis (ns/step) |
 | --- | --- | ---: | ---: | ---: |
-| Dealloying | KMC | 62,500 | 1,225.20 ± 0.57 | 1,460.96 ± 2.44 |
-| Dealloying | KMC | 500,000 | 1,306.33 ± 7.32 | 1,531.58 ± 2.49 |
-| Dealloying | KMC | 4,000,000 | 1,358.55 ± 0.68 | 1,592.78 ± 1.21 |
-| Heisenberg | Metropolis | 500,000 | 84.51 ± 1.64 | 84.78 ± 0.12 |
-| ZGB | KMC | 40,000 | 649.82 ± 0.54 | 651.93 ± 0.23 |
-| RuO₂ | KMC | 2,048 | 513.35 ± 0.57 | 517.14 ± 0.71 |
-| PdO | KMC | 2,048 | 2,183.00 ± 1.37 | 2,189.12 ± 0.69 |
+| Dealloying | KMC | 62,500 | 1,210.55 ± 0.43 | 1,450.93 ± 6.25 |
+| Dealloying | KMC | 500,000 | 1,293.71 ± 0.39 | 1,528.04 ± 2.04 |
+| Dealloying | KMC | 4,000,000 | 1,360.44 ± 0.67 | 1,596.12 ± 1.34 |
+| Heisenberg | Metropolis | 500,000 | 83.05 ± 0.13 | 85.14 ± 0.18 |
+| ZGB | KMC | 40,000 | 643.15 ± 2.02 | 649.26 ± 5.14 |
+| RuO₂ | KMC | 2,048 | 526.35 ± 0.42 | 529.39 ± 2.26 |
+| PdO | KMC | 2,048 | 2,067.09 ± 0.55 | 2,080.11 ± 5.12 |
 
-Timings are mean ± sample standard deviation per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, measured resident memory is 9.53 B/site in minimal mode and 9.65 B/site with scientific analysis. The exact CPU model of this reference run was not recorded.
+Timings are mean ± sample standard deviation per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, sampled resident process memory is 9.79 B/site in both modes. This includes process overhead and retained allocations; it is not an isolated measurement of per-site storage.
 
 See the [complete benchmark results](apps/benchmark/RESULTS.md) for rejection fractions, memory measurements and measurement conditions, and the [benchmark guide](apps/benchmark/README.md) to reproduce the suite.
 
