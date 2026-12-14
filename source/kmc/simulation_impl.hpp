@@ -55,7 +55,7 @@ namespace kmc
             record_attempt(true);
 
             // Resolve immutable stencils only for accepted event endpoints.
-            if constexpr (Model::Kinetics::invalidation_hops > 0)
+            if constexpr (Model::invalidation_hops > 0)
             {
                 std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
                 const auto sites{record.sites()};
@@ -107,17 +107,7 @@ namespace kmc
         updates_.clear();
 
         const auto sites{record.sites()};
-        for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
-        {
-            if constexpr (Model::Kinetics::invalidation_hops > 0)
-                for (auto neighbor : neighborhoods[endpoint])
-                    collect_affected_sites<Model::Kinetics::invalidation_hops - 1>(neighbor);
-
-            collect_affected_sites<0>(sites[endpoint]);
-        }
-
-        for (auto site : updates_.sites)
-        {
+        auto update_site = [&]<std::size_t shell>(lattice::Index site) {
             std::optional<lattice::NeighborRange> neighbors;
             for (std::size_t endpoint{}; endpoint < neighborhoods.size(); ++endpoint)
                 if (site == sites[endpoint])
@@ -125,7 +115,44 @@ namespace kmc
                     neighbors = neighborhoods[endpoint];
                     break;
                 }
-            update_site_rate(site, neighbors);
+            update_site_rate<shell>(site, neighbors);
+        };
+
+        if constexpr (Model::uniform_invalidation and Model::invalidation_hops <= 1)
+        {
+            // Keep the direct zero/one-hop traversal and its existing order.
+            for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
+            {
+                if constexpr (Model::invalidation_hops > 0)
+                    for (auto neighbor : neighborhoods[endpoint])
+                        collect_affected_site(neighbor);
+                collect_affected_site(sites[endpoint]);
+            }
+
+            for (auto site : updates_.sites)
+                update_site.template operator()<0>(site);
+        }
+        else
+        {
+            [[maybe_unused]] const auto shell_ends{collect_affected_shells(sites, neighborhoods)};
+            if constexpr (Model::uniform_invalidation)
+            {
+                for (auto site : updates_.sites)
+                    update_site.template operator()<0>(site);
+            }
+            else
+            {
+                // Compile one reclassification path per shell, not a runtime
+                // radius test for every process at every affected source.
+                std::size_t begin{};
+                auto update_shell = [&]<std::size_t shell>() {
+                    for (; begin < shell_ends[shell]; ++begin)
+                        update_site.template operator()<shell>(updates_.sites[begin]);
+                };
+                [&]<std::size_t... shells>(std::index_sequence<shells...>) {
+                    (update_shell.template operator()<shells>(), ...);
+                }(std::make_index_sequence<Model::invalidation_hops + 1>{});
+            }
         }
 
         if (updates_.blocks.size() > 1)
@@ -139,27 +166,51 @@ namespace kmc
     }
 
     template <class Model_>
-    template <std::size_t remaining_hops>
-    void Simulation<Model_>::collect_affected_sites(lattice::Index index)
+    void Simulation<Model_>::collect_affected_site(lattice::Index index)
     {
-        if constexpr (remaining_hops > 0)
-            for (auto neighbor : microstate_.geometry().neighbors(index))
-                collect_affected_sites<remaining_hops - 1>(neighbor);
-
-        if (updates_.site_queued[index])
-            return;
-
-        // Queue each affected site once, including inactive sites. Evaluate
-        // its process predicates only in the reclassification pass.
-        updates_.queue_site(index);
+        if (not updates_.site_queued[index])
+            updates_.queue_site(index);
     }
 
     template <class Model_>
+    auto Simulation<Model_>::collect_affected_shells(std::span<lattice::Index const> sites,
+        std::span<lattice::NeighborRange const> neighborhoods)
+    {
+        std::array<std::size_t, Model::invalidation_hops + 1> shell_ends{};
+        for (auto site : sites)
+            collect_affected_site(site);
+        shell_ends[0] = updates_.sites.size();
+
+        if constexpr (Model::invalidation_hops > 0)
+        {
+            // Seed all endpoints before expanding any of them, so the first
+            // visit is always at the minimum distance from the changed sites.
+            for (auto neighbors : neighborhoods)
+                for (auto neighbor : neighbors)
+                    collect_affected_site(neighbor);
+            shell_ends[1] = updates_.sites.size();
+
+            for (std::size_t shell{2}; shell <= Model::invalidation_hops; ++shell)
+            {
+                for (auto i{shell_ends[shell - 2]}; i < shell_ends[shell - 1]; ++i)
+                {
+                    const auto site{updates_.sites[i]};
+                    for (auto neighbor : microstate_.geometry().neighbors(site))
+                        collect_affected_site(neighbor);
+                }
+                shell_ends[shell] = updates_.sites.size();
+            }
+        }
+        return shell_ends;
+    }
+
+    template <class Model_>
+    template <std::size_t shell>
     void Simulation<Model_>::update_site_rate(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
         const auto old_rate{site_rate(index)};
-        const auto new_rate{update_site_classes(index, neighbors)};
+        const auto new_rate{update_site_classes<shell>(index, neighbors)};
 
         if (new_rate != old_rate)
             updates_.queue_block(index);
@@ -167,6 +218,7 @@ namespace kmc
     }
 
     template <class Model_>
+    template <std::size_t shell>
     Rate Simulation<Model_>::update_site_classes(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
@@ -176,9 +228,21 @@ namespace kmc
         Rate total{};
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
-            const bool eligible{ process.is_candidate(site) };
-            is_candidate |= eligible;
-            total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
+            using Process = std::remove_cvref_t<decltype(process)>;
+            if constexpr (shell <= kmc::invalidation_hops<typename Model::Kinetics, Process>())
+            {
+                const bool eligible{process.is_candidate(site)};
+                is_candidate |= eligible;
+                total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
+            }
+            else if (was_eligible)
+            {
+                // This entire process record remains valid. Source eligibility
+                // is a separate predicate (even zero-rate sources can be eligible).
+                if (not is_candidate)
+                    is_candidate = process.is_candidate(site);
+                total += slot_storage_.template get<Process>(index).rate(model_.kinetics().kinetic_classes());
+            }
         });
 
         if (was_eligible or is_candidate)

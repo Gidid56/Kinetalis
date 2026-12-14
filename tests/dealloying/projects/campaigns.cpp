@@ -91,7 +91,7 @@ namespace
         };
 
         "monolayer events preserve support and vacuum and conserve Au"_test = [] {
-            for (auto orientation : { lattice::Indices{1,1,1}, lattice::Indices{0,0,1}, lattice::Indices{1,1,0} })
+            for (auto orientation : { lattice::MillerIndices{1,1,1}, lattice::MillerIndices{0,0,1}, lattice::MillerIndices{1,1,0} })
             for (bool gas : { false, true })
             {
                 auto setup{ gas ? monolayer::gas(0.25, 4_nm, orientation) :

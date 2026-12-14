@@ -26,6 +26,16 @@ namespace
     static_assert(RuO2Kinetics::number_keys() == 33);
     static_assert(PdOKinetics::number_keys() == 16385);
     static_assert(LateralKinetics::number_keys() == 7);
+    static_assert(ZGBModel::invalidation_hops == 1 and not ZGBModel::uniform_invalidation);
+    static_assert(RuO2Model::invalidation_hops == 1 and not RuO2Model::uniform_invalidation);
+    static_assert(PdOModel::invalidation_hops == 2 and not PdOModel::uniform_invalidation);
+    static_assert(AdsorptionModel::invalidation_hops == 0 and AdsorptionModel::uniform_invalidation);
+    static_assert(LateralModel::invalidation_hops == 1 and not LateralModel::uniform_invalidation);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::COAdsorption>() == 0);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::CODesorption>() == 1);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenAdsorption>() == 1);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenDesorption>() == 2);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co>>() == 2);
 
     template <class Simulation_>
     void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,

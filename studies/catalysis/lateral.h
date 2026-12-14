@@ -14,7 +14,9 @@ namespace studies::catalysis
             std::uint8_t neighbors{};
         };
         static constexpr auto classification{kmc::Classification::location};
-        static constexpr std::size_t invalidation_hops{1};
+        template <class Process_>
+        static constexpr std::size_t rate_invalidation_hops{
+            Process_::category == process::Category::co_desorption ? 1u : 0u};
 
         explicit LateralKinetics(AdsorptionKinetics kinetics = AdsorptionKinetics{},
             physics::quantity::Energy interaction = 0.15_eV)

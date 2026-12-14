@@ -57,7 +57,19 @@ namespace studies::catalysis
             int correction{}; // hundredths of eV
         };
         static constexpr auto classification{kmc::Classification::location};
-        static constexpr std::size_t invalidation_hops{pdo ? 2u : 1u};
+        template <class Process_>
+        static constexpr std::size_t rate_invalidation_hops = [] {
+            using enum process::Category;
+            if constexpr (not pdo)
+                return 0u; // Basis types are immutable.
+            else if constexpr (Process_::category == co_desorption)
+                return 1u;
+            else if constexpr (Process_::category == oxygen_desorption or
+                Process_::category == co_diffusion or Process_::category == oxygen_diffusion)
+                return 2u;
+            else
+                return 0u;
+        }();
         // A diffusion correction is bounded by five interactions (5 * 28).
         // O2 desorption can involve eleven (11 * 28), so reserve more
         // positive than negative keys without increasing the catalogue.

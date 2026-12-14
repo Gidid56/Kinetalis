@@ -21,6 +21,7 @@ namespace studies::catalysis
         struct SiteTransition
         {
             static constexpr std::size_t slot_count{1};
+            static constexpr std::size_t invalidation_hops{0};
             static constexpr bool is_exchange{false};
 
             static constexpr int population_change(SpeciesId species)
@@ -45,6 +46,7 @@ namespace studies::catalysis
         struct NeighborProcess
         {
             static constexpr std::size_t slot_count{4};
+            static constexpr std::size_t invalidation_hops{1};
 
             bool has_slot(Microstate::Site const& source, kmc::SlotId slot) const
             {

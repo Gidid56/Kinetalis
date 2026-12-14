@@ -51,6 +51,26 @@ namespace
         }
     };
 
+    template <bool mixed>
+    struct ShellKinetics : TestKinetics
+    {
+        template <class Process_>
+        static constexpr std::size_t rate_invalidation_hops{
+            mixed and Process_::category == Category::dissolution ? 1u : 2u};
+
+        std::size_t* dissolution_classifications{};
+
+        Descriptor classify(auto const& process, Elements::Site const& source) const
+        {
+            if (dissolution_classifications and process.category == Category::dissolution)
+                ++*dissolution_classifications;
+            return TestKinetics::classify(process, source);
+        }
+    };
+
+    static_assert(TestModel::invalidation_hops == 1 and TestModel::uniform_invalidation);
+    static_assert(TwoHopModel::invalidation_hops == 2 and TwoHopModel::uniform_invalidation);
+
     ut::suite<"kmc.simulation"> tests = [] {
         "setup realizes independent microstates with shared geometry"_test = [] {
             auto setup{ make_setup() };
@@ -515,6 +535,90 @@ namespace
             };
             compare.template operator()<TestKinetics>();
             compare.template operator()<LocationKinetics>();
+        };
+
+        "multi-source shell traversal deduplicates overlapping neighborhoods"_test = [] {
+            std::vector<std::size_t> source_checks;
+            auto setup{make_setup<TwoHopKinetics>()};
+            setup.model.processes().get<SiteRule>().enabled = false;
+            setup.model.processes().get<SiteRule>().source_checks = &source_checks;
+            setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
+            TwoHopSimulation simulation{setup};
+            auto const& state{simulation.microstate()};
+            source_checks.resize(state.size());
+
+            TwoHopSimulation::AnalysisPlan plan;
+            auto& observer{plan.add<FirstAcceptedObserver>()};
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(observer.accepted());
+            if (not observer.accepted()) return;
+            const auto sites{observer.location().sites()};
+            ut::expect(sites.size() == 2u);
+            ut::expect(simulation.step() == 1u);
+
+            std::vector<bool> expected(state.size());
+            for (auto index : sites)
+            {
+                expected[index] = true;
+                for (auto first : state.geometry().neighbors(index))
+                {
+                    expected[first] = true;
+                    for (auto second : state.geometry().neighbors(first))
+                        expected[second] = true;
+                }
+            }
+            for (lattice::Index index{}; index < state.size(); ++index)
+            {
+                ut::expect(source_checks[index] == static_cast<std::size_t>(expected[index]));
+                ut::expect(not simulation.site_update_queued(index));
+                ut::expect(not simulation.block_update_queued(index));
+            }
+            expect_reference_state(simulation, simulation.model().processes(), simulation.step());
+        };
+
+        "process-specific shells preserve rates and avoid unaffected classification"_test = [] {
+            using Uniform = ShellKinetics<false>;
+            using Mixed = ShellKinetics<true>;
+            using UniformModel = Model<Elements, Uniform, TestProcesses>;
+            using MixedModel = Model<Elements, Mixed, TestProcesses>;
+            using UniformSimulation = kmc::Simulation<UniformModel>;
+            using MixedSimulation = kmc::Simulation<MixedModel>;
+            static_assert(UniformModel::uniform_invalidation);
+            static_assert(not MixedModel::uniform_invalidation);
+            static_assert(MixedModel::invalidation_hops == 2);
+            static_assert(kmc::invalidation_hops<Mixed, SiteRule>() == 1);
+            static_assert(kmc::invalidation_hops<Mixed, ClusterRule>() == 2);
+
+            std::size_t uniform_classifications{}, mixed_classifications{};
+            auto uniform_setup{make_setup<Uniform>()};
+            auto mixed_setup{make_setup<Mixed>()};
+            uniform_setup.model.kinetics().dissolution_classifications = &uniform_classifications;
+            mixed_setup.model.kinetics().dissolution_classifications = &mixed_classifications;
+            auto geometry{uniform_setup.create_geometry()};
+            UniformSimulation reference{uniform_setup, geometry};
+            MixedSimulation optimized{mixed_setup, geometry};
+            expect_same_state(reference, optimized);
+            uniform_classifications = mixed_classifications = 0;
+
+            for (simulation::Step target : {simulation::Step{1}, simulation::Step{20}, simulation::Step{120}})
+            {
+                UniformSimulation::AnalysisPlan reference_plan;
+                reference_plan.add<simulation::limit::Steps>().set_limit(target);
+                reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
+                reference_plan.add<TrackClassCounts>();
+                MixedSimulation::AnalysisPlan optimized_plan;
+                optimized_plan.add<simulation::limit::Steps>().set_limit(target);
+                optimized_plan.add<simulation::limit::Rejections>().set_limit(4096);
+                optimized_plan.add<TrackClassCounts>();
+
+                ut::expect(reference.run(reference_plan) == simulation::Status::analysed);
+                ut::expect(optimized.run(optimized_plan) == simulation::Status::analysed);
+                ut::expect(optimized.step() == target);
+                expect_same_state(reference, optimized);
+                expect_reference_state(optimized, optimized.model().processes(), target);
+            }
+            ut::expect(mixed_classifications < uniform_classifications);
         };
 
         "fixed kinetic catalogue preserves the seeded trajectory and class populations"_test = [] {

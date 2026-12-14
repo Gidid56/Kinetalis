@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstddef>
 #include <concepts>
 #include <limits>
@@ -120,6 +121,7 @@ private:
     void update_class_count(RateClassKey old_key, RateClassKey new_key);
     void configure_class_counts(bool);
 
+    template <std::size_t shell = 0>
     Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
 
     template <class Process_, class Site_>
@@ -134,10 +136,12 @@ private:
 
     void update_all_rates();
     void update_affected_rates(event::Record const&, std::span<lattice::NeighborRange const>);
+    template <std::size_t shell = 0>
     void update_site_rate(lattice::Index, std::optional<lattice::NeighborRange>);
 
-    template <std::size_t remaining_hops>
-    void collect_affected_sites(lattice::Index);
+    void collect_affected_site(lattice::Index);
+    auto collect_affected_shells(std::span<lattice::Index const>,
+        std::span<lattice::NeighborRange const>);
 
     Time time_{};
     std::vector<std::size_t> class_counts_;

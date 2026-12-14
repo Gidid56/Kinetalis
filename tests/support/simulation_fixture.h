@@ -11,6 +11,7 @@
 #include <bit>
 #include <boost/ut.hpp>
 #include <cstddef>
+#include <optional>
 #include <ranges>
 #include <utility>
 #include <stdexcept>
@@ -41,6 +42,7 @@ namespace test::simulation_fixture
         static constexpr std::string_view name{ "site_rule" };
         static constexpr Category category{ Category::dissolution };
         static constexpr std::size_t slot_count{ 1 };
+        static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
         bool allow_gold{ false };
         std::vector<std::size_t>* source_checks{};
@@ -80,6 +82,7 @@ namespace test::simulation_fixture
         static constexpr std::string_view name{ "cluster_rule" };
         static constexpr Category category{ Category::diffusion };
         static constexpr std::size_t slot_count{ max_coordination };
+        static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
         Coordination min_target_coordination{ 9 };
 
@@ -473,21 +476,20 @@ namespace test::simulation_fixture
     public:
         std::string_view name() const override { return "first-accepted-event"; }
         bool observes_stopping() const override { return true; }
-        bool stop_requested(Simulation_ const&) const override { return accepted_; }
+        bool stop_requested(Simulation_ const&) const override { return accepted(); }
 
         bool observes_processed() const override { return true; }
         void observe_processed(event::Record const& record) override
         {
-            accepted_ = true;
-            source_index_ = record.sites()[0];
+            location_ = record.location();
         }
 
-        lattice::Index source_index() const { return source_index_; }
-        bool accepted() const { return accepted_; }
+        lattice::Index source_index() const { return location_->source(); }
+        event::Location const& location() const { return *location_; }
+        bool accepted() const { return location_.has_value(); }
 
     private:
-        bool accepted_{};
-        lattice::Index source_index_{};
+        std::optional<event::Location> location_;
     };
 
     template <class Simulation_>

@@ -3,6 +3,7 @@
 #include "lattice/geometry.h"
 #include "microstate/concepts.h"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <concepts>
@@ -62,6 +63,25 @@ namespace kmc
             return false;
     }
 
+    // Radii are measured from the source of a stored event, including all
+    // mutable state read by its candidate predicates or rate classification.
+    // Rejection predicates are evaluated at selection, not cached.
+    template <class Kinetics_, class Process_>
+    constexpr std::size_t invalidation_hops()
+    {
+        if constexpr (requires { Kinetics_::template rate_invalidation_hops<Process_>; })
+        {
+            static_assert(requires { Process_::invalidation_hops; },
+                "Process-specific kinetics require an explicit eligibility radius.");
+            return std::max<std::size_t>(Process_::invalidation_hops,
+                Kinetics_::template rate_invalidation_hops<Process_>);
+        }
+        else if constexpr (requires { Process_::invalidation_hops; })
+            return std::max<std::size_t>(Process_::invalidation_hops, Kinetics_::invalidation_hops);
+        else
+            return Kinetics_::invalidation_hops;
+    }
+
     template <class... Processes_>
     class Processes
     {
@@ -75,6 +95,14 @@ namespace kmc
 
         template <class Microstate_>
         static constexpr bool supports_rejection{ (HasRejection<Processes_, Microstate_> or ...) };
+
+        template <class Kinetics_>
+        static constexpr std::size_t invalidation_hops{
+            std::max({std::size_t{}, kmc::invalidation_hops<Kinetics_, Processes_>()...})};
+
+        template <class Kinetics_>
+        static constexpr bool uniform_invalidation{
+            ((kmc::invalidation_hops<Kinetics_, Processes_>() == invalidation_hops<Kinetics_>) and ...)};
 
         // Process IDs are one-based tuple indices, independent of the slot layout.
         static constexpr auto categories()
