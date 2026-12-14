@@ -41,6 +41,13 @@ namespace
             ut::expect(empty.begin() == empty.end());
         };
 
+        "flag formatting includes the named zero and combinations"_test = [] {
+            using enum TestFlags;
+            ut::expect(magic_enum::enum_flags_name(none) == "none");
+            ut::expect(magic_enum::enum_flags_name(low | high) == "low|high");
+            ut::expect(magic_enum::enum_flags_name(low | high, ' ') == "low high");
+        };
+
         "named zero and composite values remain indexable"_test = [] {
             enums::array<IndexFlags, int> values{};
             values[IndexFlags::all] = 2;

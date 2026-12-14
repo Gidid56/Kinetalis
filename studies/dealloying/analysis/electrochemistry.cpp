@@ -15,9 +15,7 @@ void Electrochemistry::observe_processed(kmc::event::Record const& record)
     auto const event{ Model::Processes::categories().at(record.process - 1) };
 
     if (auto const charge{ charge_transfer(event) }; charge != 0)
-    {
         charge_transfers_[event] += charge;
-    }
 }
 
 void Electrochemistry::initialize(Simulation const&)
@@ -33,7 +31,7 @@ void Electrochemistry::initialize(Simulation const&)
         std::format_to(
             std::back_inserter(header),
             ",{0}_charge_transfer,{0}_interval_current/A",
-            magic_enum::enum_name(event));
+            event);
 
     write<csv>((root_ / name()), header += '\n');
 }

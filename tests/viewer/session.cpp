@@ -204,6 +204,9 @@ namespace
             ut::expect(group_number("7.6078e+07 s") == "7.6078e+07 s");
             ut::expect(group_number("2026-12-12") == "2026-12-12");
             ut::expect(group_number("Ag") == "Ag");
+            ut::expect(group_number("123") == "123");
+            ut::expect(group_number("123456") == "123,456");
+            ut::expect(group_number("+123456789") == "+123,456,789");
         };
 
         "bounded scientific channel and display history report discarded data"_test = [] {

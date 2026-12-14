@@ -197,8 +197,7 @@ void GUI::show_geometry(Geometry const& lattice)
         property_row("Dimensions", std::format("x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
             dimensions.x(), dimensions.y(), dimensions.z()));
         property_row("Sites", std::format("{}", lattice.size()));
-        auto const axes = magic_enum::enum_flags_name(lattice.periodic_boundaries(), ' ');
-        property_row("Periodic axes", axes.empty() ? "None" : axes.c_str());
+        property_row("Periodic axes", magic_enum::enum_flags_name(lattice.periodic_boundaries(), ' '));
         EndTable();
     }
     viewer_.physical()->show_export_controls(viewer_.controller().task());

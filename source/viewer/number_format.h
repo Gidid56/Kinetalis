@@ -10,16 +10,17 @@ namespace viewer::ui
     {
         const std::size_t first = not value.empty() and (value.front() == '-' or value.front() == '+') ? 1 : 0;
         auto end = first;
-        while (end < value.size() and value[end] >= '0' and value[end] <= '9') ++end;
-        std::string result{value};
-        if (end - first <= 3) return result;
+        while (end < value.size() and value[end] >= '0' and value[end] <= '9')
+            ++end;
+        std::string result{ value };
+        if (end - first <= 3)
+            return result;
         if (end < value.size() and value[end] != '.' and value[end] != ' ' and value[end] != '\t')
             return result;
-        for (auto pos = end - 3; pos > first;)
+        for (auto pos{ end }; pos - first > 3;)
         {
-            result.insert(pos, 1, ',');
-            if (pos - first <= 3) break;
             pos -= 3;
+            result.insert(pos, 1, ',');
         }
         return result;
     }

@@ -247,9 +247,7 @@ void Regime::describe(simulation::Observables& out) const
 
 auto Regime::lookback_start_step(Condition condition) const
 {
-    auto const fraction{ lookback_periods_.at(condition).value().value() };
-
-    return (1.0 - fraction) * last_snapshot_.step;
+    return physics::complement(lookback_periods_.at(condition).value()).value() * last_snapshot_.step;
 }
 
 bool Regime::has_lookback(Condition condition) const
