@@ -22,7 +22,7 @@ The benchmark uses existing study setup and analysis-plan factories. It does not
 
 | Model | Setup | Sampling limit per run |
 |---|---|---:|
-| dealloying | Ag–Au internal cavity, 20, 40 and 80 nm | 100,000 accepted steps each |
+| dealloying | Ag–Au internal cavity, 25³, 50³ and 100³ conventional FCC cells (62,500, 500,000 and 4,000,000 sites) | 100,000 accepted steps each |
 | heisenberg | Classical chiral Heisenberg, 20 nm FCC | 1,000,000 attempts |
 | zgb | 200 × 200 square lattice, CO fraction 0.45 | 100,000 accepted steps |
 | ruo2 | RuO₂(110), 32 × 32 two-site cells | 100,000 accepted steps |

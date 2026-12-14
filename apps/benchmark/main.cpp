@@ -164,9 +164,12 @@ int main()
         std::println("{}", std::string(93, '-'));
 
         namespace d = studies::dealloying;
-        for (auto size : { 20_nm, 40_nm, 80_nm })
-            benchmark("dealloying", d::setups::internal_cavity(.10, .86_V, 300_K, size),
-                d::analysis::plans::statistics);
+        for (auto cells : { 25., 50., 100. })
+        {
+            auto setup{ d::setups::internal_cavity(.10, .86_V, 300_K) };
+            setup.geometry->scale = math::Vector<3>::all(cells);
+            benchmark("dealloying", setup, d::analysis::plans::statistics);
+        }
 
         namespace m = studies::magnetism;
         using Model = m::Model<microstate::spin::Heisenberg, m::hamiltonian::Classical>;
