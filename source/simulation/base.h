@@ -50,7 +50,7 @@ public:
         plan.observe_started(self);
         utility::TimerGuard guard{ self.timer_ };
 
-        while (not plan.stop_requested(self))
+        while (not plan.poll_stopping(self))
         {
             if (token.stop_requested())
             {

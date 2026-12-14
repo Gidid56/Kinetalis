@@ -68,7 +68,8 @@ private:
         for (auto const& observer : observers_)
         {
             if (observer->observes_snapshots()) snapshots_.push_back(observer.get());
-            if (observer->observes_stopping()) stopping_.push_back(observer.get());
+            if (observer->observes_stopping())
+                stopping_.push_back({observer.get(), std::max(Step{1}, observer->stopping_interval()), 0});
         }
         refresh_snapshot_deadline();
     }
@@ -94,6 +95,22 @@ private:
 
     void observe_completed(Simulation const&);
 
+    // Only the run loop uses polling intervals. Public stop_requested()
+    // queries remain exact. Refreshing subscriptions resets every deadline.
+    bool poll_stopping(Simulation const& simulation)
+    {
+        const auto attempts{simulation.attempts()};
+        for (auto& entry : stopping_)
+        {
+            if (attempts < entry.next_attempt) continue;
+            if (entry.observer->stop_requested(simulation)) return true;
+            if (entry.interval != 1)
+                entry.next_attempt = attempts +
+                    std::min(entry.interval, std::numeric_limits<Step>::max() - attempts);
+        }
+        return false;
+    }
+
 public:
     // Preflight validation is also useful to consumers configuring an existing state.
     void validate_session(Simulation const&) const;
@@ -105,8 +122,8 @@ public:
             return std::ranges::any_of(observers_, [&](auto const& observer) {
                 return observer->observes_stopping() and observer->stop_requested(simulation);
             });
-        return std::ranges::any_of(stopping_, [&](auto const* observer) {
-            return observer->stop_requested(simulation);
+        return std::ranges::any_of(stopping_, [&](auto const& entry) {
+            return entry.observer->stop_requested(simulation);
         });
     }
 
@@ -222,7 +239,14 @@ private:
 
     typename Observer::SnapshotConsumer snapshot_consumer_;
     std::vector<std::unique_ptr<Observer>> observers_;
-    std::vector<Observer*> snapshots_, stopping_;
+    struct Stopping
+    {
+        Observer* observer;
+        Step interval;
+        Step next_attempt;
+    };
+    std::vector<Observer*> snapshots_;
+    std::vector<Stopping> stopping_;
     Step next_snapshot_step_{std::numeric_limits<Step>::max()};
 };
 

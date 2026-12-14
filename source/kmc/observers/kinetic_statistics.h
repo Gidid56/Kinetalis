@@ -154,6 +154,9 @@ namespace kmc::observers
             return enabled_[Outcome::accepted] or enabled_[Outcome::rejected];
         }
 
+        bool observes_accepted_selection() const override { return enabled_[Outcome::accepted]; }
+        bool observes_rejected_selection() const override { return enabled_[Outcome::rejected]; }
+
         void observe_selected(kmc::event::Record const& record) override
         {
             if (not enabled_[record.outcome])

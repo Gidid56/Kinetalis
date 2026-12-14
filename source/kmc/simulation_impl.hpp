@@ -33,7 +33,8 @@ namespace kmc
     }
 
     template <class Model_>
-    bool Simulation<Model_>::iterate(std::span<EventObserver* const> selected, std::span<EventObserver* const> processed)
+    bool Simulation<Model_>::iterate(std::span<EventObserver* const> accepted,
+        std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
         total_rate.validate();
@@ -49,10 +50,9 @@ namespace kmc
         auto record{model_.processes().make_record(selection.slot, selection.source,
             microstate_, selection.class_key, source_neighbors)};
 
-        for (auto* observer : selected) observer->observe_selected(record);
-
         if (record.outcome == event::Outcome::accepted)
         {
+            for (auto* observer : accepted) observer->observe_selected(record);
             record_attempt(true);
 
             // Resolve immutable stencils only for accepted event endpoints.
@@ -78,6 +78,7 @@ namespace kmc
         }
         else if (record.outcome == event::Outcome::rejected)
         {
+            for (auto* observer : rejected) observer->observe_selected(record);
             record_attempt(false);
         }
 

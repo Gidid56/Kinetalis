@@ -76,7 +76,7 @@ Phases counts lattice sites and directed same-phase nearest-neighbor pairs. With
 
 $$c_p=\frac{C_p}{zN_p},\qquad \ell_p=\frac{d}{1-c_p}.$$
 
-This length is derived directly from nearest-neighbor interfacial density. It is zero for an absent phase and can diverge for a fully correlated phase. Comparisons presume compatible lattice topology and cutoff. The phase definitions (pore, solid, pristine, silver) are specific to this study; pristine means occupied and with unchanged element identity since the start of the analysis session. The phase observer owns this history and permanently removes event sites from the pristine phase after acceptance. For the study's dissolution and atom–vacancy diffusion processes, each event site changes occupation. Pausing and resuming the same session preserves that history; a new session establishes a new reference.
+This length is derived directly from nearest-neighbor interfacial density. It is zero for an absent phase and can diverge for a fully correlated phase. Comparisons presume compatible lattice topology and cutoff. The phase definitions (pore, solid, pristine, silver) are specific to this study; pristine means occupied and with unchanged element identity since the start of the analysis session. The phase observer stores pristine membership directly: initially occupied sites are pristine, initially vacant sites are not, and accepted transitions permanently remove their event sites from that phase. For the study's dissolution and atom–vacancy diffusion processes, each event site changes occupation. Pausing and resuming the same session preserves that history; a new session establishes a new reference.
 
 ### Regime detection
 

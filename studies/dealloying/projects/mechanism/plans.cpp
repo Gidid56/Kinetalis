@@ -18,7 +18,7 @@ namespace studies::dealloying::projects::mechanism::plans
     {
         AnalysisPlan plan = analysis::plans::basic(path);
 
-        plan.add<simulation::limit::Runtime>().set_limit(24_h);
+        plan.add<simulation::limit::Runtime>().set_limit(24_h).set_poll_interval(1024);
 
         using enum analysis::Regime::Condition;
 

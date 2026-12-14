@@ -190,6 +190,51 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] { simulation.run(plan); }));
         };
 
+        "selection subscriptions preserve outcome and registration order"_test = [] {
+            struct Probe final : kmc::Observer<TestSimulation>
+            {
+                Probe(int id, bool accept, bool reject, std::vector<int>& calls)
+                    : id_{id}, accept_{accept}, reject_{reject}, calls_{calls} {}
+                std::string_view name() const override { return "selection-outcome-probe"; }
+                bool observes_snapshots() const override { return false; }
+                bool observes_selected() const override { return true; }
+                bool observes_accepted_selection() const override { return accept_; }
+                bool observes_rejected_selection() const override { return reject_; }
+                void observe_selected(event::Record const& record) override
+                {
+                    calls_.push_back(id_ * (record.outcome == event::Outcome::accepted ? 1 : -1));
+                }
+                int id_;
+                bool accept_, reject_;
+                std::vector<int>& calls_;
+            };
+            TestSimulation simulation{make_setup()};
+            TestSimulation::AnalysisPlan plan;
+            std::vector<int> calls;
+            plan.add<Probe>(1, true, false, calls);
+            plan.add<Probe>(2, true, true, calls);
+            plan.add<Probe>(3, false, true, calls);
+            plan.add<simulation::limit::Attempts>().set_limit(100);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(simulation.step() > 0u and simulation.rejections() > 0u);
+            ut::expect(calls.size() == 2 * simulation.attempts());
+            if (calls.size() != 2 * simulation.attempts()) return;
+            std::size_t accepted{}, rejected{};
+            for (std::size_t i{}; i < calls.size(); i += 2)
+                if (calls[i] == 1)
+                {
+                    ut::expect(calls[i + 1] == 2);
+                    ++accepted;
+                }
+                else
+                {
+                    ut::expect(calls[i] == -2 and calls[i + 1] == -3);
+                    ++rejected;
+                }
+            ut::expect(accepted == simulation.step());
+            ut::expect(rejected == simulation.rejections());
+        };
+
         "observer dispatch respects subscriptions and independent snapshot deadlines"_test = [] {
             struct Probe final : kmc::Observer<TestSimulation>
             {

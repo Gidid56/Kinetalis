@@ -52,6 +52,8 @@ public:
     // Lifecycle callbacks do not require a subscription.
     virtual bool observes_snapshots() const { return true; }
     virtual bool observes_stopping() const { return false; }
+    // Attempt-based polling is opt-in; ordinary stopping predicates remain exact.
+    virtual Step stopping_interval() const noexcept { return 1; }
 
     Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
 

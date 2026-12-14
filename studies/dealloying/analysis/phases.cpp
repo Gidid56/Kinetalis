@@ -22,7 +22,7 @@ bool Phases::is_phase(Microstate::Site const& site, Phase phase) const
     {
         case Phase::pore: return site.is_vacant();
         case Phase::solid: return site.is_occupied();
-        case Phase::pristine: return site.is_occupied() and pristine_[site.index()];
+        case Phase::pristine: return pristine_[site.index()];
         case Phase::silver: return site.element() == chemistry::Element::Ag;
     }
     return false;
@@ -35,7 +35,7 @@ void Phases::initialize(Simulation const& kmc)
     crystal_ = &kmc.microstate();
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
     site_count_ = crystal_->sites().size();
-    pristine_.assign(site_count_, true);
+    pristine_.assign(site_count_, false);
 
     counts_.fill(0);
     correlation_.fill(0);
@@ -50,6 +50,7 @@ void Phases::initialize(Simulation const& kmc)
         }
         else
         {
+            pristine_[site.index()] = true;
             ++counts_[solid];
             correlation_[solid] += site.coordination();
             if (site.element() == chemistry::Element::Ag)
@@ -137,10 +138,10 @@ void Phases::observe_selected(kmc::event::Record const& record)
     if (was_pristine and was_silver)
     {
         Count pristine_neighbors{}, silver_neighbors{};
-        for (auto neighbor : crystal_->neighbors(source))
+        for (auto neighbor : crystal_->geometry().neighbors(source.index()))
         {
-            pristine_neighbors += neighbor.is_occupied() and pristine_[neighbor.index()];
-            silver_neighbors += neighbor.element() == chemistry::Element::Ag;
+            pristine_neighbors += pristine_[neighbor];
+            silver_neighbors += crystal_->element(neighbor) == chemistry::Element::Ag;
         }
         correlation_[pristine] -= 2 * pristine_neighbors;
         correlation_[silver] -= 2 * silver_neighbors;
@@ -148,8 +149,8 @@ void Phases::observe_selected(kmc::event::Record const& record)
     else if (was_pristine)
     {
         Count neighbors{};
-        for (auto neighbor : crystal_->neighbors(source))
-            neighbors += neighbor.is_occupied() and pristine_[neighbor.index()];
+        for (auto neighbor : crystal_->geometry().neighbors(source.index()))
+            neighbors += pristine_[neighbor];
         correlation_[pristine] -= 2 * neighbors;
     }
     else if (was_silver)

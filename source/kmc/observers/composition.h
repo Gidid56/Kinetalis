@@ -47,6 +47,7 @@ namespace kmc::observers
         std::string_view name() const override { return "composition"; }
 
         bool observes_selected() const override { return true; }
+        bool observes_rejected_selection() const override { return false; }
         bool observes_processed() const override { return true; }
 
         void initialize(Simulation_ const& simulation) override

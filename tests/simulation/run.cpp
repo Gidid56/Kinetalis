@@ -49,6 +49,28 @@ namespace
         }
     };
 
+    // Deterministic clock for testing runtime polling without real delays.
+    class ClockSimulation final : public simulation::Base
+    {
+    public:
+        ClockSimulation() : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
+        mutable std::vector<simulation::Step> queries;
+        std::stop_source* pause{};
+        physics::quantity::Duration run_duration() const
+        {
+            queries.push_back(attempts());
+            return physics::quantity::Duration{static_cast<double>(attempts())};
+        }
+    private:
+        friend class simulation::Base;
+        bool iterate(simulation::AnalysisPlan<ClockSimulation>&)
+        {
+            record_attempt(false);
+            if (pause and attempts() == 2) pause->request_stop();
+            return true;
+        }
+    };
+
     struct Probe : simulation::Observer<TestSimulation>
     {
         explicit Probe(std::stop_source* stop = nullptr) : stop_{ stop } {}
@@ -90,6 +112,32 @@ namespace
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(typed.start == &sim and typed.end == &sim);
             ut::expect(typed.last_step == simulation::Step{2});
+        };
+
+        "runtime polling is attempt based and immediate after resume"_test = [] {
+            using Duration = physics::quantity::Duration;
+            ClockSimulation sim;
+            simulation::AnalysisPlan<ClockSimulation> plan;
+            auto& limit{plan.add<simulation::limit::Runtime>().set_limit(Duration{4.0}).set_poll_interval(3)};
+            ut::expect(ut::throws<std::invalid_argument>([&] { limit.set_poll_interval(0); }));
+            std::stop_source stop;
+            sim.pause = &stop;
+            ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.attempts() == 2u);
+            ut::expect(sim.queries == std::vector<simulation::Step>{0});
+            sim.pause = nullptr;
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            ut::expect(sim.attempts() == 5u);
+            ut::expect(sim.queries == std::vector<simulation::Step>{0, 2, 5});
+            ut::expect(plan.stop_requested(sim));
+            ut::expect(sim.queries.back() == 5u);
+
+            ClockSimulation exact;
+            simulation::AnalysisPlan<ClockSimulation> exact_plan;
+            exact_plan.add<simulation::limit::Runtime>().set_limit(Duration{4.0});
+            ut::expect(exact.run(exact_plan) == simulation::Status::analysed);
+            ut::expect(exact.attempts() == 4u);
+            ut::expect(exact.queries == std::vector<simulation::Step>{0,1,2,3,4});
         };
 
         "generic run tracks accepted and rejected moves independently"_test = [] {

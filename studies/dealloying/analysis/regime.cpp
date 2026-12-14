@@ -56,7 +56,10 @@ void Regime::initialize(Simulation const& kmc)
     event_flux_.initialize(kmc);
 
     auto const& crystal{ kmc.microstate() };
-    master_alloy_fraction_ = crystal.fraction(chemistry::Element::Au);
+    const auto x0{crystal.fraction(chemistry::Element::Au).value()};
+    passivation_factor_.reset();
+    if (x0 < 1.0)
+        passivation_factor_ = x0 / (1.0 - x0);
     lattice_volume_ = crystal.geometry().shape().volume();
     max_surface_excess_ = std::numeric_limits<double>::lowest();
 
@@ -69,11 +72,10 @@ void Regime::initialize(Simulation const& kmc)
 
 void Regime::observe_selected(kmc::event::Record const& record)
 {
+    if (record.outcome != kmc::event::Outcome::accepted) return;
     phases_.observe_selected(record);
-
     surface_.observe_selected(record);
-
- }
+}
 
 void Regime::observe_processed(kmc::event::Record const& record)
 {
@@ -113,15 +115,14 @@ void Regime::snapshot(Simulation const& kmc)
         event_flux_.snapshot(kmc);
 
     auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
-    auto const surface_excess{
-        sphere::radius(pore_volume) / phases_.correlation_length(pore) * 4. / 3. - 1.0
-    };
+    const auto radius_to_length{sphere::radius(pore_volume) / phases_.correlation_length(pore)};
+    const auto surface_excess{radius_to_length * 4. / 3. - 1.0};
     if (surface_excess > max_surface_excess_)
         max_surface_excess_ = surface_excess.value();
 
     for (auto const condition : magic_enum::enum_values<Condition>())
         if ((marker_conditions_ & condition) != Condition::none)
-            if (not has_reached(condition) and meets(condition))
+            if (not has_reached(condition) and meets(condition, radius_to_length.value()))
                 record(condition);
 
     std::optional<Fraction> max_lookback;
@@ -192,25 +193,17 @@ void Regime::finalize(Simulation const& kmc)
     write<csv>(root_ / "surface_excess", text2);
 }
 
-bool Regime::meets(Condition condition) const
+bool Regime::meets(Condition condition, double radius_to_length) const
 {
     switch (condition)
     {
-        case Condition::bifurcated: return is_bifurcated();
+        case Condition::bifurcated: return radius_to_length > thresholds_.at(Condition::bifurcated).value();
         case Condition::porous: return is_porous();
         case Condition::coarsening: return is_coarsening();
         case Condition::passivated: return is_passivated();
         case Condition::arrested: return is_arrested();
         default: return false;
     }
-}
-
-bool Regime::is_bifurcated() const
-{
-    auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
-
-    return sphere::radius(pore_volume) / phases_.correlation_length(pore) >
-           thresholds_.at(Condition::bifurcated).value();
 }
 
 bool Regime::is_porous() const
@@ -234,14 +227,13 @@ bool Regime::is_coarsening() const
 
 bool Regime::is_passivated() const
 {
-    auto const x0{ master_alloy_fraction_.value() };
     auto const pore_sites{ static_cast<double>(phases_.count(pore)) };
     auto const surface_sites{ static_cast<double>(surface_.sites()) };
 
-    if (x0 >= 1.0 or surface_sites == 0.0)
+    if (not passivation_factor_ or surface_sites == 0.0)
         return false;
 
-    auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
+    auto const passivation_fraction{ *passivation_factor_ * pore_sites / surface_sites };
 
     return passivation_fraction >= thresholds_.at(Condition::passivated).value();
 }

@@ -77,23 +77,27 @@ private:
     friend class simulation::Base;
     auto prepare_iteration(AnalysisPlan& plan)
     {
-        std::vector<EventObserver*> selected, processed;
+        std::vector<EventObserver*> accepted, rejected, processed;
         bool count_classes{};
         for (auto const& observer : plan)
             if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
             {
-                if (events->observes_selected()) selected.push_back(events);
+                if (events->observes_accepted_selection()) accepted.push_back(events);
+                if constexpr (supports_rejection)
+                    if (events->observes_rejected_selection()) rejected.push_back(events);
                 if (events->observes_processed()) processed.push_back(events);
                 count_classes |= events->requires_class_counts();
             }
         configure_class_counts(count_classes);
         // Observer pointers are retained only for this invocation of run().
-        return [this, selected = std::move(selected), processed = std::move(processed)] {
-            return iterate(selected, processed);
+        return [this, accepted = std::move(accepted), rejected = std::move(rejected),
+            processed = std::move(processed)] {
+            return iterate(accepted, rejected, processed);
         };
     }
 
-    bool iterate(std::span<EventObserver* const> selected, std::span<EventObserver* const> processed);
+    bool iterate(std::span<EventObserver* const> accepted,
+        std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed);
 
     struct Selection
     {

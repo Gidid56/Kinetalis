@@ -151,3 +151,5 @@ For bitwise reproduction, retain the seed, source revision, model, geometry, ini
 - [Batch](../batch/README.md) — reproducible ensembles and seed hierarchies.
 - [KMC](../kmc/README.md) — event selection and physical time.
 - [Metropolis](../metropolis/README.md) — equilibrium sampling.
+
+Runtime limits check every attempt by default. Use `set_poll_interval(n)` to check only after every `n` attempts during a run. The first check of every run invocation (including resumption) is immediate, and explicit `stop_requested()` queries always evaluate the actual stopping predicates. Polling permits runtime overshoot between checks; long individual transitions or snapshots can increase that overshoot.

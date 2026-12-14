@@ -51,6 +51,7 @@ public:
     void snapshot(Simulation const&) override;
 
     bool observes_selected() const override { return true; }
+    bool observes_rejected_selection() const override { return false; }
     bool observes_processed() const override { return true; }
 
     void observe_selected(kmc::event::Record const&) override;

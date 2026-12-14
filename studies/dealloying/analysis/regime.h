@@ -81,6 +81,7 @@ public:
 
     bool stop_requested(Simulation const&) const override { return has_reached(stop_conditions_); }
     bool observes_selected() const override { return true; }
+    bool observes_rejected_selection() const override { return false; }
     bool observes_processed() const override { return true; }
     bool observes_stopping() const override { return stop_conditions_ != Condition::none; }
 
@@ -117,14 +118,13 @@ private:
     auto lookback(Condition) const;
     void record(Condition);
 
-    bool meets(Condition) const;
-    bool is_bifurcated() const;
+    bool meets(Condition, double radius_to_length) const;
     bool is_porous() const;
     bool is_coarsening() const;
     bool is_passivated() const;
     bool is_arrested() const;
 
-    Fraction master_alloy_fraction_{};
+    std::optional<double> passivation_factor_;
     Volume lattice_volume_{};
 
     double max_surface_excess_{};
