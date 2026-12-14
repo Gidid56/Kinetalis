@@ -70,6 +70,12 @@ namespace studies::catalysis
             else
                 return 0u;
         }();
+        // Environment-dependent pair rates read one neighbor shell around
+        // each endpoint, not the entire two-hop region around the source.
+        template <class Process_>
+        static constexpr std::size_t rate_source_invalidation_hops{
+            std::min<std::size_t>(1, rate_invalidation_hops<Process_>)};
+
         // A diffusion correction is bounded by five interactions (5 * 28).
         // O2 desorption can involve eleven (11 * 28), so reserve more
         // positive than negative keys without increasing the catalogue.

@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <concepts>
 #include <limits>
 #include <type_traits>
@@ -124,9 +125,14 @@ private:
     template <std::size_t shell = 0>
     Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
 
-    template <class Process_, class Site_>
+    // Fixed keys preserve class identity when shell traversal is reversed.
+    static constexpr bool partial_invalidation{fixed_catalogue and
+        Model::Processes::template partial_invalidation<typename Model::Kinetics>};
+
+    template <bool partial = false, class Process_, class Site_>
     Rate update_process_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
-        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&);
+        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&,
+        std::uint64_t dirty_slots = 0);
 
     template <class Process_, class Site_>
     RateClassKey classify_process_location(Process_ const&, ProcessId, Site_ const&,

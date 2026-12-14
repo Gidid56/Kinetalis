@@ -26,6 +26,7 @@ namespace kmc
         static constexpr auto slot_count{ slots };
         Key_ key(SlotId slot) const noexcept { return keys_[slot]; }
         void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
+        void clear(SlotId slot) noexcept { keys_[slot] = {}; }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
@@ -59,7 +60,8 @@ namespace kmc
     };
 
     // All eligible slots share one class. The mask identifies those slots.
-    // Build a fresh record when reclassifying a process.
+    // Rebuild if the shared class may change; individual bits can be updated
+    // when the source class is unchanged.
     template <class Key_, std::size_t slots>
     class SharedSlots
     {
@@ -81,6 +83,14 @@ namespace kmc
             assert(class_key_ == Key_{} or class_key_ == key);
             class_key_ = key;
             masks_[slot / bits] |= bit(slot);
+        }
+
+        void clear(SlotId slot) noexcept
+        {
+            masks_[slot / bits] &= static_cast<Key_>(~bit(slot));
+            for (auto mask : masks_)
+                if (mask != Key_{}) return;
+            class_key_ = {};
         }
 
         Rate rate(std::vector<KineticClass> const& classes) const

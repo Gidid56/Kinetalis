@@ -67,6 +67,9 @@ namespace studies::catalysis
         template <SpeciesId source_from, SpeciesId target_from, SpeciesId source_to, SpeciesId target_to>
         struct PairTransition : NeighborProcess
         {
+            // The source predicate reads only the source occupation; the
+            // remaining mutable eligibility dependency is the target itself.
+            static constexpr std::size_t source_invalidation_hops{0};
             static constexpr bool symmetric{source_from == target_from and source_to == target_to};
             static constexpr bool is_exchange{source_from == target_to and target_from == source_to};
 

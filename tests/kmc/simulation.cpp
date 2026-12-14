@@ -741,7 +741,13 @@ namespace
             ut::expect(storage.rate(0, classes) == classes[12].rate + classes[19].rate * 4u);
             ut::expect(storage.rate(1, classes) == classes[13].rate);
 
-            diffusion = {};
+            diffusion.clear(7);
+            ut::expect(diffusion.key(7) == 0u);
+            ut::expect(diffusion.key(8) == 19u);
+            diffusion.clear(0);
+            diffusion.clear(8);
+            diffusion.clear(11);
+            ut::expect(diffusion.rate(classes) == Rate{});
             diffusion.set(1, 20);
             diffusion.set(10, 20);
             for (SlotId slot{}; slot < ClusterRule::slot_count; ++slot)

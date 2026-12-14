@@ -1,6 +1,7 @@
 #pragma once
 #include <utility>
 #include <algorithm>
+#include <bit>
 #include <cassert>
 #include <cstddef>
 #include <ranges>
@@ -118,7 +119,7 @@ namespace kmc
             update_site_rate<shell>(site, neighbors);
         };
 
-        if constexpr (Model::uniform_invalidation and Model::invalidation_hops <= 1)
+        if constexpr (not partial_invalidation and Model::uniform_invalidation and Model::invalidation_hops <= 1)
         {
             // Keep the direct zero/one-hop traversal and its existing order.
             for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
@@ -135,22 +136,28 @@ namespace kmc
         else
         {
             [[maybe_unused]] const auto shell_ends{collect_affected_shells(sites, neighborhoods)};
-            if constexpr (Model::uniform_invalidation)
+            if constexpr (Model::uniform_invalidation and not partial_invalidation)
             {
                 for (auto site : updates_.sites)
                     update_site.template operator()<0>(site);
             }
             else
             {
-                // Compile one reclassification path per shell, not a runtime
-                // radius test for every process at every affected source.
-                std::size_t begin{};
+                // Compile one reclassification path per shell.
                 auto update_shell = [&]<std::size_t shell>() {
-                    for (; begin < shell_ends[shell]; ++begin)
-                        update_site.template operator()<shell>(updates_.sites[begin]);
+                    const auto begin{shell == 0 ? 0 : shell_ends[shell - 1]};
+                    const auto end{shell_ends[shell]};
+                    if constexpr (partial_invalidation)
+                        // Outside-in: remove the entire current shell so the
+                        // existing flags identify precisely the inner shells.
+                        for (auto i{begin}; i < end; ++i)
+                            updates_.site_queued[updates_.sites[i]] = false;
+                    for (auto i{begin}; i < end; ++i)
+                        update_site.template operator()<shell>(updates_.sites[i]);
                 };
                 [&]<std::size_t... shells>(std::index_sequence<shells...>) {
-                    (update_shell.template operator()<shells>(), ...);
+                    (update_shell.template operator()<partial_invalidation ?
+                        Model::invalidation_hops - shells : shells>(), ...);
                 }(std::make_index_sequence<Model::invalidation_hops + 1>{});
             }
         }
@@ -214,7 +221,8 @@ namespace kmc
 
         if (new_rate != old_rate)
             updates_.queue_block(index);
-        updates_.site_queued[index] = false;
+        if constexpr (not partial_invalidation)
+            updates_.site_queued[index] = false;
     }
 
     template <class Model_>
@@ -226,6 +234,7 @@ namespace kmc
         const bool was_eligible{source_eligible_[index]};
         bool is_candidate{};
         Rate total{};
+        std::optional<std::uint64_t> dirty_slots;
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
             using Process = std::remove_cvref_t<decltype(process)>;
@@ -233,7 +242,31 @@ namespace kmc
             {
                 const bool eligible{process.is_candidate(site)};
                 is_candidate |= eligible;
-                total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
+                if constexpr (partial_invalidation and shell > 0 and
+                    shell == kmc::invalidation_hops<typename Model::Kinetics, Process>() and
+                    kmc::partial_invalidation<typename Model::Kinetics, Process>())
+                {
+                    static_assert(requires { process.neighbor_location(site, lattice::Index{}); },
+                        "Partial invalidation requires ordered nearest-neighbor slots.");
+                    // Source eligibility cannot change at this distance.
+                    if (eligible)
+                    {
+                        if (not neighbors)
+                            neighbors = microstate_.geometry().neighbors(index);
+                        if (not dirty_slots)
+                        {
+                            dirty_slots = 0;
+                            const auto count{std::min<std::size_t>(64, neighbors->size())};
+                            for (SlotId slot{}; slot < count; ++slot)
+                                if (updates_.site_queued[(*neighbors)[slot]])
+                                    *dirty_slots |= std::uint64_t{1} << slot;
+                        }
+                        total += update_process_slots<true>(process, id, site, index,
+                            eligible, was_eligible, neighbors, *dirty_slots);
+                    }
+                }
+                else
+                    total += update_process_slots(process, id, site, index, eligible, was_eligible, neighbors);
             }
             else if (was_eligible)
             {
@@ -252,17 +285,41 @@ namespace kmc
     }
 
     template <class Model_>
-    template <class Process_, class Site_>
+    template <bool partial, class Process_, class Site_>
     Rate Simulation<Model_>::update_process_slots(
         Process_ const& process, ProcessId id, Site_ const& source, lattice::Index index,
-        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>& neighbors)
+        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>& neighbors,
+        std::uint64_t dirty_slots)
     {
         if (not eligible and not was_eligible)
             return {};
 
         auto& current{ slot_storage_.template get<Process_>(index) };
-        std::remove_cvref_t<decltype(current)> next{};
         RateClassKey source_key{};
+
+        if constexpr (partial)
+        {
+            if constexpr (Process_::slot_count < 64)
+                dirty_slots &= (std::uint64_t{1} << Process_::slot_count) - 1;
+            while (dirty_slots)
+            {
+                const auto slot{static_cast<SlotId>(std::countr_zero(dirty_slots))};
+                dirty_slots &= dirty_slots - 1;
+                const auto key{classify_process_location(process, id, source,
+                    process.neighbor_location(source, (*neighbors)[slot]), source_key)};
+                const auto previous{current.key(slot)};
+                if (previous == key) continue;
+                if (class_counts_enabled_)
+                    update_class_count(previous, key);
+                if (key == RateClassKey{})
+                    current.clear(slot);
+                else
+                    current.set(slot, static_cast<SlotKey>(key));
+            }
+            return current.rate(model_.kinetics().kinetic_classes());
+        }
+
+        std::remove_cvref_t<decltype(current)> next{};
 
         auto store = [&](SlotId slot, RateClassKey key) {
             next.set(slot, static_cast<SlotKey>(key));

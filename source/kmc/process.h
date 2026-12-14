@@ -82,6 +82,29 @@ namespace kmc
             return Kinetics_::invalidation_hops;
     }
 
+    // Optional endpoint-local contract for ordered nearest-neighbor slots:
+    // outside the source radius, all remaining dependencies are within
+    // invalidation_hops - 1 hops of the slot's target. Without this contract,
+    // reconstruct the entire record.
+    template <class Kinetics_, class Process_>
+    constexpr bool partial_invalidation()
+    {
+        if constexpr (requires { Process_::source_invalidation_hops;
+            Kinetics_::template rate_invalidation_hops<Process_>; })
+        {
+            constexpr auto rate_source = [] {
+                if constexpr (requires { Kinetics_::template rate_source_invalidation_hops<Process_>; })
+                    return Kinetics_::template rate_source_invalidation_hops<Process_>;
+                else
+                    return Kinetics_::template rate_invalidation_hops<Process_>;
+            }();
+            constexpr auto source{std::max<std::size_t>(Process_::source_invalidation_hops, rate_source)};
+            return Process_::slot_count <= 64 and source < invalidation_hops<Kinetics_, Process_>();
+        }
+        else
+            return false;
+    }
+
     template <class... Processes_>
     class Processes
     {
@@ -103,6 +126,10 @@ namespace kmc
         template <class Kinetics_>
         static constexpr bool uniform_invalidation{
             ((kmc::invalidation_hops<Kinetics_, Processes_>() == invalidation_hops<Kinetics_>) and ...)};
+
+        template <class Kinetics_>
+        static constexpr bool partial_invalidation{
+            (kmc::partial_invalidation<Kinetics_, Processes_>() or ...)};
 
         // Process IDs are one-based tuple indices, independent of the slot layout.
         static constexpr auto categories()

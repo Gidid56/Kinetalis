@@ -7,6 +7,7 @@
 #include <array>
 #include <algorithm>
 #include <type_traits>
+#include <vector>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -36,6 +37,92 @@ namespace
     static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenAdsorption>() == 1);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenDesorption>() == 2);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co>>() == 2);
+
+    static_assert(kmc::partial_invalidation<ZGBKinetics, process::OxygenAdsorption>());
+    static_assert(kmc::partial_invalidation<RuO2Kinetics, process::Diffusion<co>>());
+    static_assert(kmc::partial_invalidation<PdOKinetics, process::Diffusion<co>>());
+    static_assert(not kmc::partial_invalidation<PdOKinetics, process::CODesorption>());
+
+    // Conservatively attribute the full dependency radius to the source
+    // to exercise the existing complete-record path with identical physics.
+    template <class Kinetics_>
+    struct FullRecordKinetics : Kinetics_
+    {
+        explicit FullRecordKinetics(Kinetics_ const& kinetics) : Kinetics_{kinetics} {}
+
+        template <class Process_>
+        static constexpr std::size_t rate_source_invalidation_hops{
+            kmc::invalidation_hops<Kinetics_, Process_>()};
+    };
+
+    template <class Simulation_>
+    struct TrackClassCounts final : kmc::Observer<Simulation_>
+    {
+        bool requires_class_counts() const override { return true; }
+        bool observes_snapshots() const override { return false; }
+        std::string_view name() const override { return "track-class-counts"; }
+    };
+
+    template <class Model_>
+    void check_partial_updates(simulation::Setup<Model_> setup)
+    {
+        using Kinetics = FullRecordKinetics<typename Model_::Kinetics>;
+        using ReferenceModel = kmc::Model<Microstate, Kinetics, typename Model_::Processes>;
+        using Reference = kmc::Simulation<ReferenceModel>;
+        using Optimized = kmc::Simulation<Model_>;
+        static_assert(not ReferenceModel::Processes::template partial_invalidation<Kinetics>);
+        setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
+        simulation::Setup<ReferenceModel> reference_setup{
+            .name = setup.name,
+            .geometry = setup.geometry,
+            .initialize = setup.initialize,
+            .model = ReferenceModel{Kinetics{setup.model.kinetics()}, setup.model.processes()},
+            .seed = setup.seed,
+            .initializer_geometry_storage = setup.initializer_geometry_storage
+        };
+        auto geometry{setup.create_geometry()};
+        Reference reference{reference_setup, geometry};
+        Optimized optimized{setup, geometry};
+
+        for (simulation::Step target : {simulation::Step{1}, simulation::Step{20},
+            simulation::Step{100}, simulation::Step{1000}})
+        {
+            typename Reference::AnalysisPlan reference_plan;
+            typename Optimized::AnalysisPlan optimized_plan;
+            if (target != 20)
+            {
+                reference_plan.template add<TrackClassCounts>();
+                optimized_plan.template add<TrackClassCounts>();
+            }
+            reference_plan.template add<simulation::limit::Steps>().set_limit(target);
+            optimized_plan.template add<simulation::limit::Steps>().set_limit(target);
+            reference.run(reference_plan);
+            optimized.run(optimized_plan);
+            ut::expect(reference.step() == target and optimized.step() == target);
+            ut::expect(reference.time() == optimized.time());
+            ut::expect(reference.rng().state() == optimized.rng().state());
+            ut::expect(reference.rate_tree().rate_sum() == optimized.rate_tree().rate_sum());
+            ut::expect(reference.class_counts() == optimized.class_counts());
+            ut::expect(optimized.class_counts_enabled() == (target != 20));
+            std::vector<std::size_t> populations(optimized.class_counts().size());
+            for (auto site : optimized.microstate().sites())
+            {
+                const auto index{site.index()};
+                ut::expect(reference.microstate().species(index) == site.species());
+                ut::expect(reference.source_eligible(index) == optimized.source_eligible(index));
+                ut::expect(not optimized.site_update_queued(index));
+                ut::expect(not optimized.block_update_queued(index));
+                for (kmc::SlotId slot{}; slot < Model_::slots_per_site; ++slot)
+                {
+                    const auto key{optimized.slot_class_key(index, slot)};
+                    ut::expect(reference.slot_class_key(index, slot) == key);
+                    if (key != kmc::RateClassKey{}) ++populations[key];
+                }
+            }
+            if (optimized.class_counts_enabled())
+                ut::expect(optimized.class_counts() == populations);
+        }
+    }
 
     template <class Simulation_>
     void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,
@@ -91,6 +178,12 @@ namespace
     }
 
     ut::suite<"catalysis.model"> tests = [] {
+        "partial neighbor updates preserve full-record trajectories"_test = [] {
+            check_partial_updates(setups::zgb(.45, 12));
+            check_partial_updates(setups::ruo2({}, 8));
+            check_partial_updates(setups::pdo({}, 8));
+        };
+
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
             using enum process::Category;
             const auto kinetics{zgb_kinetics(.45)};
