@@ -10,7 +10,7 @@ namespace studies::catalysis
     using Microstate = microstate::Molecules;
     using SpeciesId = Microstate::SpeciesId;
     using microstate::molecule::vacant;
-    inline constexpr SpeciesId co{1}, oxygen{2};
+    inline constexpr SpeciesId co{ 1 }, oxygen{ 2 };
 
     namespace process
     {
@@ -20,9 +20,9 @@ namespace studies::catalysis
         template <SpeciesId from, SpeciesId to>
         struct SiteTransition
         {
-            static constexpr std::size_t slot_count{1};
-            static constexpr std::size_t invalidation_hops{0};
-            static constexpr bool is_exchange{false};
+            static constexpr std::size_t slot_count{ 1 };
+            static constexpr std::size_t invalidation_hops{ 0 };
+            static constexpr bool is_exchange{ false };
 
             static constexpr int population_change(SpeciesId species)
             {
@@ -33,7 +33,7 @@ namespace studies::catalysis
 
             kmc::event::Location location(Microstate::Site const& source, kmc::SlotId, Microstate const&) const
             {
-                return kmc::event::Location{source.index()};
+                return kmc::event::Location{ source.index() };
             }
 
             void execute(kmc::event::Location const& event, Microstate& state) const
@@ -45,8 +45,8 @@ namespace studies::catalysis
         // One slot per nearest neighbor on the square adsorption lattice.
         struct NeighborProcess
         {
-            static constexpr std::size_t slot_count{4};
-            static constexpr std::size_t invalidation_hops{1};
+            static constexpr std::size_t slot_count{ 4 };
+            static constexpr std::size_t invalidation_hops{ 1 };
 
             bool has_slot(Microstate::Site const& source, kmc::SlotId slot) const
             {
@@ -55,7 +55,7 @@ namespace studies::catalysis
 
             kmc::event::Location neighbor_location(Microstate::Site const& source, lattice::Index target) const
             {
-                return kmc::event::Location{source.index(), target};
+                return kmc::event::Location{ source.index(), target };
             }
 
             kmc::event::Location location(Microstate::Site const& source, kmc::SlotId slot, Microstate const& state) const
@@ -69,9 +69,9 @@ namespace studies::catalysis
         {
             // The source predicate reads only the source occupation; the
             // remaining mutable eligibility dependency is the target itself.
-            static constexpr std::size_t source_invalidation_hops{0};
-            static constexpr bool symmetric{source_from == target_from and source_to == target_to};
-            static constexpr bool is_exchange{source_from == target_to and target_from == source_to};
+            static constexpr std::size_t source_invalidation_hops{ 0 };
+            static constexpr bool symmetric{ source_from == target_from and source_to == target_to };
+            static constexpr bool is_exchange{ source_from == target_to and target_from == source_to };
 
             static constexpr int population_change(SpeciesId species)
             {
@@ -83,10 +83,11 @@ namespace studies::catalysis
 
             bool is_candidate(kmc::event::Location const& event, Microstate const& state) const
             {
-                const auto target{event.sites()[1]};
+                const auto target{ event.sites()[1] };
                 // Only identical initial AND final occupations describe an undirected pair.
                 if constexpr (symmetric)
-                    if (event.source() >= target) return false;
+                    if (event.source() >= target)
+                        return false;
                 return state.species(target) == target_from;
             }
 
@@ -105,28 +106,28 @@ namespace studies::catalysis
         struct COAdsorption : SiteTransition<vacant, co>
         {
             static constexpr std::string_view name{"CO adsorption"};
-            static constexpr auto category{Category::co_adsorption};
+            static constexpr auto category{ Category::co_adsorption };
             std::string settings() const { return "CO + * -> CO*"; }
         };
 
         struct CODesorption : SiteTransition<co, vacant>
         {
             static constexpr std::string_view name{"CO desorption"};
-            static constexpr auto category{Category::co_desorption};
+            static constexpr auto category{ Category::co_desorption };
             std::string settings() const { return "CO* -> CO + *"; }
         };
 
         struct OxygenAdsorption : PairTransition<vacant, vacant, oxygen, oxygen>
         {
             static constexpr std::string_view name{"O2 adsorption"};
-            static constexpr auto category{Category::oxygen_adsorption};
+            static constexpr auto category{ Category::oxygen_adsorption };
             std::string settings() const { return "O2 + 2* -> 2O*"; }
         };
 
         struct OxygenDesorption : PairTransition<oxygen, oxygen, vacant, vacant>
         {
             static constexpr std::string_view name{"O2 desorption"};
-            static constexpr auto category{Category::oxygen_desorption};
+            static constexpr auto category{ Category::oxygen_desorption };
             std::string settings() const { return "2O* -> O2 + 2*"; }
         };
 
@@ -135,7 +136,7 @@ namespace studies::catalysis
         struct Diffusion : PairTransition<species, vacant, vacant, species>
         {
             static constexpr std::string_view name{species == co ? "CO diffusion" : "O diffusion"};
-            static constexpr auto category{species == co ? Category::co_diffusion : Category::oxygen_diffusion};
+            static constexpr auto category{ species == co ? Category::co_diffusion : Category::oxygen_diffusion };
             std::string settings() const { return species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*"; }
         };
 
@@ -143,14 +144,14 @@ namespace studies::catalysis
         {
             static constexpr std::string_view name{"CO oxidation"};
             static constexpr std::string_view activity_name{"CO2 production"};
-            static constexpr auto category{Category::oxidation};
+            static constexpr auto category{ Category::oxidation };
             std::string settings() const { return "CO* + O* -> CO2 + 2*"; }
         };
 
         struct CO2Adsorption : PairTransition<vacant, vacant, co, oxygen>
         {
             static constexpr std::string_view name{"CO2 dissociation"};
-            static constexpr auto category{Category::co2_adsorption};
+            static constexpr auto category{ Category::co2_adsorption };
             std::string settings() const { return "CO2 + 2* -> CO* + O*"; }
         };
     }

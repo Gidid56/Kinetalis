@@ -43,7 +43,7 @@ namespace studies::magnetism
     public:
         using Microstate = microstate::Spins<Spin_>;
         using Hamiltonian = Hamiltonian_;
-        static constexpr auto geometry_storage{lattice::geometry::storage_of<Hamiltonian>};
+        static constexpr auto geometry_storage{ lattice::geometry::storage_of<Hamiltonian> };
         using Value = typename Microstate::Value;
         using Energy = physics::quantity::Energy;
         using Temperature = physics::quantity::AbsoluteTemperature;
@@ -56,7 +56,7 @@ namespace studies::magnetism
         };
 
         explicit Model(Temperature temperature = 300_K, Hamiltonian hamiltonian = Hamiltonian{})
-            : hamiltonian_{std::move(hamiltonian)}, temperature_{temperature}
+            : hamiltonian_{ std::move(hamiltonian) }, temperature_{ temperature }
         {}
 
         auto& hamiltonian(this auto& self) noexcept { return self.hamiltonian_; }
@@ -78,18 +78,18 @@ namespace studies::magnetism
         Model& set_magnetic_field(MagneticField::Strength strength)
             requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
         {
-            return set_magnetic_field(MagneticField{strength, field_.direction()});
+            return set_magnetic_field(MagneticField{ strength, field_.direction() });
         }
 
         Proposal propose(Microstate const& state, simulation::RNG& rng) const
         {
             // Metropolis checks exhaustion before proposing a move.
             assert(state.size() != 0);
-            const auto index{rng.integer(static_cast<Index>(state.size() - 1))};
+            const auto index{ rng.integer(static_cast<Index>(state.size() - 1)) };
             if constexpr (std::same_as<Value, microstate::spin::Ising>)
-                return {index, static_cast<Value>(-state.spin(index))};
+                return { index, static_cast<Value>(-state.spin(index)) };
             else
-                return {index, rng.direction<Value::size(), float>()};
+                return { index, rng.direction<Value::size(), float>() };
         }
 
         Energy energy_change(Microstate const& state, Proposal const& proposal) const

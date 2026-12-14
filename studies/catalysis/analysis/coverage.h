@@ -24,7 +24,7 @@ namespace studies::catalysis::analysis
     class Coverage final : public kmc::Observer<Simulation_>
     {
         using Kinetics = typename Simulation_::Model::Kinetics;
-        static constexpr bool nominal_time{requires { Kinetics::arbitrary_time; }};
+        static constexpr bool nominal_time{ requires { Kinetics::arbitrary_time; }};
 
         struct Reaction
         {
@@ -36,7 +36,8 @@ namespace studies::catalysis::analysis
         template <class Process_>
         static constexpr std::string_view activity_name()
         {
-            if constexpr (Process_::is_exchange) return {};
+            if constexpr (Process_::is_exchange)
+                return {};
             else if constexpr (requires { Process_::activity_name; }) return Process_::activity_name;
             else return Process_::name;
         }
@@ -53,19 +54,20 @@ namespace studies::catalysis::analysis
 
         static void apply_change(std::size_t& population, int change)
         {
-            if (change < 0) population -= static_cast<std::size_t>(-change);
+            if (change < 0)
+                population -= static_cast<std::size_t>(-change);
             else population += static_cast<std::size_t>(change);
         }
 
     public:
-        explicit Coverage(std::filesystem::path const& path = {}) : root_{path} {}
+        explicit Coverage(std::filesystem::path const& path = {}) : root_{ path } {}
 
         std::string_view name() const override { return "coverage"; }
         bool observes_processed() const override { return true; }
 
         void initialize(Simulation_ const& sim) override
         {
-            auto const& state{sim.microstate()};
+            auto const& state{ sim.microstate() };
             sites_ = state.size();
             n_co_ = state.count(co);
             has_oxygen_ = state.species_table().contains(oxygen);
@@ -90,7 +92,7 @@ namespace studies::catalysis::analysis
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            const auto& reaction{reactions_.at(event.process - 1)};
+            const auto& reaction{ reactions_.at(event.process - 1) };
             ++counts_[reaction.category];
             apply_change(n_co_, reaction.co);
             apply_change(n_o_, reaction.oxygen);
@@ -132,8 +134,8 @@ namespace studies::catalysis::analysis
             activity.default_coordinate = Coordinate::physical_time;
             for (auto const& reaction : reactions_)
                 if (not reaction.activity.empty())
-                    activity.curves.push_back({std::string{reaction.activity}, {},
-                        {display_activity(count(reaction.category))}});
+                    activity.curves.push_back({std::string{ reaction.activity }, {},
+                        { display_activity(count(reaction.category)) }});
         }
 
     private:
@@ -146,8 +148,8 @@ namespace studies::catalysis::analysis
         physics::quantity::CatalyticActivity activity_rate(simulation::Step count) const noexcept
         {
             if (elapsed_ <= physics::quantity::Duration{})
-                return physics::quantity::CatalyticActivity{std::numeric_limits<double>::quiet_NaN()};
-            return physics::Number{static_cast<double>(count)} / physics::constant::N_A / elapsed_;
+                return physics::quantity::CatalyticActivity{ std::numeric_limits<double>::quiet_NaN() };
+            return physics::Number{ static_cast<double>(count) } / physics::constant::N_A / elapsed_;
         }
 
     private:
@@ -161,7 +163,8 @@ namespace studies::catalysis::analysis
 
         double display_activity(simulation::Step count) const noexcept
         {
-            if constexpr (nominal_time) return reported_activity(count);
+            if constexpr (nominal_time)
+                return reported_activity(count);
             else return (activity_rate(count) / activity_scale_).value();
         }
 
@@ -171,18 +174,19 @@ namespace studies::catalysis::analysis
             using Activity = quantity::CatalyticActivity;
             // Fix the display unit for the whole session. Preserve the range
             // kat through qkat and use the shared SI prefix catalogue.
-            auto selected{Prefix::quecto};
+            auto selected{ Prefix::quecto };
             for (auto prefix : prefix::values)
             {
-                const auto exponent{std::to_underlying(prefix)};
-                if (exponent > 0 or exponent % 3 != 0) continue;
-                if (reference >= Activity{static_cast<double>(prefix::factor(prefix))})
+                const auto exponent{ std::to_underlying(prefix) };
+                if (exponent > 0 or exponent % 3 != 0)
+                    continue;
+                if (reference >= Activity{ static_cast<double>(prefix::factor(prefix)) })
                 {
                     selected = prefix;
                     break;
                 }
             }
-            activity_scale_ = Activity{static_cast<double>(prefix::factor(selected))};
+            activity_scale_ = Activity{ static_cast<double>(prefix::factor(selected)) };
             activity_unit_ = std::format("{}{}", prefix::symbol(selected), unit::symbol(Unit::katal));
         }
 
@@ -191,7 +195,7 @@ namespace studies::catalysis::analysis
         enums::array<process::Category, simulation::Step> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
-        physics::quantity::CatalyticActivity activity_scale_{1.};
+        physics::quantity::CatalyticActivity activity_scale_{ 1. };
         std::string activity_unit_{"kat"};
         std::filesystem::path root_;
     };

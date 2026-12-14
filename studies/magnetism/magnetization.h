@@ -23,7 +23,7 @@ namespace studies::magnetism
         using Total = microstate::spin::Precise<Value>;
         using Proposal = typename Simulation_::Model::Proposal;
 
-        explicit Magnetization(std::filesystem::path const& root = {}) : root_{root} {}
+        explicit Magnetization(std::filesystem::path const& root = {}) : root_{ root } {}
 
         Total const& total() const noexcept { return total_; }
 
@@ -42,7 +42,7 @@ namespace studies::magnetism
 
         void describe(simulation::Observables& out) const override
         {
-            auto const m{components(mean())};
+            auto const m{ components(mean()) };
             auto& plot = out.history("Magnetization", "Magnetization per spin");
             plot.default_coordinate = simulation::observable::Coordinate::sweeps;
             if constexpr (not std::same_as<Value, microstate::spin::Ising>)
@@ -65,7 +65,7 @@ namespace studies::magnetism
 
         void initialize(Simulation_ const& simulation) override
         {
-            auto const& state{simulation.microstate()};
+            auto const& state{ simulation.microstate() };
             count_ = state.size();
             total_ = Total{};
             for (auto const& spin : state.spins())
@@ -84,8 +84,9 @@ namespace studies::magnetism
 
         void snapshot(Simulation_ const& simulation) override
         {
-            if (root_.empty()) return;
-            const auto m{components(total_)};
+            if (root_.empty())
+                return;
+            const auto m{ components(total_) };
             utility::file::append<utility::file::Type::csv>(root_ / name(),
                 std::format("{},{},{},{},{},{}\n", simulation.attempts(), simulation.sweeps(),
                     m.x(), m.y(), m.z(), mean_magnitude().value()));

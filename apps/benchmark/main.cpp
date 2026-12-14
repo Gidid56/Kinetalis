@@ -31,8 +31,8 @@ namespace
 
     constexpr simulation::Step target_steps{100'000};
     constexpr simulation::Step warmup_steps{1'000};
-    constexpr std::size_t measured_runs{3};
-    constexpr simulation::Seed seed{1, 2, 3, 4, 5, 6, 7, 8};
+    constexpr std::size_t measured_runs{ 3 };
+    constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
     enum class Workload { minimal, analysis };
     constexpr std::string_view name(Workload workload)
@@ -76,21 +76,21 @@ namespace
                 observer.describe(data);
             });
 
-        auto prepared{setup};
+        auto prepared{ setup };
         prepared.prepare_geometry(plan);
-        const auto start{Clock::now()};
-        auto const geometry{prepared.create_geometry()};
-        const auto geometry_done{Clock::now()};
-        Simulation_ sim{prepared, geometry};
-        const auto initialized{Clock::now()};
+        const auto start{ Clock::now() };
+        auto const geometry{ prepared.create_geometry() };
+        const auto geometry_done{ Clock::now() };
+        Simulation_ sim{ prepared, geometry };
+        const auto initialized{ Clock::now() };
 
-        const auto status{sim.run(plan)};
+        const auto status{ sim.run(plan) };
         if (status != simulation::Status::analysed or simulation::sampling_step(sim) != target)
             throw std::runtime_error{"Benchmark stopped before reaching its sampling limit."};
 
         Measurement result{
-            .geometry_seconds = std::chrono::duration<double>{geometry_done - start}.count(),
-            .initialization_seconds = std::chrono::duration<double>{initialized - geometry_done}.count(),
+            .geometry_seconds = std::chrono::duration<double>{ geometry_done - start }.count(),
+            .initialization_seconds = std::chrono::duration<double>{ initialized - geometry_done }.count(),
             .execution_seconds = sim.run_duration().value(),
             .sites = geometry->size(),
             .resident_bytes = utility::process::memory().resident_bytes,
@@ -109,11 +109,12 @@ namespace
         Function_ value, std::string_view unit)
     {
         double mean{}, squared{};
-        for (auto const& sample : samples) mean += value(sample);
+        for (auto const& sample : samples)
+            mean += value(sample);
         mean /= static_cast<double>(samples.size());
         for (auto const& sample : samples)
         {
-            const auto difference{value(sample) - mean};
+            const auto difference{ value(sample) - mean };
             squared += difference * difference;
         }
         const auto deviation{samples.size() > 1 ?
@@ -123,7 +124,7 @@ namespace
 
     void report(Workload workload, std::vector<Measurement> const& samples, bool attempt_based)
     {
-        auto const& first{samples.front()};
+        auto const& first{ samples.front() };
         std::println("\n  {} | {} observers (including limit)", name(workload), first.observers);
         print_statistics("Geometry construction", samples, [](auto const& m) { return m.geometry_seconds; }, "s");
         print_statistics("Simulation initialization", samples, [](auto const& m) { return m.initialization_seconds; }, "s");
@@ -137,7 +138,7 @@ namespace
             [](auto const& m) { return static_cast<double>(m.target) / m.execution_seconds; }, "");
         print_statistics("Rejection fraction", samples,
             [](auto const& m) { return 100. * (m.attempts - m.accepted) / m.attempts; }, "%");
-        const auto resident{std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes};
+        const auto resident{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
         std::println("  {:<29} {:.3f} MiB ({:.2f} B/site)", "Process resident memory",
             resident / (1024. * 1024.), static_cast<double>(resident) / first.sites);
         if (first.physical_time)
@@ -166,7 +167,7 @@ namespace
         if constexpr (requires { Simulation::caches_site_rates; })
             std::println("  Site-rate cache: {}", Simulation::caches_site_rates);
 
-        constexpr std::array profiles{Workload::minimal, Workload::analysis};
+        constexpr std::array profiles{ Workload::minimal, Workload::analysis };
         std::array<std::vector<Measurement>, profiles.size()> samples;
         // Each workload gets a disposable warm-up on the same geometry.
         // Measured runs restart from the original seeded state.
@@ -178,11 +179,12 @@ namespace
             // Alternate order to reduce systematic thermal/frequency bias.
             for (std::size_t offset{}; offset < profiles.size(); ++offset)
             {
-                const auto i{run % 2 == 0 ? offset : profiles.size() - 1 - offset};
-                const auto profile{profiles[i]};
+                const auto i{ run % 2 == 0 ? offset : profiles.size() - 1 - offset };
+                const auto profile{ profiles[i] };
                 std::println("  Run {}/{}: {}", run + 1, measured_runs, name(profile));
-                auto result{measure<Simulation>(setup, factory, profile, target)};
-                if (not samples[i].empty()) verify_same_trajectory(samples[i].front(), result);
+                auto result{ measure<Simulation>(setup, factory, profile, target) };
+                if (not samples[i].empty())
+                    verify_same_trajectory(samples[i].front(), result);
                 samples[i].push_back(result);
             }
             verify_same_trajectory(samples[0].back(), samples[1].back());
@@ -197,7 +199,7 @@ namespace
                 return sum + m.execution_seconds;
             });
         };
-        const auto ratio{total(samples[1]) / total(samples[0])};
+        const auto ratio{ total(samples[1]) / total(samples[0]) };
         std::println("\n  Scientific analysis / minimal runtime: {:.3f}x ({:+.1f}%)",
             ratio, 100. * (ratio - 1.));
         std::println("  Process lifetime peak: {:.3f} MiB",
@@ -223,7 +225,7 @@ int main()
 
         namespace m = studies::magnetism;
         using Model = m::Model<microstate::spin::Heisenberg, m::hamiltonian::Classical>;
-        Model model{50_K};
+        Model model{ 50_K };
         model.hamiltonian().set_energy_parameters(m::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
         benchmark("heisenberg", m::setups::random(model, m::setups::fcc(20_nm)),

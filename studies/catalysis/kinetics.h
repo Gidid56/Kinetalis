@@ -13,7 +13,7 @@ namespace studies::catalysis
 
     struct ReactionRates
     {
-        kmc::Rate co_adsorption{1_Hz}, oxygen_adsorption{1_Hz}, oxidation{10_Hz};
+        kmc::Rate co_adsorption{ 1_Hz }, oxygen_adsorption{ 1_Hz }, oxidation{ 10_Hz };
         kmc::Rate co_desorption{}, oxygen_desorption{}, co_diffusion{}, oxygen_diffusion{};
     };
 
@@ -23,7 +23,7 @@ namespace studies::catalysis
     {
     public:
         using Descriptor = process::Category;
-        static constexpr std::array values{categories...};
+        static constexpr std::array values{ categories... };
 
     private:
         // Category is a contiguous enum; zero denotes an inactive class.
@@ -43,7 +43,7 @@ namespace studies::catalysis
 
         constexpr kmc::RateClassKey key(Descriptor descriptor) const
         {
-            const auto index{static_cast<std::size_t>(descriptor)};
+            const auto index{ static_cast<std::size_t>(descriptor) };
             if (index >= keys_.size() or keys_[index] == 0)
                 throw std::invalid_argument{"Unknown catalysis process."};
             return keys_[index];
@@ -68,13 +68,13 @@ namespace studies::catalysis
     public:
         using Descriptor = process::Category;
         using SlotKey = std::uint8_t;
-        static constexpr auto classification{kmc::Classification::source};
+        static constexpr auto classification{ kmc::Classification::source };
         template <class Process_>
-        static constexpr std::size_t rate_invalidation_hops{0};
+        static constexpr std::size_t rate_invalidation_hops{ 0 };
 
         explicit Kinetics(kmc::Rate co_adsorption = 1_Hz, kmc::Rate oxygen_adsorption = 1_Hz,
             kmc::Rate oxidation = 10_Hz)
-            : Kinetics{ReactionRates{co_adsorption, oxygen_adsorption, oxidation}}
+            : Kinetics{ ReactionRates{ co_adsorption, oxygen_adsorption, oxidation }}
         {}
 
         explicit Kinetics(ReactionRates rates)
@@ -87,7 +87,8 @@ namespace studies::catalysis
             rates_[oxygen_desorption] = rates.oxygen_desorption;
             rates_[co_diffusion] = rates.co_diffusion;
             rates_[oxygen_diffusion] = rates.oxygen_diffusion;
-            for (auto category : values) rates_[category].validate();
+            for (auto category : values)
+                rates_[category].validate();
         }
 
         kmc::Rate rate(Descriptor descriptor) const

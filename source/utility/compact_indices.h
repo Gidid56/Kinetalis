@@ -19,7 +19,8 @@ namespace utility
     public:
         explicit CompactIndices(std::uint64_t maximum = 0)
         {
-            if (maximum <= std::numeric_limits<std::uint8_t>::max()) return;
+            if (maximum <= std::numeric_limits<std::uint8_t>::max())
+                return;
             if (maximum <= std::numeric_limits<std::uint16_t>::max())
                 indices_.emplace<1>();
             else if (maximum <= std::numeric_limits<std::uint32_t>::max())
@@ -35,7 +36,7 @@ namespace utility
 
         std::size_t index_bytes() const noexcept
         {
-            return std::size_t{1} << indices_.index();
+            return std::size_t{ 1 } << indices_.index();
         }
 
         std::size_t storage_bytes() const noexcept { return size() * index_bytes(); }

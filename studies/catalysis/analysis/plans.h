@@ -21,7 +21,7 @@ namespace studies::catalysis::analysis::plans
         plan.template add<kmc::observers::Time>(path);
         plan.template add<simulation::Performance>(path);
         plan.template add<Coverage>(path);
-        plan.set_resolution({100, 1.05});
+        plan.set_resolution({ 100, 1.05 });
         return plan;
     }
 

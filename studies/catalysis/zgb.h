@@ -22,8 +22,8 @@ namespace studies::catalysis
     class ZGBKinetics : public Kinetics
     {
     public:
-        static constexpr bool arbitrary_time{true};
-        explicit ZGBKinetics(physics::Fraction y = .45) : Kinetics{zgb_kinetics(y)} {}
+        static constexpr bool arbitrary_time{ true };
+        explicit ZGBKinetics(physics::Fraction y = .45) : Kinetics{ zgb_kinetics(y) } {}
     };
 
     using ZGBModel = kmc::Model<Microstate, ZGBKinetics, ZGBProcesses>;

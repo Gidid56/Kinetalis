@@ -17,14 +17,14 @@ namespace studies::catalysis
     public:
         using Descriptor = process::Category;
         using SlotKey = std::uint8_t;
-        static constexpr auto classification{kmc::Classification::source};
-        static constexpr std::size_t invalidation_hops{0};
+        static constexpr auto classification{ kmc::Classification::source };
+        static constexpr std::size_t invalidation_hops{ 0 };
 
         explicit AdsorptionKinetics(kmc::Temperature temperature = 600_K,
             physics::quantity::Pressure pressure = 1_bar,
             physics::quantity::Energy delta_g = -0.5_eV,
             physics::quantity::Area area = physics::constant::square(350_pm))
-            : pressure_{pressure}, delta_g_{delta_g}, area_{area}
+            : pressure_{ pressure }, delta_g_{ delta_g }, area_{ area }
         {
             set_temperature(temperature);
             pressure_.validate<physics::Domain::non_negative>();
@@ -32,7 +32,7 @@ namespace studies::catalysis
             area_.validate<physics::Domain::positive>();
         }
 
-        static constexpr auto molecular_mass{co_mass};
+        static constexpr auto molecular_mass{ co_mass };
 
         auto pressure() const noexcept { return pressure_; }
         auto delta_g() const noexcept { return delta_g_; }
@@ -46,8 +46,9 @@ namespace studies::catalysis
 
         kmc::Rate desorption_rate() const
         {
-            if (pressure_ == 0_Pa) return {};
-            return kmc::Rate{adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-delta_g_, temperature())};
+            if (pressure_ == 0_Pa)
+                return {};
+            return kmc::Rate{ adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-delta_g_, temperature()) };
         }
 
         physics::Fraction equilibrium_coverage() const

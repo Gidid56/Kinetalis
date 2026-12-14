@@ -25,9 +25,10 @@ namespace studies::magnetism::hamiltonian
     physics::quantity::Energy exchange_energy_change(State_ const& state, lattice::Index index,
         typename State_::Value trial, physics::quantity::Energy coupling)
     {
-        if (coupling == physics::quantity::Energy{}) return {};
-        const auto old{microstate::spin::precise(state.spin(index))};
-        const auto difference{microstate::spin::precise(trial) - old};
+        if (coupling == physics::quantity::Energy{})
+            return {};
+        const auto old{ microstate::spin::precise(state.spin(index)) };
+        const auto difference{ microstate::spin::precise(trial) - old };
         microstate::spin::Precise<typename State_::Value> neighbors{};
         for (auto neighbor : state.geometry().neighbors(index))
             neighbors += microstate::spin::precise(state.spin(neighbor));
@@ -37,12 +38,13 @@ namespace studies::magnetism::hamiltonian
     physics::quantity::Energy exchange_energy(microstate::IsSpinMicrostate auto const& state,
         physics::quantity::Energy coupling)
     {
-        if (coupling == physics::quantity::Energy{}) return {};
+        if (coupling == physics::quantity::Energy{})
+            return {};
         physics::Factor sum{};
         for (std::size_t i{}; i < state.size(); ++i)
         {
-            const auto index{static_cast<lattice::Index>(i)};
-            const auto spin{microstate::spin::precise(state.spin(index))};
+            const auto index{ static_cast<lattice::Index>(i) };
+            const auto spin{ microstate::spin::precise(state.spin(index)) };
             for (auto neighbor : lattice::forward_neighbors(state.geometry(), index))
                 sum += detail::spin_dot(spin, microstate::spin::precise(state.spin(neighbor)));
         }

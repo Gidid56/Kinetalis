@@ -15,7 +15,7 @@ namespace studies::magnetism::hamiltonian
     class Classical
     {
     public:
-        static constexpr auto geometry_storage{lattice::geometry::Storage::bond_directions};
+        static constexpr auto geometry_storage{ lattice::geometry::Storage::bond_directions };
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 
@@ -69,10 +69,10 @@ namespace studies::magnetism::hamiltonian
         Energy energy_change(State_ const& state, lattice::Index index,
             typename State_::Value trial, MagneticField const& field = MagneticField{}) const
         {
-            const auto old{direction(state.spin(index))};
-            const auto next{direction(trial)};
-            const auto difference{next - old};
-            const auto zeeman{zeeman_energy(field)};
+            const auto old{ direction(state.spin(index)) };
+            const auto next{ direction(trial) };
+            const auto difference{ next - old };
+            const auto zeeman{ zeeman_energy(field) };
             Energy delta{};
             if (parameters_.anisotropy != Energy{})
                 delta -= parameters_.anisotropy * (next.dot(axis_).square() - old.dot(axis_).square());
@@ -82,10 +82,10 @@ namespace studies::magnetism::hamiltonian
             if constexpr (not std::same_as<typename State_::Value, microstate::spin::Ising>)
                 if (parameters_.dmi != Energy{})
                 {
-                    const auto [neighbors, bonds]{state.geometry().neighbors_with_directions(index)};
+                    const auto [neighbors, bonds]{ state.geometry().neighbors_with_directions(index) };
                     for (std::size_t slot{}; slot < neighbors.size(); ++slot)
                     {
-                        const auto spin{direction(state.spin(neighbors[slot]))};
+                        const auto spin{ direction(state.spin(neighbors[slot])) };
                         exchange += spin;
                         dmi += spin.cross(bonds[slot]);
                     }
@@ -117,12 +117,12 @@ namespace studies::magnetism::hamiltonian
                 physics::Factor exchange{}, dmi{};
                 for (lattice::Index index{}; index < state.size(); ++index)
                 {
-                    const auto spin{direction(state.spin(index))};
-                    const auto [neighbors, bonds]{state.geometry().neighbors_with_directions(index)};
+                    const auto spin{ direction(state.spin(index)) };
+                    const auto [neighbors, bonds]{ state.geometry().neighbors_with_directions(index) };
                     for (std::size_t slot{}; slot < neighbors.size(); ++slot)
                     {
                         if (neighbors[slot] <= index) continue; // Each graph bond once.
-                        const auto other{direction(state.spin(neighbors[slot]))};
+                        const auto other{ direction(state.spin(neighbors[slot])) };
                         exchange += spin.dot(other);
                         dmi += bonds[slot].dot(spin.cross(other));
                     }
@@ -130,7 +130,7 @@ namespace studies::magnetism::hamiltonian
                 total = -parameters_.exchange * exchange - parameters_.dmi * dmi;
             }
 
-            const auto zeeman{zeeman_energy(field)};
+            const auto zeeman{ zeeman_energy(field) };
             if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
                     total += onsite(direction(spin), field.direction(), zeeman);
@@ -146,13 +146,13 @@ namespace studies::magnetism::hamiltonian
 
         Energy onsite(Direction const& spin, Direction const& field_direction, Energy zeeman) const
         {
-            const auto projection{spin.dot(axis_)};
+            const auto projection{ spin.dot(axis_) };
             return -parameters_.anisotropy * projection.square() -
                 zeeman * spin.dot(field_direction);
         }
 
         EnergyParameter parameters_{};
-        Direction axis_{Direction::unit_z()};
-        physics::quantity::MagneticMoment moment_{physics::constant::bohr_magneton};
+        Direction axis_{ Direction::unit_z() };
+        physics::quantity::MagneticMoment moment_{ physics::constant::bohr_magneton };
     };
 }
