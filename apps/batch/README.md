@@ -14,6 +14,8 @@ cmake --build --preset build-windows-batch-release
 .\build\windows-batch-release\Release\bin\kinetalis_batch.exe --help
 ~~~
 
+Windows Release presets (batch, benchmark and viewer) enable MSVC `/O2 /Ob3 /DNDEBUG /arch:AVX2` and CMake interprocedural optimization (LTO). Release binaries require an AVX2-capable processor. Debug configurations retain their normal settings.
+
 On Linux with GCC 14:
 
 ~~~sh

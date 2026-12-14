@@ -77,14 +77,28 @@
       "hidden": true
     },
     {
+      "name": "windows-optimized",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob3 /DNDEBUG /arch:AVX2",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
       "name": "windows-batch-release",
       "displayName": "Windows | Batch | Release",
-      "inherits": "batch-base"
+      "inherits": [
+        "batch-base",
+        "windows-optimized"
+      ]
     },
     {
       "name": "windows-viewer-release",
       "displayName": "Windows | Viewer | Release",
-      "inherits": "base",
+      "inherits": [
+        "windows-optimized"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "KINETALIS_BUILD_BATCH": "OFF",
@@ -141,7 +155,10 @@
     {
       "name": "windows-benchmark-release",
       "displayName": "Windows | Benchmark | Release",
-      "inherits": "benchmark-base"
+      "inherits": [
+        "benchmark-base",
+        "windows-optimized"
+      ]
     },
     {
       "name": "ubuntu-batch-release",
