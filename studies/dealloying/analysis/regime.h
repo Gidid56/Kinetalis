@@ -43,8 +43,6 @@ public:
         return *this;
     }
 
-    // Retain the pore columns required by amplitude-profile postprocessing.
-    // Detailed phase histories belong to the standalone Phases observer.
     auto& set_save_pore_history(bool enabled)
     {
         save_pore_history_ = enabled;
@@ -128,6 +126,8 @@ private:
     bool has_lookback(Condition) const;
     auto lookback(Condition) const;
     void record(Condition, Phases::Data const&);
+    void update_conditions(Simulation const&, double radius_to_length);
+    void update_history();
 
     Length correlation_length(Count population, Count correlation) const;
     Phases::Data capture_phases(Simulation const&) const;

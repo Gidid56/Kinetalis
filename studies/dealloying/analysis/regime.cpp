@@ -327,15 +327,25 @@ void Regime::snapshot(Simulation const& kmc)
     if (surface_excess > max_surface_excess_)
         max_surface_excess_ = surface_excess.value();
 
-    std::optional<Phases::Data> data;
-    for (auto const condition : magic_enum::enum_values<Condition>())
-        if ((marker_conditions_ & condition) != Condition::none)
-            if (not has_reached(condition) and meets(condition, radius_to_length.value()))
-            {
-                if (not data) data = capture_phases(kmc);
-                record(condition, *data);
-            }
+    update_conditions(kmc, radius_to_length.value());
+    update_history();
+}
 
+void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
+{
+    std::optional<Phases::Data> data;
+    for (auto condition : magic_enum::enum_values<Condition>())
+        if ((marker_conditions_ & condition) != Condition::none and
+            not has_reached(condition) and meets(condition, radius_to_length))
+        {
+            if (not data)
+                data = capture_phases(kmc);
+            record(condition, *data);
+        }
+}
+
+void Regime::update_history()
+{
     std::optional<Fraction> max_lookback;
     for (auto const& period : lookback_periods_)
         if (period and (not max_lookback or *period > *max_lookback))
@@ -348,17 +358,13 @@ void Regime::snapshot(Simulation const& kmc)
 
     while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
-
 }
 
 void Regime::finalize(Simulation const& kmc)
 {
-    if (not has_reached(stop_conditions_))
-        if (not snapshots_[Condition::none])
-        {
-            // Terminal state may have a later clock after rejected selections.
-            snapshots_[Condition::none] = capture_phases(kmc);
-        }
+    // Rejected selections may advance the clock after the last snapshot.
+    if (not has_reached(stop_conditions_) and not snapshots_[Condition::none])
+        snapshots_[Condition::none] = capture_phases(kmc);
 
     if (root_.empty()) return;
     std::string text{ "key:condition,step,time/s" };
@@ -394,11 +400,8 @@ void Regime::finalize(Simulation const& kmc)
 
     write<csv>(root_ / "regimes", text);
 
-    std::string text2{ "key:condition,excess\n" };
-
-    std::format_to(std::back_inserter(text2), "final,{}", max_surface_excess_);
-
-    write<csv>(root_ / "surface_excess", text2);
+    write<csv>(root_ / "surface_excess",
+        std::format("key:condition,excess\nfinal,{}", max_surface_excess_));
 }
 
 bool Regime::meets(Condition condition, double radius_to_length) const

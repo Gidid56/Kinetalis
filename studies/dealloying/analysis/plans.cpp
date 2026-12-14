@@ -2,7 +2,6 @@
 #include "plans.h"
 #include "kmc/observers/settings.h"
 #include "simulation/performance.h"
-#include "kmc/observers/time.h"
 #include "kmc/observers/composition.h"
 #include "kmc/observers/rate_classes.h"
 #include "dealloying/analysis/descriptor_format.h"

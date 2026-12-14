@@ -15,7 +15,7 @@ namespace kmc
         virtual void observe_selected(event::Record const&) {}
         virtual void observe_processed(event::Record const&) {}
         virtual bool observes_selected() const { return false; }
-        // Existing observers subscribe to both selection outcomes by default.
+        // Selection subscriptions include both outcomes unless refined.
         virtual bool observes_accepted_selection() const { return observes_selected(); }
         virtual bool observes_rejected_selection() const { return observes_selected(); }
         virtual bool observes_processed() const { return false; }

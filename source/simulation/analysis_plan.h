@@ -59,8 +59,7 @@ public:
 private:
     friend class simulation::Base;
 
-    // Optional observer settings may change subscriptions after add().
-    // Refresh once before each run, not in the event dispatch hot path.
+    // Resolve subscriptions from the configured observers before execution.
     void refresh_subscriptions()
     {
         snapshots_.clear();
@@ -112,7 +111,6 @@ private:
     }
 
 public:
-    // Preflight validation is also useful to consumers configuring an existing state.
     void validate_session(Simulation const&) const;
 
     [[nodiscard]] bool stop_requested(Simulation const& simulation) const

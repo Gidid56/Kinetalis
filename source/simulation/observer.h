@@ -66,7 +66,6 @@ public:
     auto const& resolution() const { return resolution_; }
     std::size_t snapshot_index() const noexcept { return snapshot_index_; }
 
-    // The hooks may also be used directly by composite observers.
     virtual void initialize(Simulation const&) {}
     virtual void snapshot(Simulation const&) {}
     virtual void finalize(Simulation const&) {}
@@ -116,7 +115,6 @@ private:
         ++snapshot_index_;
         return true;
     }
-
 
     std::optional<Step> last_snapshot_step_;
     std::size_t snapshot_index_{};
