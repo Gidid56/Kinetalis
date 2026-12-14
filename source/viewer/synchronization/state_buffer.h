@@ -37,6 +37,15 @@ namespace viewer
             mark(index);
         }
 
+        // The sole producer can avoid redundant stores and dirty-bit RMWs.
+        // Initial publication and presentation-only changes remain explicit.
+        void publish_if_changed(std::size_t index, Packed_ value) noexcept
+        {
+            assert(index < size_);
+            if (states_[index].load(std::memory_order_relaxed) != value)
+                publish(index, value);
+        }
+
         // Also usable by the rendering thread for a presentation-only change.
         void mark(std::size_t index) noexcept
         {

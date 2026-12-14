@@ -5,6 +5,7 @@
 #include <deque>
 #include <limits>
 #include <stdexcept>
+#include <type_traits>
 
 namespace viewer
 {
@@ -26,14 +27,20 @@ namespace viewer
 
         void prepare_append()
         {
-            if (end_ / block_size - first_ / block_size == blocks_.size())
+            if (next_ != block_end_) return;
+            // Allocate before execution; uncommitted slots are never read.
+            if constexpr (std::is_trivially_default_constructible_v<Record_>)
+                blocks_.push_back(std::make_unique_for_overwrite<Record_[]>(block_size));
+            else
                 blocks_.push_back(std::make_unique<Record_[]>(block_size));
+            next_ = blocks_.back().get();
+            block_end_ = next_ + block_size;
         }
 
         void append(Record_ const& record) noexcept
         {
-            assert(end_ / block_size - first_ / block_size < blocks_.size());
-            blocks_[end_ / block_size - first_ / block_size][end_ % block_size] = record;
+            assert(next_ != block_end_);
+            *next_++ = record;
             ++end_;
             if (size() > limit_)
             {
@@ -52,6 +59,8 @@ namespace viewer
 
     private:
         std::deque<std::unique_ptr<Record_[]>> blocks_;
+        Record_* next_{};
+        Record_* block_end_{};
         std::size_t limit_, first_{}, end_{};
     };
 }

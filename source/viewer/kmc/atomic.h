@@ -30,6 +30,7 @@ namespace viewer::adapters
         std::string_view name() const override { return "viewer_atomic"; }
         bool observes_snapshots() const override { return false; }
         bool observes_selected() const override { return replay_ != nullptr; }
+        bool observes_rejected_selection() const override { return false; }
         bool observes_processed() const override { return true; }
 
         void observe_selected(::kmc::event::Record const& record) override

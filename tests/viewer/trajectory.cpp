@@ -58,6 +58,19 @@ namespace
             }
         };
 
+        "trajectory capacity is validated once against lattice size"_test = [] {
+            Record::validate_size(0);
+            Record::validate_size(1);
+            if constexpr (std::numeric_limits<std::size_t>::digits > 32)
+            {
+                const auto capacity{static_cast<std::size_t>(std::uint64_t{1} << 32)};
+                Record::validate_size(capacity);
+                ut::expect(ut::throws<std::out_of_range>([&] {
+                    Record::validate_size(capacity + 1);
+                }));
+            }
+        };
+
         "one-site and two-site changes replay exactly in both directions"_test = [] {
             auto live{ make_crystal() };
             auto const destination{ (*live.neighbors(live.site(0)).begin()).index() };

@@ -79,6 +79,32 @@ namespace
             ut::expect(buffer.consume([](auto, auto value) { ut::expect(value == std::uint32_t{7}); }));
         };
 
+        "conditional publication preserves zero initialization and explicit dirty marks"_test = [] {
+            viewer::StateBuffer<std::uint16_t> buffer{65};
+            buffer.publish(0, 0);
+            buffer.publish(64, 0);
+            std::size_t updates{};
+            ut::expect(buffer.consume([&](auto, auto value) {
+                ut::expect(value == std::uint16_t{0});
+                ++updates;
+            }));
+            ut::expect(updates == 2u);
+            buffer.publish_if_changed(0, 0);
+            buffer.publish_if_changed(64, 0);
+            ut::expect(not buffer.consume([](auto, auto) {}));
+            buffer.publish_if_changed(64, 42);
+            buffer.publish_if_changed(64, 42);
+            ut::expect(buffer.consume([](auto index, auto value) {
+                ut::expect(index == 64u and value == std::uint16_t{42});
+            }));
+            buffer.publish_if_changed(64, 42);
+            ut::expect(not buffer.consume([](auto, auto) {}));
+            buffer.mark(64);
+            ut::expect(buffer.consume([](auto index, auto value) {
+                ut::expect(index == 64u and value == std::uint16_t{42});
+            }));
+        };
+
         "non KMC session publishes actual independent snapshot coordinates"_test = [] {
             viewer::Session<TestSimulation> session{{}, [](auto const&) {
                 simulation::AnalysisPlan<TestSimulation> plan;

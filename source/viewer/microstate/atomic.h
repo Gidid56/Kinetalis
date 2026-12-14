@@ -20,8 +20,8 @@ namespace viewer::atomic
     struct State
     {
         chemistry::Element element{};
-        Coordination coordination{}, max_neighbors{};
-        bool is_bulk() const noexcept { return coordination == max_neighbors; }
+        Coordination coordination{};
+        bool is_bulk(std::size_t max_neighbors) const noexcept { return coordination == max_neighbors; }
     };
     enum class ViewMode { elements, coordination, id };
 
@@ -51,8 +51,8 @@ namespace viewer::atomic
         void publish_sites(std::span<lattice::Index const>, bool moves_atom, Microstate const&);
 
     private:
-        static std::uint32_t pack(State) noexcept;
-        static State unpack(std::uint32_t) noexcept;
+        static std::uint16_t pack(State) noexcept;
+        static State unpack(std::uint16_t) noexcept;
         static State capture(Microstate::Site const&) noexcept;
         void publish(Microstate::Site const&) noexcept;
         void update(lattice::Index, State);
@@ -62,7 +62,7 @@ namespace viewer::atomic
         Microstate const& live_;
         Microstate const* displayed_;
         Overlay overlay_;
-        StateBuffer<std::uint32_t> states_;
+        StateBuffer<std::uint16_t> states_;
         std::unique_ptr<std::atomic_bool[]> highlighted_;
         std::atomic<ObjectId> selected_{}; // Atom tracked by the worker.
         std::optional<ObjectId> inspected_site_; // Render-thread override: inspect a fixed site (0 clears inspection).

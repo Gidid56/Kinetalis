@@ -209,11 +209,11 @@ Magnum::Color3 color_id(std::uint64_t id)
 
 namespace
 {
-    Color4 site_color(State state, ViewMode mode, lattice::Index index)
+    Color4 site_color(State state, ViewMode mode, lattice::Index index, std::size_t max_neighbors)
     {
         if (mode == ViewMode::elements) return Color4{color_element(state.element), 1.f};
         if (mode == ViewMode::id) return Color4{color_id(index), 1.f};
-        return Color4{color_neighbors(state.coordination, state.max_neighbors), 1.f};
+        return Color4{color_neighbors(state.coordination, max_neighbors), 1.f};
     }
 
 }
@@ -223,8 +223,9 @@ View::View(Microstate const& live, Overlay overlay)
       highlighted_{std::make_unique<std::atomic_bool[]>(live.size())}, spheres_{live.size()},
       controls_{live.geometry()}, diameter_{controls_.spacing()}
 {
-    for (auto site : live.sites()) publish(site);
-    states_.consume([this](std::size_t index, std::uint32_t value) {
+    // Initialize even zero-valued sites: the renderer has not seen them yet.
+    for (auto site : live.sites()) states_.publish(site.index(), pack(capture(site)));
+    states_.consume([this](std::size_t index, std::uint16_t value) {
         update(static_cast<lattice::Index>(index), unpack(value));
     });
 }
@@ -240,36 +241,39 @@ viewer::atomic::Replay& View::enable_replay(std::size_t limit)
 
 State View::capture(Microstate::Site const& site) noexcept
 {
-    return {site.element(), site.coordination(), static_cast<Coordination>(site.max_neighbors())};
+    return {site.element(), site.coordination()};
 }
 
-std::uint32_t View::pack(State state) noexcept
+std::uint16_t View::pack(State state) noexcept
 {
-    return static_cast<std::uint32_t>(state.element) |
-        (static_cast<std::uint32_t>(state.coordination) << 8) |
-        (static_cast<std::uint32_t>(state.max_neighbors) << 16);
+    return static_cast<std::uint16_t>(static_cast<unsigned>(state.element) |
+        (static_cast<unsigned>(state.coordination) << 8));
 }
 
-State View::unpack(std::uint32_t value) noexcept
+State View::unpack(std::uint16_t value) noexcept
 {
     return {static_cast<chemistry::Element>(value & 0xff),
-        static_cast<Coordination>((value >> 8) & 0xff),
-        static_cast<Coordination>((value >> 16) & 0xff)};
+        static_cast<Coordination>(value >> 8)};
 }
 
 void View::publish(Microstate::Site const& site) noexcept
 {
-    states_.publish(site.index(), pack(capture(site)));
+    states_.publish_if_changed(site.index(), pack(capture(site)));
 }
 
 void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom, Microstate const& state)
 {
+    bool highlights_changed{};
     if (moves_atom and sites.size() == 2 and sites[0] != sites[1])
     {
         const bool first = highlighted_[sites[0]].load(std::memory_order_relaxed);
         const bool second = highlighted_[sites[1]].load(std::memory_order_relaxed);
-        highlighted_[sites[0]].store(second, std::memory_order_relaxed);
-        highlighted_[sites[1]].store(first, std::memory_order_relaxed);
+        if (first != second)
+        {
+            highlighted_[sites[0]].store(second, std::memory_order_relaxed);
+            highlighted_[sites[1]].store(first, std::memory_order_relaxed);
+            highlights_changed = true;
+        }
         const auto selected = selected_.load(std::memory_order_relaxed);
         // Spheres validates the mesh count against the signed GPU draw-count limit.
         const auto first_id{static_cast<ObjectId>(sites[0] + 1)};
@@ -282,16 +286,23 @@ void View::publish_sites(std::span<lattice::Index const> sites, bool moves_atom,
         publish(state.site(index));
         for (auto neighbor : state.neighbors(index)) publish(neighbor);
     }
+    // Highlight transport is a presentation change even for identical species.
+    if (highlights_changed)
+    {
+        states_.mark(sites[0]);
+        states_.mark(sites[1]);
+    }
 }
 
 void View::update(lattice::Index index, State state)
 {
     ui::add_element(elements_, state.element);
     const auto highlighted = highlighted_[index].load(std::memory_order_acquire);
-    auto color = site_color(state, mode_, index);
+    const auto max_neighbors{geometry().neighbor_count(index)};
+    auto color = site_color(state, mode_, index, max_neighbors);
     if (highlighted) color *= 1.5f;
     const auto radius = (state.element == chemistry::Element::none or
-        (not show_bulk_ and state.is_bulk())) ? 0.f :
+        (not show_bulk_ and state.is_bulk(max_neighbors))) ? 0.f :
         controls_.spacing() * .5f;
     spheres_.set(index, {to_magnum(geometry().position(index)), radius, color, static_cast<ObjectId>(index + 1)});
 }
@@ -327,7 +338,7 @@ void View::synchronize(Task task)
         task_ = task;
         overlays_dirty_ = true;
     }
-    if (states_.consume([this](std::size_t index, std::uint32_t value) {
+    if (states_.consume([this](std::size_t index, std::uint16_t value) {
         update(static_cast<lattice::Index>(index), unpack(value));
     }))
         if (task_ == Task::pause) overlays_dirty_ = true;
@@ -476,7 +487,7 @@ void View::show_inspection()
         ui::property_row("Site index", std::format("{}", index));
 #endif
         ui::property_row("Element", std::format("{} ({})", chemistry::element::name(state.element), chemistry::element::symbol(state.element)));
-        ui::property_row("Coordination", std::format("{} / {}", state.coordination, state.max_neighbors));
+        ui::property_row("Coordination", std::format("{} / {}", state.coordination, geometry().neighbor_count(index)));
         ui::property_row("Position", std::format("x: {:nm;.5g}\ny: {:nm;.5g}\nz: {:nm;.5g}",
             position.x(), position.y(), position.z()));
         ImGui::EndTable();

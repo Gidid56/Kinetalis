@@ -17,12 +17,15 @@ namespace viewer::atomic
     {
     public:
         Replay(Microstate const& live, View& view, std::size_t limit)
-            : live_{live}, view_{view}, history_{limit} {}
+            : live_{live}, view_{view}, history_{limit}
+        {
+            Record::validate_size(live.size());
+        }
 
         void before(std::span<lattice::Index const> sites, bool moves_atom)
         {
             history_.prepare_append();
-            pending_ = Record::capture(sites, live_, moves_atom);
+            pending_ = Record::capture_unchecked(sites, live_, moves_atom);
         }
 
         void after()
@@ -107,7 +110,7 @@ namespace viewer::atomic
         Microstate const& live_;
         View& view_;
         TrajectoryHistory<Record> history_;
-        Record pending_;
+        Record pending_{};
         std::optional<Microstate> replay_;
         std::atomic<simulation::Step> playback_step_{};
         std::atomic_bool available_{};
