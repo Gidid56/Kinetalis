@@ -55,7 +55,7 @@ RSS includes executable and library pages, geometry, simulation, observers, allo
 
 For controlled comparisons, match hardware, compiler, model parameters, initial microstates, seeds, step limits and diagnostics. Record the revision, build preset and compiler alongside the table. Viewer measurements additionally include synchronization and rendering contention and are not equivalent to the headless analysis profile.
 
-See [historical reference measurements](RESULTS.md) for earlier dealloying results. They are not measurements of the current benchmark suite.
+See [benchmark reference measurements](RESULTS.md) for the fixed TUHH refactor and consolidation baseline and earlier historical Windows results.
 
 ## Geometry construction
 

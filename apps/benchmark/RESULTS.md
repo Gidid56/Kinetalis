@@ -1,5 +1,42 @@
 # Benchmark reference measurements
 
+## Refactor and consolidation baseline — 2026-12-15
+
+Reference suite measured on TUHH using the **TUHH HPC | Benchmark | Release** preset. Source reference: [7226c4e](https://github.com/Gidid56/Kinetalis/commit/7226c4e085e185c504e2a155a727a4c08e142e5b) (branch head when these results were supplied; the exact revision of the measured executable was not independently verified).
+
+- GCC 14.2.0 preset, `-O3 -DNDEBUG -march=native`, interprocedural optimization enabled.
+- Three measured runs per profile, 1,000 sampling-step warm-up per profile, fixed seed 1..8, alternating execution order.
+- 100,000 accepted KMC steps or 1,000,000 Metropolis attempts per measured run.
+- Dealloying: 25³, 50³ and 100³ conventional FCC cells, 10 at.% Au, 0.86 V, 300 K.
+- Remote Visual Studio execution; debugger use should be matched for comparisons. Exact node, CPU frequency, affinity and competing system load were not recorded.
+
+User-supplied output, preserved without rounding or recalculation:
+
+~~~text
+Kinetalis benchmark | 3 runs | mean +/- sample SD
+Model           Algo            Sites Mode                    ns/step Reject (%) RSS (B/site)
+---------------------------------------------------------------------------------------------
+dealloying      KMC             62500 minimal        1225.20 +/- 0.57      36.35        89.65
+dealloying      KMC             62500 analysis       1460.96 +/- 2.44      36.35        89.65
+dealloying      KMC            500000 minimal        1306.33 +/- 7.32      37.20        18.37
+dealloying      KMC            500000 analysis       1531.58 +/- 2.49      37.20        18.49
+dealloying      KMC           4000000 minimal        1358.55 +/- 0.68      37.48         9.53
+dealloying      KMC           4000000 analysis       1592.78 +/- 1.21      37.48         9.65
+heisenberg      Metropolis     500000 minimal          84.51 +/- 1.64      60.30        23.72
+heisenberg      Metropolis     500000 analysis         84.78 +/- 0.12      60.30        23.72
+zgb             KMC             40000 minimal         649.82 +/- 0.54       0.00       296.45
+zgb             KMC             40000 analysis        651.93 +/- 0.23       0.00       296.45
+ruo2            KMC              2048 minimal         513.35 +/- 0.57       0.00      5790.00
+ruo2            KMC              2048 analysis        517.14 +/- 0.71       0.00      5790.00
+pdo             KMC              2048 minimal        2183.00 +/- 1.37       0.00      5790.00
+pdo             KMC              2048 analysis       2189.12 +/- 0.69       0.00      5790.00
+~~~
+
+Use this suite as the fixed reference for the subsequent refactor and consolidation.
+Compare each model, lattice size and profile separately. Report changes in mean sampling-step time relative to this baseline, and check rejection fractions and the paired trajectory-consistency checks. The reported standard deviations describe run-to-run variation, not confidence intervals. RSS per site includes fixed process overhead and retained allocations from earlier cases; the largest dealloying lattice is the most informative case for per-site memory comparisons. These measurements are diagnostic references, not CI acceptance thresholds.
+
+## Historical Windows measurements
+
 Historical results supplied from a local **Windows | Benchmark | Release** run. The exact source revision was not recorded; these are reference measurements, not verified timings of the current code:
 
 | Box side | Lattice sites | Lattice construction (s) | Total simulation initialization (s) | KMC execution (s) | KMC time/accepted step (ns) |
