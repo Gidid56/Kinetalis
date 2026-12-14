@@ -250,6 +250,34 @@ namespace
             ut::expect(simulation.class_counts_enabled());
             }
             ut::suite<"kmc.process_slots"> process_slot_tests = [] {
+            "shared slot population differences match logical slots"_test = [] {
+                using Record = kmc::SharedSlots<std::uint8_t, 12>;
+                Record first, same, fewer, other, empty;
+                for (auto slot : {0u, 3u, 8u, 11u}) first.set(slot, 3);
+                for (auto slot : {1u, 2u, 9u, 10u}) same.set(slot, 3);
+                fewer.set(0, 3); fewer.set(11, 3);
+                other.set(4, 7); other.set(9, 7); other.set(11, 7);
+                const std::array records{first, same, fewer, other, empty};
+                for (auto const& before : records)
+                    for (auto const& after : records)
+                    {
+                        std::array<std::ptrdiff_t, 8> expected{}, actual{};
+                        for (SlotId slot{}; slot < Record::slot_count; ++slot)
+                        {
+                            if (auto key{before.key(slot)}) --expected[key];
+                            if (auto key{after.key(slot)}) ++expected[key];
+                        }
+                        std::size_t changes{};
+                        before.population_changes(after, [&](auto key, auto delta) {
+                            actual[key] += delta;
+                            ++changes;
+                        });
+                        ut::expect(actual == expected);
+                        ut::expect(changes <= 2u);
+                        if (expected == decltype(expected){}) ut::expect(changes == 0u);
+                    }
+            };
+
             "three processes have contiguous, correctly decoded local slot ranges"_test = [] {
             Probes processes;
             std::vector<std::size_t> offsets;

@@ -4,6 +4,7 @@
 #include <boost/ut.hpp>
 #include <stop_token>
 #include <stdexcept>
+#include <vector>
 
 
 namespace ut = boost::ut;
@@ -162,6 +163,35 @@ namespace
             ut::expect(sim.step() == simulation::Step{3});
             ut::expect(probe.starts == 1u and probe.completions == 1u);
             ut::expect(probe.snapshots == 4u);
+        };
+
+        "mixed snapshot deadlines preserve ordering across pause and resume"_test = [] {
+            struct Scheduled : simulation::Observer<TestSimulation>
+            {
+                explicit Scheduled(std::string_view id) : id_{id} {}
+                std::string_view name() const override { return id_; }
+                std::string_view id_;
+            };
+            TestSimulation sim;
+            Plan plan;
+            plan.add<Scheduled>("first").set_resolution({2, 1.0});
+            plan.add<Scheduled>("second").set_resolution({3, 1.0});
+            plan.add<Scheduled>("third").set_resolution({1, 2.0});
+            plan.add<simulation::limit::Steps>().set_limit(5);
+            std::stop_source stop;
+            std::vector<std::pair<std::string_view, simulation::Step>> observed;
+            plan.set_snapshot_consumer([&](auto const& observer, auto const& simulation) {
+                observed.emplace_back(observer.name(), simulation.step());
+                if (simulation.step() == 3) stop.request_stop();
+            });
+            ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(sim.run(plan) == simulation::Status::analysed);
+            const decltype(observed) expected{
+                {"first", 0}, {"second", 0}, {"third", 0},
+                {"third", 1}, {"first", 2}, {"third", 2},
+                {"second", 3}, {"first", 4}, {"third", 4},
+                {"first", 5}, {"second", 5}, {"third", 5}};
+            ut::expect(observed == expected);
         };
 
         "intervening rejected attempts invalidate a paused session"_test = [] {

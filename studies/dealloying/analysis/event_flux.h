@@ -1,5 +1,6 @@
 #pragma once
 #include <optional>
+#include <array>
 #include <string_view>
 #include "kmc/event.h"
 #include "kmc/observer.h"
@@ -24,9 +25,9 @@ public:
 
     explicit EventFlux(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    bool observes_selected() const override { return true; }
+    bool observes_processed() const override { return true; }
 
-    void observe_selected(kmc::event::Record const&) override;
+    void observe_processed(kmc::event::Record const&) override;
 
     void initialize(Simulation const&) override;
     void snapshot(Simulation const&) override;
@@ -52,9 +53,17 @@ private:
     std::string_view name() const override { return "event_flux"; }
 
     Simulation const* simulation_{};
-    physics::quantity::Time last_time_{};
-    physics::quantity::TimeDifference residence_time_{};
+    struct Population
+    {
+        std::size_t count{};
+        kmc::Time last_change{};
+    };
 
+    // The dealloying catalogue has a fixed key range and immutable rates.
+    std::array<Population, Model::Kinetics::number_keys()> populations_{};
+    void integrate(kmc::RateClassKey key, kmc::Time time);
+
+    kmc::Time interval_start_{};
     Data data_{};
     std::filesystem::path root_;
 };

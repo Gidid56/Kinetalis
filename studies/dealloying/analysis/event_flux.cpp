@@ -14,9 +14,11 @@ using studies::dealloying::Event;
 void EventFlux::initialize(Simulation const& simulation)
 {
     simulation_ = &simulation;
-    last_time_ = simulation.time();
-    residence_time_ = {};
+    interval_start_ = simulation.time();
     data_ = {};
+    const auto& counts{simulation.class_counts()};
+    for (std::size_t key{}; key < populations_.size(); ++key)
+        populations_[key] = {counts[key], interval_start_};
 
     if (root_.empty()) return;
     std::string header{ "key:step,time/s" };
@@ -34,47 +36,56 @@ void EventFlux::initialize(Simulation const& simulation)
     file::write<csv>((root_ / name()), header);
 }
 
-void EventFlux::observe_selected(kmc::event::Record const&)
+// Integrate each constant class population only when it changes or at a
+// snapshot. All terms are nonnegative; no subtractively updated rate sum.
+void EventFlux::integrate(kmc::RateClassKey key, kmc::Time time)
 {
-    auto const& simulation{ *simulation_ };
-    auto const time_delta{ simulation.time() - last_time_ };
-
-    last_time_ = simulation.time();
-    residence_time_ += time_delta;
-
-    auto const& classes{ simulation.kinetics().kinetic_classes() };
-    auto const& counts{ simulation.class_counts() };
-    for (std::size_t key{ 1 }; key < classes.size(); ++key)
+    auto& population{populations_[key]};
+    if (population.count != 0)
     {
-        auto const& kinetic_class{ classes[key] };
-        if (counts[key] != 0 and kinetic_class.is_initialized())
-            data_[Model::Processes::categories().at(kinetic_class.process - 1)].integral +=
-                counts[key] * kinetic_class.rate * time_delta;
+        const auto& kinetic_class{simulation_->kinetics().kinetic_classes()[key]};
+        data_[Model::Processes::categories()[kinetic_class.process - 1]].integral +=
+            population.count * kinetic_class.rate * (time - population.last_change);
+    }
+    population.last_change = time;
+}
+
+void EventFlux::observe_processed(kmc::event::Record const&)
+{
+    auto const& simulation{*simulation_};
+    const auto time{simulation.time()};
+    auto const& counts{simulation.class_counts()};
+    for (auto key : simulation.changed_class_keys())
+    {
+        // Repeated keys and zero-net changes need no additional integration.
+        if (populations_[key].count == counts[key]) continue;
+        integrate(key, time);
+        populations_[key].count = counts[key];
     }
 }
 
 void EventFlux::snapshot(Simulation const& simulation)
 {
-    [&] {
-        for (auto& flux : data_)
-            flux.value.reset();
+    for (auto& flux : data_)
+        flux.value.reset();
 
-        if (residence_time_ <= physics::quantity::TimeDifference{})
-            return;
+    const auto time{simulation.time()};
+    const auto residence_time{time - interval_start_};
+    if (residence_time > physics::quantity::TimeDifference{})
+    {
+        for (std::size_t key{1}; key < populations_.size(); ++key)
+            integrate(static_cast<kmc::RateClassKey>(key), time);
 
         for (auto event : magic_enum::enum_values<Event>())
         {
-            if (event == Event::none)
-                continue;
-
-            auto& flux{ data_[event] };
-            flux.value = (flux.integral / residence_time_).as<kmc::Rate>();
+            if (event == Event::none) continue;
+            auto& flux{data_[event]};
+            flux.value = (flux.integral / residence_time).as<kmc::Rate>();
             flux.maximum = std::max(flux.maximum, *flux.value);
             flux.integral = {};
         }
-
-        residence_time_ = {};
-    }();
+        interval_start_ = time;
+    }
 
     if (root_.empty()) return;
     if (not data_[Event::diffusion].value)

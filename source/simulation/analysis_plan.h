@@ -8,6 +8,7 @@
 #include <format>
 #include <iterator>
 #include <memory>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <typeinfo>
@@ -69,6 +70,14 @@ private:
             if (observer->observes_snapshots()) snapshots_.push_back(observer.get());
             if (observer->observes_stopping()) stopping_.push_back(observer.get());
         }
+        refresh_snapshot_deadline();
+    }
+
+    void refresh_snapshot_deadline()
+    {
+        next_snapshot_step_ = std::numeric_limits<Step>::max();
+        for (auto const* observer : snapshots_)
+            next_snapshot_step_ = std::min(next_snapshot_step_, observer->next_snapshot_step());
     }
 
     void observe_started(Simulation const&);
@@ -76,9 +85,11 @@ private:
 
     void observe_step(Simulation const& simulation, Step step)
     {
+        if (step < next_snapshot_step_ or snapshots_.empty()) return;
         for (auto* observer : snapshots_)
             if (observer->observe_step(simulation, step) and snapshot_consumer_)
                 snapshot_consumer_(*observer, simulation);
+        refresh_snapshot_deadline();
     }
 
     void observe_completed(Simulation const&);
@@ -212,6 +223,7 @@ private:
     typename Observer::SnapshotConsumer snapshot_consumer_;
     std::vector<std::unique_ptr<Observer>> observers_;
     std::vector<Observer*> snapshots_, stopping_;
+    Step next_snapshot_step_{std::numeric_limits<Step>::max()};
 };
 
 template <class Simulation_>
@@ -249,6 +261,7 @@ void simulation::AnalysisPlan<Simulation_>::observe_started(Simulation const& si
             observer->start_session(simulation);
 
         // All observers are initialized before any initial snapshot is taken.
+        refresh_snapshot_deadline();
         observe_step(simulation, ::simulation::sampling_step(simulation));
     }
     catch (...)

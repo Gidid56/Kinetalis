@@ -6,6 +6,8 @@
 #include "kmc/observers/surface.h"
 #include <boost/ut.hpp>
 #include <chrono>
+#include <cmath>
+#include <stop_token>
 #include <filesystem>
 #include <format>
 
@@ -200,6 +202,81 @@ namespace
             auto const& data{ flux.last_data() };
             ut::expect(data[dealloying::Event::dissolution].maximum > Rate{});
             ut::expect(data[dealloying::Event::deposition].maximum == Rate{});
+        };
+
+        "lazy event flux matches direct residence-time integration"_test = [] {
+            struct DirectFlux : kmc::Observer<TestSimulation>
+            {
+                using Event = dealloying::Event;
+                TestSimulation const* sim{};
+                kmc::Time previous{};
+                physics::quantity::TimeDifference elapsed{};
+                enums::array<Event, physics::SignedNumber> integral{};
+                enums::array<Event, kmc::Rate> value{}, maximum{};
+                std::string_view name() const override { return "direct_flux"; }
+                bool observes_selected() const override { return true; }
+                bool requires_class_counts() const override { return true; }
+                void initialize(TestSimulation const& simulation) override
+                {
+                    sim = &simulation;
+                    previous = sim->time();
+                }
+                void observe_selected(kmc::event::Record const&) override
+                {
+                    const auto dt{sim->time() - previous};
+                    previous = sim->time();
+                    elapsed += dt;
+                    const auto& classes{sim->kinetics().kinetic_classes()};
+                    const auto& counts{sim->class_counts()};
+                    for (std::size_t key{1}; key < classes.size(); ++key)
+                        if (counts[key] and classes[key].is_initialized())
+                            integral[Model::Processes::categories()[classes[key].process - 1]] +=
+                                counts[key] * classes[key].rate * dt;
+                }
+                void snapshot(TestSimulation const&) override
+                {
+                    if (elapsed <= physics::quantity::TimeDifference{}) return;
+                    for (auto event : magic_enum::enum_values<Event>())
+                    {
+                        value[event] = (integral[event] / elapsed).as<kmc::Rate>();
+                        maximum[event] = std::max(maximum[event], value[event]);
+                    }
+                    elapsed = {};
+                    integral = {};
+                }
+            };
+            TestSimulation simulation{make_setup()};
+            TestSimulation minimal{make_setup()};
+            TestSimulation::AnalysisPlan plan, reference_plan;
+            auto& direct{plan.add<DirectFlux>().set_resolution({7, 1.0})};
+            auto& flux{plan.add<dealloying::analysis::EventFlux>().set_resolution({7, 1.0})};
+            plan.add<simulation::limit::Steps>().set_limit(100);
+            reference_plan.add<simulation::limit::Steps>().set_limit(100);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
+            reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
+            std::stop_source stop;
+            plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
+                if (&observer != &flux or sim.step() == 0) return;
+                for (auto event : magic_enum::enum_values<dealloying::Event>())
+                {
+                    if (event == dealloying::Event::none) continue;
+                    auto const& data{flux.last_data()[event]};
+                    ut::expect(data.value.has_value());
+                    if (not data.value) continue;
+                    const double expected{direct.value[event].value()};
+                    ut::expect(std::abs(data.value->value() - expected) <=
+                        1.e-10 * std::abs(expected));
+                    ut::expect(std::abs(data.maximum.value() - direct.maximum[event].value()) <=
+                        1.e-10 * std::abs(direct.maximum[event].value()));
+                }
+                if (sim.step() == 14) stop.request_stop();
+            });
+            ut::expect(simulation.run(plan, stop.get_token()) == simulation::Status::paused);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(minimal.run(reference_plan) == simulation::Status::analysed);
+            ut::expect(simulation.time() == minimal.time());
+            ut::expect(simulation.rng().state() == minimal.rng().state());
+            ut::expect(simulation.attempts() == minimal.attempts());
         };
 
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {

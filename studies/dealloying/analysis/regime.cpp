@@ -73,15 +73,15 @@ void Regime::observe_selected(kmc::event::Record const& record)
 
     surface_.observe_selected(record);
 
-    if ((observer_conditions_ & Condition::arrested) != Condition::none)
-        event_flux_.observe_selected(record);
-}
+ }
 
 void Regime::observe_processed(kmc::event::Record const& record)
 {
     phases_.observe_processed(record);
 
     surface_.observe_processed(record);
+    if ((observer_conditions_ & Condition::arrested) != Condition::none)
+        event_flux_.observe_processed(record);
 }
 
 auto Regime::lookback_start_step(Condition condition) const
@@ -109,7 +109,8 @@ void Regime::snapshot(Simulation const& kmc)
 {
     phases_.snapshot(kmc);
     surface_.snapshot(kmc);
-    event_flux_.snapshot(kmc);
+    if ((observer_conditions_ & Condition::arrested) != Condition::none)
+        event_flux_.snapshot(kmc);
 
     auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
     auto const surface_excess{

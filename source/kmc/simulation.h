@@ -119,7 +119,7 @@ private:
 
     template <class Descriptor_>
     RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
-    void update_class_count(RateClassKey old_key, RateClassKey new_key);
+    void update_class_count(RateClassKey key, std::ptrdiff_t change);
     void configure_class_counts(bool);
 
     template <std::size_t shell = 0>

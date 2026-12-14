@@ -28,6 +28,18 @@ namespace kmc
         void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
         void clear(SlotId slot) noexcept { keys_[slot] = {}; }
 
+        // Report signed population changes, not physical slot changes.
+        void population_changes(IndependentSlots const& next, auto&& change) const
+        {
+            for (SlotId slot{}; slot < slot_count; ++slot)
+            {
+                const auto old_key{keys_[slot]}, new_key{next.keys_[slot]};
+                if (old_key == new_key) continue;
+                if (old_key != Key_{}) change(old_key, std::ptrdiff_t{-1});
+                if (new_key != Key_{}) change(new_key, std::ptrdiff_t{1});
+            }
+        }
+
         Rate rate(std::vector<KineticClass> const& classes) const
         {
             Rate total{};
@@ -93,16 +105,29 @@ namespace kmc
             class_key_ = {};
         }
 
+        void population_changes(SharedSlots const& next, auto&& change) const
+        {
+            if (class_key_ == next.class_key_)
+            {
+                if (masks_ == next.masks_) return;
+                const auto delta{static_cast<std::ptrdiff_t>(next.population()) -
+                    static_cast<std::ptrdiff_t>(population())};
+                if (delta != 0) change(class_key_, delta);
+            }
+            else
+            {
+                if (class_key_ != Key_{})
+                    change(class_key_, -static_cast<std::ptrdiff_t>(population()));
+                if (next.class_key_ != Key_{})
+                    change(next.class_key_, static_cast<std::ptrdiff_t>(next.population()));
+            }
+        }
+
         Rate rate(std::vector<KineticClass> const& classes) const
         {
             if (class_key_ == Key_{})
                 return {};
-
-            std::size_t count{};
-            for (auto mask : masks_)
-                count += static_cast<std::size_t>(std::popcount(mask));
-
-            return classes[class_key_].rate * count;
+            return classes[class_key_].rate * population();
         }
 
         bool select(Rate& residual, std::vector<KineticClass> const& classes,
@@ -130,6 +155,14 @@ namespace kmc
     private:
         Key_ class_key_{};
         std::array<Key_, words> masks_{};
+
+        std::size_t population() const noexcept
+        {
+            std::size_t count{};
+            for (auto mask : masks_)
+                count += static_cast<std::size_t>(std::popcount(mask));
+            return count;
+        }
 
         static constexpr Key_ bit(SlotId slot) noexcept
         {

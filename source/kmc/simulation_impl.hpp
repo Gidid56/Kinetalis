@@ -310,7 +310,10 @@ namespace kmc
                 const auto previous{current.key(slot)};
                 if (previous == key) continue;
                 if (class_counts_enabled_)
-                    update_class_count(previous, key);
+                {
+                    if (previous != RateClassKey{}) update_class_count(previous, -1);
+                    if (key != RateClassKey{}) update_class_count(key, 1);
+                }
                 if (key == RateClassKey{})
                     current.clear(slot);
                 else
@@ -348,8 +351,9 @@ namespace kmc
         // Unfilled slots are already zero. Only population tracking needs
         // to compare the previous and new records, including removed slots.
         if (class_counts_enabled_)
-            for (SlotId local{}; local < Process_::slot_count; ++local)
-                update_class_count(current.key(local), next.key(local));
+            current.population_changes(next, [this](RateClassKey key, std::ptrdiff_t change) {
+                update_class_count(key, change);
+            });
 
         const auto rate{eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
         current = next;
@@ -378,21 +382,18 @@ namespace kmc
     }
 
     template <class Model_>
-    void Simulation<Model_>::update_class_count(RateClassKey old_key, RateClassKey new_key)
+    void Simulation<Model_>::update_class_count(RateClassKey key, std::ptrdiff_t change)
     {
-        if (old_key == new_key)
-            return;
-
-        if (old_key != RateClassKey{})
+        assert(key != RateClassKey{} and change != 0);
+        auto& count{class_counts_[key]};
+        if (change < 0)
         {
-            --class_counts_[old_key];
-            updates_.classes.push_back(old_key);
+            assert(count >= static_cast<std::size_t>(-change));
+            count -= static_cast<std::size_t>(-change);
         }
-        if (new_key != RateClassKey{})
-        {
-            ++class_counts_[new_key];
-            updates_.classes.push_back(new_key);
-        }
+        else
+            count += static_cast<std::size_t>(change);
+        updates_.classes.push_back(key);
     }
 
     template <class Model_>
