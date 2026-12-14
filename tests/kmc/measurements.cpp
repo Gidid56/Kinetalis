@@ -49,6 +49,34 @@ namespace
     using namespace test::simulation_fixture;
 
     ut::suite<"kmc.measurements"> tests = [] {
+        "activity integration separates attempt and residence-time weights"_test = [] {
+            kmc::observers::Activity activity;
+            activity.reset(kmc::Time{}, 3);
+            activity.set(1, 1.0);
+            activity.set(2, 3.0);
+            activity.sample(kmc::Time{ 2.0 }, kmc::Rate{ 4.0 });
+            activity.set(1, 3.0);
+            activity.set(2, 1.0);
+            activity.sample(kmc::Time{ 6.0 }, kmc::Rate{ 4.0 });
+
+            kmc::observers::Activity::Data data;
+            activity.snapshot(data);
+            ut::expect(data.samples == 2u);
+            ut::expect(data.residence_time.value() == 6.0);
+            ut::expect(data.classes[1].activity_fraction == 1.0);
+            ut::expect(data.classes[2].activity_fraction == 1.0);
+            ut::expect(data.classes[1].activity_time.value() == 3.5);
+            ut::expect(data.classes[2].activity_time.value() == 2.5);
+
+            activity.sample(kmc::Time{ 8.0 }, kmc::Rate{ 4.0 });
+            activity.snapshot(data);
+            ut::expect(data.samples == 1u);
+            ut::expect(data.residence_time.value() == 2.0);
+            ut::expect(data.classes[1].activity_fraction == 0.75);
+            ut::expect(data.classes[1].activity_time.value() == 1.5);
+        };
+
+
         "runtime excludes observer initialization and finalization"_test = [] {
             struct Probe final : kmc::Observer<TestSimulation>
             {

@@ -69,7 +69,7 @@ namespace kmc::observers
             auto const& counts{ simulation.class_counts() };
             activity_.reset(simulation.time(), classes.size());
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
-                activity_.set(static_cast<RateClassKey>(key), counts[key] * classes[key].rate);
+                activity_.set(static_cast<RateClassKey>(key), (counts[key] * classes[key].rate).value());
 
             class_header_.clear();
             class_columns_ = {};
@@ -98,7 +98,7 @@ namespace kmc::observers
             auto const& counts{ simulation_->class_counts() };
             activity_.resize(classes.size());
             for (auto key : simulation_->changed_class_keys())
-                activity_.set(key, counts[key] * classes[key].rate);
+                activity_.set(key, (counts[key] * classes[key].rate).value());
         }
 
         void snapshot(Simulation_ const& simulation) override

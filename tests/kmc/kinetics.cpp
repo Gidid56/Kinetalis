@@ -1,4 +1,5 @@
 #include "kmc/kinetics.h"
+#include "kmc/class_populations.h"
 #include "kmc/process.h"
 #include <boost/ut.hpp>
 #include <algorithm>
@@ -54,6 +55,38 @@ namespace
     static_assert(Processes<Probe, SecondProbe>::compatible<ProbeState>);
 
     ut::suite<"kmc.kinetics"> tests = [] {
+        "class populations retain only net changes and reset subscriptions"_test = [] {
+            ClassPopulations<2> populations;
+            populations.resize(3);
+            ut::expect(populations.configure({ false, true, false }));
+            ut::expect(populations.enabled(1) and not populations.enabled(2));
+            populations.count(1);
+            populations.count(1);
+            populations.count(2);
+
+            populations.begin_event();
+            populations.update(1, -1);
+            populations.update(2, 2);
+            populations.update(1, 1);
+            populations.resize(4);
+            populations.update(3, 1);
+            populations.finish_event();
+
+            ut::expect(populations.counts() == std::vector<std::size_t>{ 0, 2, 3, 1 });
+            ut::expect(populations.changes() == RateClassKeys{ 2, 3 });
+
+            populations.begin_event();
+            populations.update(1, -1);
+            populations.finish_event();
+            ut::expect(populations.changes() == RateClassKeys{ 1 });
+            ut::expect(not populations.configure({ false, true, false }));
+            ut::expect(populations.counts()[1] == 1u);
+            ut::expect(populations.configure({ false, false, true }));
+            ut::expect(populations.counts() == std::vector<std::size_t>{ 0, 0, 0, 0 });
+            ut::expect(populations.changes().empty());
+        };
+
+
         "process IDs are independent of slot offsets and event locations use indices"_test = [] {
             Processes<Probe, SecondProbe> processes;
             ProbeState state;

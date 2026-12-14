@@ -2,7 +2,9 @@
 #include "rate_tree.h"
 #include "lattice/geometry.h"
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
 #include <span>
 #include <utility>
 #include <vector>

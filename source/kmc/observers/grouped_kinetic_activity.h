@@ -93,7 +93,7 @@ namespace kmc::observers
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
                 if (counts[key] != 0)
                 {
-                    activity_.set(static_cast<RateClassKey>(key), counts[key] * classes[key].rate);
+                    activity_.set(static_cast<RateClassKey>(key), (counts[key] * classes[key].rate).value());
                     groups_[key] = group_of(simulation.kinetics().descriptor(static_cast<RateClassKey>(key)));
                 }
 
@@ -118,7 +118,7 @@ namespace kmc::observers
                 groups_.resize(classes.size());
             for (auto key : simulation_->changed_class_keys())
             {
-                activity_.set(key, counts[key] * classes[key].rate);
+                activity_.set(key, (counts[key] * classes[key].rate).value());
                 if (not groups_[key] and counts[key] != 0)
                     groups_[key] = group_of(simulation_->kinetics().descriptor(key));
             }
@@ -126,22 +126,17 @@ namespace kmc::observers
 
         void snapshot(Simulation_ const& simulation) override
         {
-            Activity::Data data;
-            activity_.snapshot(data);
-
             Data snapshot;
-            snapshot.samples = data.samples;
-            snapshot.residence_time = data.residence_time;
-            for (std::size_t key{}; key < data.classes.size(); ++key)
-            {
-                auto const& value{ data.classes[key] };
+            const auto interval{ activity_.capture([&](std::size_t key, Activity::Accumulation const& value) {
                 if (groups_[key] and (value.activity_fraction != 0.0 or value.activity_time.value() != 0.0))
                 {
                     auto& group{ snapshot.groups[*groups_[key]] };
                     group.activity_fraction += value.activity_fraction;
                     group.activity_time += value.activity_time.value();
                 }
-            }
+            }) };
+            snapshot.samples = interval.samples;
+            snapshot.residence_time = interval.residence_time;
             last_data_ = std::move(snapshot);
 
             if (root_.empty())

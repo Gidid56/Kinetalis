@@ -40,11 +40,11 @@ namespace kmc::observers
                 states_.resize(size);
         }
 
-        void set(RateClassKey key, Rate intensity)
+        void set(RateClassKey key, double intensity)
         {
             auto& state{ states_[key] };
             flush(state);
-            state.weight = intensity.value();
+            state.weight = intensity;
         }
 
         void sample(Time time, Rate intensity)
@@ -79,14 +79,29 @@ namespace kmc::observers
             ++samples_;
         }
 
-        void snapshot(Data& data)
+        struct Interval
+        {
+            physics::quantity::TimeDifference residence_time{};
+            std::size_t samples{};
+        };
+
+        Interval capture(auto&& consume)
         {
             flush_all();
-            data.classes.resize(states_.size());
             for (std::size_t key{}; key < states_.size(); ++key)
-                data.classes[key] = std::exchange(states_[key].accumulation, {});
-            data.residence_time = std::exchange(residence_time_, {});
-            data.samples = std::exchange(samples_, 0);
+                consume(key, std::exchange(states_[key].accumulation, {}));
+
+            return { std::exchange(residence_time_, {}), std::exchange(samples_, 0) };
+        }
+
+        void snapshot(Data& data)
+        {
+            data.classes.resize(states_.size());
+            const auto interval{ capture([&](std::size_t key, Accumulation value) {
+                data.classes[key] = value;
+            }) };
+            data.residence_time = interval.residence_time;
+            data.samples = interval.samples;
         }
 
     private:

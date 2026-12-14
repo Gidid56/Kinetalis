@@ -246,7 +246,8 @@ void Regime::describe(simulation::Observables& out) const
     lengths.curves.push_back({"Solid", {}, {solid_length_.value() / 1e-9}});
     out.series("Broken bonds", "", static_cast<double>(broken_bonds_));
     if (surface_sites_) out.series("Surface sites", "", static_cast<double>(*surface_sites_));
-    if (fluxes_[Event::dissolution].value) out.series("Dissolution flux", "Hz", fluxes_[Event::dissolution].value->value());
+    if (auto flux{ dissolution_flux() })
+        out.series("Dissolution flux", "Hz", flux->value());
     if (const auto relative{ relative_dissolution_flux() })
         out.series("Relative dissolution flux", "", *relative);
 }
