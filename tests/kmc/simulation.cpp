@@ -435,6 +435,46 @@ namespace
             expect_reference_state(simulation, setup.model.processes(), simulation.step());
         };
 
+        "changed class keys contain exactly the net population changes"_test = [] {
+            struct Verify : kmc::Observer<TestSimulation>
+            {
+                TestSimulation const* sim{};
+                std::vector<std::size_t> before;
+                std::size_t events{};
+                std::string_view name() const override { return "verify_class_changes"; }
+                bool observes_snapshots() const override { return false; }
+                bool observes_selected() const override { return true; }
+                bool observes_processed() const override { return true; }
+                bool requires_class_counts() const override { return true; }
+                void initialize(TestSimulation const& simulation) override { sim = &simulation; }
+                void observe_selected(event::Record const& record) override
+                {
+                    if (record.outcome == event::Outcome::accepted)
+                        before = sim->class_counts();
+                }
+                void observe_processed(event::Record const&) override
+                {
+                    auto const& counts{sim->class_counts()};
+                    before.resize(counts.size(), 0);
+                    std::vector<RateClassKey> expected;
+                    for (std::size_t key{1}; key < counts.size(); ++key)
+                        if (before[key] != counts[key])
+                            expected.push_back(static_cast<RateClassKey>(key));
+                    auto actual{sim->changed_class_keys()};
+                    std::ranges::sort(actual);
+                    ut::expect(actual == expected);
+                    ++events;
+                }
+            };
+            TestSimulation simulation{make_setup()};
+            TestSimulation::AnalysisPlan plan;
+            auto& verify{plan.add<Verify>()};
+            plan.add<simulation::limit::Steps>().set_limit(40);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
+            ut::expect(simulation.run(plan) == simulation::Status::analysed);
+            ut::expect(verify.events == 40u);
+        };
+
         "initial static kinetic-class tables and block rates match a full reconstruction"_test = [] {
             auto setup{ make_setup() };
             TestSimulation simulation{ setup };

@@ -117,7 +117,6 @@ namespace
 
         "incremental phase correlations agree with a full neighborhood scan"_test = [] {
             using Phases = dealloying::analysis::Phases;
-            TestSimulation simulation{ make_setup() };
             struct ReferenceHistory : simulation::Observer<TestSimulation>, EventObserver
             {
                 std::string_view name() const override { return "reference_history"; }
@@ -149,42 +148,73 @@ namespace
                 std::vector<chemistry::Element> previous;
                 std::vector<bool> unchanged;
             };
-            simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
-            auto& phases{ plan.add<Phases>() };
-            auto& history{ plan.add<ReferenceHistory>() };
-            plan.add<simulation::limit::Steps>().set_limit(40);
-            plan.add<simulation::limit::Rejections>().set_limit(4096);
-
-            ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(simulation.step() == simulation::Step{40});
-
-            auto const& crystal{ simulation.microstate() };
-            auto is_phase = [&](auto site, Phases::Phase phase) {
-                switch (phase)
-                {
-                    case Phases::Phase::pore: return site.is_vacant();
-                    case Phases::Phase::solid: return site.is_occupied();
-                    case Phases::Phase::pristine:
-                        return site.is_occupied() and history.unchanged[site.index()];
-                    case Phases::Phase::silver: return site.element() == chemistry::Element::Ag;
-                }
-                return false;
-            };
-            for (auto phase : Phases::active_phases)
+            for (auto periodic : {math::Axis::none, math::Axis::x | math::Axis::y | math::Axis::z})
             {
-                std::size_t count{}, correlation{};
-                for (auto site : crystal.sites())
-                    if (is_phase(site, phase))
+                auto setup{make_setup()};
+                setup.geometry->periodic_boundaries = periodic;
+                TestSimulation simulation{setup};
+                simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
+                auto& phases{ plan.add<Phases>() };
+                auto& history{ plan.add<ReferenceHistory>() };
+                auto& surface{plan.add<kmc::observers::Surface>()};
+                phases.set_resolution({1, 1.0});
+                plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
+                    if (&observer != &phases) return;
+                    const auto& crystal{sim.microstate()};
+                    for (auto phase : Phases::active_phases)
                     {
-                        ++count;
-                        for (auto neighbor : crystal.neighbors(site))
-                            correlation += is_phase(neighbor, phase);
+                        std::size_t population{}, bonds{};
+                        auto belongs = [&](auto site) {
+                            if (phase == Phases::Phase::pristine)
+                                return site.is_occupied() and history.unchanged[site.index()];
+                            return phases.is_phase(site, phase);
+                        };
+                        for (auto site : crystal.sites())
+                            if (belongs(site))
+                            {
+                                ++population;
+                                for (auto neighbor : crystal.neighbors(site)) bonds += belongs(neighbor);
+                            }
+                        ut::expect(phases.count(phase) == population);
+                        ut::expect(phases.correlation_count(phase) == bonds);
                     }
+                    ut::expect(surface.sites() == crystal.surface_atoms());
+                    ut::expect(surface.bonds() == crystal.broken_bonds());
+                });
+                plan.add<simulation::limit::Steps>().set_limit(40);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
 
-                for (auto site : crystal.sites())
-                    ut::expect(phases.is_phase(site, phase) == is_phase(site, phase));
-                ut::expect(phases.count(phase) == count);
-                ut::expect(phases.correlation_count(phase) == correlation);
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                ut::expect(simulation.step() == simulation::Step{40});
+
+                auto const& crystal{ simulation.microstate() };
+                auto is_phase = [&](auto site, Phases::Phase phase) {
+                    switch (phase)
+                    {
+                        case Phases::Phase::pore: return site.is_vacant();
+                        case Phases::Phase::solid: return site.is_occupied();
+                        case Phases::Phase::pristine:
+                            return site.is_occupied() and history.unchanged[site.index()];
+                        case Phases::Phase::silver: return site.element() == chemistry::Element::Ag;
+                    }
+                    return false;
+                };
+                for (auto phase : Phases::active_phases)
+                {
+                    std::size_t count{}, correlation{};
+                    for (auto site : crystal.sites())
+                        if (is_phase(site, phase))
+                        {
+                            ++count;
+                            for (auto neighbor : crystal.neighbors(site))
+                                correlation += is_phase(neighbor, phase);
+                        }
+
+                    for (auto site : crystal.sites())
+                        ut::expect(phases.is_phase(site, phase) == is_phase(site, phase));
+                    ut::expect(phases.count(phase) == count);
+                    ut::expect(phases.correlation_count(phase) == correlation);
+                }
             }
         };
 

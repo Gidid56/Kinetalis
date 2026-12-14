@@ -66,11 +66,11 @@ public:
     {
         return slot_storage_.key(index, slot);
     }
-    // Class populations modified by the most recent accepted event.
-    // Keys may repeat; consumers should process the final population once.
     bool source_eligible(lattice::Index index) const { assert(index < source_eligible_.size()); return source_eligible_[index]; }
     bool site_update_queued(lattice::Index index) const { assert(index < updates_.site_queued.size()); return updates_.site_queued[index]; }
     bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return updates_.block_queued[index >> rate_tree::base_level]; }
+    // Unique keys with a net population change in the most recent accepted
+    // event, in first-change order. Available after accepted processing.
     auto const& changed_class_keys() const noexcept { return updates_.classes; }
 
 private:
@@ -121,6 +121,7 @@ private:
     RateClassKey register_descriptor(ProcessId, Descriptor_ const&);
     void update_class_count(RateClassKey key, std::ptrdiff_t change);
     void configure_class_counts(bool);
+    void finish_class_changes();
 
     template <std::size_t shell = 0>
     Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
@@ -159,6 +160,9 @@ private:
     struct RateUpdates
     {
         std::vector<RateClassKey> classes;
+        // Only allocated when class populations are requested. A populated
+        // entry records the count before this event's first change.
+        std::vector<std::optional<std::size_t>> initial_counts;
         std::vector<rate_tree::BlockUpdate> blocks;
         std::vector<lattice::Index> sites;
         std::vector<bool> site_queued;

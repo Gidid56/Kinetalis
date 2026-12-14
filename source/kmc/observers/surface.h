@@ -26,8 +26,14 @@ namespace kmc::observers
         void initialize(Simulation_ const& simulation) override
         {
             crystal_ = &simulation.microstate();
-            sites_ = crystal_->surface_atoms();
-            bonds_ = crystal_->broken_bonds();
+            sites_ = bonds_ = 0;
+            for (auto site : crystal_->sites())
+                if (site.is_occupied())
+                {
+                    const auto vacancies{site.vacant_neighbors()};
+                    sites_ += vacancies != 0;
+                    bonds_ += vacancies;
+                }
 
             if (root_.empty()) return;
             utility::file::write<utility::file::Type::csv>((root_ / name()),
@@ -40,12 +46,12 @@ namespace kmc::observers
         void observe_selected(kmc::event::Record const& record) override
         {
             if (record.outcome == kmc::event::Outcome::accepted)
-                update(record.sites(), false);
+                update<false>(record.sites());
         }
 
         void observe_processed(kmc::event::Record const& record) override
         {
-            update(record.sites(), true);
+            update<true>(record.sites());
         }
 
         void snapshot(Simulation_ const& simulation) override
@@ -64,38 +70,43 @@ namespace kmc::observers
         Microstate const* crystal_{};
         // Account for removal from the initial state and insertion into the
         // final state separately. Both use an empty event location as reference.
-        void update(std::span<lattice::Index const> locations, bool add)
+        template <bool add>
+        void update(std::span<lattice::Index const> locations)
         {
-            if (std::ranges::count_if(locations, [&](auto index) {
-                    return crystal_->site(index).is_occupied();
-                }) > 1)
-                throw std::logic_error{ "Surface requires at most one occupied event site." };
+            // Validate and identify the occupied endpoint in a single pass.
+            auto occupied{locations.end()};
+            for (auto it{locations.begin()}; it != locations.end(); ++it)
+                if (crystal_->site(*it).is_occupied())
+                {
+                    if (occupied != locations.end())
+                        throw std::logic_error{"Surface requires at most one occupied event site."};
+                    occupied = it;
+                }
+            if (occupied == locations.end()) return;
 
-            for (auto index : locations)
+            const auto site{crystal_->site(*occupied)};
+            const auto coordination{site.coordination()};
+            const auto vacancies{site.max_neighbors() - coordination};
+            const bool surface{vacancies != 0};
+
+            std::size_t bulk_neighbors{};
+            if (coordination != 0)
+                for (auto neighbor : crystal_->neighbors(site))
+                    bulk_neighbors += neighbor.is_occupied() and neighbor.is_bulk();
+
+            if constexpr (add)
             {
-                auto const site{ crystal_->site(index) };
-                if (not site.is_occupied())
-                    continue;
-
-                const auto bulk_neighbors{ static_cast<std::size_t>(
-                    std::ranges::count_if(crystal_->neighbors(site), [](auto neighbor) {
-                        return neighbor.is_occupied() and neighbor.is_bulk();
-                    })) };
-
-                if (add)
-                {
-                    sites_ += site.is_surface();
-                    sites_ -= bulk_neighbors;
-                    bonds_ += site.vacant_neighbors();
-                    bonds_ -= site.coordination();
-                }
-                else
-                {
-                    sites_ += bulk_neighbors;
-                    sites_ -= site.is_surface();
-                    bonds_ += site.coordination();
-                    bonds_ -= site.vacant_neighbors();
-                }
+                sites_ += surface;
+                sites_ -= bulk_neighbors;
+                bonds_ += vacancies;
+                bonds_ -= coordination;
+            }
+            else
+            {
+                sites_ += bulk_neighbors;
+                sites_ -= surface;
+                bonds_ += coordination;
+                bonds_ -= vacancies;
             }
         }
 

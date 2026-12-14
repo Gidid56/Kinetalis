@@ -144,7 +144,7 @@ namespace kmc::observers
 
         void observe_processed(kmc::event::Record const&) override
         {
-            // Repeated changed keys are harmless because weights are cached.
+            // Only classes with a net population change are reported.
             auto const& classes{simulation_->kinetics().kinetic_classes()};
             auto const& counts{simulation_->class_counts()};
             weights_.resize(classes.size(), 0.0);

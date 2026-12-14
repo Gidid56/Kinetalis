@@ -170,6 +170,7 @@ namespace kmc
             updates_.block_queued[update.index >> rate_tree::base_level] = false;
         }
         rate_tree_->update_rates(updates_.blocks);
+        if (not updates_.classes.empty()) finish_class_changes();
     }
 
     template <class Model_>
@@ -386,6 +387,12 @@ namespace kmc
     {
         assert(key != RateClassKey{} and change != 0);
         auto& count{class_counts_[key]};
+        auto& initial{updates_.initial_counts[key]};
+        if (not initial.has_value())
+        {
+            initial = count;
+            updates_.classes.push_back(key);
+        }
         if (change < 0)
         {
             assert(count >= static_cast<std::size_t>(-change));
@@ -393,7 +400,18 @@ namespace kmc
         }
         else
             count += static_cast<std::size_t>(change);
-        updates_.classes.push_back(key);
+    }
+
+    template <class Model_>
+    void Simulation<Model_>::finish_class_changes()
+    {
+        std::erase_if(updates_.classes, [this](RateClassKey key) {
+            auto& initial{updates_.initial_counts[key]};
+            assert(initial.has_value());
+            const bool unchanged{*initial == class_counts_[key]};
+            initial.reset();
+            return unchanged;
+        });
     }
 
     template <class Model_>
@@ -403,6 +421,8 @@ namespace kmc
             return;
 
         class_counts_.assign(model_.kinetics().kinetic_classes().size(), 0);
+        updates_.classes.clear();
+        updates_.initial_counts.assign(enabled ? class_counts_.size() : 0, std::nullopt);
         if (enabled)
             for (lattice::Index index{}; index < source_eligible_.size(); ++index)
                 for (SlotId slot{}; slot < Model::slots_per_site; ++slot)
@@ -455,7 +475,10 @@ namespace kmc
             })};
 
             if (class_counts_.size() < kinetics.kinetic_classes().size())
+            {
                 class_counts_.resize(kinetics.kinetic_classes().size());
+                if (class_counts_enabled_) updates_.initial_counts.resize(class_counts_.size());
+            }
 
             return registered;
         }

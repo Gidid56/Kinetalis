@@ -57,7 +57,7 @@ void EventFlux::observe_processed(kmc::event::Record const&)
     auto const& counts{simulation.class_counts()};
     for (auto key : simulation.changed_class_keys())
     {
-        // Repeated keys and zero-net changes need no additional integration.
+        // Only classes with a net population change are reported.
         if (populations_[key].count == counts[key]) continue;
         integrate(key, time);
         populations_[key].count = counts[key];
