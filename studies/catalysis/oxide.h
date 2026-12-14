@@ -3,11 +3,13 @@
 #include "gas.h"
 
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <cstdint>
 #include <format>
 #include <optional>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace studies::catalysis
@@ -46,7 +48,7 @@ namespace studies::catalysis
     {
     public:
         static constexpr auto geometry_storage{lattice::geometry::Storage::basis_indices};
-        using SlotKey = std::uint16_t;
+        using SlotKey = std::conditional_t<pdo, std::uint16_t, std::uint8_t>;
         using Energy = physics::quantity::Energy;
         struct Descriptor
         {
@@ -56,7 +58,11 @@ namespace studies::catalysis
         };
         static constexpr auto classification{kmc::Classification::location};
         static constexpr std::size_t invalidation_hops{pdo ? 2u : 1u};
-        static constexpr int offset{256}, stride{512};
+        // A diffusion correction is bounded by five interactions (5 * 28).
+        // O2 desorption can involve eleven (11 * 28), so reserve more
+        // positive than negative keys without increasing the catalogue.
+        static constexpr int offset{pdo ? 192 : 256}, stride{512};
+        static_assert(not pdo or (offset >= 5 * 28 and stride - offset > 11 * 28));
 
         explicit OxideKinetics(OxideConditions conditions = {})
             : conditions_{conditions}
@@ -81,65 +87,68 @@ namespace studies::catalysis
             return 0;
         }
 
-        static int interaction(SpeciesId a, std::size_t i, SpeciesId b, std::size_t j)
+        static constexpr int interaction(SpeciesId a, std::size_t i, SpeciesId b, std::size_t j)
         {
-            if constexpr (not pdo) return 0;
-            if (a == vacant or b == vacant) return 0;
-            // Rogal et al., Table I and Eq. (12): twice the tabulated V
-            // in the single-site removal energy (ordered pair convention).
-            constexpr std::array co_co{8, 14, 14, 13};
-            constexpr std::array o_o{8, 8, 8, 7};
-            // Unlike-species pairs are ordered O site first, CO site second.
-            constexpr std::array o_co{6, 13, 12, 11};
-            if (a == b) return 2 * (a == co ? co_co : o_o)[2 * i + j];
-            if (a == co) std::swap(i, j);
-            return 2 * o_co[2 * i + j];
+            if constexpr (not pdo)
+                return 0;
+            else
+            {
+                assert(a <= oxygen and b <= oxygen and i < 2 and j < 2);
+                // Rogal et al., Table I and Eq. (12): twice the tabulated V
+                // in the single-site removal energy (ordered pair convention).
+                // Rows and columns: vacant br/h, CO br/h, O br/h.
+                static constexpr std::array<std::array<std::int8_t, 6>, 6> interactions{{
+                    {0, 0,  0,  0,  0,  0},
+                    {0, 0,  0,  0,  0,  0},
+                    {0, 0, 16, 28, 12, 24},
+                    {0, 0, 28, 26, 26, 22},
+                    {0, 0, 12, 26, 16, 16},
+                    {0, 0, 24, 22, 16, 14}
+                }};
+                return interactions[2 * a + i][2 * b + j];
+            }
         }
 
         static int environment(Microstate const& state, lattice::Index index,
             SpeciesId species, lattice::Index exclude)
         {
-            if constexpr (not pdo) return 0;
-            const auto type{state.site(index).basis_index()};
-            int sum{};
-            for (auto neighbor : state.neighbors(index))
-                if (neighbor.index() != exclude)
-                    sum += interaction(species, type, neighbor.species(), neighbor.basis_index());
-            return sum;
+            if constexpr (pdo)
+                return environment(state, index, state.geometry().basis_index(index), species, exclude);
+            else
+                return 0;
         }
 
-        Descriptor classify(auto const& reaction, kmc::event::Location const& event,
+        template <class Reaction_>
+        Descriptor classify(Reaction_ const&, kmc::event::Location const& event,
             Microstate const& state) const
         {
             using enum process::Category;
+            constexpr auto category{Reaction_::category};
+            constexpr bool single{category == co_adsorption or category == co_desorption};
+            assert(event.size() == (single ? 1u : 2u));
+            auto const& geometry{state.geometry()};
             const auto i{event.source()};
-            const auto j{event.size() == 2 ? event.sites()[1] : i};
-            Descriptor d{reaction.category, static_cast<std::uint8_t>(state.site(i).basis_index()),
-                static_cast<std::uint8_t>(state.site(j).basis_index()), 0};
+            const auto j{single ? i : event.sites()[1]};
+            const auto first{static_cast<std::uint8_t>(geometry.basis_index(i))};
+            const auto second{single ? first : static_cast<std::uint8_t>(geometry.basis_index(j))};
+            Descriptor d{category, first, second, 0};
             // For symmetric O2 pairs the descriptor is independent of index order.
-            if (d.category == oxygen_adsorption or d.category == oxygen_desorption)
+            if constexpr (category == oxygen_adsorption or category == oxygen_desorption)
                 if (d.first > d.second) std::swap(d.first, d.second);
+
             if constexpr (pdo)
             {
-                switch (d.category)
+                if constexpr (category == co_desorption)
+                    d.correction = environment(state, i, first, co, i);
+                else if constexpr (category == oxygen_desorption)
+                    d.correction = environment(state, i, first, oxygen, j)
+                        + environment(state, j, second, oxygen, i)
+                        + interaction(oxygen, first, oxygen, second);
+                else if constexpr (category == co_diffusion or category == oxygen_diffusion)
                 {
-                    case co_desorption:
-                        d.correction = environment(state, i, co, i);
-                        break;
-                    case oxygen_desorption:
-                        d.correction = environment(state, i, oxygen, j)
-                            + environment(state, j, oxygen, i)
-                            + interaction(oxygen, d.first, oxygen, d.second);
-                        break;
-                    case co_diffusion:
-                    case oxygen_diffusion:
-                    {
-                        const auto species{d.category == co_diffusion ? co : oxygen};
-                        d.correction = environment(state, j, species, i)
-                            - environment(state, i, species, j);
-                        break;
-                    }
-                    default: break; // Published forward reaction barriers are constant.
+                    constexpr auto species{category == co_diffusion ? co : oxygen};
+                    d.correction = environment(state, j, second, species, i)
+                        - environment(state, i, first, species, j);
                 }
             }
             return d;
@@ -147,7 +156,7 @@ namespace studies::catalysis
 
         kmc::RateClassKey key(Descriptor d) const
         {
-            if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= offset
+            if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= stride - offset
                 or d.category == process::Category::none or d.category > process::Category::co2_adsorption)
                 throw std::invalid_argument{"Invalid oxide descriptor."};
             const auto base{4 * (static_cast<unsigned>(d.category) - 1) + 2 * d.first + d.second};
@@ -165,7 +174,7 @@ namespace studies::catalysis
                 static_cast<std::uint8_t>(base % 2), correction};
         }
 
-        std::size_t number_keys() const noexcept
+        static constexpr std::size_t number_keys() noexcept
         {
             return 1 + (magic_enum::enum_count<process::Category>() - 1) * 4 * (pdo ? stride : 1);
         }
@@ -245,6 +254,17 @@ namespace studies::catalysis
         }
 
     private:
+        static int environment(Microstate const& state, lattice::Index index,
+            std::size_t type, SpeciesId species, lattice::Index exclude)
+        {
+            auto const& geometry{state.geometry()};
+            int sum{};
+            for (auto neighbor : geometry.neighbors(index))
+                if (neighbor != exclude)
+                    sum += interaction(species, type, state.species(neighbor), geometry.basis_index(neighbor));
+            return sum;
+        }
+
         OxideConditions conditions_;
     };
 

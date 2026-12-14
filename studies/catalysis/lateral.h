@@ -52,7 +52,7 @@ namespace studies::catalysis
             throw std::invalid_argument{"Invalid lateral adsorption class."};
         }
 
-        std::size_t number_keys() const noexcept { return 7; }
+        static constexpr std::size_t number_keys() noexcept { return 7; }
 
         kmc::Rate rate(Descriptor descriptor) const
         {

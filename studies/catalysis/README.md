@@ -147,3 +147,7 @@ use a plan containing only the stopping condition and performance observer.
 The earlier independent adsorption, lateral adsorption and generic oxidation
 models remain as regression references in the study's internal code; they
 are no longer viewer examples.
+
+### Rate-class representation
+
+Category-only kinetics classify rates at the source, allowing the KMC engine to compress equivalent directions into masks. Oxide kinetics use fixed compile-time catalogues: RuO2 stores 8-bit class keys and PdO stores 16-bit class keys. PdO interaction energies are looked up in an immutable six-by-six integer matrix indexed by species and basis type. The 512-entry correction stride covers [-192, 319] hundredths of an eV, including densely occupied O2 desorption environments. These representations require no separate scheduler or persistent interaction-energy cache.

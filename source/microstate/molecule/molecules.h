@@ -60,8 +60,19 @@ namespace microstate
         auto neighbors(Site const& site) const { return neighbors(site.index()); }
         auto center_site() const { return site(geometry().center_site().index()); }
 
-        void set_species(Index, SpeciesId);
-        void exchange(Index, Index);
+        void set_species(Index index, SpeciesId id)
+        {
+            validate_species(id);
+            assert(index < size());
+            occupations_[index] = id;
+        }
+
+        void exchange(Index first, Index second)
+        {
+            assert(first < size() and second < size());
+            std::swap(occupations_[first], occupations_[second]);
+        }
+
         void fill(SpeciesId);
         std::size_t count(SpeciesId) const;
         physics::Fraction fraction(SpeciesId) const;
@@ -74,13 +85,22 @@ namespace microstate
 
     private:
         friend class molecule::Site;
-        void validate_species(SpeciesId) const;
+        void validate_species(SpeciesId id) const
+        {
+            if (id != molecule::vacant and not species_->contains(id))
+                throw std::out_of_range{"Invalid molecular species ID."};
+        }
 
         lattice::SharedGeometry geometry_;
         SharedSpecies species_;
         std::vector<SpeciesId> occupations_;
         std::string label_;
     };
+
+    inline lattice::Position const& molecule::Site::position() const { return state_->geometry().position(index_); }
+    inline lattice::Index molecule::Site::basis_index() const { return state_->geometry().basis_index(index_); }
+    inline std::size_t molecule::Site::max_neighbors() const { return state_->geometry().neighbor_count(index_); }
+    inline molecule::SpeciesId molecule::Site::species() const noexcept { return state_->occupations_[index_]; }
 }
 
 template <>

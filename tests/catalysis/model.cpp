@@ -4,6 +4,8 @@
 #include "simulation/limit.h"
 #include <boost/ut.hpp>
 #include <cmath>
+#include <array>
+#include <algorithm>
 #include <type_traits>
 
 namespace ut = boost::ut;
@@ -17,6 +19,13 @@ namespace
     static_assert(ZGBModel::geometry_storage == lattice::geometry::Storage::none);
     static_assert(RuO2Model::geometry_storage == lattice::geometry::Storage::basis_indices);
     static_assert(PdOModel::geometry_storage == lattice::geometry::Storage::basis_indices);
+    static_assert(ZGBKinetics::classification == kmc::Classification::source);
+    static_assert(ZGBSimulation::slot_storage_bytes_per_site == 8);
+    static_assert(RuO2Simulation::slot_storage_bytes_per_site == 26);
+    static_assert(PdOSimulation::slot_storage_bytes_per_site == 76);
+    static_assert(RuO2Kinetics::number_keys() == 33);
+    static_assert(PdOKinetics::number_keys() == 16385);
+    static_assert(LateralKinetics::number_keys() == 7);
 
     template <class Simulation_>
     void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,
@@ -95,6 +104,67 @@ namespace
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
             check_benchmark<RuO2Simulation>(setups::ruo2({}, 8), 4, 128);
             check_benchmark<PdOSimulation>(setups::pdo({}, 8), 6, 128);
+        };
+
+        "PdO interaction table preserves ordered pair energies"_test = [] {
+            constexpr std::array co_co{8, 14, 14, 13};
+            constexpr std::array o_o{8, 8, 8, 7};
+            constexpr std::array o_co{6, 13, 12, 11};
+            for (auto a : {vacant, co, oxygen})
+                for (auto b : {vacant, co, oxygen})
+                    for (std::size_t i{}; i < 2; ++i)
+                        for (std::size_t j{}; j < 2; ++j)
+                        {
+                            int expected{};
+                            if (a != vacant and b != vacant)
+                                expected = a == b ? 2 * (a == co ? co_co : o_o)[2 * i + j]
+                                    : 2 * o_co[a == co ? 2 * j + i : 2 * i + j];
+                            ut::expect(PdOKinetics::interaction(a, i, b, j) == expected);
+                            ut::expect(RuO2Kinetics::interaction(a, i, b, j) == 0);
+                        }
+        };
+
+        "PdO correction catalogue includes highly occupied oxygen pairs"_test = [] {
+            using enum process::Category;
+            const auto setup{setups::pdo({}, 8)};
+            simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
+            auto state{setup.create_microstate(rng)};
+            auto const& geometry{state.geometry()};
+            for (auto site : state.sites())
+                state.set_species(site.index(), site.basis_index() == 0 ? oxygen : co);
+
+            const auto source{lattice::Index{0}};
+            ut::expect(geometry.basis_index(source) == 0u);
+            const auto neighbors{geometry.neighbors(source)};
+            const auto target{std::ranges::find_if(neighbors,
+                [&](auto index) { return geometry.basis_index(index) == 0u; })};
+            ut::expect(target != neighbors.end());
+            if (target == neighbors.end()) return;
+
+            const PdOKinetics kinetics;
+            const auto d{kinetics.classify(process::OxygenDesorption{},
+                kmc::event::Location{source, *target}, state)};
+            ut::expect(d.category == oxygen_desorption);
+            ut::expect(d.correction == 256);
+            const auto reversed{kinetics.classify(process::OxygenDesorption{},
+                kmc::event::Location{*target, source}, state)};
+            ut::expect(kinetics.key(reversed) == kinetics.key(d));
+            const auto decoded{kinetics.descriptor(kinetics.key(d))};
+            ut::expect(decoded.first == d.first and decoded.second == d.second and decoded.correction == d.correction);
+            ut::expect(kinetics.rate(d).value() > 0.);
+
+            for (int correction : {-140, 0, 256, 308})
+            {
+                const auto key{kinetics.key({oxygen_desorption, 0, 0, correction})};
+                ut::expect(key < PdOKinetics::number_keys());
+                ut::expect(kinetics.descriptor(key).correction == correction);
+            }
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                (void)kinetics.key({oxygen_desorption, 0, 0, -PdOKinetics::offset - 1});
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                (void)kinetics.key({oxygen_desorption, 0, 0, PdOKinetics::stride - PdOKinetics::offset});
+            }));
         };
 
         "tutorial rate laws and independent-site equilibrium"_test = [] {

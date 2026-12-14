@@ -68,7 +68,7 @@ namespace studies::catalysis
     public:
         using Descriptor = process::Category;
         using SlotKey = std::uint8_t;
-        static constexpr auto classification{kmc::Classification::location};
+        static constexpr auto classification{kmc::Classification::source};
 
         explicit Kinetics(kmc::Rate co_adsorption = 1_Hz, kmc::Rate oxygen_adsorption = 1_Hz,
             kmc::Rate oxidation = 10_Hz)

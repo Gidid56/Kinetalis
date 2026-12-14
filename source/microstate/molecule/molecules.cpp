@@ -20,25 +20,6 @@ namespace microstate
         : Molecules{ std::make_shared<lattice::Geometry const>(std::move(specification)), std::move(species) }
     { }
 
-    void Molecules::validate_species(SpeciesId id) const
-    {
-        if (id != molecule::vacant and not species_->contains(id))
-            throw std::out_of_range{ "Invalid molecular species ID." };
-    }
-
-    void Molecules::set_species(Index index, SpeciesId id)
-    {
-        validate_species(id);
-        assert(index < size());
-        occupations_[index] = id;
-    }
-
-    void Molecules::exchange(Index first, Index second)
-    {
-        assert(first < size() and second < size());
-        std::swap(occupations_[first], occupations_[second]);
-    }
-
     void Molecules::fill(SpeciesId id)
     {
         validate_species(id);
@@ -62,11 +43,6 @@ namespace microstate
     {
         return size() == 0 ? physics::Fraction{} : physics::complement(fraction(molecule::vacant));
     }
-
-    lattice::Position const& molecule::Site::position() const { return state_->geometry().position(index_); }
-    lattice::Index molecule::Site::basis_index() const { return state_->geometry().basis_index(index_); }
-    std::size_t molecule::Site::max_neighbors() const { return state_->geometry().neighbor_count(index_); }
-    molecule::SpeciesId molecule::Site::species() const noexcept { return state_->occupations_[index_]; }
 
     std::string Molecules::to_xyz_file(std::size_t precision) const
     {
