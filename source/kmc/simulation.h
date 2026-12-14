@@ -20,6 +20,7 @@
 #include "simulation/setup.h"
 #include "slot_storage.h"
 #include "class_populations.h"
+#include "affected_sites.h"
 #include "observer.h"
 #include "simulation/analysis_plan.h"
 
@@ -72,8 +73,8 @@ public:
         return slot_storage_.key(index, slot);
     }
     bool source_eligible(lattice::Index index) const { assert(index < source_eligible_.size()); return source_eligible_[index]; }
-    bool site_update_queued(lattice::Index index) const { assert(index < updates_.site_queued.size()); return updates_.site_queued[index]; }
-    bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return updates_.block_queued[index >> rate_tree::base_level]; }
+    bool site_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return affected_sites_.contains(index); }
+    bool block_update_queued(lattice::Index index) const { assert(index < source_eligible_.size()); return affected_blocks_.contains(index); }
     // Unique subscribed keys with a net population change in the most recent accepted
     // event, in first-change order. Available after accepted processing.
     auto const& changed_class_keys() const noexcept { return populations_.changes(); }
@@ -158,14 +159,9 @@ private:
     void update_all_rates();
     void update_affected_rates(event::Record const&, std::span<lattice::NeighborRange const>);
     void update_affected_sites(std::span<lattice::Index const>, std::span<lattice::NeighborRange const>);
-    void update_affected_blocks();
     void execute_event(Selection const&, event::Record const&, std::optional<lattice::NeighborRange> const&);
     template <std::size_t shell = 0>
     void update_site_rate(lattice::Index, std::optional<lattice::NeighborRange>);
-
-    void collect_affected_site(lattice::Index);
-    auto collect_affected_shells(std::span<lattice::Index const>,
-        std::span<lattice::NeighborRange const>);
 
     Time time_{};
     Populations populations_;
@@ -173,37 +169,8 @@ private:
     Model model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
     SlotStorage<Model> slot_storage_;
-    struct RateUpdates
-    {
-        std::vector<rate_tree::BlockUpdate> blocks;
-        std::vector<lattice::Index> sites;
-        std::vector<bool> site_queued;
-        std::vector<bool> block_queued;
-
-        void clear()
-        {
-            blocks.clear();
-            sites.clear();
-        }
-
-        void queue_site(lattice::Index index)
-        {
-            site_queued[index] = true;
-            sites.push_back(index);
-        }
-
-        void queue_block(lattice::Index index)
-        {
-            constexpr auto mask{ (lattice::Index{ 1 } << rate_tree::base_level) - 1 };
-            const auto block{ index >> rate_tree::base_level };
-            if (block_queued[block])
-                return;
-            block_queued[block] = true;
-            blocks.push_back({ index & ~mask, {}});
-        }
-    };
-
-    RateUpdates updates_;
+    AffectedSites affected_sites_;
+    AffectedBlocks affected_blocks_;
     std::vector<bool> source_eligible_;
 };
 

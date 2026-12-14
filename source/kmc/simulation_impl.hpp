@@ -20,11 +20,10 @@ namespace kmc
           model_{ setup.model }
     {
         const auto site_count{ microstate_.geometry().size() };
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         rate_tree_ = rate_tree::make_entry(site_count);
         source_eligible_.resize(site_count);
-        updates_.site_queued.resize(site_count);
-        updates_.block_queued.resize((site_count + block_size - 1) / block_size);
+        affected_sites_.resize(site_count);
+        affected_blocks_.resize(site_count);
         slot_storage_.resize(site_count);
         model_.kinetics().resize_classes(model_.kinetics().number_keys());
         populations_.resize(model_.kinetics().kinetic_classes().size());
@@ -117,9 +116,10 @@ namespace kmc
         std::span<lattice::NeighborRange const> neighborhoods)
     {
         populations_.begin_event();
-        updates_.clear();
+        affected_sites_.clear();
+        affected_blocks_.clear();
         update_affected_sites(record.sites(), neighborhoods);
-        update_affected_blocks();
+        affected_blocks_.apply(*rate_tree_, [this](auto index) { return block_rate(index); });
         populations_.finish_event();
     }
 
@@ -138,100 +138,8 @@ namespace kmc
             update_site_rate<shell>(site, neighbors);
         };
 
-        if constexpr (not partial_invalidation and Model::uniform_invalidation and Model::invalidation_hops <= 1)
-        {
-            // Traversal order determines class registration and floating-point summation order.
-            for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
-            {
-                if constexpr (Model::invalidation_hops > 0)
-                    for (auto neighbor : neighborhoods[endpoint])
-                        collect_affected_site(neighbor);
-                collect_affected_site(sites[endpoint]);
-            }
-
-            for (auto site : updates_.sites)
-                update_site.template operator()<0>(site);
-        }
-        else
-        {
-            [[maybe_unused]] const auto shell_ends{ collect_affected_shells(sites, neighborhoods) };
-            if constexpr (Model::uniform_invalidation and not partial_invalidation)
-            {
-                for (auto site : updates_.sites)
-                    update_site.template operator()<0>(site);
-            }
-            else
-            {
-                // Compile one reclassification path per shell.
-                auto update_shell = [&]<std::size_t shell>() {
-                    const auto begin{ shell == 0 ? 0 : shell_ends[shell - 1] };
-                    const auto end{ shell_ends[shell] };
-                    if constexpr (partial_invalidation)
-                        // Outside-in: remove the entire current shell so the
-                        // existing flags identify precisely the inner shells.
-                        for (auto i{ begin }; i < end; ++i)
-                            updates_.site_queued[updates_.sites[i]] = false;
-                    for (auto i{ begin }; i < end; ++i)
-                        update_site.template operator()<shell>(updates_.sites[i]);
-                };
-                [&]<std::size_t... shells>(std::index_sequence<shells...>) {
-                    (update_shell.template operator()<partial_invalidation ?
-                        Model::invalidation_hops - shells : shells>(), ...);
-                }(std::make_index_sequence<Model::invalidation_hops + 1>{});
-            }
-        }
-    }
-
-    template <class Model_>
-    void Simulation<Model_>::update_affected_blocks()
-    {
-        if (updates_.blocks.size() > 1)
-            std::ranges::sort(updates_.blocks, {}, &rate_tree::BlockUpdate::index);
-        for (auto& update : updates_.blocks)
-        {
-            update.rate = block_rate(update.index);
-            updates_.block_queued[update.index >> rate_tree::base_level] = false;
-        }
-        rate_tree_->update_rates(updates_.blocks);
-    }
-
-    template <class Model_>
-    void Simulation<Model_>::collect_affected_site(lattice::Index index)
-    {
-        if (not updates_.site_queued[index])
-            updates_.queue_site(index);
-    }
-
-    template <class Model_>
-    auto Simulation<Model_>::collect_affected_shells(std::span<lattice::Index const> sites,
-        std::span<lattice::NeighborRange const> neighborhoods)
-    {
-        std::array<std::size_t, Model::invalidation_hops + 1> shell_ends{};
-        for (auto site : sites)
-            collect_affected_site(site);
-        shell_ends[0] = updates_.sites.size();
-
-        if constexpr (Model::invalidation_hops > 0)
-        {
-            // Seed all endpoints before expanding any of them, so the first
-            // visit is always at the minimum distance from the changed sites.
-            for (auto neighbors : neighborhoods)
-                for (auto neighbor : neighbors)
-                    collect_affected_site(neighbor);
-            shell_ends[1] = updates_.sites.size();
-
-            for (std::size_t shell{ 2 }; shell <= Model::invalidation_hops; ++shell)
-            {
-                for (auto i{ shell_ends[shell - 2] }; i < shell_ends[shell - 1]; ++i)
-                {
-                    const auto site{ updates_.sites[i] };
-                    for (auto neighbor : microstate_.geometry().neighbors(site))
-                        collect_affected_site(neighbor);
-                }
-                shell_ends[shell] = updates_.sites.size();
-            }
-        }
-        return shell_ends;
+        affected_sites_.template visit<Model::invalidation_hops, Model::uniform_invalidation,
+            partial_invalidation>(sites, neighborhoods, microstate_.geometry(), update_site);
     }
 
     template <class Model_>
@@ -243,9 +151,9 @@ namespace kmc
         const auto new_rate{ update_site_classes<shell>(index, neighbors) };
 
         if (new_rate != old_rate)
-            updates_.queue_block(index);
+            affected_blocks_.add(index);
         if constexpr (not partial_invalidation)
-            updates_.site_queued[index] = false;
+            affected_sites_.release(index);
     }
 
     template <class Model_>
@@ -280,13 +188,7 @@ namespace kmc
                     if (not neighbors)
                         neighbors = microstate_.geometry().neighbors(index);
                     if (not dirty_slots)
-                    {
-                        dirty_slots = 0;
-                        const auto count{ std::min<std::size_t>(64, neighbors->size()) };
-                        for (SlotId slot{}; slot < count; ++slot)
-                            if (updates_.site_queued[(*neighbors)[slot]])
-                                *dirty_slots |= std::uint64_t{ 1 } << slot;
-                    }
+                        dirty_slots = affected_sites_.dirty_slots(*neighbors);
 
                     total += update_process_slots<true>(process, id, site, index,
                         eligible, was_eligible, neighbors, *dirty_slots);
@@ -492,9 +394,9 @@ namespace kmc
         for (lattice::Index index{}; index < source_eligible_.size(); ++index)
         {
             update_site_classes(index);
-            updates_.site_queued[index] = false;
+            affected_sites_.release(index);
         }
-        std::fill(updates_.block_queued.begin(), updates_.block_queued.end(), false);
+        affected_blocks_.reset();
 
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         for (std::size_t index{}; index < source_eligible_.size(); index += block_size)
