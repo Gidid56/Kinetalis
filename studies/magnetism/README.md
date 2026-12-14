@@ -49,7 +49,7 @@ model.hamiltonian().set_energy_parameters(energy_parameter::chiral);
 model.set_magnetic_field(1_T);
 ~~~
 
-Ising spins are embedded along z (DMI vanishes); XY spins are embedded in the xy plane. DMI requires retained positions for non-Ising spins and uses the same nearest-neighbor graph as exchange, without storing per-bond vectors. The local energy difference scales with coordination number; the field and anisotropy are single-site terms. These parameters are illustrative rather than material-specific.
+Ising spins are embedded along z (DMI vanishes); XY spins are embedded in the xy plane. DMI uses optional immutable unit bond directions shared by topology stencils; Cartesian positions are not required for energy evaluation. The Classical Hamiltonian requests this geometry data, while the exchange-only Hamiltonian needs connectivity alone. Exchange and DMI contributions are accumulated in a single neighbor traversal, using the scalar triple-product identity for local energy differences. Zeeman and anisotropy differences are evaluated directly. The local energy difference scales with coordination number; the field and anisotropy are single-site terms. These parameters are illustrative rather than material-specific.
 
 ## Setups and analysis plans
 

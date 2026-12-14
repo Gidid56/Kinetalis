@@ -198,6 +198,8 @@ namespace
         auto setup = magnetic::setups::random(model, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
+        ut::expect(not sim.microstate().geometry().has_positions());
+        ut::expect(sim.microstate().geometry().has_bond_directions());
         auto plan = magnetic::analysis::plans::statistics<Model>({});
         plan.template add<simulation::limit::Attempts>().set_limit(100);
         ut::expect(sim.run(plan) == simulation::Status::analysed);
@@ -213,7 +215,7 @@ namespace
             using Simulation = magnetic::Simulation<Model>;
             static_assert(Model::geometry_storage == lattice::geometry::Storage::none);
             static_assert(magnetic::Model<spin::Heisenberg, Classical>::geometry_storage ==
-                lattice::geometry::Storage::positions);
+                lattice::geometry::Storage::bond_directions);
             const Model model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
             auto setup{magnetic::setups::random(model, specification())};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
@@ -230,6 +232,48 @@ namespace
             const auto observed{plan.get<metropolis::Energy>().total()};
             const auto actual{sim.model().energy(sim.microstate())};
             ut::expect(std::abs((actual - observed).value()) < 1.e-28);
+        };
+
+        "chiral Hamiltonian agrees with direct position-based bond evaluation"_test = [] {
+            using Model = magnetic::Model<spin::Heisenberg, Classical>;
+            const auto parameters{magnetic::energy_parameter::chiral};
+            const Classical h{parameters, {1., 2., 3.}};
+            const magnetic::MagneticField field{-2_T, {1., -2., 3.}};
+            auto direct_energy = [&](auto const& state) {
+                Energy total{};
+                auto const& geometry{state.geometry()};
+                for (Index i{}; i < state.size(); ++i)
+                {
+                    const auto spin{microstate::spin::precise(state.spin(i))};
+                    total -= parameters.anisotropy * spin.dot(h.axis()).square()
+                        + h.zeeman_energy(field) * spin.dot(field.direction());
+                    for (auto j : lattice::forward_neighbors(geometry, i))
+                    {
+                        const auto other{microstate::spin::precise(state.spin(j))};
+                        const Classical::Direction bond{geometry.displacement(i, j).normalized()};
+                        total -= parameters.exchange * spin.dot(other)
+                            + parameters.dmi * bond.dot(spin.cross(other));
+                    }
+                }
+                return total;
+            };
+            for (bool periodic : {false, true})
+            {
+                Model::Microstate state{specification(periodic)};
+                simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
+                state.fill(rng);
+                const Model model{50_K, h};
+                for (unsigned i{}; i < 30; ++i)
+                {
+                    const auto before{direct_energy(state)};
+                    ut::expect(std::abs(((h.energy(state, field) - before) / Energy{1_meV}).value()) < 1.e-8);
+                    const auto proposal{model.propose(state, rng)};
+                    const auto delta{h.energy_change(state, proposal.index, proposal.value, field)};
+                    model.execute(state, proposal);
+                    const auto after{direct_energy(state)};
+                    ut::expect(std::abs(((after - before - delta) / Energy{1_meV}).value()) < 1.e-8);
+                }
+            }
         };
 
         "anisotropic exchange local differences agree with full energy"_test = [] {

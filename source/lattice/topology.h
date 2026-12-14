@@ -7,6 +7,7 @@
 #include <ranges>
 #include <span>
 #include <cassert>
+#include <utility>
 
 namespace lattice
 {
@@ -69,6 +70,23 @@ public:
         return {index, stencils_[stencil_ids_[index]]};
     }
 
+    // Both ranges share the same ordered stencil and remain valid for the
+    // lifetime of the geometry. Only direction-aware callers pay for lookup.
+    auto neighbors_with_directions(Index index) const
+    {
+        assert(index < size() and not directions_.empty());
+        const auto id{stencil_ids_[index]};
+        return std::pair{NeighborRange{index, stencils_[id]},
+            std::span<BondDirection const>{directions_[id]}};
+    }
+
+    std::size_t stored_bond_direction_count() const noexcept
+    {
+        std::size_t count{};
+        for (auto const& directions : directions_) count += directions.size();
+        return count;
+    }
+
     std::size_t degree(Index index) const
     {
         assert(index < size());
@@ -82,9 +100,11 @@ private:
     Topology() = default;
     using Stencil = std::vector<Index>;
     void construct(shape::Parallelepiped const&, std::span<Coordinate const>,
-        Cell const&, std::span<Index const>, std::size_t site_count, math::Axis, Distance);
+        Cell const&, std::span<Index const>, std::size_t site_count, math::Axis, Distance,
+        bool retain_directions, CoordinateBasis const& alignment);
 
     std::vector<Stencil> stencils_;
+    std::vector<std::vector<BondDirection>> directions_;
     utility::CompactIndices stencil_ids_;
     std::optional<std::size_t> uniform_degree_;
     std::map<std::size_t, std::size_t> degree_histogram_;

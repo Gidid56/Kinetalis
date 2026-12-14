@@ -15,7 +15,7 @@ namespace studies::magnetism::hamiltonian
     class Classical
     {
     public:
-        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
+        static constexpr auto geometry_storage{lattice::geometry::Storage::bond_directions};
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 
@@ -72,45 +72,70 @@ namespace studies::magnetism::hamiltonian
             const auto old{direction(state.spin(index))};
             const auto next{direction(trial)};
             const auto difference{next - old};
-            const auto zeeman = zeeman_energy(field);
-            auto delta{exchange_energy_change(state, index, trial, parameters_.exchange) +
-                onsite(next, field.direction(), zeeman) - onsite(old, field.direction(), zeeman)};
+            const auto zeeman{zeeman_energy(field)};
+            Energy delta{};
+            if (parameters_.anisotropy != Energy{})
+                delta -= parameters_.anisotropy * (next.dot(axis_).square() - old.dot(axis_).square());
+            if (zeeman != Energy{})
+                delta -= zeeman * difference.dot(field.direction());
+
+            // Both bond contributions are linear in the spin change.
+            // s_j x r_ij gives the DMI contribution to the local field.
+            Direction exchange{}, dmi{};
             if constexpr (not std::same_as<typename State_::Value, microstate::spin::Ising>)
                 if (parameters_.dmi != Energy{})
                 {
-                    physics::Factor sum{};
-                    for (auto neighbor : state.geometry().neighbors(index))
-                        sum += bond_direction(state.geometry(), index, neighbor)
-                            .dot(difference.cross(direction(state.spin(neighbor))));
-                    delta -= parameters_.dmi * sum;
+                    const auto [neighbors, bonds]{state.geometry().neighbors_with_directions(index)};
+                    for (std::size_t slot{}; slot < neighbors.size(); ++slot)
+                    {
+                        const auto spin{direction(state.spin(neighbors[slot]))};
+                        exchange += spin;
+                        dmi += spin.cross(bonds[slot]);
+                    }
+                    return delta - parameters_.exchange * difference.dot(exchange)
+                        - parameters_.dmi * difference.dot(dmi);
                 }
+
+            if (parameters_.exchange != Energy{})
+            {
+                for (auto neighbor : state.geometry().neighbors(index))
+                    exchange += direction(state.spin(neighbor));
+                delta -= parameters_.exchange * difference.dot(exchange);
+            }
             return delta;
         }
 
         Energy energy(microstate::IsSpinMicrostate auto const& state,
             MagneticField const& field = MagneticField{}) const
         {
-            auto total{exchange_energy(state, parameters_.exchange)};
-            const auto zeeman = zeeman_energy(field);
+            Energy total{};
+            using State = std::remove_cvref_t<decltype(state)>;
+            if constexpr (std::same_as<typename State::Value, microstate::spin::Ising>)
+                total = exchange_energy(state, parameters_.exchange);
+            else if (parameters_.dmi == Energy{})
+                total = exchange_energy(state, parameters_.exchange);
+            else
+            {
+                physics::Factor exchange{}, dmi{};
+                for (lattice::Index index{}; index < state.size(); ++index)
+                {
+                    const auto spin{direction(state.spin(index))};
+                    const auto [neighbors, bonds]{state.geometry().neighbors_with_directions(index)};
+                    for (std::size_t slot{}; slot < neighbors.size(); ++slot)
+                    {
+                        if (neighbors[slot] <= index) continue; // Each graph bond once.
+                        const auto other{direction(state.spin(neighbors[slot]))};
+                        exchange += spin.dot(other);
+                        dmi += bonds[slot].dot(spin.cross(other));
+                    }
+                }
+                total = -parameters_.exchange * exchange - parameters_.dmi * dmi;
+            }
+
+            const auto zeeman{zeeman_energy(field)};
             if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
                     total += onsite(direction(spin), field.direction(), zeeman);
-
-            using State = std::remove_cvref_t<decltype(state)>;
-            if constexpr (not std::same_as<typename State::Value, microstate::spin::Ising>)
-                if (parameters_.dmi != Energy{})
-                {
-                    physics::Factor sum{};
-                    for (std::size_t i{}; i < state.size(); ++i)
-                    {
-                        const auto index{static_cast<lattice::Index>(i)};
-                        const auto spin{direction(state.spin(index))};
-                        for (auto neighbor : lattice::forward_neighbors(state.geometry(), index))
-                            sum += bond_direction(state.geometry(), index, neighbor)
-                                .dot(spin.cross(direction(state.spin(neighbor))));
-                    }
-                    total -= parameters_.dmi * sum;
-                }
             return total;
         }
 
@@ -119,16 +144,6 @@ namespace studies::magnetism::hamiltonian
         static Direction direction(Value_ const& spin)
         {
             return microstate::spin::cartesian(microstate::spin::precise(spin));
-        }
-
-        static Direction bond_direction(lattice::Geometry const& geometry,
-            lattice::Index from, lattice::Index to)
-        {
-            // Canonical orientation also enforces antisymmetry for minimum-image ties.
-            const auto forward = from < to;
-            const auto displacement{forward ? geometry.displacement(from, to) : geometry.displacement(to, from)};
-            const Direction result{displacement.normalized()};
-            return forward ? result : -result;
         }
 
         Energy onsite(Direction const& spin, Direction const& field_direction, Energy zeeman) const

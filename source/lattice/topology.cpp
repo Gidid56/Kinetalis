@@ -59,10 +59,16 @@ namespace
         auto operator[](std::size_t coordinate) const { return ids_[coordinate]; }
     };
 
-    struct Bond { CellOffset offset; std::size_t basis; };
+    struct Bond
+    {
+        CellOffset offset;
+        std::size_t basis;
+        BondDirection direction{};
+    };
 
     auto neighbor_shifts(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,
-        Cell const& cells, math::Axis periodic, Distance cutoff)
+        Cell const& cells, math::Axis periodic, Distance cutoff,
+        bool retain_directions, CoordinateBasis const& alignment)
     {
         std::vector<std::vector<Bond>> bonds(basis.size());
         CellOffset radius{};
@@ -82,7 +88,10 @@ namespace
                     const auto delta{tile.vectors().transpose_dot(
                         basis[target_basis] - basis[source_basis] + shift.to<double>())};
                     if (delta.norm_squared() > cutoff_squared) continue;
-                    bonds[source_basis].push_back({shift, target_basis});
+                    Bond bond{shift, target_basis};
+                    if (retain_directions)
+                        bond.direction = BondDirection{alignment.dot(delta).normalized()};
+                    bonds[source_basis].push_back(bond);
                     reach = max(reach, abs(shift).to<std::size_t>());
                 }
         return std::pair{std::move(bonds), reach};
@@ -91,9 +100,11 @@ namespace
 
 void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate const> basis,
     Cell const& cells, std::span<Index const> mapping,
-    std::size_t site_count, math::Axis periodic, Distance cutoff)
+    std::size_t site_count, math::Axis periodic, Distance cutoff,
+    bool retain_directions, CoordinateBasis const& alignment)
 {
-    auto const [bonds, reach]{neighbor_shifts(tile, basis, cells, periodic, cutoff)};
+    auto const [bonds, reach]{neighbor_shifts(tile, basis, cells, periodic, cutoff,
+        retain_directions, alignment)};
     constexpr auto missing{std::numeric_limits<Index>::max()};
     const auto basis_count{basis.size()};
 
@@ -102,17 +113,24 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
         return mapping.empty() ? candidate : mapping[candidate];
     };
 
+    // Offset equality alone does not identify physical bonds in a packed
+    // partial domain. Include ordered directions in the key when requested.
+    using StencilKey = std::pair<Stencil, std::vector<BondDirection>>;
     auto stencil = [&](Cell const& source, std::size_t basis_index) {
-        Stencil offsets;
+        StencilKey result;
+        auto& [offsets, directions]{result};
         const auto source_index{site_index(source, basis_index)};
         for (auto const& bond : bonds[basis_index])
             if (auto target{neighbor(source, bond.offset, cells, periodic)})
             {
                 const auto target_index{site_index(*target, bond.basis)};
                 if (target_index != missing and target_index != source_index)
+                {
                     offsets.push_back(target_index - source_index);
+                    if (retain_directions) directions.push_back(bond.direction);
+                }
             }
-        return offsets;
+        return result;
     };
 
     // Complete cells share representatives away from the boundary. With a
@@ -122,8 +140,8 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     })};
     const auto class_counts{axis_classes.transform(&AxisClasses::size)};
 
-    // Intern equal offset lists, including those from distinct basis sites.
-    std::map<Stencil, Index> unique_stencils;
+    // Intern equal offset lists (and directions, when retained).
+    std::map<StencilKey, Index> unique_stencils;
     std::vector<Index> class_stencil_ids;
     class_stencil_ids.reserve(class_counts.product() * basis_count);
     for (auto cell_class : class_counts.cartesian_range())
@@ -144,10 +162,13 @@ void Topology::construct(shape::Parallelepiped const& tile, std::span<Coordinate
     }
 
     stencils_.resize(unique_stencils.size());
+    if (retain_directions) directions_.resize(unique_stencils.size());
     while (not unique_stencils.empty())
     {
         auto entry{unique_stencils.extract(unique_stencils.begin())};
-        stencils_[entry.mapped()] = std::move(entry.key());
+        stencils_[entry.mapped()] = std::move(entry.key().first);
+        if (retain_directions)
+            directions_[entry.mapped()] = std::move(entry.key().second);
     }
 
     // Store only compact IDs for retained sites, and count stencil populations.

@@ -42,6 +42,7 @@ public:
     bool has_storage(geometry::Storage required) const noexcept { return (storage() & required) == required; }
     bool has_positions() const noexcept { return has_storage(geometry::Storage::positions); }
     bool has_basis_indices() const noexcept { return has_storage(geometry::Storage::basis_indices); }
+    bool has_bond_directions() const noexcept { return has_storage(geometry::Storage::bond_directions); }
     std::size_t stored_position_count() const noexcept { return positions_.size(); }
     std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
@@ -77,6 +78,11 @@ public:
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }
+    auto neighbors_with_directions(Index index) const
+    {
+        assert(has_bond_directions());
+        return topology_.neighbors_with_directions(index);
+    }
 
     Site center_site() const;
     DisplacementVector displacement(Position const& from, Position const& to) const;
@@ -91,7 +97,7 @@ private:
     SiteMapping construct_sites(shape::Parallelepiped const& tile,
         Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
         std::span<Index const> originals);
-    void align();
+    CoordinateBasis align();
 
     Specification const specification_;
     geometry::Storage const storage_;

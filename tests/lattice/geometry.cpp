@@ -21,8 +21,8 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    static_assert((lattice::geometry::Storage::positions | lattice::geometry::Storage::basis_indices) ==
-        lattice::geometry::Storage::all);
+    static_assert((lattice::geometry::Storage::positions | lattice::geometry::Storage::basis_indices |
+        lattice::geometry::Storage::bond_directions) == lattice::geometry::Storage::all);
     static_assert((lattice::geometry::Storage::all & lattice::geometry::Storage::positions) ==
         lattice::geometry::Storage::positions);
     static_assert((lattice::geometry::Storage::positions & lattice::geometry::Storage::basis_indices) ==
@@ -168,7 +168,7 @@ namespace
 
     void check_stencils(Specification const& specification)
     {
-        Geometry full{specification};
+        Geometry full{specification, geometry::Storage::positions | geometry::Storage::basis_indices};
         Geometry compact{specification, geometry::Storage::none};
         check_neighbor_graph(full);
         ut::expect(full.size() == compact.size());
@@ -178,7 +178,63 @@ namespace
             ut::expect(std::ranges::equal(full.neighbors(site.index()), compact.neighbors(site.index())));
     }
 
+    void check_bond_directions(Specification const& specification)
+    {
+        Geometry reference{specification, geometry::Storage::positions};
+        Geometry geometry{specification, geometry::Storage::bond_directions};
+        ut::expect(not geometry.has_positions());
+        ut::expect(not geometry.has_basis_indices());
+        ut::expect(geometry.has_bond_directions());
+        ut::expect(reference.topology().stored_bond_direction_count() == 0u);
+        ut::expect(reference.size() == geometry.size());
+        for (auto site : geometry.sites())
+        {
+            const auto index{site.index()};
+            const auto [neighbors, directions]{geometry.neighbors_with_directions(index)};
+            ut::expect(std::ranges::equal(neighbors, reference.neighbors(index)));
+            ut::expect(neighbors.size() == directions.size());
+            for (std::size_t slot{}; slot < neighbors.size(); ++slot)
+            {
+                const auto target{neighbors[slot]};
+                const BondDirection expected{reference.displacement(index, target).normalized()};
+                const auto error{(directions[slot] - expected).norm().value()};
+                ut::expect(error < 1.e-10);
+                const auto [reverse, reverse_directions]{geometry.neighbors_with_directions(target)};
+                const auto it{std::ranges::find(reverse, index)};
+                ut::expect(it != reverse.end());
+                if (it != reverse.end())
+                {
+                    const auto reverse_slot{static_cast<std::size_t>(std::ranges::distance(reverse.begin(), it))};
+                    ut::expect((directions[slot] + reverse_directions[reverse_slot]).norm().value() < 1.e-12);
+                }
+            }
+        }
+    }
+
     ut::suite<"lattice.geometry"> geometry_tests = [] {
+        "shared bond directions match position-based displacements"_test = [] {
+            using enum math::Axis;
+            for (auto periodic : {none, x | y, x | y | z})
+                for (auto orientation : {MillerIndices::unit_z(), MillerIndices{1, 1, 1}})
+                    check_bond_directions(Specification{
+                        .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                        .orientation = orientation,
+                        .scale = Coordinate::all(4.), .periodic_boundaries = periodic
+                    });
+            check_bond_directions(Specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate{3.5, 2.75, 4.}, .periodic_boundaries = z
+            });
+            Geometry bulk{Specification{
+                .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                .scale = Coordinate::all(20.), .periodic_boundaries = x | y | z
+            }, geometry::Storage::bond_directions};
+            ut::expect(bulk.topology().stored_bond_direction_count() ==
+                12 * bulk.topology().stencil_count());
+            ut::expect(bulk.topology().stencil_count() < 256u);
+            ut::expect(bulk.topology().stencil_id_storage_bytes() == bulk.size());
+        };
+
         "offset stencils match geometric search for regular and oriented cells"_test = [] {
             using enum math::Axis;
             for (auto periodic : {math::Axis::none, x | y, x | y | z})

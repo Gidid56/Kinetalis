@@ -86,8 +86,9 @@ Geometry::Geometry(Specification specification, geometry::Storage storage)
     const auto cells{cell_counts(factors, rectangular, cutoff)};
     auto const [basis, originals]{enumerate_basis(unit_cell(), shape_, tile, has_basis_indices())};
     auto const [mapping, count]{construct_sites(tile, cells, factors, basis, originals)};
-    if (rectangular) align();
-    topology_.construct(tile, basis, cells, mapping, count, periodic_boundaries(), cutoff);
+    const auto alignment{rectangular ? align() : CoordinateBasis::identity()};
+    topology_.construct(tile, basis, cells, mapping, count, periodic_boundaries(), cutoff,
+        has_bond_directions(), alignment);
 }
 
 Cell Geometry::cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const
@@ -150,12 +151,13 @@ Geometry::SiteMapping Geometry::construct_sites(shape::Parallelepiped const& til
     return {std::move(mapping), complete ? candidates : next};
 }
 
-void Geometry::align()
+CoordinateBasis Geometry::align()
 {
     const auto transform{shape_.reciprocal_basis().normalized_rows().values()};
     for (auto& position : positions_)
         position = shape_.center() + transform.dot(position - shape_.center());
     shape_.set_vectors(CoordinateBasis::identity() * shape_.parameters());
+    return transform;
 }
 
 DisplacementVector Geometry::displacement(Position const& from, Position const& to) const

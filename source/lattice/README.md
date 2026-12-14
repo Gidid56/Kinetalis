@@ -49,7 +49,7 @@ Construction
 only generates these arrays when requested. Site access requires a valid index
 and the requested data to have been retained. These preconditions are asserted
 in debug builds, without runtime checks in release builds. Use `has_positions()`
-and `has_basis_indices()` to check availability.
+and `has_basis_indices()` to check availability. Optional `geometry::Storage::bond_directions` retains double-precision unit directions in the shared topology stencils, independently of Cartesian positions. `has_bond_directions()` checks availability; `neighbors_with_directions(index)` returns the ordered neighbor range and the matching span of directions.
 
 ~~~cpp
 #include "lattice/geometry.h"
@@ -85,7 +85,7 @@ original center is retained. Rectangular boxes align with the Cartesian axes.
 Topology stores relative neighbor offsets in shared stencils and one compact stencil
 identifier per site. Complete cells reuse representative neighborhoods away from
 boundaries. Fractional open cells resolve packed site addresses individually.
-Equal offset lists share a stencil in either case. Identifiers use the smallest
+Equal offset lists share a stencil in either case; when directions are requested, the ordered unit directions must also agree. Directions are computed from local computational-cell displacements and transformed into the realized Cartesian frame before interning. Periodic axes exceed twice the cutoff, so every retained bond has an unambiguous local image. No per-site direction array is stored. Identifiers use the smallest
 unsigned integer width that accommodates the stencil count.
 No Hilbert ordering or per-site spatial neighbor search is needed.
 
