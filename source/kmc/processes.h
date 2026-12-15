@@ -20,8 +20,6 @@
 
 namespace kmc
 {
-    enum class SlotLayout { site, neighbor };
-
     template <class Process_, class Microstate_>
     concept IsProcess = requires(Process_ const& process, Microstate_& microstate, Microstate_ const& state,
         lattice::Index source, std::span<lattice::Neighborhood const> sites)
@@ -117,9 +115,10 @@ namespace kmc
     template <class Kinetics_, class Process_>
     constexpr bool partial_invalidation()
     {
-        if constexpr (Process_::slot_layout == SlotLayout::neighbor and
-            requires { Process_::source_invalidation_hops;
-                Kinetics_::template rate_invalidation_hops<Process_>; })
+        if constexpr (Process_::slot_layout != SlotLayout::neighbor)
+            return false;
+        else if constexpr (requires { Process_::source_invalidation_hops;
+            Kinetics_::template rate_invalidation_hops<Process_>; })
         {
             constexpr auto rate_source = [] {
                 if constexpr (requires { Kinetics_::template rate_source_invalidation_hops<Process_>; })

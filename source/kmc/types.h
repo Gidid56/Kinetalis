@@ -37,6 +37,7 @@ namespace kmc
     class Kinetics;
     template <class Microstate_, class Kinetics_, class Processes_> class Model;
 
+    enum class SlotLayout { site, neighbor };
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 

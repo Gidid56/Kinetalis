@@ -1,8 +1,10 @@
 #pragma once
 #include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 #include "types.h"
+#include "kmc/types.h"
 #include "kmc/event.h"
 #include "microstate/element/elements.h"
 #include "event.h"
