@@ -3,6 +3,8 @@
 #include <boost/ut.hpp>
 #include <format>
 #include <cstdint>
+#include <optional>
+#include <stdexcept>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -24,6 +26,27 @@ namespace
     static_assert(magic_enum::enum_contains<TestFlags, magic_enum::as_flags<>>(TestFlags::high));
 
     ut::suite<"utility.enums"> enum_tests = [] {
+        "make_array initializes named entries and value-initializes the rest"_test = [] {
+            constexpr auto values{ enums::make_array<IndexFlags, int>({
+                { IndexFlags::second, 8 }, { IndexFlags::none, 3 }
+            }) };
+            static_assert(values[IndexFlags::second] == 8);
+            static_assert(values[IndexFlags::none] == 3);
+            static_assert(values[IndexFlags::first] == 0);
+            static_assert(values[IndexFlags::all] == 0);
+
+            constexpr auto optional{ enums::make_array<IndexFlags, std::optional<int>>({
+                { IndexFlags::all, 0 }
+            }) };
+            static_assert(optional[IndexFlags::all].has_value());
+            static_assert(*optional[IndexFlags::all] == 0);
+            static_assert(not optional[IndexFlags::none].has_value());
+
+            ut::expect(ut::throws<std::out_of_range>([] {
+                (void)enums::make_array<IndexFlags, int>({ { static_cast<IndexFlags>(9), 1 } });
+            }));
+        };
+
         "selected flags include high bits and exclude zero"_test = [] {
             using enum TestFlags;
             auto flags{ enums::selected_flags(low | high) };

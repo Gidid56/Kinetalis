@@ -122,7 +122,7 @@ namespace
 
         "Erlebacher preset reproduces unclamped constant-prefactor rates"_test = [] {
             static_assert(kinetics::parameters::erlebacher.reference_potential == (0_V).as<ElectricPotential>());
-            static_assert(kinetics::parameters::erlebacher.solvation_energy == 0.75_eV);
+            static_assert(kinetics::parameters::erlebacher.solvation_energy == Energy{});
             static_assert(kinetics::parameters::erlebacher.charge_transfer_coefficient == 1);
             static_assert(not kinetics::parameters::erlebacher.prefactors[study::dealloying::Event::deposition].has_value());
             static_assert(not kinetics::parameters::erlebacher.clamp_activation_energy);
@@ -219,6 +219,24 @@ namespace
             expect_rate(model.rate(descriptor), full_rate / 2u);
             model.set_concentration(0_mol / 1_l);
             ut::expect(model.rate(descriptor) == Rate{});
+        };
+
+        "deposition requires a positive solvation energy"_test = [] {
+            kinetics::LinearBondBreaking model;
+            model.set(kinetics::parameters::erlebacher);
+            const kinetics::LinearBondBreaking::Descriptor descriptor{
+                study::dealloying::Event::deposition, Ag, 0 };
+            ut::expect(ut::throws<std::domain_error>([&] {
+                (void)model.rate(descriptor);
+            }));
+
+            auto parameters{ kinetics::parameters::erlebacher };
+            parameters.solvation_energy = 0.75_eV;
+            model.set(parameters);
+            ut::expect(model.rate(descriptor) > Rate{});
+
+            parameters.solvation_energy = -0.1_eV;
+            ut::expect(ut::throws<std::domain_error>([&] { model.set(parameters); }));
         };
 
         "invalid explicit rate prefactors are rejected"_test = [] {

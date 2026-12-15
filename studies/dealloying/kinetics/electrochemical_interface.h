@@ -24,13 +24,15 @@ namespace study::dealloying::kinetics
         static constexpr auto standard_concentration{ 1_mol / 1_l };
         struct Parameters
         {
+            using Prefactors = enums::array<Event, std::optional<Rate>>;
+
             ElectricPotential reference_potential{};
             Energy solvation_energy{};
             Fraction charge_transfer_coefficient{};
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
-            enums::array<Event, std::optional<Rate>> prefactors{};
+            Prefactors prefactors{};
         };
 
         ElectrochemicalInterface();

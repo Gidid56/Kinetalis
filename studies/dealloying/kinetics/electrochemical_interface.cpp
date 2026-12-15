@@ -25,7 +25,7 @@ ElectrochemicalInterface::ElectrochemicalInterface()
 
 void ElectrochemicalInterface::validate(Parameters const& parameters)
 {
-    parameters.solvation_energy.validate<physics::Domain::positive>();
+    parameters.solvation_energy.validate<physics::Domain::non_negative>();
     parameters.charge_transfer_coefficient.validate();
     for (auto const& prefactor : parameters.prefactors)
         if (prefactor)
@@ -86,6 +86,8 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(Event type, Energy latt
         case Event::dissolution:
             return lattice_barrier - alpha * e * (E - E_0);
         case Event::deposition:
+            // A deposition rate requires an explicitly positive solvation energy.
+            electrochemical_parameters_.solvation_energy.validate<physics::Domain::positive>();
             return electrochemical_parameters_.solvation_energy + physics::complement(alpha) * e * (E - E_0);
         default: throw std::logic_error{ "Activation Gibbs energy is not defined for event." };
     }
