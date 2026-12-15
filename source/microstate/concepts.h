@@ -32,5 +32,6 @@ namespace microstate
     {
         microstate.spin(index);
         microstate.spins();
+        { microstate.magnetic_moment() } -> std::same_as<physics::quantity::MagneticMoment>;
     };
 }

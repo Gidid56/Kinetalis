@@ -133,11 +133,14 @@ namespace
         using Sim = magnetic::Simulation<Model_>;
         using Value = typename Model_::Value;
         const Model_ model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
-        auto aligned = magnetic::setup::aligned(model, magnetic::setup::fcc(1200_pm));
-        auto random = magnetic::setup::random(model, magnetic::setup::fcc(1200_pm));
+        const auto moment{2. * physics::constant::bohr_magneton};
+        auto aligned = magnetic::setup::aligned(model, magnetic::setup::fcc(1200_pm), {}, moment);
+        auto random = magnetic::setup::random(model, magnetic::setup::fcc(1200_pm), moment);
         random.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         Sim ordered{aligned}, disordered{random}, reference{random};
         ut::expect(ordered.microstate().size() > 0u);
+        ut::expect(ordered.microstate().magnetic_moment() == moment);
+        ut::expect(disordered.microstate().magnetic_moment() == moment);
         ut::expect(ordered.model().temperature() == model.temperature());
         for (std::size_t i{}; i < ordered.microstate().size(); ++i)
         {
@@ -246,7 +249,8 @@ namespace
                 {
                     const auto spin{microstate::spin::precise(state.spin(i))};
                     total -= parameters.anisotropy * spin.dot(h.axis()).square()
-                        + h.zeeman_energy(field) * spin.dot(field.direction());
+                        + physics::equation::magnetism::zeeman_energy(state.magnetic_moment(), field.strength())
+                            * spin.dot(field.direction());
                     for (auto j : lattice::forward_neighbors(geometry, i))
                     {
                         const auto other{microstate::spin::precise(state.spin(j))};
@@ -402,9 +406,9 @@ namespace
         "external magnetic fields vary independently of intrinsic interactions and moment"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             Model model{100_K};
-            model.hamiltonian().set_magnetic_moment(2. * physics::constant::bohr_magneton);
             model.set_magnetic_field(1_T);
-            Model::Microstate state{specification()};
+            const auto moment{2. * physics::constant::bohr_magneton};
+            Model::Microstate state{specification(), moment};
             const auto coefficient = physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
             ut::expect(model.hamiltonian().energy(state) == Energy{});
@@ -414,13 +418,18 @@ namespace
             reverse.set_magnetic_field(-1_T);
             ut::expect(std::abs(((reverse.energy(state) + model.energy(state)) / Energy{1_meV}).value()) < 1.e-9);
             ut::expect(model.magnetic_field().strength() == 1_T);
-            ut::expect(reverse.hamiltonian().magnetic_moment() == model.hamiltonian().magnetic_moment());
+            ut::expect(state.magnetic_moment() == moment);
+            Model::Microstate nonmagnetic{state.shared_geometry(), physics::quantity::MagneticMoment{}};
+            ut::expect(model.energy(nonmagnetic) == Energy{});
+            ut::expect(model.energy_change(nonmagnetic, {0, spin::Heisenberg::unit_x()}) == Energy{});
+            ut::expect(std::abs(((model.energy_change(state, {0, spin::Heisenberg::unit_x()}) - coefficient)
+                / Energy{1_meV}).value()) < 1.e-12);
             ut::expect(reverse.temperature() == model.temperature());
             ut::expect(ut::throws<std::invalid_argument>([] {
                 magnetic::MagneticField invalid{1_T, {}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                model.hamiltonian().set_magnetic_moment(-physics::constant::bohr_magneton);
+                state.set_magnetic_moment(-physics::constant::bohr_magneton);
             }));
         };
 

@@ -2,7 +2,6 @@
 #include "exchange.h"
 #include "magnetism/magnetic_field.h"
 #include "physics/equations/magnetism.h"
-#include "physics/constants.h"
 #include <concepts>
 #include <stdexcept>
 
@@ -20,12 +19,10 @@ namespace study::magnetism::hamiltonian
         using Direction = math::Vector<3, physics::Factor>;
 
         explicit Classical(EnergyParameter parameters = {},
-            Direction axis = Direction::unit_z(),
-            physics::quantity::MagneticMoment moment = physics::constant::bohr_magneton)
+            Direction axis = Direction::unit_z())
         {
             set(parameters);
             set_anisotropy(axis);
-            set_magnetic_moment(moment);
         }
 
         Classical& set(EnergyParameter parameters)
@@ -45,21 +42,13 @@ namespace study::magnetism::hamiltonian
             return *this;
         }
 
-        Classical& set_magnetic_moment(physics::quantity::MagneticMoment moment)
-        {
-            if (not physics::isfinite(moment) or moment < physics::quantity::MagneticMoment{})
-                throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};
-            moment_ = moment;
-            return *this;
-        }
-
         EnergyParameter const& parameters() const noexcept { return parameters_; }
         Direction const& axis() const noexcept { return axis_; }
-        physics::quantity::MagneticMoment magnetic_moment() const noexcept { return moment_; }
-
-        Energy zeeman_energy(MagneticField const& field) const
+        static Energy zeeman_energy(microstate::IsSpinMicrostate auto const& state,
+            MagneticField const& field)
         {
-            const auto energy = physics::equation::magnetism::zeeman_energy(moment_, field.strength());
+            const auto energy = physics::equation::magnetism::zeeman_energy(
+                state.magnetic_moment(), field.strength());
             if (not physics::isfinite(energy))
                 throw std::invalid_argument{"Zeeman energy must be finite."};
             return energy;
@@ -72,7 +61,7 @@ namespace study::magnetism::hamiltonian
             const auto old{ direction(state.spin(index)) };
             const auto next{ direction(trial) };
             const auto difference{ next - old };
-            const auto zeeman{ zeeman_energy(field) };
+            const auto zeeman{ zeeman_energy(state, field) };
             Energy delta{};
             if (parameters_.anisotropy != Energy{})
                 delta -= parameters_.anisotropy * (next.dot(axis_).square() - old.dot(axis_).square());
@@ -130,7 +119,7 @@ namespace study::magnetism::hamiltonian
                 total = -parameters_.exchange * exchange - parameters_.dmi * dmi;
             }
 
-            const auto zeeman{ zeeman_energy(field) };
+            const auto zeeman{ zeeman_energy(state, field) };
             if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
                     total += onsite(direction(spin), field.direction(), zeeman);
@@ -153,6 +142,5 @@ namespace study::magnetism::hamiltonian
 
         EnergyParameter parameters_{};
         Direction axis_{ Direction::unit_z() };
-        physics::quantity::MagneticMoment moment_{ physics::constant::bohr_magneton };
     };
 }

@@ -21,15 +21,16 @@ namespace study::magnetism::setup
     }
 
     template <class Model_>
-    Setup<Model_> random(Model_ model, lattice::Specification geometry = fcc())
+    Setup<Model_> random(Model_ model, lattice::Specification geometry = fcc(),
+        physics::quantity::MagneticMoment moment = physics::constant::bohr_magneton)
     {
         Setup<Model_> setup;
         setup.name = "random";
         setup.geometry.emplace(std::move(geometry));
         setup.initializer_geometry_storage = lattice::geometry::Storage::none;
         setup.model = std::move(model);
-        setup.initialize = [](lattice::SharedGeometry shared, simulation::RNG& rng) {
-            typename Model_::Microstate state{ std::move(shared) };
+        setup.initialize = [moment](lattice::SharedGeometry shared, simulation::RNG& rng) {
+            typename Model_::Microstate state{ std::move(shared), moment };
             state.fill(rng);
             return state;
         };
@@ -38,15 +39,16 @@ namespace study::magnetism::setup
 
     template <class Model_>
     Setup<Model_> aligned(Model_ model, lattice::Specification geometry = fcc(),
-        std::optional<typename Model_::Value> direction = {})
+        std::optional<typename Model_::Value> direction = {},
+        physics::quantity::MagneticMoment moment = physics::constant::bohr_magneton)
     {
         Setup<Model_> setup;
         setup.name = "aligned";
         setup.geometry.emplace(std::move(geometry));
         setup.initializer_geometry_storage = lattice::geometry::Storage::none;
         setup.model = std::move(model);
-        setup.initialize = [direction](lattice::SharedGeometry shared, simulation::RNG&) {
-            typename Model_::Microstate state{ std::move(shared) };
+        setup.initialize = [direction, moment](lattice::SharedGeometry shared, simulation::RNG&) {
+            typename Model_::Microstate state{ std::move(shared), moment };
             if (direction)
                 state.fill(*direction);
             return state;

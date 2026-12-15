@@ -111,6 +111,29 @@ namespace
             ut::expect(std::ranges::all_of(heisenberg.spins(), [](auto const& value) { return value == spin::Heisenberg::unit_z(); }));
         };
 
+        "homogeneous magnetic moment belongs to each microstate"_test = [] {
+            using Moment = physics::quantity::MagneticMoment;
+            Ising first{specification()};
+            const auto moment{2. * physics::constant::bohr_magneton};
+            Ising second{first.shared_geometry(), moment};
+            ut::expect(first.magnetic_moment() == physics::constant::bohr_magneton);
+            ut::expect(second.magnetic_moment() == moment);
+            first.set_magnetic_moment(Moment{});
+            first.fill(-1);
+            ut::expect(first.magnetic_moment() == Moment{});
+            ut::expect(second.magnetic_moment() == moment);
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                second.set_magnetic_moment(-moment);
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                second.set_magnetic_moment(Moment{std::numeric_limits<double>::infinity()});
+            }));
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                XY invalid{first.shared_geometry(), -moment};
+            }));
+            ut::expect(second.magnetic_moment() == moment);
+        };
+
         "invalid spin values and geometry are rejected"_test = [] {
             Ising ising{specification()};
             XY xy{ising.shared_geometry()};

@@ -54,7 +54,7 @@ The [microstate concepts](concepts.h) define a common geometry interface for mod
 
 ## Spin microstates
 
-`Spins<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two float-backed signed fractions) and `spin::Heisenberg` (three float-backed signed fractions). Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
+`Spins<Value>` associates one spin with each lattice site. The supported representations are `spin::Ising` (signed 8-bit integer, ±1), `spin::XY` (two float-backed signed fractions) and `spin::Heisenberg` (three float-backed signed fractions). The microstate stores one finite, nonnegative magnetic moment magnitude shared by all sites (one Bohr magneton by default). Pass it as the second constructor argument or configure it with `set_magnetic_moment(moment)` during initialization. Spin values are dimensionless orientations; their per-site storage is unchanged. Continuous spins must have finite unit norm to within single-precision rounding tolerance. New states are aligned along +x for XY and +z for Heisenberg; Ising starts at +1.
 
 ~~~cpp
 #include "microstate/spin/spins.h"

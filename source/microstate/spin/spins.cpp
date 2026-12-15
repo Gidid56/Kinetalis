@@ -7,16 +7,18 @@
 namespace microstate
 {
     template <spin::IsValue Spin_>
-    Spins<Spin_>::Spins(lattice::SharedGeometry geometry) : geometry_{ std::move(geometry) }
+    Spins<Spin_>::Spins(lattice::SharedGeometry geometry, MagneticMoment moment)
+        : geometry_{ std::move(geometry) }
     {
         if (not geometry_)
             throw std::invalid_argument{"Spin microstate requires a geometry."};
+        set_magnetic_moment(moment);
         spins_.resize(geometry_->size(), default_spin());
     }
 
     template <spin::IsValue Spin_>
-    Spins<Spin_>::Spins(lattice::Specification specification)
-        : Spins{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
+    Spins<Spin_>::Spins(lattice::Specification specification, MagneticMoment moment)
+        : Spins{ std::make_shared<lattice::Geometry const>(std::move(specification)), moment } {}
 
     template <spin::IsValue Spin_>
     void Spins<Spin_>::fill(Value value)
@@ -76,8 +78,8 @@ std::format_context::iterator std::formatter<microstate::Spins<Value_>>::format(
     constexpr std::string_view representation{
         std::same_as<Value_, microstate::spin::Ising> ? "Ising" :
         std::same_as<Value_, microstate::spin::XY> ? "XY" : "Heisenberg"};
-    return std::format_to(context.out(), "[Spin microstate]\nLabel = {}\nRepresentation = {}\nSpin count = {}\n",
-        state.label(), representation, state.size());
+    return std::format_to(context.out(), "[Spin microstate]\nLabel = {}\nRepresentation = {}\nSpin count = {}\nMagnetic moment = {}\n",
+        state.label(), representation, state.size(), state.magnetic_moment());
 }
 
 template class microstate::Spins<microstate::spin::Ising>;

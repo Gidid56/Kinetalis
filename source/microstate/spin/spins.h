@@ -2,6 +2,8 @@
 #include "lattice/geometry.h"
 #include "microstate/concepts.h"
 #include "simulation/rng.h"
+#include "physics/constants.h"
+#include "physics/functions.h"
 #include <cmath>
 #include <cassert>
 #include <concepts>
@@ -68,9 +70,12 @@ namespace microstate
     public:
         using Value = Spin_;
         using Index = lattice::Index;
+        using MagneticMoment = physics::quantity::MagneticMoment;
 
-        explicit Spins(lattice::SharedGeometry);
-        explicit Spins(lattice::Specification);
+        explicit Spins(lattice::SharedGeometry,
+            MagneticMoment moment = physics::constant::bohr_magneton);
+        explicit Spins(lattice::Specification,
+            MagneticMoment moment = physics::constant::bohr_magneton);
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
@@ -78,6 +83,15 @@ namespace microstate
 
         Value const& spin(Index index) const { assert(index < size()); return spins_[index]; }
         std::span<Value const> spins() const noexcept { return spins_; }
+
+        // All sites share one moment magnitude; spin values remain normalized.
+        MagneticMoment magnetic_moment() const noexcept { return moment_; }
+        void set_magnetic_moment(MagneticMoment moment)
+        {
+            if (not physics::isfinite(moment) or moment < MagneticMoment{})
+                throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};
+            moment_ = moment;
+        }
 
         void set_spin(Index index, Value value) { assert(index < size()); spins_[index] = validated(value); }
         void fill(Value value);
@@ -116,6 +130,7 @@ namespace microstate
 
         lattice::SharedGeometry geometry_;
         std::vector<Value> spins_;
+        MagneticMoment moment_{};
         std::string label_;
     };
 }
