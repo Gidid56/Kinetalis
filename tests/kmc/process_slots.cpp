@@ -293,7 +293,7 @@ namespace
                 using Remove = transition::Removal<Element::Ag, Element::Au>;
                 using Move = transition::Diffusion<Element::Ag, Element::Au>;
                 using AnyRemove = transition::AnyRemoval<Element>;
-                using AnyMove = transition::AnyDiffusion<Element>;
+                using AnyMove = transition::Diffusion<>;
                 static_assert(microstate::IsSpecies<Element::Ag>);
                 static_assert(not microstate::IsSpecies<Element::none>);
                 static_assert(transition::IsSpeciesSet<Element::Ag>);
@@ -311,7 +311,10 @@ namespace
                 static_assert(not transition::IsPairSet<AgAu, AgAu>);
                 static_assert(Remove::slot_count == 1);
                 static_assert(Move::is_exchange and not Move::symmetric);
+                static_assert(AnyMove::is_exchange and not AnyMove::symmetric);
                 static_assert(Move::population_change(Element::Ag) == 0);
+                static_assert(AnyMove::population_change(Element::Ag) == 0);
+                static_assert(AnyMove::population_change(1u) == 0);
                 static_assert(Remove::population_change(Element::Ag, Element::Ag) == -1);
                 static_assert(Remove::population_change(Element::Ag, Element::Au) == 0);
 

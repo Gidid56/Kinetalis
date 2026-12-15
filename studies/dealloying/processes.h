@@ -1,4 +1,5 @@
 #pragma once
+#include <concepts>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -43,27 +44,12 @@ namespace study::dealloying::process
         }
     };
 
-    namespace detail
-    {
-        template <chemistry::Element... species>
-        struct DiffusionTransition
-        {
-            using Type = kmc::transition::Diffusion<species...>;
-        };
-
-        template <>
-        struct DiffusionTransition<>
-        {
-            using Type = kmc::transition::AnyDiffusion<chemistry::Element>;
-        };
-    }
-
     // An empty species selection permits diffusion of every occupied element.
     template <chemistry::Element... species>
-    requires (sizeof...(species) == 0 or kmc::transition::IsSpeciesSet<species...>)
-    struct Diffusion : detail::DiffusionTransition<species...>::Type
+    requires requires { typename kmc::transition::Diffusion<species...>; }
+    struct Diffusion : kmc::transition::Diffusion<species...>
     {
-        using Transition = typename detail::DiffusionTransition<species...>::Type;
+        using Transition = kmc::transition::Diffusion<species...>;
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
         static constexpr std::size_t slot_count{ 12 };
@@ -74,6 +60,10 @@ namespace study::dealloying::process
         Coordination max_source_coordination{ 9 }, min_target_coordination{ 2 };
 
         bool is_candidate(auto const& source) const
+            requires requires {
+                { source.occupation() } -> std::same_as<chemistry::Element>;
+                source.coordination();
+            }
         {
             return Transition::is_candidate(source) and source.coordination() <= max_source_coordination;
         }

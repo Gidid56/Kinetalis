@@ -260,6 +260,7 @@ namespace
 
         "packed diffusion retains species-specific kinetic keys"_test = [] {
             using Packed = process::Diffusion<co, oxygen>;
+            using AnyMove = kmc::transition::Diffusion<>;
             using enum Reaction;
             auto setup{setup::pdo(rate_law::pdo, 8)};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
@@ -268,6 +269,8 @@ namespace
             const lattice::Index source{};
             const auto target{state.geometry().neighbors(source)[0]};
             const kmc::event::Location location{source, target};
+            const std::array endpoints{state.geometry().neighbors(source), state.geometry().neighbors(target)};
+            ut::expect(not AnyMove{}.is_candidate(state.site(source)));
             const PdOKinetics pd;
             const RuO2Kinetics ru;
             const Kinetics basic;
@@ -277,6 +280,8 @@ namespace
                 const auto expected{ species == co ? co_diffusion : oxygen_diffusion };
                 ut::expect(Packed{}.is_candidate(state.site(source)));
                 ut::expect(Packed{}.is_candidate(location, state));
+                ut::expect(AnyMove{}.is_candidate(state.site(source)));
+                ut::expect(AnyMove{}.is_candidate(location, state));
                 ut::expect(basic.classify(Packed{}, state.site(source)) == expected);
                 const auto descriptor{ pd.classify(Packed{}, location, state) };
                 const auto ru_descriptor{ ru.classify(Packed{}, location, state) };
@@ -294,6 +299,11 @@ namespace
                     ut::expect(pd.key(descriptor) == pd.key(pd.classify(process::Diffusion<oxygen>{}, location, state)));
                     ut::expect(ru.key(ru_descriptor) == ru.key(ru.classify(process::Diffusion<oxygen>{}, location, state)));
                 }
+                AnyMove{}.execute(endpoints, state);
+                ut::expect(state.occupation(source) == vacant);
+                ut::expect(state.occupation(target) == species);
+                ut::expect(not AnyMove{}.is_candidate(location, state));
+                state.set_occupation(target, vacant);
             }
         };
 

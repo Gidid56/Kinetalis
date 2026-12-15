@@ -106,7 +106,7 @@ namespace kmc::transition
     namespace detail
     {
         // An empty selection accepts any occupied species of the native type.
-        template <class Occupation_, Occupation_... species>
+        template <class Occupation_, auto... species>
         struct SpeciesSet
         {
             using Occupation = Occupation_;
@@ -126,6 +126,22 @@ namespace kmc::transition
                     return source.is_occupied();
                 else
                     return contains(source.occupation());
+            }
+        };
+
+        // An unrestricted diffusion has no predetermined occupation type.
+        template <>
+        struct SpeciesSet<void>
+        {
+            static constexpr bool contains(auto occupation)
+            {
+                return occupation != microstate::vacancy<decltype(occupation)>;
+            }
+
+            bool is_candidate(auto const& source) const
+                requires requires { { source.is_occupied() } -> std::convertible_to<bool>; }
+            {
+                return source.is_occupied();
             }
         };
 
@@ -153,10 +169,9 @@ namespace kmc::transition
         };
 
         // A selected source determines which occupation exchanges with vacancy.
-        template <class Occupation_, Occupation_... species>
+        template <class Occupation_, auto... species>
         struct DiffusionSet : SpeciesSet<Occupation_, species...>
         {
-            using Occupation = Occupation_;
             using SpeciesSet<Occupation_, species...>::is_candidate;
             static constexpr auto slot_layout{ SlotLayout::neighbor };
             static constexpr std::size_t invalidation_hops{ 1 };
@@ -164,16 +179,20 @@ namespace kmc::transition
             static constexpr bool symmetric{ false };
             static constexpr bool is_exchange{ true };
 
-            static constexpr int population_change(Occupation) { return 0; }
+            static constexpr int population_change(auto) { return 0; }
 
             bool is_candidate(event::Location const& event, auto const& state) const
-                requires std::same_as<decltype(state.site(lattice::Index{}).occupation()), Occupation>
+                requires (std::same_as<Occupation_, void> or
+                    std::same_as<decltype(state.site(lattice::Index{}).occupation()), Occupation_>)
+                and requires { { state.site(lattice::Index{}).is_vacant() } -> std::convertible_to<bool>; }
             {
                 return state.site(event.sites()[1]).is_vacant();
             }
 
             void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
-                requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+                requires (std::same_as<Occupation_, void> or
+                    std::same_as<decltype(state.occupation(lattice::Index{})), Occupation_>)
+                and requires { state.exchange(sites[0], sites[1]); }
             {
                 state.exchange(sites[0], sites[1]);
             }
@@ -183,6 +202,12 @@ namespace kmc::transition
         // to recover the occupation type and the fixed single-species transitions.
         template <auto... species>
         struct SpeciesTransitions;
+
+        template <>
+        struct SpeciesTransitions<>
+        {
+            using Diffusion = DiffusionSet<void>;
+        };
 
         template <auto first, auto... rest>
         struct SpeciesTransitions<first, rest...>
@@ -323,13 +348,12 @@ namespace kmc::transition
         }
     };
 
+    // An empty selection permits any occupied species to exchange with vacancy.
     template <auto... species>
-    requires IsSpeciesSet<species...>
+    requires (sizeof...(species) == 0 or IsSpeciesSet<species...>)
     using Diffusion = typename detail::SpeciesTransitions<species...>::Diffusion;
 
     template <class Occupation_>
     using AnyRemoval = detail::RemovalSet<Occupation_>;
 
-    template <class Occupation_>
-    using AnyDiffusion = detail::DiffusionSet<Occupation_>;
 }
