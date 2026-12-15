@@ -64,10 +64,6 @@ namespace utility
 
         std::uint64_t operator[](std::size_t index) const noexcept
         {
-            // Most lattice stencils and basis identifiers fit in one byte.
-            if (auto const* values = std::get_if<0>(&indices_))
-                return (*values)[index];
-
             return std::visit([index](auto const& values) -> std::uint64_t {
                 return values[index];
             }, indices_);
