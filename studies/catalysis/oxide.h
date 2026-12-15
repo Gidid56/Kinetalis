@@ -30,16 +30,6 @@ namespace study::catalysis
             PairProcess<Diffusion<co>, n>, PairProcess<Diffusion<oxygen>, n>>;
     }
 
-    struct OxideConditions
-    {
-        kmc::Temperature temperature{ 600_K };
-        physics::quantity::Pressure co_pressure{ 1_bar }, oxygen_pressure{ 1_bar };
-        // Reverse CO2 dissociation rates (CO site, O site: br/br, br/other,
-        // other/br, other/other). Open-system default: zero product pressure.
-        std::array<kmc::Rate, 4> co2_dissociation{};
-        std::optional<GasReference> reference;
-    };
-
     // Two site types (basis 0 = bridge; 1 = cus or hollow). Energetics in
     // hundredths of eV encode the published discrete interaction catalog
     // without floating-point hashing or comparisons.
@@ -50,6 +40,16 @@ namespace study::catalysis
         static constexpr auto geometry_storage{ lattice::geometry::Storage::basis_indices };
         using SlotKey = std::conditional_t<pdo, std::uint16_t, std::uint8_t>;
         using Energy = physics::quantity::Energy;
+        struct Parameters
+        {
+            kmc::Temperature temperature{};
+            physics::quantity::Pressure co_pressure{}, oxygen_pressure{};
+            // Reverse CO2 dissociation (CO site, O site: br/br, br/other,
+            // other/br, other/other); zero for an open product reservoir.
+            std::array<kmc::Rate, 4> co2_dissociation{};
+            std::optional<GasReference> reference;
+        };
+
         struct Descriptor
         {
             process::Category category{};
@@ -82,19 +82,24 @@ namespace study::catalysis
         static constexpr int offset{ pdo ? 192 : 256 }, stride{ 512 };
         static_assert(not pdo or (offset >= 5 * 28 and stride - offset > 11 * 28));
 
-        explicit OxideKinetics(OxideConditions conditions = {})
-            : conditions_{ conditions }
+        OxideKinetics();
+        explicit OxideKinetics(Parameters parameters) { set(parameters); }
+
+        OxideKinetics& set(Parameters parameters)
         {
-            set_temperature(conditions.temperature);
-            conditions_.co_pressure.validate<physics::Domain::non_negative>();
-            conditions_.oxygen_pressure.validate<physics::Domain::non_negative>();
-            for (auto rate : conditions_.co2_dissociation)
+            parameters.temperature.validate<physics::Domain::positive>();
+            parameters.co_pressure.validate<physics::Domain::non_negative>();
+            parameters.oxygen_pressure.validate<physics::Domain::non_negative>();
+            for (auto rate : parameters.co2_dissociation)
                 rate.validate();
-            if (conditions_.reference)
+            if (parameters.reference)
             {
-                conditions_.reference->co.validate();
-                conditions_.reference->oxygen.validate();
+                parameters.reference->co.validate();
+                parameters.reference->oxygen.validate();
             }
+            set_temperature(parameters.temperature);
+            conditions_ = std::move(parameters);
+            return *this;
         }
 
         static int binding(SpeciesId species, std::size_t type)
@@ -288,11 +293,27 @@ namespace study::catalysis
             return sum;
         }
 
-        OxideConditions conditions_;
+        Parameters conditions_{};
     };
 
     using RuO2Kinetics = OxideKinetics<false>;
     using PdOKinetics = OxideKinetics<true>;
+    namespace rate_law
+    {
+        template <bool pdo>
+        inline constexpr typename OxideKinetics<pdo>::Parameters oxide_reference{
+            .temperature = 600_K, .co_pressure = 1_bar, .oxygen_pressure = 1_bar};
+        inline constexpr auto ruo2 = [] {
+            auto parameters{oxide_reference<false>};
+            parameters.temperature = 450_K;
+            return parameters;
+        }();
+        inline constexpr auto pdo{oxide_reference<true>};
+    }
+
+    template <bool pdo>
+    inline OxideKinetics<pdo>::OxideKinetics() : OxideKinetics{rate_law::oxide_reference<pdo>} {}
+
     using RuO2Model = kmc::Model<Microstate, RuO2Kinetics, process::OxideProcesses<4>>;
     using PdOModel = kmc::Model<Microstate, PdOKinetics, process::OxideProcesses<6>>;
     using RuO2Simulation = kmc::Simulation<RuO2Model>;

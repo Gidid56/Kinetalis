@@ -24,6 +24,8 @@ site roles. The coverage observer derives population changes from the
 same transition definitions. The KMC engine uses the ordinary statically
 typed process interface.
 
+Configurable rate-law aggregates are nested in their owning kinetics classes (`Kinetics::Parameters`, `AdsorptionKinetics::Parameters`, and `OxideKinetics<pdo>::Parameters`). Named values in `rate_law` hold reference and benchmark configurations; the aggregates themselves do not contain calibrated defaults. Default-constructed kinetics retain their reference configurations.
+
 ## ZGB
 
 The default setup is a 200 × 200 periodic square lattice with CO fraction
@@ -73,7 +75,7 @@ not a complete reproduction of the 2014 benchmark's input file.
 
 ~~~cpp
 RuO2Simulation sim{setup::ruo2(
-    OxideConditions{.temperature = 600_K, .co_pressure = 20_bar,
+    RuO2Kinetics::Parameters{.temperature = 600_K, .co_pressure = 20_bar,
         .oxygen_pressure = 1_bar}, 32)};
 auto plan = analysis::plan::ruo2({});
 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
@@ -107,7 +109,7 @@ initial surface. These conditions are a chosen reference case, not the
 unspecified operating point used for Fig. 8 of the kmos publication.
 
 ~~~cpp
-PdOSimulation sim{setup::pdo({}, 32)};
+PdOSimulation sim{setup::pdo(rate_law::pdo, 32)};
 auto plan = analysis::plan::pdo({});
 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
 sim.run(plan);
@@ -122,7 +124,7 @@ rigid-rotor harmonic-oscillator approximation (including vibrational
 zero-point energy relative to electronic molecular energies). The
 published kmos thermochemistry tables are not reproduced exactly;
 supply the corresponding 1 bar chemical potentials through
-`OxideConditions::reference` for quantitative comparison.
+the nested oxide `Parameters::reference` for quantitative comparison.
 The desorption rate is evaluated at standard pressure to cancel the ideal-gas
 pressure dependence. The user can also supply the four reverse CO2 rates
 for nonzero product pressure. These choices mean the oxide implementations

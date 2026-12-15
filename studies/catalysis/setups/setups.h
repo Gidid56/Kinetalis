@@ -100,10 +100,7 @@ namespace study::catalysis::setup
         return oxidation_setup<Model>(std::move(kinetics), std::move(geometry));
     }
 
-    inline ReactiveSetup reactive(Kinetics kinetics = Kinetics{ReactionRates{
-        .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
-        .co_desorption = .1_Hz, .oxygen_desorption = .1_Hz,
-        .co_diffusion = 5_Hz, .oxygen_diffusion = 2_Hz}},
+    inline ReactiveSetup reactive(Kinetics kinetics = Kinetics{rate_law::reactive},
         lattice::Specification geometry = square())
     {
         auto setup{ oxidation_setup<ReactiveModel>(std::move(kinetics), std::move(geometry)) };
@@ -119,7 +116,7 @@ namespace study::catalysis::setup
     }
 
     template <bool pdo>
-    inline auto oxide(OxideConditions conditions, std::size_t cells)
+    inline auto oxide(typename OxideKinetics<pdo>::Parameters conditions, std::size_t cells)
     {
         if (cells < 3) throw std::invalid_argument{"Oxide requires at least three cells per direction."};
         using Model = std::conditional_t<pdo, PdOModel, RuO2Model>;
@@ -149,13 +146,13 @@ namespace study::catalysis::setup
             }, lattice::geometry::Storage::basis_indices);
     }
 
-    inline auto ruo2(OxideConditions conditions = OxideConditions{ .temperature = 450_K },
+    inline auto ruo2(RuO2Kinetics::Parameters conditions = rate_law::ruo2,
         std::size_t cells = 32)
     {
         return oxide<false>(conditions, cells);
     }
 
-    inline auto pdo(OxideConditions conditions = {}, std::size_t cells = 32)
+    inline auto pdo(PdOKinetics::Parameters conditions = rate_law::pdo, std::size_t cells = 32)
     {
         return oxide<true>(conditions, cells);
     }

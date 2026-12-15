@@ -18,14 +18,22 @@ namespace study::magnetism::hamiltonian
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 
-        explicit Classical(EnergyParameter parameters = {},
+        struct Parameters
+        {
+            Energy exchange{};
+            Energy anisotropy{}; // positive favors the easy axis
+            Energy dmi{}; // bulk Dzyaloshinskii–Moriya coupling
+        };
+
+        Classical() = default;
+        explicit Classical(Parameters parameters,
             Direction axis = Direction::unit_z())
         {
             set(parameters);
             set_anisotropy(axis);
         }
 
-        Classical& set(EnergyParameter parameters)
+        Classical& set(Parameters parameters)
         {
             if (not physics::isfinite(parameters.anisotropy) or
                 not physics::isfinite(parameters.dmi))
@@ -42,7 +50,7 @@ namespace study::magnetism::hamiltonian
             return *this;
         }
 
-        EnergyParameter const& parameters() const noexcept { return parameters_; }
+        Parameters const& parameters() const noexcept { return parameters_; }
         Direction const& axis() const noexcept { return axis_; }
         static Energy zeeman_energy(microstate::IsSpinMicrostate auto const& state,
             MagneticField const& field)
@@ -140,7 +148,7 @@ namespace study::magnetism::hamiltonian
                 zeeman * spin.dot(field_direction);
         }
 
-        EnergyParameter parameters_{};
+        Parameters parameters_{};
         Direction axis_{ Direction::unit_z() };
     };
 }

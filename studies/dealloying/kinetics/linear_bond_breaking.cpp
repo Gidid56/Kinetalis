@@ -11,6 +11,8 @@ using study::dealloying::Coordination;
 using chemistry::Element;
 using namespace study::dealloying::kinetics;
 
+LinearBondBreaking::LinearBondBreaking() : bond_parameters_{ rate_law::ideal_alloy } {}
+
 LinearBondBreaking::Descriptor LinearBondBreaking::descriptor(RateClassKey key) const
 {
     constexpr std::array events{ Event::diffusion,

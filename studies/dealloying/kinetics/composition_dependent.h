@@ -47,6 +47,11 @@ namespace study::dealloying::kinetics
         std::vector<Descriptor> descriptors_{ Descriptor{} };
     };
 
+    namespace rate_law
+    {
+        ElectrochemicalInterface::Parameters composition_dependent_tst();
+    }
+
     constexpr std::uint16_t bond_pair(chemistry::Element first, chemistry::Element second)
     {
         static_assert(std::is_same_v<std::underlying_type_t<chemistry::Element>, std::uint8_t>);

@@ -40,10 +40,12 @@ namespace
 
     ut::suite<"kinetics.linear_bond_breaking"> linear_bond_breaking_tests = [] {
         "default bond energy and setter retain the configured value"_test = [] {
+            static_assert(kinetics::LinearBondBreaking::Parameters{}.bond_energy == Energy{});
+            static_assert(kinetics::rate_law::ideal_alloy.bond_energy == 0.15_eV);
             kinetics::LinearBondBreaking model;
             ut::expect(model.bond_parameters().bond_energy == Energy{ 0.15_eV });
 
-            model.set_bond_energy(0.20_eV);
+            model.set(kinetics::LinearBondBreaking::Parameters{ .bond_energy = 0.20_eV });
             ut::expect(model.bond_parameters().bond_energy == Energy{ 0.20_eV });
             ut::expect(model.settings().find("Linear bond breaking") != std::string::npos);
             ut::expect(kmc::observer::DescriptorFormat<kinetics::LinearBondBreaking::Descriptor>::header() ==

@@ -18,11 +18,18 @@ namespace study::catalysis
         static constexpr std::size_t rate_invalidation_hops{
             Process_::category == process::Category::co_desorption ? 1u : 0u};
 
-        explicit LateralKinetics(AdsorptionKinetics kinetics = AdsorptionKinetics{},
-            physics::quantity::Energy interaction = 0.15_eV)
-            : AdsorptionKinetics{ std::move(kinetics) }, interaction_{ interaction }
+        LateralKinetics();
+        explicit LateralKinetics(AdsorptionKinetics kinetics, physics::quantity::Energy interaction)
+            : AdsorptionKinetics{ std::move(kinetics) }
         {
-            interaction_.validate();
+            set_interaction(interaction);
+        }
+
+        LateralKinetics& set_interaction(physics::quantity::Energy interaction)
+        {
+            interaction.validate();
+            interaction_ = interaction;
+            return *this;
         }
 
         auto interaction() const noexcept { return interaction_; }
@@ -78,8 +85,16 @@ namespace study::catalysis
         }
 
     private:
-        physics::quantity::Energy interaction_;
+        physics::quantity::Energy interaction_{};
     };
+
+    namespace rate_law
+    {
+        inline constexpr physics::quantity::Energy lateral_interaction{ 0.15_eV };
+    }
+
+    inline LateralKinetics::LateralKinetics()
+        : LateralKinetics{AdsorptionKinetics{}, rate_law::lateral_interaction} {}
 
     using LateralModel = kmc::Model<Microstate, LateralKinetics, AdsorptionProcesses>;
     using LateralSimulation = kmc::Simulation<LateralModel>;

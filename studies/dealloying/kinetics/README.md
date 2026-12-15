@@ -43,7 +43,7 @@ law.set_temperature(300_K)
 | [PowerLawBondEnergy](power_law_bond_energy.h) | Nonlinear species-specific binding energy | Initial coordination and fixed effective saddle |
 | [GTC](gtc/README.md) | Geometry-dependent diffusion saddle | Canonical FCC spectator occupancy |
 
-The default ideal-alloy baseline uses $B=nb$ with $b=0.15$ eV. Evaluate individual rate classes directly:
+The named `rate_law::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
 
 ~~~cpp
 LinearBondBreaking::Descriptor descriptor{
@@ -147,7 +147,7 @@ $$B_{\rm dif}=\max(0,C_M[n^{a_M}-2^{a_M}]),\qquad B_{\rm dis}=C_M n^{a_M}.$$
 
 [GTC](gtc/README.md) replaces this universal diffusion saddle with a path-dependent coordination.
 
-The composition-dependent and power-law constructors shift their default reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). Replacing their constants with a preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
+The named `rate_law::composition_dependent_tst()` and `rate_law::power_law_tst()` presets shift the TST reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). The respective constructors select these presets. Replacing their parameters with an unshifted preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
 
 ## Electrochemical extensions and scope
 

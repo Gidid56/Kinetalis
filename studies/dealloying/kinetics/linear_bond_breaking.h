@@ -32,7 +32,14 @@ namespace study::dealloying::kinetics
         };
 
         struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
-        struct BondParameters { Energy bond_energy{ 0.15_eV }; };
+        struct Parameters { Energy bond_energy{}; };
+
+        LinearBondBreaking();
+
+        auto& set(this auto& self, Parameters parameters)
+        {
+            return self.set_bond_energy(parameters.bond_energy);
+        }
 
         auto& set_bond_energy(this auto& self, Energy energy)
         {
@@ -96,6 +103,11 @@ namespace study::dealloying::kinetics
         };
         static_assert(key_count - 1 <= std::numeric_limits<SlotKey>::max());
         std::optional<Modulation> modulation_{};
-        BondParameters bond_parameters_{};
+        Parameters bond_parameters_{};
     };
+
+    namespace rate_law
+    {
+        inline constexpr LinearBondBreaking::Parameters ideal_alloy{ .bond_energy = 0.15_eV };
+    }
 }

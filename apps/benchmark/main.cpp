@@ -2,6 +2,7 @@
 #include "dealloying/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "magnetism/hamiltonian/classical.h"
+#include "magnetism/energy_parameter.h"
 #include "magnetism/setups/setups.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
@@ -240,7 +241,7 @@ int main()
         namespace magnetism = study::magnetism;
         using Model = magnetism::Model<microstate::spin::Heisenberg, magnetism::hamiltonian::Classical>;
         Model model{ 50_K };
-        model.hamiltonian().set(magnetism::energy_parameter::chiral);
+        model.hamiltonian().set(magnetism::energy_parameter::classical::chiral);
         model.set_magnetic_field(1_T);
         benchmark("magnetism", "heisenberg", magnetism::setup::random(model, magnetism::setup::fcc(20_nm)),
             magnetism::analysis::plan::statistics<Model>);

@@ -10,7 +10,7 @@ namespace study::catalysis
         y.validate();
         // Two undirected nearest-neighbor pairs per square lattice site.
         // Normalize the O2 impingement probability over these pairs.
-        return Kinetics{ReactionRates{
+        return Kinetics{Kinetics::Parameters{
             .co_adsorption = y * 1_Hz,
             .oxygen_adsorption = physics::complement(y) * .5_Hz,
             .oxidation = 1.e15_Hz,

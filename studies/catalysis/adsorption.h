@@ -20,16 +20,28 @@ namespace study::catalysis
         static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::size_t invalidation_hops{ 0 };
 
-        explicit AdsorptionKinetics(kmc::Temperature temperature = 600_K,
-            physics::quantity::Pressure pressure = 1_bar,
-            physics::quantity::Energy delta_g = -0.5_eV,
-            physics::quantity::Area area = physics::constant::square(350_pm))
-            : pressure_{ pressure }, delta_g_{ delta_g }, area_{ area }
+        struct Parameters
         {
-            set_temperature(temperature);
-            pressure_.validate<physics::Domain::non_negative>();
-            delta_g_.validate();
-            area_.validate<physics::Domain::positive>();
+            kmc::Temperature temperature{};
+            physics::quantity::Pressure pressure{};
+            physics::quantity::Energy delta_g{};
+            physics::quantity::Area area{};
+        };
+
+        AdsorptionKinetics();
+        explicit AdsorptionKinetics(Parameters parameters) { set(parameters); }
+
+        auto& set(this auto& self, Parameters parameters)
+        {
+            parameters.temperature.validate<physics::Domain::positive>();
+            parameters.pressure.validate<physics::Domain::non_negative>();
+            parameters.delta_g.validate();
+            parameters.area.validate<physics::Domain::positive>();
+            self.set_temperature(parameters.temperature);
+            self.pressure_ = parameters.pressure;
+            self.delta_g_ = parameters.delta_g;
+            self.area_ = parameters.area;
+            return self;
         }
 
         static constexpr auto molecular_mass{ co_mass };
@@ -72,10 +84,19 @@ namespace study::catalysis
         }
 
     private:
-        physics::quantity::Pressure pressure_;
-        physics::quantity::Energy delta_g_;
-        physics::quantity::Area area_;
+        physics::quantity::Pressure pressure_{};
+        physics::quantity::Energy delta_g_{};
+        physics::quantity::Area area_{};
     };
+
+    namespace rate_law
+    {
+        inline constexpr AdsorptionKinetics::Parameters adsorption{
+            .temperature = 600_K, .pressure = 1_bar, .delta_g = -0.5_eV,
+            .area = physics::constant::square(350_pm)};
+    }
+
+    inline AdsorptionKinetics::AdsorptionKinetics() : AdsorptionKinetics{rate_law::adsorption} {}
 
     using AdsorptionProcesses = kmc::Processes<process::COAdsorption, process::CODesorption>;
     using AdsorptionModel = kmc::Model<Microstate, AdsorptionKinetics, AdsorptionProcesses>;

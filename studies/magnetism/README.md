@@ -4,6 +4,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 
 ~~~cpp
 #include "magnetism/setups/setups.h"
+#include "magnetism/energy_parameter.h"
 #include "magnetism/analysis/plans.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
@@ -13,7 +14,7 @@ using namespace study::magnetism;
 using SpinModel = model::Ising;
 
 auto setup = setup::random(SpinModel{300_K,
-    hamiltonian::Exchange{energy_parameter::ferromagnetic}});
+    hamiltonian::Exchange{energy_parameter::exchange::ferromagnetic}});
 Simulation<SpinModel> sim{setup};
 auto plan = analysis::plan::statistics<SpinModel>("results");
 plan.add<simulation::limit::Attempts>().set_limit(100000);
@@ -22,7 +23,7 @@ plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
 sim.run(plan);
 ~~~
 
-The model owns its Hamiltonian and external thermodynamic conditions and generates symmetric single-site proposals. Temperature is the first constructor parameter and defaults to 300 K. All default energy parameters are zero. Named illustrative sets in `energy_parameter` include `ferromagnetic` (10 meV exchange), `antiferromagnetic` (-10 meV exchange), `easy_axis`, `easy_plane` and `chiral`. Select them explicitly using `model.hamiltonian().set(energy_parameter::chiral)` or the Hamiltonian constructor. For other couplings and temperatures, construct e.g. `model::Heisenberg{100_K, hamiltonian::Exchange{EnergyParameter{.exchange = -20_meV}}}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods, or field-aware variants taking an additional `MagneticField const&` argument. Both return `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model supplies the field to field-aware Hamiltonians and delegates energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
+The model owns its Hamiltonian and external thermodynamic conditions and generates symmetric single-site proposals. Temperature is the first constructor parameter and defaults to 300 K. Each Hamiltonian owns its nested `Parameters` aggregate with zero energy defaults. Exchange-only parameters contain only the exchange coupling. Named illustrative sets in `energy_parameter::exchange` and `energy_parameter::classical` include `ferromagnetic` (10 meV exchange), `antiferromagnetic` (-10 meV exchange), `easy_axis`, `easy_plane` and `chiral`. Select them explicitly using `model.hamiltonian().set(energy_parameter::classical::chiral)` or the Hamiltonian constructor. For other couplings and temperatures, construct e.g. `model::Heisenberg{100_K, hamiltonian::Exchange{hamiltonian::Exchange::Parameters{.exchange = -20_meV}}}`. Zero and negative exchange are also supported. Use `Model<Spin, Hamiltonian>` to select a different Hamiltonian, or omit the second argument for `hamiltonian::Exchange`. A Hamiltonian implements const `energy(state)` and `energy_change(state, index, trial)` methods, or field-aware variants taking an additional `MagneticField const&` argument. Both return `physics::quantity::Energy`. It does not depend on the temperature, RNG or simulation algorithm. The model supplies the field to field-aware Hamiltonians and delegates energy evaluation to these methods and exposes the configured Hamiltonian through `hamiltonian()`. 
 
 The [magnetization observer](magnetization.h) initializes the total spin by scanning the microstate once per analysis session. Each accepted move adds the difference of the new and old spin in double precision. It exposes `total()`, `mean()` (per spin) and `mean_magnitude()`, and writes total Cartesian components and normalized magnitude against attempted moves and sweeps. Ising is embedded along z and XY in the xy plane. Scientific plots show normalized components and magnitude against sweeps. Rejected moves do not alter the accumulated total but still contribute snapshots at the configured resolution. The generic [Metropolis energy observer](../../source/metropolis/energy.h) initializes from the model's full energy evaluation and accumulates accepted energy differences. Both observables are independent of microstate storage. Equilibrium averaging, validation and parameter campaigns are separate development steps.
 
@@ -34,10 +35,11 @@ H = -J Σ⟨i,j⟩ s_i·s_j - K Σ_i (s_i·n)² - D Σ⟨i,j⟩ r̂_ij·(s_i × 
 
 Here n is the anisotropy axis, r̂_ij is the oriented minimum-image bond direction, and b is the field direction. Positive K favors the axis, negative K the perpendicular plane. DMI favors a chirality; reversing D reverses that preference. Both orientations of a bond give the same energy because the bond direction and cross product both reverse. The bulk bond-direction convention describes chiral exchange; an interfacial DMI would require a different D-vector law.
 
-The model owns the external field alongside temperature. `MagneticField` specifies signed magnetic flux density B in tesla and a normalized direction (+z by default). The spin microstate owns the homogeneous moment magnitude μ (one Bohr magneton by default). The classical Hamiltonian owns the anisotropy axis and interaction energies, and evaluates the Zeeman term from the microstate's moment and the field supplied by the model. Configure interaction parameters through `model.hamiltonian()`, the moment during microstate initialization, and the external field through the model. All interaction energies and the external field default to zero. Setters configure the model before simulation construction; changes during a run are not supported. The exchange-only Hamiltonian rejects nonzero anisotropy or DMI and has no field setter.
+The model owns the external field alongside temperature. `MagneticField` specifies signed magnetic flux density B in tesla and a normalized direction (+z by default). The spin microstate owns the homogeneous moment magnitude μ (one Bohr magneton by default). The classical Hamiltonian owns the anisotropy axis and interaction energies, and evaluates the Zeeman term from the microstate's moment and the field supplied by the model. Configure interaction parameters through `model.hamiltonian()`, the moment during microstate initialization, and the external field through the model. All interaction energies and the external field default to zero. Setters configure the model before simulation construction; changes during a run are not supported. The exchange-only Hamiltonian does not expose anisotropy or DMI parameters and has no field setter.
 
 ~~~cpp
 #include "magnetism/hamiltonian/classical.h"
+#include "magnetism/energy_parameter.h"
 #include "magnetism/model.h"
 
 using namespace study::magnetism;
@@ -45,7 +47,7 @@ using namespace physics::unit::literals;
 using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
 SpinModel model{300_K};
-model.hamiltonian().set(energy_parameter::chiral);
+model.hamiltonian().set(energy_parameter::classical::chiral);
 model.set_magnetic_field(1_T);
 ~~~
 

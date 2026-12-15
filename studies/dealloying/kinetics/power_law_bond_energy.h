@@ -18,4 +18,9 @@ namespace study::dealloying::kinetics
         static std::string binding_settings();
         static Energy binding_energy(chemistry::Element, double coordination);
     };
+
+    namespace rate_law
+    {
+        ElectrochemicalInterface::Parameters power_law_tst();
+    }
 }

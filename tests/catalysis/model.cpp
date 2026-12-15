@@ -180,8 +180,8 @@ namespace
     ut::suite<"catalysis.model"> tests = [] {
         "partial neighbor updates preserve full-record trajectories"_test = [] {
             check_partial_updates(setup::zgb(.45, 12));
-            check_partial_updates(setup::ruo2({}, 8));
-            check_partial_updates(setup::pdo({}, 8));
+            check_partial_updates(setup::ruo2(rate_law::oxide_reference<false>, 8));
+            check_partial_updates(setup::pdo(rate_law::pdo, 8));
         };
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
@@ -205,8 +205,8 @@ namespace
             const auto d{pd.descriptor(pd.key({oxygen_diffusion, 1, 0, -28}))};
             ut::expect(d.category == oxygen_diffusion);
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
-            check_benchmark<RuO2Simulation>(setup::ruo2({}, 8), 4, 128);
-            check_benchmark<PdOSimulation>(setup::pdo({}, 8), 6, 128);
+            check_benchmark<RuO2Simulation>(setup::ruo2(rate_law::oxide_reference<false>, 8), 4, 128);
+            check_benchmark<PdOSimulation>(setup::pdo(rate_law::pdo, 8), 6, 128);
         };
 
         "PdO interaction table preserves ordered pair energies"_test = [] {
@@ -229,7 +229,7 @@ namespace
 
         "PdO correction catalogue includes highly occupied oxygen pairs"_test = [] {
             using enum process::Category;
-            const auto setup{setup::pdo({}, 8)};
+            const auto setup{setup::pdo(rate_law::pdo, 8)};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             auto state{setup.create_microstate(rng)};
             auto const& geometry{state.geometry()};
@@ -270,6 +270,18 @@ namespace
             }));
         };
 
+        "parameter aggregates are independent of benchmark presets"_test = [] {
+            static_assert(Kinetics::Parameters{}.co_adsorption == kmc::Rate{});
+            static_assert(AdsorptionKinetics::Parameters{}.delta_g == physics::quantity::Energy{});
+            static_assert(RuO2Kinetics::Parameters{}.co_pressure == physics::quantity::Pressure{});
+            static_assert(rate_law::oxidation.co_adsorption == 1_Hz);
+            static_assert(rate_law::adsorption.delta_g == -0.5_eV);
+            static_assert(rate_law::ruo2.temperature == 450_K);
+            static_assert(rate_law::pdo.temperature == 600_K);
+            const Kinetics inactive{Kinetics::Parameters{}};
+            ut::expect(inactive.rate(process::Category::co_adsorption) == kmc::Rate{});
+        };
+
         "tutorial rate laws and independent-site equilibrium"_test = [] {
             const AdsorptionKinetics kinetics;
             const double expected_ads{1.e5 * 3.5e-10 * 3.5e-10 /
@@ -278,16 +290,22 @@ namespace
             ut::expect(std::abs(kinetics.adsorption_rate().value() / expected_ads - 1.) < 1e-12);
             ut::expect(std::abs(kinetics.desorption_rate().value() / (expected_ads * ratio) - 1.) < 1e-12);
             ut::expect(std::abs(kinetics.equilibrium_coverage().value() - 1. / (1. + ratio)) < 1e-12);
-            const AdsorptionKinetics symmetric{600_K, 1_bar, 0_eV};
+            auto parameters{rate_law::adsorption};
+            parameters.delta_g = 0_eV;
+            const AdsorptionKinetics symmetric{parameters};
             ut::expect(symmetric.adsorption_rate() == symmetric.desorption_rate());
             ut::expect(symmetric.equilibrium_coverage() == 0.5);
-            const AdsorptionKinetics zero_pressure{600_K, 0_bar, -0.5_eV};
+            parameters = rate_law::adsorption;
+            parameters.pressure = 0_bar;
+            const AdsorptionKinetics zero_pressure{parameters};
             ut::expect(zero_pressure.adsorption_rate() == 0_Hz);
             ut::expect(zero_pressure.desorption_rate() == 0_Hz);
         };
 
         "reversible CO occupation and event-count coverage"_test = [] {
-            auto setup{setup::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}, 8)};
+            auto parameters{rate_law::adsorption};
+            parameters.delta_g = 0_eV;
+            auto setup{setup::adsorption(AdsorptionKinetics{parameters}, 8)};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             AdsorptionSimulation sim{setup};
             auto const& state{sim.microstate()};
@@ -323,7 +341,9 @@ namespace
 
         "lateral interaction classes and local rate updates"_test = [] {
             using enum process::Category;
-            auto setup{setup::lateral(LateralKinetics{AdsorptionKinetics{600_K, 1_bar, -0.3_eV}, 0.1_eV}, 8)};
+            auto parameters{rate_law::adsorption};
+            parameters.delta_g = -0.3_eV;
+            auto setup{setup::lateral(LateralKinetics{AdsorptionKinetics{parameters}, 0.1_eV}, 8)};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             LateralSimulation sim{setup};
             auto const& kinetics{sim.kinetics()};
@@ -363,7 +383,7 @@ namespace
 
         "reversible oxidation and diffusion conserve species balance"_test = [] {
             using enum process::Category;
-            auto setup{setup::reactive(Kinetics{ReactionRates{
+            auto setup{setup::reactive(Kinetics{Kinetics::Parameters{
                 .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
                 .co_desorption = 1_Hz, .oxygen_desorption = 1_Hz,
                 .co_diffusion = 5_Hz, .oxygen_diffusion = 5_Hz}},
@@ -413,7 +433,7 @@ namespace
         };
 
         "square surface and vacant pair rates"_test = [] {
-            auto setup{setup::oxidation(Kinetics{2_Hz, 3_Hz, 10_Hz}, setup::square(2400_pm, 400_pm))};
+            auto setup{setup::oxidation(Kinetics{Kinetics::Parameters{.co_adsorption = 2_Hz, .oxygen_adsorption = 3_Hz, .oxidation = 10_Hz}}, setup::square(2400_pm, 400_pm))};
             Simulation simulation{setup};
             auto const& state{simulation.microstate()};
             ut::expect(state.size() == std::size_t{36});

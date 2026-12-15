@@ -59,20 +59,27 @@ namespace study::dealloying::kinetics::power_law_bond_energy
 }
 
 
-PowerLawBondEnergy::PowerLawBondEnergy()
+ElectrochemicalInterface::Parameters study::dealloying::kinetics::rate_law::power_law_tst()
 {
     // Preserve the v0.6.1 Ag9 dissolution rate at the same potential and
     // temperature. The diffusion transition state does not enter this calibration.
     using physics::constant::symbol::e;
     constexpr Coordination reference_coordination{ 9 };
 
-    auto parameters{ electrochemical_parameters() };
-    const Energy old_barrier{ reference_coordination * 0.15_eV };
-    const Energy new_barrier{ lattice_energy_barrier(
-        { Event::dissolution, Element::Ag, reference_coordination }) };
+    auto parameters{ rate_law::tst };
+    const Energy old_barrier{ reference_coordination * rate_law::ideal_alloy.bond_energy };
+    const Energy new_barrier{ power_law_bond_energy::dimer_bond_energy(Element::Ag) *
+        std::pow(static_cast<double>(reference_coordination),
+            power_law_bond_energy::coordination_exponent(Element::Ag)) };
 
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
+    return parameters;
+}
+
+PowerLawBondEnergy::PowerLawBondEnergy()
+{
+    const auto parameters{ rate_law::power_law_tst() };
     set(parameters);
     set_potential(parameters.reference_potential);
 }

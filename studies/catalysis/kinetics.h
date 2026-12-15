@@ -11,12 +11,6 @@ namespace study::catalysis
 {
     using namespace physics::unit::literals;
 
-    struct ReactionRates
-    {
-        kmc::Rate co_adsorption{ 1_Hz }, oxygen_adsorption{ 1_Hz }, oxidation{ 10_Hz };
-        kmc::Rate co_desorption{}, oxygen_desorption{}, co_diffusion{}, oxygen_diffusion{};
-    };
-
     // Compact one-based rate classes for models with one rate per reaction.
     template <process::Category... categories>
     class CategoryClasses
@@ -72,13 +66,20 @@ namespace study::catalysis
         template <class Process_>
         static constexpr std::size_t rate_invalidation_hops{ 0 };
 
-        explicit Kinetics(kmc::Rate co_adsorption = 1_Hz, kmc::Rate oxygen_adsorption = 1_Hz,
-            kmc::Rate oxidation = 10_Hz)
-            : Kinetics{ ReactionRates{ co_adsorption, oxygen_adsorption, oxidation }}
-        {}
-
-        explicit Kinetics(ReactionRates rates)
+        struct Parameters
         {
+            kmc::Rate co_adsorption{}, oxygen_adsorption{}, oxidation{};
+            kmc::Rate co_desorption{}, oxygen_desorption{}, co_diffusion{}, oxygen_diffusion{};
+        };
+
+        Kinetics();
+        explicit Kinetics(Parameters parameters) { set(parameters); }
+
+        Kinetics& set(Parameters rates)
+        {
+            for (auto rate : { rates.co_adsorption, rates.oxygen_adsorption, rates.oxidation,
+                rates.co_desorption, rates.oxygen_desorption, rates.co_diffusion, rates.oxygen_diffusion })
+                rate.validate();
             using enum Descriptor;
             rates_[co_adsorption] = rates.co_adsorption;
             rates_[oxygen_adsorption] = rates.oxygen_adsorption;
@@ -87,8 +88,7 @@ namespace study::catalysis
             rates_[oxygen_desorption] = rates.oxygen_desorption;
             rates_[co_diffusion] = rates.co_diffusion;
             rates_[oxygen_diffusion] = rates.oxygen_diffusion;
-            for (auto category : values)
-                rates_[category].validate();
+            return *this;
         }
 
         kmc::Rate rate(Descriptor descriptor) const
@@ -106,4 +106,16 @@ namespace study::catalysis
     private:
         enums::array<Descriptor, kmc::Rate> rates_{};
     };
+
+    namespace rate_law
+    {
+        inline constexpr Kinetics::Parameters oxidation{
+            .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz};
+        inline constexpr Kinetics::Parameters reactive{
+            .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
+            .co_desorption = .1_Hz, .oxygen_desorption = .1_Hz,
+            .co_diffusion = 5_Hz, .oxygen_diffusion = 2_Hz};
+    }
+
+    inline Kinetics::Kinetics() : Kinetics{rate_law::oxidation} {}
 }

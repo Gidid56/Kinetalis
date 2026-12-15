@@ -2,7 +2,6 @@
 #include "microstate/spin/spins.h"
 #include "lattice/geometry.h"
 #include "physics/functions.h"
-#include "magnetism/energy_parameter.h"
 #include <concepts>
 #include <cstddef>
 #include <stdexcept>
@@ -57,19 +56,23 @@ namespace study::magnetism::hamiltonian
     public:
         using Energy = physics::quantity::Energy;
 
-        explicit Exchange(EnergyParameter parameters = {}) { set(parameters); }
+        struct Parameters
+        {
+            Energy exchange{};
+        };
 
-        Exchange& set(EnergyParameter parameters)
+        Exchange() = default;
+        explicit Exchange(Parameters parameters) { set(parameters); }
+
+        Exchange& set(Parameters parameters)
         {
             if (not physics::isfinite(parameters.exchange))
                 throw std::invalid_argument{"Exchange coupling must be finite."};
-            if (parameters.anisotropy != Energy{} or parameters.dmi != Energy{})
-                throw std::invalid_argument{"Exchange-only Hamiltonian does not support anisotropy or Dzyaloshinskii–Moriya interaction."};
             parameters_ = parameters;
             return *this;
         }
 
-        EnergyParameter const& parameters() const noexcept { return parameters_; }
+        Parameters const& parameters() const noexcept { return parameters_; }
         Energy coupling() const noexcept { return parameters_.exchange; }
 
         template <microstate::IsSpinMicrostate State_>
@@ -85,6 +88,6 @@ namespace study::magnetism::hamiltonian
         }
 
     private:
-        EnergyParameter parameters_{};
+        Parameters parameters_{};
     };
 }
