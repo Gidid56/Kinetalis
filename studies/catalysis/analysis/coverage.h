@@ -8,7 +8,6 @@
 #include "physics/units.h"
 #include <array>
 #include "utility/file.h"
-#include "utility/enums.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -26,14 +25,14 @@ namespace study::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{ requires { Kinetics::arbitrary_time; }};
 
-        struct ReactionInfo
+        struct ChannelInfo
         {
-            Reaction reaction{};
+            ChannelId channel{};
             int co{}, oxygen{};
             std::string_view activity{};
         };
 
-        using Reactions = enums::array<Reaction, ReactionInfo>;
+        using Channels = std::array<ChannelInfo, channel_count>;
 
         template <class Process_>
         static constexpr std::string_view activity_name()
@@ -45,38 +44,38 @@ namespace study::catalysis::analysis
         }
 
         template <class Process_>
-        static constexpr void add_reactions(Reactions& reactions)
+        static constexpr void add_channels(Channels& channels)
         {
-            if constexpr (Process_::reaction != Reaction::none)
-                reactions[Process_::reaction] = {Process_::reaction, Process_::population_change(co),
+            if constexpr (constexpr auto channel{ channel_id<Process_>() }; channel != no_channel)
+                channels[channel] = {channel, Process_::population_change(co),
                     Process_::population_change(oxygen), activity_name<Process_>()};
             else
-                []<class... Channels_>(std::tuple<Channels_...> const*, Reactions& result) {
-                    (add_reactions<Channels_>(result), ...);
-                }(static_cast<typename Process_::Channels const*>(nullptr), reactions);
+                []<class... Channels_>(std::tuple<Channels_...> const*, Channels& result) {
+                    (add_channels<Channels_>(result), ...);
+                }(static_cast<typename Process_::Channels const*>(nullptr), channels);
         }
 
         template <class... Processes_>
-        static constexpr auto reactions(kmc::Processes<Processes_...> const*)
+        static constexpr auto channels(kmc::Processes<Processes_...> const*)
         {
-            Reactions result{};
-            (add_reactions<Processes_>(result), ...);
+            Channels result{};
+            (add_channels<Processes_>(result), ...);
             return result;
         }
 
         template <class... Processes_>
-        static constexpr auto process_reactions(kmc::Processes<Processes_...> const*)
+        static constexpr auto process_channels(kmc::Processes<Processes_...> const*)
         {
-            return std::array{ Processes_::reaction... };
+            return std::array{ channel_id<Processes_>()... };
         }
 
         using Processes = typename Simulation_::Model::Processes;
-        static constexpr auto reactions_{reactions(static_cast<Processes const*>(nullptr))};
-        static constexpr auto process_reactions_{process_reactions(static_cast<Processes const*>(nullptr))};
+        static constexpr auto channels_{channels(static_cast<Processes const*>(nullptr))};
+        static constexpr auto process_channels_{process_channels(static_cast<Processes const*>(nullptr))};
 
-        static constexpr bool has_packed_reactions = [] {
-            for (auto reaction : process_reactions_)
-                if (reaction == Reaction::none)
+        static constexpr bool has_packed_channels = [] {
+            for (auto channel : process_channels_)
+                if (channel == no_channel)
                     return true;
             return false;
         }();
@@ -102,7 +101,7 @@ namespace study::catalysis::analysis
             has_oxygen_ = state.species_table().contains(oxygen);
             n_o_ = has_oxygen_ ? state.count(oxygen) : 0;
             counts_ = {};
-            if constexpr (has_packed_reactions)
+            if constexpr (has_packed_channels)
                 kinetics_ = &sim.kinetics();
             start_ = sim.time();
             elapsed_ = {};
@@ -123,29 +122,29 @@ namespace study::catalysis::analysis
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            auto identity{ process_reactions_.at(event.process - 1) };
-            if constexpr (has_packed_reactions)
-                if (identity == Reaction::none)
+            auto identity{ process_channels_.at(event.process - 1) };
+            if constexpr (has_packed_channels)
+                if (identity == no_channel)
                 {
                     const auto descriptor{ kinetics_->descriptor(event.class_key) };
-                    if constexpr (std::same_as<typename Kinetics::Descriptor, Reaction>)
+                    if constexpr (std::same_as<typename Kinetics::Descriptor, ChannelId>)
                         identity = descriptor;
                     else
-                        identity = descriptor.reaction;
+                        identity = descriptor.channel;
                 }
             ++counts_[identity];
-            const auto& reaction{ reactions_[identity] };
-            apply_change(n_co_, reaction.co);
-            apply_change(n_o_, reaction.oxygen);
+            const auto& channel{ channels_[identity] };
+            apply_change(n_co_, channel.co);
+            apply_change(n_o_, channel.oxygen);
         }
 
         double co_fraction() const noexcept { return fraction(n_co_); }
         double oxygen_fraction() const noexcept { return fraction(n_o_); }
         double vacancy_fraction() const noexcept { return fraction(sites_ - n_co_ - n_o_); }
-        auto count(Reaction category) const noexcept { return counts_[category]; }
-        auto adsorbed() const noexcept { return count(Reaction::co_adsorption); }
-        auto desorbed() const noexcept { return count(Reaction::co_desorption); }
-        auto produced() const noexcept { return count(Reaction::oxidation); }
+        auto count(ChannelId channel) const noexcept { return counts_[channel]; }
+        auto adsorbed() const noexcept { return count(channel_id(process::Category::adsorption, co)); }
+        auto desorbed() const noexcept { return count(channel_id(process::Category::desorption, co)); }
+        auto produced() const noexcept { return count(channel_id(process::Category::desorption, co, oxygen)); }
 
         void snapshot(Simulation_ const& sim) override
         {
@@ -154,12 +153,12 @@ namespace study::catalysis::analysis
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
                     std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
                         co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
-                        count(Reaction::oxygen_adsorption), count(Reaction::oxygen_desorption),
-                        count(Reaction::co_diffusion), count(Reaction::oxygen_diffusion),
+                        count(channel_id(process::Category::adsorption, oxygen, oxygen)), count(channel_id(process::Category::desorption, oxygen, oxygen)),
+                        count(channel_id(process::Category::diffusion, co)), count(channel_id(process::Category::diffusion, oxygen)),
                         reported_activity(adsorbed()), reported_activity(desorbed()), reported_activity(produced()),
-                        reported_activity(count(Reaction::oxygen_adsorption)),
-                        reported_activity(count(Reaction::oxygen_desorption)),
-                        count(Reaction::co2_adsorption), reported_activity(count(Reaction::co2_adsorption))));
+                        reported_activity(count(channel_id(process::Category::adsorption, oxygen, oxygen))),
+                        reported_activity(count(channel_id(process::Category::desorption, oxygen, oxygen))),
+                        count(channel_id(process::Category::adsorption, co, oxygen)), reported_activity(count(channel_id(process::Category::adsorption, co, oxygen)))));
         }
 
         void describe(simulation::Observables& out) const override
@@ -173,10 +172,10 @@ namespace study::catalysis::analysis
             auto& activity{nominal_time ? out.history("Mean activity", "Events per reactant impingement")
                 : out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
-            for (auto const& reaction : reactions_)
-                if (not reaction.activity.empty())
-                    activity.curves.push_back({std::string{ reaction.activity }, {},
-                        { display_activity(count(reaction.reaction)) }});
+            for (auto const& channel : channels_)
+                if (not channel.activity.empty())
+                    activity.curves.push_back({std::string{ channel.activity }, {},
+                        { display_activity(count(channel.channel)) }});
         }
 
     private:
@@ -234,7 +233,7 @@ namespace study::catalysis::analysis
         Kinetics const* kinetics_{};
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        enums::array<Reaction, simulation::Step> counts_{};
+        std::array<simulation::Step, channel_count> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{ 1. };

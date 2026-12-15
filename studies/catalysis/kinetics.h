@@ -1,7 +1,6 @@
 #pragma once
 #include "processes.h"
 #include "kmc/kinetics.h"
-#include "utility/enums.h"
 #include <array>
 #include <format>
 #include <stdexcept>
@@ -12,17 +11,17 @@ namespace study::catalysis
     using namespace physics::unit::literals;
 
     // Compact one-based rate classes for models with one rate per reaction.
-    template <Reaction... categories>
-    class ReactionClasses
+    template <ChannelId... channels>
+    class ChannelClasses
     {
     public:
-        using Descriptor = Reaction;
-        static constexpr std::array values{ categories... };
+        using Descriptor = ChannelId;
+        static constexpr std::array values{ channels... };
 
     private:
-        // Reaction is a contiguous enum; zero denotes an inactive class.
+        // Channel IDs index the shared catalogue; zero denotes an inactive class.
         static constexpr auto keys_ = [] {
-            std::array<kmc::RateClassKey, magic_enum::enum_count<Descriptor>()> result{};
+            std::array<kmc::RateClassKey, channel_count> result{};
             for (std::size_t i{}; i < values.size(); ++i)
                 result[static_cast<std::size_t>(values[i])] = static_cast<kmc::RateClassKey>(i + 1);
             return result;
@@ -33,20 +32,20 @@ namespace study::catalysis
         template <class Process_>
         constexpr Descriptor classify(Process_ const&, Microstate::Site const& source) const
         {
-            if constexpr (Process_::reaction != Reaction::none)
-                return Process_::reaction;
+            if constexpr (channel_id<Process_>() != no_channel)
+                return channel_id<Process_>();
             else
-                return reaction_for<Process_>(source.occupation());
+                return channel_id<Process_>(source.occupation());
         }
 
         template <class Process_>
         constexpr Descriptor classify(Process_ const&, kmc::event::Location const& location,
             Microstate const& state) const
         {
-            if constexpr (Process_::reaction != Reaction::none)
-                return Process_::reaction;
+            if constexpr (channel_id<Process_>() != no_channel)
+                return channel_id<Process_>();
             else
-                return reaction_for<Process_>(state.occupation(location.source()));
+                return channel_id<Process_>(state.occupation(location.source()));
         }
 
         constexpr kmc::RateClassKey key(Descriptor descriptor) const
@@ -67,14 +66,14 @@ namespace study::catalysis
         static constexpr std::size_t number_keys() noexcept { return 1 + values.size(); }
     };
 
-    class Kinetics : public kmc::Kinetics, public ReactionClasses<
-        Reaction::co_adsorption, Reaction::oxygen_adsorption,
-        Reaction::oxidation, Reaction::co_desorption,
-        Reaction::oxygen_desorption, Reaction::co_diffusion,
-        Reaction::oxygen_diffusion>
+    class Kinetics : public kmc::Kinetics, public ChannelClasses<
+        channel_id(process::Category::adsorption, co), channel_id(process::Category::adsorption, oxygen, oxygen),
+        channel_id(process::Category::desorption, co, oxygen), channel_id(process::Category::desorption, co),
+        channel_id(process::Category::desorption, oxygen, oxygen), channel_id(process::Category::diffusion, co),
+        channel_id(process::Category::diffusion, oxygen)>
     {
     public:
-        using Descriptor = Reaction;
+        using Descriptor = ChannelId;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         template <class Process_>
@@ -94,31 +93,35 @@ namespace study::catalysis
             for (auto rate : { rates.co_adsorption, rates.oxygen_adsorption, rates.oxidation,
                 rates.co_desorption, rates.oxygen_desorption, rates.co_diffusion, rates.oxygen_diffusion })
                 rate.validate();
-            using enum Descriptor;
-            rates_[co_adsorption] = rates.co_adsorption;
-            rates_[oxygen_adsorption] = rates.oxygen_adsorption;
-            rates_[oxidation] = rates.oxidation;
-            rates_[co_desorption] = rates.co_desorption;
-            rates_[oxygen_desorption] = rates.oxygen_desorption;
-            rates_[co_diffusion] = rates.co_diffusion;
-            rates_[oxygen_diffusion] = rates.oxygen_diffusion;
+            rates_[channel_id(process::Category::adsorption, co)] = rates.co_adsorption;
+            rates_[channel_id(process::Category::adsorption, oxygen, oxygen)] = rates.oxygen_adsorption;
+            rates_[channel_id(process::Category::desorption, co, oxygen)] = rates.oxidation;
+            rates_[channel_id(process::Category::desorption, co)] = rates.co_desorption;
+            rates_[channel_id(process::Category::desorption, oxygen, oxygen)] = rates.oxygen_desorption;
+            rates_[channel_id(process::Category::diffusion, co)] = rates.co_diffusion;
+            rates_[channel_id(process::Category::diffusion, oxygen)] = rates.oxygen_diffusion;
             return *this;
         }
 
         kmc::Rate rate(Descriptor descriptor) const
         {
-            key(descriptor); // Reject categories without a rate in this model.
+            key(descriptor); // Reject channels without a rate in this model.
             return rates_[descriptor];
         }
         std::string settings() const
         {
             return std::format("CO adsorption per vacancy = {}\nO2 adsorption per vacant pair = {}\nOxidation per CO-O pair = {}\nCO desorption per CO = {}\nO2 desorption per O-O pair = {}\nCO diffusion per CO-vacancy pair = {}\nO diffusion per O-vacancy pair = {}\n",
-                rates_[Descriptor::co_adsorption], rates_[Descriptor::oxygen_adsorption], rates_[Descriptor::oxidation],
-                rates_[Descriptor::co_desorption], rates_[Descriptor::oxygen_desorption], rates_[Descriptor::co_diffusion], rates_[Descriptor::oxygen_diffusion]);
+                rates_[channel_id(process::Category::adsorption, co)],
+                rates_[channel_id(process::Category::adsorption, oxygen, oxygen)],
+                rates_[channel_id(process::Category::desorption, co, oxygen)],
+                rates_[channel_id(process::Category::desorption, co)],
+                rates_[channel_id(process::Category::desorption, oxygen, oxygen)],
+                rates_[channel_id(process::Category::diffusion, co)],
+                rates_[channel_id(process::Category::diffusion, oxygen)]);
         }
 
     private:
-        enums::array<Descriptor, kmc::Rate> rates_{};
+        std::array<kmc::Rate, channel_count> rates_{};
     };
 
 }
