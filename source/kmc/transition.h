@@ -31,7 +31,10 @@ namespace kmc::transition
         bool is_candidate(auto const& source) const
             requires std::same_as<decltype(source.occupation()), Occupation>
         {
-            return source.occupation() == from;
+            if constexpr (from == microstate::vacancy<Occupation>)
+                return source.is_vacant();
+            else
+                return source.occupation() == from;
         }
 
         void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
@@ -61,18 +64,24 @@ namespace kmc::transition
         bool is_candidate(auto const& source) const
             requires std::same_as<decltype(source.occupation()), Occupation>
         {
-            return source.occupation() == Source_::from;
+            if constexpr (Source_::from == microstate::vacancy<Occupation>)
+                return source.is_vacant();
+            else
+                return source.occupation() == Source_::from;
         }
 
         bool is_candidate(event::Location const& event, auto const& state) const
-            requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+            requires std::same_as<decltype(state.site(lattice::Index{}).occupation()), Occupation>
         {
             const auto target{ event.sites()[1] };
             // Only identical initial and final occupations are undirected.
             if constexpr (symmetric)
                 if (event.source() >= target)
                     return false;
-            return state.occupation(target) == Target_::from;
+            if constexpr (Target_::from == microstate::vacancy<Occupation>)
+                return state.site(target).is_vacant();
+            else
+                return state.site(target).occupation() == Target_::from;
         }
 
         void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
@@ -112,7 +121,10 @@ namespace kmc::transition
             bool is_candidate(auto const& source) const
                 requires std::same_as<decltype(source.occupation()), Occupation>
             {
-                return contains(source.occupation());
+                if constexpr (sizeof...(species) == 0)
+                    return source.is_occupied();
+                else
+                    return contains(source.occupation());
             }
         };
 
@@ -154,9 +166,9 @@ namespace kmc::transition
             static constexpr int population_change(Occupation) { return 0; }
 
             bool is_candidate(event::Location const& event, auto const& state) const
-                requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+                requires std::same_as<decltype(state.site(lattice::Index{}).occupation()), Occupation>
             {
-                return state.occupation(event.sites()[1]) == microstate::vacancy<Occupation>;
+                return state.site(event.sites()[1]).is_vacant();
             }
 
             void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
@@ -249,10 +261,10 @@ namespace kmc::transition
         }
 
         bool is_candidate(event::Location const& event, auto const& state) const
-            requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+            requires std::same_as<decltype(state.site(lattice::Index{}).occupation()), Occupation>
         {
             const auto i{ event.source() }, j{ event.sites()[1] };
-            const auto target{ state.occupation(j) };
+            const auto target{ state.site(j).occupation() };
             if constexpr (common_target)
             {
                 if (target != First_::target)
@@ -261,11 +273,11 @@ namespace kmc::transition
                 // Only equal species require the canonical index order.
                 if (i < j)
                     return true;
-                return state.occupation(i) != target;
+                return state.site(i).occupation() != target;
             }
             else
             {
-                const auto source{ state.occupation(i) };
+                const auto source{ state.site(i).occupation() };
                 const auto matches = [&]<class Pair_> {
                     return source == Pair_::source and target == Pair_::target
                         and (Pair_::source != Pair_::target or i < j);

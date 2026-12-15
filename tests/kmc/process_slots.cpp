@@ -259,12 +259,17 @@ namespace
                 const std::array endpoints{ source, target };
                 const event::Location forward{ source.index(), target.index() };
                 const event::Location reverse{ target.index(), source.index() };
+                ut::expect(Insert{}.is_candidate(state.site(source.index())));
+                ut::expect(not Remove{}.is_candidate(state.site(source.index())));
                 ut::expect(InsertMixed{}.is_candidate(state.site(source.index())));
                 ut::expect(InsertMixed{}.is_candidate(forward, state));
                 ut::expect(InsertMixed{}.is_candidate(reverse, state));
 
                 Insert{}.execute(std::span{endpoints}.first(1), state);
                 ut::expect(state.occupation(source.index()) == Element::Ag);
+                ut::expect(not Insert{}.is_candidate(state.site(source.index())));
+                ut::expect(not InsertMixed{}.is_candidate(state.site(source.index())));
+                ut::expect(not InsertMixed{}.is_candidate(reverse, state));
                 ut::expect(Move{}.is_candidate(state.site(source.index())));
                 ut::expect(Move{}.is_candidate(forward, state));
                 Move{}.execute(endpoints, state);
@@ -272,6 +277,8 @@ namespace
                 ut::expect(state.site(target.index()).occupation() == Element::Ag);
                 ut::expect(state.coordination(source.index()) == 1u);
                 ut::expect(state.coordination(target.index()) == 0u);
+                ut::expect(not Move{}.is_candidate(forward, state));
+                ut::expect(Move{}.is_candidate(reverse, state));
 
                 Insert{}.execute(std::span{endpoints}.first(1), state);
                 ut::expect(RemovePair{}.is_candidate(forward, state));
@@ -306,6 +313,7 @@ namespace
                 const event::Location location{ source.index(), target.index() };
                 ut::expect(not Remove{}.is_candidate(state.site(source.index())));
                 ut::expect(not AnyMove{}.is_candidate(state.site(source.index())));
+                ut::expect(not AnyRemove{}.is_candidate(state.site(source.index())));
 
                 for (auto species : {Element::Ag, Element::Au})
                 {
@@ -328,8 +336,10 @@ namespace
                 ut::expect(not Move{}.is_candidate(state.site(source.index())));
                 ut::expect(AnyRemove{}.is_candidate(state.site(source.index())));
                 ut::expect(AnyMove{}.is_candidate(state.site(source.index())));
+                ut::expect(AnyMove{}.is_candidate(location, state));
                 AnyMove{}.execute(endpoints, state);
                 ut::expect(state.occupation(target.index()) == Element::Cu);
+                ut::expect(not AnyMove{}.is_candidate(location, state));
                 AnyRemove{}.execute(std::span{endpoints}.last(1), state);
                 ut::expect(state.number_atoms() == 0u);
             };
