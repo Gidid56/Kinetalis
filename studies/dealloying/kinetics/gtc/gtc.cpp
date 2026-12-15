@@ -1,6 +1,6 @@
 #include "pch.h"
 #include "gtc.h"
-#include "dealloying/kinetics/power_law_binding.h"
+#include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/parameters.h"
 #include "path_cache.h"
 #include <memory>
@@ -78,14 +78,14 @@ RateClassKey GTC::key(Descriptor const& desc)
 
 Rate GTC::rate(Descriptor const& desc) const
 {
-    const CoordinationDependent::Descriptor baseline{
+    const coordination::Descriptor baseline{
         desc.event, desc.element, desc.coordination
     };
 
     if (desc.event != Event::diffusion)
         return ElectrochemicalInterface::rate(desc.event, desc.element,
             power_law_binding::energy(desc.element, static_cast<double>(desc.coordination)),
-            modulation_ratio(baseline));
+            coordination::modulation_ratio(modulation_, baseline));
 
     // A supplied path saddle overrides the geometric path calculation,
     // but never the final-site energy. The cached result already includes
@@ -100,7 +100,7 @@ Rate GTC::rate(Descriptor const& desc) const
         static_cast<double>(desc.coordination), n_TS)};
 
     return ElectrochemicalInterface::rate(
-        desc.event, desc.element, barrier, modulation_ratio(baseline));
+        desc.event, desc.element, barrier, coordination::modulation_ratio(modulation_, baseline));
 }
 
 std::string GTC::settings(std::span<const Event> events) const
@@ -113,5 +113,5 @@ std::string GTC::settings(std::span<const Event> events) const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        power_law_binding::settings(elements), CoordinationDependent::settings(events));
+        power_law_binding::settings(elements), ElectrochemicalInterface::settings(events) + coordination::settings(modulation_, events));
 }

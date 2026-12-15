@@ -2,7 +2,7 @@
 #include "dealloying/kinetics/composition_dependent.h"
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
-#include "dealloying/kinetics/coordination_dependent.h"
+#include "dealloying/kinetics/coordination.h"
 #include "kmc/types.h"
 
 #include <algorithm>
@@ -78,9 +78,9 @@ namespace kmc::observer
     };
 
     template <>
-    struct DescriptorFormat<study::dealloying::kinetics::CoordinationDependent::Descriptor>
+    struct DescriptorFormat<study::dealloying::kinetics::coordination::Descriptor>
     {
-        using Descriptor = study::dealloying::kinetics::CoordinationDependent::Descriptor;
+        using Descriptor = study::dealloying::kinetics::coordination::Descriptor;
 
         static constexpr std::string_view header() { return study::dealloying::analysis::descriptor_format::csv_header; }
 

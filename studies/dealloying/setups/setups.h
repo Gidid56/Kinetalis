@@ -77,7 +77,7 @@ namespace study::dealloying::setup
         ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         Length side = 30_nm,
-        std::optional<kinetics::CoordinationDependent::Modulation> modulation = {});
+        std::optional<kinetics::coordination::Modulation> modulation = {});
 
     Setup thin_film(
         physics::Fraction x0,

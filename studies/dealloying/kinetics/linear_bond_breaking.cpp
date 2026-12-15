@@ -22,12 +22,12 @@ Energy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
 Rate LinearBondBreaking::rate(Descriptor const& desc) const
 {
     return ElectrochemicalInterface::rate(
-        desc.event, desc.element, lattice_energy_barrier(desc), modulation_ratio(desc));
+        desc.event, desc.element, lattice_energy_barrier(desc), coordination::modulation_ratio(modulation_, desc));
 }
 
 std::string LinearBondBreaking::settings(std::span<const Event> events) const
 {
     return std::format(
         "Model = Linear bond breaking\nBond energy = {:meV}\n{}",
-        bond_parameters_.bond_energy, CoordinationDependent::settings(events));
+        bond_parameters_.bond_energy, ElectrochemicalInterface::settings(events) + coordination::settings(modulation_, events));
 }

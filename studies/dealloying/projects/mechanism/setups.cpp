@@ -14,7 +14,7 @@ namespace study::dealloying::project::mechanism
         physics::Fraction x0,
         physics::quantity::Voltage overpotential,
         kmc::Temperature temperature,
-        std::optional<kinetics::CoordinationDependent::Modulation> modulation)
+        std::optional<kinetics::coordination::Modulation> modulation)
     {
         return dealloying::setup::internal_cavity(
             x0, reference_critical_potential(x0, temperature) + overpotential,

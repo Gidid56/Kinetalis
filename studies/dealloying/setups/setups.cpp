@@ -262,7 +262,7 @@ namespace study::dealloying::setup
         ElectricPotential potential,
         kmc::Temperature temperature,
         Length side,
-        std::optional<kinetics::CoordinationDependent::Modulation> modulation)
+        std::optional<kinetics::coordination::Modulation> modulation)
     {
         auto setup{ internal_cavity(x0, side) };
 

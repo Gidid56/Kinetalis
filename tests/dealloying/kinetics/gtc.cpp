@@ -224,8 +224,7 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;
             static_assert(kinetics::gtc::GTC::invalidation_hops == 2);
-            static_assert(std::derived_from<kinetics::gtc::GTC, kinetics::CoordinationDependent>);
-            static_assert(not std::derived_from<kinetics::gtc::GTC, kinetics::StaticCoordination>);
+            static_assert(std::derived_from<kinetics::gtc::GTC, kinetics::ElectrochemicalInterface>);
             static_assert(not std::derived_from<kinetics::gtc::GTC, kinetics::PowerLawBondEnergy>);
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);

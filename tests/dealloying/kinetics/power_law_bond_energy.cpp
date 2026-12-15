@@ -29,8 +29,8 @@ namespace
     static_assert(HasBondEnergy<kinetics::LinearBondBreaking>);
     static_assert(not HasBondEnergy<kinetics::PowerLawBondEnergy>);
     static_assert(std::same_as<Descriptor, kinetics::LinearBondBreaking::Descriptor>);
-    static_assert(std::derived_from<kinetics::PowerLawBondEnergy, kinetics::StaticCoordination>);
-    static_assert(std::derived_from<kinetics::StaticCoordination, kinetics::CoordinationDependent>);
+    static_assert(std::derived_from<kinetics::PowerLawBondEnergy, kinetics::ElectrochemicalInterface>);
+    static_assert(std::same_as<Descriptor, kinetics::coordination::Descriptor>);
     static_assert(not std::derived_from<kinetics::PowerLawBondEnergy, kinetics::LinearBondBreaking>);
 
     void expect_energy(Energy actual, Energy expected)
@@ -111,7 +111,7 @@ namespace
             const auto unchanged{ model.rate(other) };
             const auto key{ model.key(descriptor) };
             ut::expect(model.descriptor(key) == descriptor);
-            model.set(kinetics::CoordinationDependent::Modulation{ descriptor, 2 });
+            model.set(kinetics::coordination::Modulation{ descriptor, 2 });
             expect_rate(model.rate(descriptor), 2u * rate);
             expect_rate(model.rate(other), unchanged);
             ut::expect(model.settings().find("Modulated kinetic class = ") != std::string::npos);

@@ -2,7 +2,8 @@
 #include <cstddef>
 #include <span>
 #include <string>
-#include "dealloying/kinetics/coordination_dependent.h"
+#include "dealloying/kinetics/electrochemical_interface.h"
+#include "dealloying/kinetics/coordination.h"
 #include "environment.h"
 #include <cstdint>
 #include <memory>
@@ -15,9 +16,19 @@ namespace study::dealloying::kinetics::gtc
     // Power-law binding energies with a geometry-dependent diffusion saddle.
     // FCC paths and Gaussian weights are precomputed and cached by the canonical
     // 18-site occupancy mask. No-path fallback uses the direct-hop midpoint.
-    class GTC : public CoordinationDependent
+    class GTC : public ElectrochemicalInterface
     {
     public:
+        using ElectrochemicalInterface::set;
+        using Microstate = microstate::Elements<>;
+        static constexpr auto elements{ coordination::elements };
+
+        auto& set(this auto& self, coordination::Modulation const& modulation)
+        {
+            self.modulation_ = modulation;
+            return self;
+        }
+
         GTC();
         using SlotKey = kmc::RateClassKey;
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
@@ -52,6 +63,7 @@ namespace study::dealloying::kinetics::gtc
         std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
 
     private:
+        std::optional<coordination::Modulation> modulation_{};
         std::map<Descriptor, kmc::RateClassKey> keys_;
         std::vector<Descriptor> descriptors_{Descriptor{}};
         mutable std::shared_ptr<FccEnvironment const> environment_;
