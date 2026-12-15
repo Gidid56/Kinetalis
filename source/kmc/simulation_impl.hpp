@@ -251,6 +251,10 @@ namespace kmc
             return {};
 
         auto& current{ slot_storage_.template get<Process_>(index) };
+        // Site eligibility aggregates all processes; this record may already be empty.
+        if (not eligible and current.empty())
+            return {};
+
         RateClassKey source_key{};
         std::remove_cvref_t<decltype(current)> next{};
 
