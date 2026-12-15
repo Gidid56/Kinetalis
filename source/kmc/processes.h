@@ -3,6 +3,7 @@
 #include "transition_format.h"
 #include "lattice/geometry.h"
 #include "microstate/concepts.h"
+#include <magic_enum/magic_enum.hpp>
 
 #include <algorithm>
 #include <array>
@@ -20,11 +21,24 @@
 
 namespace kmc
 {
+    template <class Process_>
+    constexpr std::string_view process_name()
+    {
+        if constexpr (requires { std::string_view{ Process_::name }; })
+            return std::string_view{ Process_::name };
+        else if constexpr (requires { requires std::is_enum_v<decltype(Process_::category)>; })
+        {
+            const auto name{ magic_enum::enum_name(Process_::category) };
+            if (not name.empty())
+                return name;
+        }
+        return "process";
+    }
+
     template <class Process_, class Microstate_>
     concept IsProcess = requires(Process_ const& process, Microstate_& microstate, Microstate_ const& state,
         lattice::Index source, std::span<lattice::Neighborhood const> sites)
     {
-        { std::string_view{ Process_::name } } -> std::same_as<std::string_view>;
         { Process_::slot_count } -> std::convertible_to<std::size_t>;
         { Process_::slot_layout } -> std::convertible_to<SlotLayout>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
@@ -237,7 +251,7 @@ namespace kmc
             std::string result;
             for_each([&](auto const& process, SlotId, ProcessId current) {
                 if (id == current)
-                    result = std::string_view{ std::remove_cvref_t<decltype(process)>::name };
+                    result = process_name<std::remove_cvref_t<decltype(process)>>();
             });
             return result;
         }
@@ -246,7 +260,7 @@ namespace kmc
         {
             std::string result;
             for_each([&](auto const& process, SlotId, ProcessId) {
-                result += std::format("[{}]\n", std::remove_cvref_t<decltype(process)>::name);
+                result += std::format("[{}]\n", process_name<std::remove_cvref_t<decltype(process)>>());
                 if constexpr (requires { transition::format(process, state); })
                     result += transition::format(process, state) + '\n';
                 if constexpr (requires { { process.settings() } -> std::convertible_to<std::string>; })

@@ -41,7 +41,7 @@ namespace study::catalysis::analysis
             if constexpr (Process_::is_exchange)
                 return {};
             else if constexpr (requires { Process_::activity_name; }) return Process_::activity_name;
-            else return Process_::name;
+            else return kmc::process_name<Process_>();
         }
 
         template <class Process_>

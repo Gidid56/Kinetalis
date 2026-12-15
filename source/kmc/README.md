@@ -41,7 +41,7 @@ The analysis plan and all its observers use the same concrete simulation type. P
 
 ### 1. Physical processes as composable C++ types
 
-A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple; explicit names and optional physical categories remain model-defined. Processes satisfy a C++ concept and use static polymorphism.
+A process specifies its geometric slots, candidate predicates and microstate changes. Process IDs are assigned from the model's process tuple. Display names default to the model-defined physical category; an explicit name is optional, for example to distinguish reactions that share a category. Processes satisfy a C++ concept and use static polymorphism.
 
 For example, a simplified single-site removal process:
 

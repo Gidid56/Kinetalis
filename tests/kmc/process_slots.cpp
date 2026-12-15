@@ -28,6 +28,13 @@ namespace
     using Site = Elements::Site;
     enum class Category { none, diffusion, dissolution, deposition };
 
+    struct CategoryOnly : transition::Removal<Element::Ag>
+    {
+        static constexpr auto category{ Category::dissolution };
+    };
+    static_assert(kmc::IsProcess<CategoryOnly, Elements>);
+    static_assert(kmc::process_name<CategoryOnly>() == "dissolution");
+
     // Test-only processes: execution leaves the lattice unchanged so that
     // every selected slot can be checked against the original homogeneous layout.
     struct SiteProbe
@@ -392,6 +399,14 @@ namespace
                         ut::expect(changes <= 2u);
                         if (expected == decltype(expected){}) ut::expect(changes == 0u);
                     }
+            };
+
+            "process labels fall back to their category"_test = [] {
+                Elements state{ make_probe_setup().create_geometry() };
+                kmc::Processes<CategoryOnly> processes;
+                ut::expect(processes.name(1) == "dissolution");
+                ut::expect(processes.settings(state) == "[dissolution]\nAg -> *\n\n");
+                ut::expect(kmc::process_name<SiteProbe>() == "site_probe");
             };
 
             "three processes have contiguous, correctly decoded local slot ranges"_test = [] {

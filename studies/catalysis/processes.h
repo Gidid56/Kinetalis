@@ -105,7 +105,6 @@ namespace study::catalysis
         struct Diffusion : NeighborTransition<transition::Diffusion<species...>>
         {
             using Channels = std::tuple<Diffusion<species>...>;
-            static constexpr std::string_view name{ "diffusion" };
             static constexpr auto category{ Category::diffusion };
             static constexpr auto reaction{ sizeof...(species) == 1
                 ? (((species == co) or ...) ? Reaction::co_diffusion : Reaction::oxygen_diffusion)

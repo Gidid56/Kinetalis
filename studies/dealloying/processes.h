@@ -2,7 +2,6 @@
 #include <cstddef>
 #include <span>
 #include <string>
-#include <string_view>
 #include "types.h"
 #include "kmc/types.h"
 #include "kmc/event.h"
@@ -19,7 +18,6 @@ namespace study::dealloying::process
     {
         using Transition = kmc::transition::Removal<species...>;
         static constexpr auto category = Event::dissolution;
-        static constexpr std::string_view name{ "dissolution" };
         static constexpr std::size_t invalidation_hops{ 1 };
 
         Coordination max_coordination{ 11 };
@@ -41,7 +39,6 @@ namespace study::dealloying::process
     {
         using Transition = kmc::transition::Diffusion<species...>;
         static constexpr auto category = Event::diffusion;
-        static constexpr std::string_view name{ "diffusion" };
         static constexpr std::size_t slot_count{ 12 };
         // Coordination eligibility reads one shell around the source.
         static constexpr std::size_t source_invalidation_hops{ 1 };
