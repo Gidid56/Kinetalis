@@ -46,7 +46,7 @@ public:
     explicit Simulation(Setup const&, lattice::SharedGeometry = {});
     Microstate const& microstate() const noexcept { return microstate_; }
 
-    std::string process_settings() const { return model_.processes().settings(); }
+    std::string process_settings() const { return model_.processes().settings(microstate_); }
     std::string process_name(ProcessId id) const { return model_.processes().name(id); }
     std::string kinetics_settings() const
     {

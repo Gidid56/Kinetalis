@@ -33,6 +33,7 @@ namespace microstate
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
         SpeciesTable const& species_table() const noexcept { return *species_; }
+        std::string species_name(SpeciesId id) const { return species_->definition(id).formula(); }
         SharedSpecies const& shared_species() const noexcept { return species_; }
 
         std::size_t size() const noexcept { return occupations_.size(); }

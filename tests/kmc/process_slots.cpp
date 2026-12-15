@@ -253,6 +253,11 @@ namespace
                 static_assert(Move::population_change(Element::Ag) == 0);
 
                 Elements state{ make_probe_setup().create_geometry() };
+                ut::expect(transition::format(Remove{}, state) == "Ag -> *");
+                ut::expect(transition::format(Insert{}, state) == "* -> Ag");
+                ut::expect(transition::format(Move{}, state) == "Ag + * -> * + Ag");
+                ut::expect(transition::format(RemovePair{}, state) == "Ag + Ag -> * + *");
+                ut::expect(transition::format(InsertMixed{}, state) == "* + * -> Ag + Au");
                 state.fill(Element::none);
                 const auto source{ state.geometry().neighbors(0) };
                 const auto target{ state.geometry().neighbors(source[0]) };
@@ -319,6 +324,10 @@ namespace
                 static_assert(Remove::population_change(Element::Ag, Element::Au) == 0);
 
                 Elements state{ make_probe_setup().create_geometry() };
+                ut::expect(transition::format(Remove{}, state) == "Ag -> *\nAu -> *");
+                ut::expect(transition::format(Move{}, state) == "Ag + * -> * + Ag\nAu + * -> * + Au");
+                ut::expect(transition::format(AnyMove{}, state) == "occupied + * -> * + occupied");
+                ut::expect(transition::format(AnyRemove{}, state) == "occupied -> *");
                 state.fill(Element::none);
                 const auto source{ state.geometry().neighbors(0) };
                 const auto target{ state.geometry().neighbors(source[0]) };

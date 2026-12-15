@@ -1,5 +1,6 @@
 #pragma once
 #include "event.h"
+#include "transition_format.h"
 #include "lattice/geometry.h"
 #include "microstate/concepts.h"
 
@@ -28,7 +29,6 @@ namespace kmc
         { Process_::slot_layout } -> std::convertible_to<SlotLayout>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
         { process.execute(sites, microstate) } -> std::same_as<void>;
-        { process.settings() } -> std::convertible_to<std::string>;
     } and (Process_::slot_count > 0) and
         (Process_::slot_layout == SlotLayout::site or
             (Process_::slot_layout == SlotLayout::neighbor and
@@ -242,14 +242,25 @@ namespace kmc
             return result;
         }
 
-        std::string settings() const
+        std::string settings(auto const& state) const
         {
             std::string result;
             for_each([&](auto const& process, SlotId, ProcessId) {
-                result += std::format("[{}]\n{}\n\n", std::remove_cvref_t<decltype(process)>::name, process.settings());
+                result += std::format("[{}]\n", std::remove_cvref_t<decltype(process)>::name);
+                if constexpr (requires { transition::format(process, state); })
+                    result += transition::format(process, state) + '\n';
+                if constexpr (requires { { process.settings() } -> std::convertible_to<std::string>; })
+                {
+                    std::string parameters = process.settings();
+                    if (not parameters.empty())
+                        result += parameters + '\n';
+                }
+                result += '\n';
             });
             return result;
         }
+
+        std::string settings() const { return settings(nullptr); }
 
     private:
         static constexpr auto offsets_ = [] {

@@ -31,14 +31,7 @@ namespace study::dealloying::process
 
         std::string settings() const
         {
-            std::string elements;
-            ((elements += (elements.empty() ? "" : ", ") + std::format("{}", species)), ...);
-            return std::format(
-                "{} = {}\n"
-                "max_coordination = {}",
-                sizeof...(species) == 1 ? "element" : "elements",
-                elements,
-                max_coordination);
+            return std::format("max_coordination = {}", max_coordination);
         }
     };
 
@@ -87,17 +80,10 @@ namespace study::dealloying::process
 
         std::string settings() const
         {
-            std::string elements;
-            if constexpr (sizeof...(species) == 0)
-                elements = "any nonvacant element";
-            else
-                ((elements += (elements.empty() ? "" : ", ") + std::format("{}", species)), ...);
             return std::format(
-                "elements = {}\n"
                 "allow_isolated_atom_diffusion = {}\n"
                 "max_source_coordination = {}\n"
                 "min_target_coordination = {}",
-                elements,
                 allow_isolated_atom_diffusion,
                 max_source_coordination,
                 min_target_coordination);

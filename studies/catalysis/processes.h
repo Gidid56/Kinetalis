@@ -3,7 +3,6 @@
 #include "kmc/transition.h"
 #include "microstate/molecule/molecules.h"
 
-#include <string>
 #include <string_view>
 #include <tuple>
 
@@ -51,7 +50,6 @@ namespace study::catalysis
             static constexpr std::string_view name{ "CO adsorption" };
             static constexpr auto category{ Category::adsorption };
             static constexpr auto reaction{ Reaction::co_adsorption };
-            std::string settings() const { return "CO + * -> CO*"; }
         };
 
         template <SpeciesId species>
@@ -61,7 +59,6 @@ namespace study::catalysis
             static constexpr std::string_view name{ "CO desorption" };
             static constexpr auto category{ Category::desorption };
             static constexpr auto reaction{ Reaction::co_desorption };
-            std::string settings() const { return "CO* -> CO + *"; }
         };
 
         template <SpeciesId source, SpeciesId target>
@@ -72,10 +69,6 @@ namespace study::catalysis
             static constexpr std::string_view name{ oxygen_pair ? "O2 adsorption" : "CO2 dissociation" };
             static constexpr auto category{ Category::adsorption };
             static constexpr auto reaction{ oxygen_pair ? Reaction::oxygen_adsorption : Reaction::co2_adsorption };
-            std::string settings() const
-            {
-                return oxygen_pair ? "O2 + 2* -> 2O*" : "CO2 + 2* -> CO* + O*";
-            }
         };
 
         template <SpeciesId source, SpeciesId target>
@@ -87,10 +80,6 @@ namespace study::catalysis
             static constexpr std::string_view activity_name{ oxygen_pair ? "O2 desorption" : "CO2 production" };
             static constexpr auto category{ Category::desorption };
             static constexpr auto reaction{ oxygen_pair ? Reaction::oxygen_desorption : Reaction::oxidation };
-            std::string settings() const
-            {
-                return oxygen_pair ? "2O* -> O2 + 2*" : "CO* + O* -> CO2 + 2*";
-            }
         };
 
         template <class Pair_>
@@ -105,13 +94,6 @@ namespace study::catalysis
             static constexpr std::string_view name{ "pair removal" };
             static constexpr auto category{ Category::desorption };
             static constexpr auto reaction{ Reaction::none };
-
-            std::string settings() const
-            {
-                std::string result;
-                ((result += (result.empty() ? "" : "\n") + PairRemoval<Pairs_::source, Pairs_::target>{}.settings()), ...);
-                return result;
-            }
         };
 
         template <SpeciesId species>
@@ -128,14 +110,6 @@ namespace study::catalysis
             static constexpr auto reaction{ sizeof...(species) == 1
                 ? (((species == co) or ...) ? Reaction::co_diffusion : Reaction::oxygen_diffusion)
                 : Reaction::none };
-
-            std::string settings() const
-            {
-                std::string result;
-                ((result += (result.empty() ? "" : "\n"),
-                    result += (species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*")), ...);
-                return result;
-            }
         };
     }
 
