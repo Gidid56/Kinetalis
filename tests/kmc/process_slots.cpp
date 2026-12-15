@@ -331,7 +331,7 @@ namespace
             ut::expect(not kmc::has_slot(process, source, NeighborProbe::slot_count));
         };
 
-        "selected neighbor locations retain the source stencil"_test = [] {
+        "selected locations use the resolved source neighborhood"_test = [] {
             struct OrderedProbe : NeighborProbe
             {
                 bool has_slot(Site const&, SlotId) const { return true; }
@@ -340,19 +340,16 @@ namespace
             simulation::RNG rng;
             auto lattice{make_probe_setup().create_microstate(rng)};
             Processes<SiteProbe, OrderedProbe> processes;
-            std::optional<lattice::Neighborhood> cached;
             const auto source{lattice::Index{0}};
             const auto neighbors{lattice.geometry().neighbors(source)};
-            const auto record{processes.make_record(SiteProbe::slot_count, source, lattice, 1, cached)};
+            const auto record{processes.make_record(SiteProbe::slot_count, neighbors, lattice, 1)};
 
-            ut::expect(cached.has_value());
-            if (cached)
-                ut::expect(std::ranges::equal(*cached, neighbors));
             ut::expect(record.location().source() == source);
+            ut::expect(record.sites().size() == 2u);
             ut::expect(record.sites()[1] == neighbors[0]);
 
-            const auto single{processes.make_record(0, source, lattice, 2, cached)};
-            ut::expect(not cached.has_value());
+            const auto single{processes.make_record(0, neighbors, lattice, 2)};
+            ut::expect(single.location().source() == source);
             ut::expect(single.sites().size() == 1u);
         };
 

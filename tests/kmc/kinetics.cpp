@@ -88,15 +88,16 @@ namespace
             ProbeState state;
             constexpr lattice::Index source{ 7 };
 
-            auto first{ processes.make_record(0, source, state, 1) };
-            auto second_slot{ processes.make_record(1, source, state, 1) };
-            auto other{ processes.make_record(2, source, state, 2) };
+            const lattice::Neighborhood neighbors{ source, {} };
+            auto first{ processes.make_record(0, neighbors, state, 1) };
+            auto second_slot{ processes.make_record(1, neighbors, state, 1) };
+            auto other{ processes.make_record(2, neighbors, state, 2) };
             ut::expect(first.process == ProcessId{1});
             ut::expect(second_slot.process == first.process);
             ut::expect(other.process == ProcessId{2});
             ut::expect(other.location().source() == source);
             ut::expect(other.sites().size() == 1u);
-            const std::array sites{ lattice::Neighborhood{ source, {} } };
+            const std::array sites{ neighbors };
             processes.execute(2, sites, state);
             ut::expect(state.changed == source);
         };

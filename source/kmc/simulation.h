@@ -164,7 +164,7 @@ private:
     void update_all_rates();
     void update_affected_rates(std::span<lattice::Neighborhood const>);
     void update_affected_sites(std::span<lattice::Neighborhood const>);
-    void execute_event(Selection const&, event::Record const&, std::optional<lattice::Neighborhood> const&);
+    void execute_event(Selection const&, event::Record const&, lattice::Neighborhood const&);
     template <std::size_t shell = 0>
     void update_site_rate(lattice::Index, std::optional<lattice::Neighborhood>);
 

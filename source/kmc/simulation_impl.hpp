@@ -45,9 +45,9 @@ namespace kmc
         time_ += increment;
 
         auto const selection{ select_event_slot(total_rate) };
-        std::optional<lattice::Neighborhood> source_neighbors;
-        auto record{model_.processes().make_record(selection.slot, selection.source,
-            microstate_, selection.class_key, source_neighbors)};
+        const auto source{ microstate_.geometry().neighbors(selection.source) };
+        auto record{model_.processes().make_record(selection.slot, source,
+            microstate_, selection.class_key)};
 
         if (record.outcome == event::Outcome::accepted)
         {
@@ -55,7 +55,7 @@ namespace kmc
                 observer->observe_selected(record);
             record_attempt(true);
 
-            execute_event(selection, record, source_neighbors);
+            execute_event(selection, record, source);
 
             for (auto* observer : processed)
                 observer->observe_processed(record);
@@ -72,13 +72,11 @@ namespace kmc
 
     template <class Model_, simulation::Policy policy_>
     void Simulation<Model_, policy_>::execute_event(Selection const& selection, event::Record const& record,
-        std::optional<lattice::Neighborhood> const& source_neighbors)
+        lattice::Neighborhood const& source)
     {
-        // Resolve immutable stencils for every accepted endpoint, reusing the source.
-        std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods;
+        // The source is already resolved; acquire remaining accepted endpoints.
+        std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods{ source };
         const auto sites{ record.sites() };
-        neighborhoods[0] = source_neighbors ? *source_neighbors :
-            microstate_.geometry().neighbors(sites[0]);
         for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
             neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
         const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };

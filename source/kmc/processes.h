@@ -217,32 +217,14 @@ namespace kmc
             });
         }
 
-        event::Record make_record(SlotId slot, lattice::Index source,
+        event::Record make_record(SlotId slot, lattice::Neighborhood const& source,
             auto const& microstate, RateClassKey class_key) const
         {
-            std::optional<lattice::Neighborhood> neighbors;
-            return make_record(slot, source, microstate, class_key, neighbors);
-        }
-
-        event::Record make_record(SlotId slot, lattice::Index source,
-            auto const& microstate, RateClassKey class_key,
-            std::optional<lattice::Neighborhood>& neighbors) const
-        {
-            neighbors.reset();
             std::optional<event::Record> record;
-            const auto site{ microstate.site(source) };
             visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
-                assert(kmc::has_slot(process, site, local_slot));
                 using Process = std::remove_cvref_t<decltype(process)>;
-                const auto location = [&] {
-                    if constexpr (Process::slot_layout == SlotLayout::neighbor)
-                    {
-                        neighbors = microstate.geometry().neighbors(source);
-                        return slot_location<Process>(source, local_slot, *neighbors);
-                    }
-                    else
-                        return slot_location<Process>(source, local_slot);
-                }();
+                assert(kmc::is_slot_candidate(process, microstate.site(source.index()), local_slot));
+                const auto location{ slot_location<Process>(source.index(), local_slot, source) };
                 const bool rejected{ kmc::is_rejected(process, location, microstate) };
                 record.emplace(location, id, rejected, class_key);
             });
