@@ -106,4 +106,42 @@ catalysis    pdo (KMC)                analysis        2048      1925.32 +/- 0.75
 catalysis    pdo (KMC)                memory          2048      3489.24 +/- 0.69       0.00       2858.00
 ~~~
 
+## Baseline 4 — After hot-path optimization
+
+Frozen reference measurements recorded on 15 December 2026 after retaining fused independent-slot rate accumulation, removing duplicate rate validation, reusing expanded neighborhoods during affected-site traversal, and detecting slot-record changes directly under the memory policy. The empty-record shortcut, compile-time endpoint array construction and explicit byte-width compact-index fast path were discarded. Source reference: [a66a3d3](https://github.com/Gidid56/Kinetalis/commit/a66a3d3dcc18901c94a99785763494b73e23374d) (branch head when the measurements were supplied; the executable's Git revision and dirty status were unavailable). This confirmation run after the compact-index revert is the reference for subsequent code cleanup.
+
+~~~text
+Kinetalis benchmark | 3 runs | mean +/- sample SD
+Executed: 2026-12-15T17:58:50Z
+Source: Kinetalis 0.7.1 | unknown | modified=unknown
+Build: GNU 14.2.0 | Release | C++26 | -O3 -DNDEBUG -march=native | LTO=on
+Host: hpc3 | 377.10 GiB RAM
+CPU: AMD EPYC 9124 16-Core Processor | 3.12 GHz startup mean | 3.71 GHz reported max
+Cache totals: L1 2.00 MiB | L2 32.00 MiB | L3 128.00 MiB
+Sampling: 100000 KMC steps | 1000000 Metropolis attempts | timed last 80% | fixed seed 1..8
+
+Study        Model                    Mode           Sites               ns/step Reject (%) RSS (B/site)
+--------------------------------------------------------------------------------------------------------
+dealloying   internal_cavity (KMC)    minimal        62500       863.33 +/- 0.46      36.35       101.32
+dealloying   internal_cavity (KMC)    analysis       62500      1092.74 +/- 2.55      36.35       101.38
+dealloying   internal_cavity (KMC)    memory         62500      1104.13 +/- 0.46      36.35        93.26
+dealloying   internal_cavity (KMC)    minimal       500000       926.24 +/- 1.60      37.20        26.90
+dealloying   internal_cavity (KMC)    analysis      500000      1154.74 +/- 1.93      37.20        27.02
+dealloying   internal_cavity (KMC)    memory        500000      1178.43 +/- 0.37      37.20        18.89
+dealloying   internal_cavity (KMC)    minimal      4000000       988.85 +/- 0.93      37.48        17.59
+dealloying   internal_cavity (KMC)    analysis     4000000      1231.23 +/- 1.32      37.48        17.72
+dealloying   internal_cavity (KMC)    memory       4000000      1246.23 +/- 0.84      37.48         9.59
+magnetism    heisenberg (Metropolis)  minimal       500000        82.50 +/- 0.24      60.30        23.65
+magnetism    heisenberg (Metropolis)  analysis      500000        85.08 +/- 0.71      60.30        23.65
+catalysis    zgb (KMC)                minimal        40000       616.65 +/- 3.30       0.00       153.29
+catalysis    zgb (KMC)                analysis       40000       617.51 +/- 3.05       0.00       153.29
+catalysis    zgb (KMC)                memory         40000       874.25 +/- 0.20       0.00       145.31
+catalysis    ruo2 (KMC)               minimal         2048       451.70 +/- 0.29       0.00       2636.00
+catalysis    ruo2 (KMC)               analysis        2048       453.32 +/- 1.19       0.00       2636.00
+catalysis    ruo2 (KMC)               memory          2048      1088.31 +/- 1.23       0.00       2628.00
+catalysis    pdo (KMC)                minimal         2048      1840.13 +/- 1.11       0.00       2878.00
+catalysis    pdo (KMC)                analysis        2048      1842.33 +/- 4.38       0.00       2878.00
+catalysis    pdo (KMC)                memory          2048      2909.65 +/- 14.90       0.00       2870.00
+~~~
+
 For reproducibility and metric definitions, see the [benchmark guide](README.md). CPU affinity, effective clock frequency during execution and competing system load were not recorded. Standard deviations characterize variation within this session, not between sessions. RSS includes fixed process overhead and any retained allocations not released by allocator trimming.
