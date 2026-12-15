@@ -8,8 +8,8 @@
 
 namespace study::catalysis
 {
-    using Microstate = microstate::Molecules;
-    using SpeciesId = Microstate::SpeciesId;
+    using microstate::Molecules;
+    using microstate::molecule::SpeciesId;
     using microstate::molecule::vacant;
     inline constexpr SpeciesId co{ 1 }, oxygen{ 2 };
 

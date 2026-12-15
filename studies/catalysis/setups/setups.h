@@ -34,11 +34,11 @@ namespace study::catalysis::setup
             typename Model_::Kinetics kinetics, std::vector<chemistry::Species> species,
             Validate_ validate_geometry, lattice::geometry::Storage initializer_data = lattice::geometry::Storage::none)
         {
-            auto definitions{ std::make_shared<Microstate::SpeciesTable const>(std::move(species)) };
+            auto definitions{ std::make_shared<Molecules::SpeciesTable const>(std::move(species)) };
             auto initialize = [definitions, label = name, validate_geometry = std::move(validate_geometry)](
                 lattice::SharedGeometry shared, simulation::RNG&) {
                 validate_geometry(*shared);
-                Microstate state{ std::move(shared), definitions };
+                Molecules state{ std::move(shared), definitions };
                 state.set_label(label);
                 return state;
             };
@@ -54,14 +54,14 @@ namespace study::catalysis::setup
 
     // Match the kmos tutorial's 3.5 x 3.5 x 10 angstrom unit cell.
     template <class Kinetics_>
-    inline simulation::Setup<kmc::Model<Microstate, Kinetics_, AdsorptionProcesses>> adsorption_setup(Kinetics_ kinetics,
+    inline simulation::Setup<kmc::Model<Molecules, Kinetics_, AdsorptionProcesses>> adsorption_setup(Kinetics_ kinetics,
         std::size_t cells = 32)
     {
         if (cells < 3) throw std::invalid_argument{"At least three cells per periodic direction are required."};
         using enum math::Axis;
         constexpr auto spacing{ 350_pm };
         constexpr auto height{ 1_nm };
-        using Model = kmc::Model<Microstate, Kinetics_, AdsorptionProcesses>;
+        using Model = kmc::Model<Molecules, Kinetics_, AdsorptionProcesses>;
         return detail::make_setup<Model>("CO adsorption on Pd(100)", {
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::tP>(
                 math::Vector<2, lattice::Parameter>{ spacing, height }),

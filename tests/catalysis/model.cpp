@@ -85,7 +85,7 @@ namespace
     void check_partial_updates(simulation::Setup<Model_> setup)
     {
         using Kinetics = FullRecordKinetics<typename Model_::Kinetics>;
-        using ReferenceModel = kmc::Model<Microstate, Kinetics, typename Model_::Processes>;
+        using ReferenceModel = kmc::Model<Molecules, Kinetics, typename Model_::Processes>;
         using Reference = kmc::Simulation<ReferenceModel>;
         using Optimized = kmc::Simulation<Model_, policy>;
         static_assert(not ReferenceModel::Processes::template partial_invalidation<Kinetics>);

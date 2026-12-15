@@ -18,6 +18,6 @@ namespace study::catalysis
         explicit ZGBKinetics(physics::Fraction y = .45);
     };
 
-    using ZGBModel = kmc::Model<Microstate, ZGBKinetics, ZGBProcesses>;
+    using ZGBModel = kmc::Model<Molecules, ZGBKinetics, ZGBProcesses>;
     using ZGBSimulation = kmc::Simulation<ZGBModel>;
 }

@@ -52,7 +52,7 @@ namespace study::catalysis
 
         template <class Process_>
         Descriptor classify(Process_ const& process, kmc::event::Location const& event,
-            Microstate const& state) const
+            Molecules const& state) const
         {
             const auto d{ kinetics::classify(process, state.occupation(event.source())) };
             if constexpr (Process_::category == process::Category::adsorption)
@@ -107,7 +107,7 @@ namespace study::catalysis
     };
 
 
-    using LateralModel = kmc::Model<Microstate, LateralKinetics, AdsorptionProcesses>;
+    using LateralModel = kmc::Model<Molecules, LateralKinetics, AdsorptionProcesses>;
     using LateralSimulation = kmc::Simulation<LateralModel>;
     using LateralSetup = simulation::Setup<LateralModel>;
     using LateralPlan = simulation::AnalysisPlan<LateralSimulation>;

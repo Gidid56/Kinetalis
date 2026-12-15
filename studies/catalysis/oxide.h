@@ -138,7 +138,7 @@ namespace study::catalysis
             }
         }
 
-        static int environment(Microstate const& state, lattice::Index index,
+        static int environment(Molecules const& state, lattice::Index index,
             SpeciesId species, lattice::Index exclude)
         {
             if constexpr (pdo)
@@ -149,7 +149,7 @@ namespace study::catalysis
 
         template <class Process_>
         Descriptor classify(Process_ const& process, kmc::event::Location const& event,
-            Microstate const& state) const
+            Molecules const& state) const
         {
             using enum process::Category;
             constexpr auto category{ Process_::category };
@@ -291,7 +291,7 @@ namespace study::catalysis
         }
 
     private:
-        static int environment(Microstate const& state, lattice::Index index,
+        static int environment(Molecules const& state, lattice::Index index,
             std::size_t type, SpeciesId species, lattice::Index exclude)
         {
             auto const& geometry{ state.geometry() };
@@ -310,8 +310,8 @@ namespace study::catalysis
     using RuO2Kinetics = OxideKinetics<false>;
     using PdOKinetics = OxideKinetics<true>;
 
-    using RuO2Model = kmc::Model<Microstate, RuO2Kinetics, process::OxideProcesses<4>>;
-    using PdOModel = kmc::Model<Microstate, PdOKinetics, process::OxideProcesses<6>>;
+    using RuO2Model = kmc::Model<Molecules, RuO2Kinetics, process::OxideProcesses<4>>;
+    using PdOModel = kmc::Model<Molecules, PdOKinetics, process::OxideProcesses<6>>;
     using RuO2Simulation = kmc::Simulation<RuO2Model>;
     using PdOSimulation = kmc::Simulation<PdOModel>;
 }

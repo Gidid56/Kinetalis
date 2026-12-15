@@ -32,7 +32,7 @@ using Processes = kmc::Processes<
     process::Adsorption<co>,
     process::DissociativeAdsorption<oxygen, oxygen>,
     process::AssociativeDesorption<co, oxygen>>;
-using Model = kmc::Model<Microstate, Kinetics, Processes>;
+using Model = kmc::Model<Molecules, Kinetics, Processes>;
 ~~~
 
 Configurable rate-law aggregates are nested in their owning kinetics classes (`Kinetics::Parameters`, `AdsorptionKinetics::Parameters`, `LateralKinetics::Parameters`, and `OxideKinetics<pdo>::Parameters`). Named values in [`parameters.h`](parameters.h) hold reference and benchmark configurations; the aggregates themselves do not contain calibrated defaults. Default-constructed kinetics retain their reference configurations. The reactive preset extends oxidation; lateral parameters extend adsorption parameters. ZGB constructs its rates directly from `rate_law::zgb(y)`. Temperatures in parameter aggregates are initialization inputs; `kmc::Kinetics` owns the only runtime temperature.

@@ -10,7 +10,7 @@ namespace study::catalysis
         process::Adsorption<co>,
         process::DissociativeAdsorption<oxygen, oxygen>,
         process::AssociativeDesorption<co, oxygen>>;
-    using Model = kmc::Model<Microstate, Kinetics, Processes>;
+    using Model = kmc::Model<Molecules, Kinetics, Processes>;
     using Simulation = kmc::Simulation<Model>;
     using Setup = simulation::Setup<Model>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
@@ -22,7 +22,7 @@ namespace study::catalysis
             process::SpeciesPair<co, oxygen>, process::SpeciesPair<oxygen, oxygen>>,
         process::Desorption<co>,
         process::Diffusion<co, oxygen>>;
-    using ReactiveModel = kmc::Model<Microstate, Kinetics, ReactiveProcesses>;
+    using ReactiveModel = kmc::Model<Molecules, Kinetics, ReactiveProcesses>;
     using ReactiveSimulation = kmc::Simulation<ReactiveModel>;
     using ReactiveSetup = simulation::Setup<ReactiveModel>;
     using ReactivePlan = simulation::AnalysisPlan<ReactiveSimulation>;

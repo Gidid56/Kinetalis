@@ -20,14 +20,14 @@ namespace study::catalysis
         static constexpr std::size_t invalidation_hops{ 0 };
 
         template <class Process_>
-        constexpr Descriptor classify(Process_ const& process, Microstate::Site const& source) const
+        constexpr Descriptor classify(Process_ const& process, Molecules::Site const& source) const
         {
             return kinetics::classify(process, source.occupation());
         }
 
         template <class Process_>
         constexpr Descriptor classify(Process_ const& process, kmc::event::Location const& location,
-            Microstate const& state) const
+            Molecules const& state) const
         {
             return kinetics::classify(process, state.occupation(location.source()));
         }
@@ -122,7 +122,7 @@ namespace study::catalysis
 
 
     using AdsorptionProcesses = kmc::Processes<process::Adsorption<co>, process::Desorption<co>>;
-    using AdsorptionModel = kmc::Model<Microstate, AdsorptionKinetics, AdsorptionProcesses>;
+    using AdsorptionModel = kmc::Model<Molecules, AdsorptionKinetics, AdsorptionProcesses>;
     using AdsorptionSimulation = kmc::Simulation<AdsorptionModel>;
     using AdsorptionSetup = simulation::Setup<AdsorptionModel>;
     using AdsorptionPlan = simulation::AnalysisPlan<AdsorptionSimulation>;

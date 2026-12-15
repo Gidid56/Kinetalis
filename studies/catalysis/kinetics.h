@@ -96,14 +96,14 @@ namespace study::catalysis
         }
 
         template <class Process_>
-        constexpr Descriptor classify(Process_ const& process, Microstate::Site const& source) const
+        constexpr Descriptor classify(Process_ const& process, Molecules::Site const& source) const
         {
             return kinetics::classify(process, source.occupation());
         }
 
         template <class Process_>
         constexpr Descriptor classify(Process_ const& process, kmc::event::Location const& location,
-            Microstate const& state) const
+            Molecules const& state) const
         {
             return kinetics::classify(process, state.occupation(location.source()));
         }
