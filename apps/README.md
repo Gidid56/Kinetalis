@@ -24,7 +24,7 @@ The same physical model can be explored interactively with the viewer and subseq
 
 The benchmark reports the runtime hardware and a compact table of sampling-step timings, rejection fractions and resident memory per site. It covers three dealloying lattice sizes, Heisenberg spin simulations and three catalysis models (ZGB, RuO₂ and PdO).
 
-The [reference results](benchmark/RESULTS.md) contain the TUHH HPC benchmark suite, including both workload modes and all measured uncertainties. See the [benchmark guide](benchmark/README.md) for execution and measurement details.
+See the [benchmark results](benchmark/RESULTS.md) for the reference measurements on AMD EPYC 9124 hardware and the [benchmark guide](benchmark/README.md) for execution and measurement details.
 
 ## Where to extend the framework
 

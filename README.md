@@ -261,21 +261,21 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 
 ### Benchmark results
 
-Representative single-threaded results on the TUHH HPC cluster (`hpc3`, AMD EPYC 9124, two sockets, 32 physical cores, 64 logical CPUs, GCC 14.2.0, native Release build with LTO, three runs):
+Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.13 GHz startup mean, 3.71 GHz reported maximum), GCC 14.2.0, native Release build with LTO.
 
 | Model | Algorithm | Sites | Minimal (ns/step) | Analysis (ns/step) |
 | --- | --- | ---: | ---: | ---: |
-| Dealloying | KMC | 62,500 | 1,210.55 ± 0.43 | 1,450.93 ± 6.25 |
-| Dealloying | KMC | 500,000 | 1,293.71 ± 0.39 | 1,528.04 ± 2.04 |
-| Dealloying | KMC | 4,000,000 | 1,360.44 ± 0.67 | 1,596.12 ± 1.34 |
-| Heisenberg | Metropolis | 500,000 | 83.05 ± 0.13 | 85.14 ± 0.18 |
-| ZGB | KMC | 40,000 | 643.15 ± 2.02 | 649.26 ± 5.14 |
-| RuO₂ | KMC | 2,048 | 526.35 ± 0.42 | 529.39 ± 2.26 |
-| PdO | KMC | 2,048 | 2,067.09 ± 0.55 | 2,080.11 ± 5.12 |
+| Dealloying | KMC | 62,500 | 1,208.60 ± 0.06 | 1,431.85 ± 0.39 |
+| Dealloying | KMC | 500,000 | 1,293.85 ± 1.42 | 1,515.00 ± 0.62 |
+| Dealloying | KMC | 4,000,000 | 1,361.51 ± 0.82 | 1,595.54 ± 1.03 |
+| Heisenberg | Metropolis | 500,000 | 82.92 ± 0.19 | 85.01 ± 0.05 |
+| ZGB | KMC | 40,000 | 644.85 ± 0.89 | 648.08 ± 1.01 |
+| RuO₂ | KMC | 2,048 | 512.05 ± 0.06 | 514.72 ± 0.26 |
+| PdO | KMC | 2,048 | 2,065.74 ± 7.46 | 2,074.09 ± 1.98 |
 
-Timings are mean ± sample standard deviation per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, sampled resident process memory is 9.79 B/site in both modes. This includes process overhead and retained allocations; it is not an isolated measurement of per-site storage.
+Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, resident process memory is 9.56 B/site in minimal mode and 9.69 B/site with scientific analysis, including process overhead.
 
-See the [complete benchmark results](apps/benchmark/RESULTS.md) for rejection fractions, memory measurements and measurement conditions, and the [benchmark guide](apps/benchmark/README.md) to reproduce the suite.
+See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for the measurement conditions, rejection fractions and memory consumption.
 
 ### Interactive viewer
 
