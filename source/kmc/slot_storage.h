@@ -26,6 +26,7 @@ namespace kmc
     public:
         static constexpr auto slot_count{ slots };
         static constexpr bool shares_class{ false };
+        bool operator==(IndependentSlots const&) const noexcept = default;
         Key_ key(SlotId slot) const noexcept { return keys_[slot]; }
         void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
         void clear(SlotId slot) noexcept { keys_[slot] = {}; }
@@ -88,6 +89,7 @@ namespace kmc
     public:
         static constexpr auto slot_count{ slots };
         static constexpr bool shares_class{ true };
+        bool operator==(SharedSlots const&) const noexcept = default;
         static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key_>::digits) };
         static constexpr auto words{ (slot_count + bits - 1) / bits };
 

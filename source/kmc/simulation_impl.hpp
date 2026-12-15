@@ -136,24 +136,37 @@ namespace kmc
     void Simulation<Model_, policy_>::update_site_rate(lattice::Index index,
         std::optional<lattice::Neighborhood>& neighbors)
     {
-        const auto old_rate{ site_rate(index) };
-        const auto new_rate{ update_site_classes<shell>(index, neighbors) };
-
-        if (new_rate != old_rate)
-            affected_blocks_.add(index);
+        if constexpr (caches_site_rates)
+        {
+            const auto old_rate{ site_rate(index) };
+            const auto new_rate{ update_site_classes<shell>(index, neighbors) };
+            if (new_rate != old_rate)
+                affected_blocks_.add(index);
+        }
+        else
+        {
+            if (update_site_classes<shell>(index, neighbors))
+                affected_blocks_.add(index);
+        }
         if constexpr (not partial_invalidation)
             affected_sites_.release(index);
     }
 
     template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
-    Rate Simulation<Model_, policy_>::update_site_classes(lattice::Index index,
-        std::optional<lattice::Neighborhood>& neighbors)
+    auto Simulation<Model_, policy_>::update_site_classes(lattice::Index index,
+        std::optional<lattice::Neighborhood>& neighbors) -> UpdateResult
     {
         const auto site{ microstate_.site(index) };
         const bool was_eligible{ source_eligible_[index] };
         bool is_candidate{};
-        Rate total{};
+        UpdateResult result{};
+        auto accumulate = [&](UpdateResult update) {
+            if constexpr (caches_site_rates)
+                result += update;
+            else
+                result |= update;
+        };
         std::optional<std::uint64_t> dirty_slots;
 
         model_.processes().for_each([&](auto const& process, SlotId, ProcessId id) {
@@ -179,10 +192,10 @@ namespace kmc
                     if (not dirty_slots)
                         dirty_slots = affected_sites_.dirty_slots(*neighbors);
 
-                    total += update_slots(process, id, site, *neighbors, *dirty_slots);
+                    accumulate(update_slots(process, id, site, *neighbors, *dirty_slots));
                 }
                 else
-                    total += rebuild_slots(process, id, site, index, eligible, was_eligible, neighbors);
+                    accumulate(rebuild_slots(process, id, site, index, eligible, was_eligible, neighbors));
             }
             else if (was_eligible)
             {
@@ -190,24 +203,31 @@ namespace kmc
                 // is a separate predicate (even zero-rate sources can be eligible).
                 if (not is_candidate)
                     is_candidate = process.is_candidate(site);
-                total += slot_storage_.template get<Process>(index).rate(model_.kinetics().kinetic_classes());
+                if constexpr (caches_site_rates)
+                    result += slot_storage_.template get<Process>(index).rate(model_.kinetics().kinetic_classes());
             }
         });
 
-        if (was_eligible or is_candidate)
-            slot_storage_.cache_rate(index, total);
+        if constexpr (caches_site_rates)
+        {
+            if (was_eligible or is_candidate)
+                slot_storage_.cache_rate(index, result);
+        }
+        else
+            result |= was_eligible != is_candidate;
         source_eligible_[index] = is_candidate;
-        return total;
+        return result;
     }
 
     template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
-    Rate Simulation<Model_, policy_>::update_slots(Process_ const& process, ProcessId id,
+    auto Simulation<Model_, policy_>::update_slots(Process_ const& process, ProcessId id,
         Site_ const& source, lattice::Neighborhood const& neighbors,
-        std::uint64_t dirty_slots)
+        std::uint64_t dirty_slots) -> UpdateResult
     {
         auto& current{ slot_storage_.template get<Process_>(neighbors.index()) };
         RateClassKey source_key{};
+        [[maybe_unused]] bool changed{};
 
         if constexpr (Process_::slot_count < 64)
             dirty_slots &= (std::uint64_t{ 1 } << Process_::slot_count) - 1;
@@ -221,6 +241,8 @@ namespace kmc
             const auto previous{ current.key(slot) };
             if (previous == key)
                 continue;
+            if constexpr (not caches_site_rates)
+                changed = true;
 
             if (populations_.enabled(id))
             {
@@ -236,14 +258,17 @@ namespace kmc
                 current.set(slot, static_cast<SlotKey>(key));
         }
 
-        return current.rate(model_.kinetics().kinetic_classes());
+        if constexpr (caches_site_rates)
+            return current.rate(model_.kinetics().kinetic_classes());
+        else
+            return changed;
     }
 
     template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
-    Rate Simulation<Model_, policy_>::rebuild_slots(Process_ const& process, ProcessId id,
+    auto Simulation<Model_, policy_>::rebuild_slots(Process_ const& process, ProcessId id,
         Site_ const& source, lattice::Index index, bool eligible, bool was_eligible,
-        std::optional<lattice::Neighborhood>& neighbors)
+        std::optional<lattice::Neighborhood>& neighbors) -> UpdateResult
     {
         if (not eligible and not was_eligible)
             return {};
@@ -252,13 +277,13 @@ namespace kmc
         using Record = std::remove_cvref_t<decltype(current)>;
         RateClassKey source_key{};
         Record next{};
-        Rate rate{};
+        UpdateResult result{};
 
         auto store = [&](SlotId slot, RateClassKey key) {
             next.set(slot, static_cast<SlotKey>(key));
-            if constexpr (not Record::shares_class)
+            if constexpr (caches_site_rates and not Record::shares_class)
                 if (key != RateClassKey{})
-                    rate += model_.kinetics().kinetic_classes()[key].rate;
+                    result += model_.kinetics().kinetic_classes()[key].rate;
         };
 
         if (eligible)
@@ -286,12 +311,17 @@ namespace kmc
                 populations_.update(key, change);
             });
 
-        // Shared records retain their class-rate times population reduction.
-        if constexpr (Record::shares_class)
-            if (eligible)
-                rate = next.rate(model_.kinetics().kinetic_classes());
+        if constexpr (caches_site_rates)
+        {
+            // Shared records retain their class-rate times population reduction.
+            if constexpr (Record::shares_class)
+                if (eligible)
+                    result = next.rate(model_.kinetics().kinetic_classes());
+        }
+        else
+            result = current != next;
         current = next;
-        return rate;
+        return result;
     }
 
     template <class Model_, simulation::Policy policy_>
