@@ -30,7 +30,8 @@ namespace study::magnetism::setup
         setup.initializer_geometry_storage = lattice::geometry::Storage::none;
         setup.model = std::move(model);
         setup.initialize = [moment](lattice::SharedGeometry shared, simulation::RNG& rng) {
-            typename Model_::Microstate state{ std::move(shared), moment };
+            typename Model_::Microstate state{ std::move(shared) };
+            state.set_magnetic_moment(moment);
             state.fill(rng);
             return state;
         };
@@ -48,7 +49,8 @@ namespace study::magnetism::setup
         setup.initializer_geometry_storage = lattice::geometry::Storage::none;
         setup.model = std::move(model);
         setup.initialize = [direction, moment](lattice::SharedGeometry shared, simulation::RNG&) {
-            typename Model_::Microstate state{ std::move(shared), moment };
+            typename Model_::Microstate state{ std::move(shared) };
+            state.set_magnetic_moment(moment);
             if (direction)
                 state.fill(*direction);
             return state;

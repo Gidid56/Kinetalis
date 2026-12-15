@@ -72,10 +72,8 @@ namespace microstate
         using Index = lattice::Index;
         using MagneticMoment = physics::quantity::MagneticMoment;
 
-        explicit Spins(lattice::SharedGeometry,
-            MagneticMoment moment = physics::constant::bohr_magneton);
-        explicit Spins(lattice::Specification,
-            MagneticMoment moment = physics::constant::bohr_magneton);
+        explicit Spins(lattice::SharedGeometry);
+        explicit Spins(lattice::Specification);
 
         lattice::Geometry const& geometry() const noexcept { return *geometry_; }
         lattice::SharedGeometry const& shared_geometry() const noexcept { return geometry_; }
@@ -130,7 +128,7 @@ namespace microstate
 
         lattice::SharedGeometry geometry_;
         std::vector<Value> spins_;
-        MagneticMoment moment_{};
+        MagneticMoment moment_{ physics::constant::bohr_magneton };
         std::string label_;
     };
 }

@@ -115,7 +115,8 @@ namespace
             using Moment = physics::quantity::MagneticMoment;
             Ising first{specification()};
             const auto moment{2. * physics::constant::bohr_magneton};
-            Ising second{first.shared_geometry(), moment};
+            Ising second{first.shared_geometry()};
+            second.set_magnetic_moment(moment);
             ut::expect(first.magnetic_moment() == physics::constant::bohr_magneton);
             ut::expect(second.magnetic_moment() == moment);
             first.set_magnetic_moment(Moment{});
@@ -129,7 +130,8 @@ namespace
                 second.set_magnetic_moment(Moment{std::numeric_limits<double>::infinity()});
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                XY invalid{first.shared_geometry(), -moment};
+                XY invalid{first.shared_geometry()};
+                invalid.set_magnetic_moment(-moment);
             }));
             ut::expect(second.magnetic_moment() == moment);
         };

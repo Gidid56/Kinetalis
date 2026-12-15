@@ -408,7 +408,8 @@ namespace
             Model model{100_K};
             model.set_magnetic_field(1_T);
             const auto moment{2. * physics::constant::bohr_magneton};
-            Model::Microstate state{specification(), moment};
+            Model::Microstate state{specification()};
+            state.set_magnetic_moment(moment);
             const auto coefficient = physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
             ut::expect(model.hamiltonian().energy(state) == Energy{});
@@ -419,7 +420,8 @@ namespace
             ut::expect(std::abs(((reverse.energy(state) + model.energy(state)) / Energy{1_meV}).value()) < 1.e-9);
             ut::expect(model.magnetic_field().strength() == 1_T);
             ut::expect(state.magnetic_moment() == moment);
-            Model::Microstate nonmagnetic{state.shared_geometry(), physics::quantity::MagneticMoment{}};
+            Model::Microstate nonmagnetic{state.shared_geometry()};
+            nonmagnetic.set_magnetic_moment({});
             ut::expect(model.energy(nonmagnetic) == Energy{});
             ut::expect(model.energy_change(nonmagnetic, {0, spin::Heisenberg::unit_x()}) == Energy{});
             ut::expect(std::abs(((model.energy_change(state, {0, spin::Heisenberg::unit_x()}) - coefficient)

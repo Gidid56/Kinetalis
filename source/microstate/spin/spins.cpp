@@ -7,18 +7,17 @@
 namespace microstate
 {
     template <spin::IsValue Spin_>
-    Spins<Spin_>::Spins(lattice::SharedGeometry geometry, MagneticMoment moment)
+    Spins<Spin_>::Spins(lattice::SharedGeometry geometry)
         : geometry_{ std::move(geometry) }
     {
         if (not geometry_)
             throw std::invalid_argument{"Spin microstate requires a geometry."};
-        set_magnetic_moment(moment);
         spins_.resize(geometry_->size(), default_spin());
     }
 
     template <spin::IsValue Spin_>
-    Spins<Spin_>::Spins(lattice::Specification specification, MagneticMoment moment)
-        : Spins{ std::make_shared<lattice::Geometry const>(std::move(specification)), moment } {}
+    Spins<Spin_>::Spins(lattice::Specification specification)
+        : Spins{ std::make_shared<lattice::Geometry const>(std::move(specification)) } {}
 
     template <spin::IsValue Spin_>
     void Spins<Spin_>::fill(Value value)
