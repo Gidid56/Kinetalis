@@ -112,7 +112,7 @@ physics::quantity::Energy power_law_binding::energy(Element element, double coor
            std::pow(coordination, power_law_binding::coordination_exponent(element));
 }
 
-Energy power_law_binding::barrier(Element element, double initial, double saddle)
+physics::quantity::Energy power_law_binding::barrier(Element element, double initial, double saddle)
 {
     return std::max<Energy>(Energy{}, energy(element, initial) - energy(element, saddle));
 }
