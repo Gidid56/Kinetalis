@@ -15,7 +15,7 @@ namespace kmc
 {
     template <class Model_>
     Simulation<Model_>::Simulation(Setup const& setup, lattice::SharedGeometry geometry)
-        : simulation::Base{ setup.seed },
+        : simulation::Base{ setup.seed, setup.policy },
           microstate_{ setup.create_microstate(rng_, std::move(geometry)) },
           model_{ setup.model }
     {
@@ -24,7 +24,7 @@ namespace kmc
         source_eligible_.resize(site_count);
         affected_sites_.resize(site_count);
         affected_blocks_.resize(site_count);
-        slot_storage_.resize(site_count);
+        slot_storage_.resize(site_count, setup.policy);
         model_.kinetics().resize_classes(model_.kinetics().number_keys());
         populations_.resize(model_.kinetics().kinetic_classes().size());
 
@@ -342,7 +342,7 @@ namespace kmc
     template <class Model_>
     Rate Simulation<Model_>::site_rate(lattice::Index index) const
     {
-        if constexpr (not caches_site_rates)
+        if (not caches_site_rates())
             if (not source_eligible_[index])
                 return {};
         return slot_storage_.rate(index, model_.kinetics().kinetic_classes());

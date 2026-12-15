@@ -29,6 +29,7 @@ namespace simulation
     }
 
     enum class Algorithm { kmc, metropolis };
+    enum class Policy { memory, performance };
 
     enum class Status
     {

@@ -21,6 +21,7 @@ struct simulation::Setup
     std::function<Microstate(lattice::SharedGeometry, simulation::RNG&)> initialize;
     Model model{};
     std::optional<simulation::Seed> seed;
+    Policy policy{ Policy::performance };
 
     // The initializer factory declares any required site data.
     lattice::geometry::Storage initializer_geometry_storage{ lattice::geometry::Storage::none };

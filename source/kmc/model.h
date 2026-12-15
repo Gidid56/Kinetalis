@@ -20,7 +20,6 @@ namespace kmc
         using Processes = Processes_;
 
         static constexpr std::size_t slots_per_site{ Processes::slot_count };
-        static constexpr bool cache_site_rates{ true };
         static constexpr std::size_t invalidation_hops{ Processes::template invalidation_hops<Kinetics> };
         static constexpr bool uniform_invalidation{ Processes::template uniform_invalidation<Kinetics> };
         static constexpr auto geometry_storage{lattice::geometry::storage_of<Kinetics> |

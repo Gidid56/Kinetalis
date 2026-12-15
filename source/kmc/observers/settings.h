@@ -4,6 +4,7 @@
 #include "kmc/simulation.h"
 #include "utility/file.h"
 #include "utility/process.h"
+#include "utility/enums.h"
 #include <format>
 
 namespace kmc::observers
@@ -28,6 +29,8 @@ namespace kmc::observers
             utility::file::write<utility::file::Type::txt>(root_ / "rng", std::format("{}", kmc.rng()));
             utility::file::write<utility::file::Type::txt>(root_ / "processes", kmc.process_settings());
             utility::file::write<utility::file::Type::txt>(root_ / "provenance", utility::process::build_info());
+            utility::file::write<utility::file::Type::txt>(root_ / "simulation",
+                std::format("policy = {}\n", magic_enum::enum_name(kmc.policy())));
         }
         std::filesystem::path root_;
     };

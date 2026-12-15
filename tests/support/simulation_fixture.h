@@ -208,14 +208,6 @@ namespace test::simulation_fixture
     using TwoHopModel = kmc::Model<Elements, TwoHopKinetics, TestProcesses>;
     using TwoHopSimulation = kmc::Simulation<TwoHopModel>;
 
-    template <class Kinetics_>
-    struct UncachedModel : kmc::Model<Elements, Kinetics_, TestProcesses>
-    {
-        using Base = kmc::Model<Elements, Kinetics_, TestProcesses>;
-        using Base::Base;
-        static constexpr bool cache_site_rates{ false };
-    };
-
     template <class Kinetics_ = TestKinetics,
         class Model_ = kmc::Model<Elements, Kinetics_, TestProcesses>>
     simulation::Setup<Model_> make_setup()

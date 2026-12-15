@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include "simulation/types.h"
 
 #include <array>
 #include <cassert>
@@ -211,14 +212,16 @@ namespace kmc
 
     public:
         static constexpr std::size_t bytes_per_site{ (sizeof(Record<ProcessesPack_>) + ... + std::size_t{}) };
-        static constexpr bool caches_site_rates{ Model_::cache_site_rates };
-        static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
+        bool caches_site_rates() const noexcept { return not site_rates_.empty(); }
+        std::size_t site_rate_cache_bytes_per_site() const noexcept { return caches_site_rates() ? sizeof(Rate) : 0; }
 
-        void resize(std::size_t site_count)
+        void resize(std::size_t site_count, simulation::Policy policy = simulation::Policy::performance)
         {
             std::apply([&](auto&... storage) { (storage.sites.resize(site_count), ...); }, processes_);
-            if constexpr (caches_site_rates)
+            if (policy == simulation::Policy::performance)
                 site_rates_.resize(site_count);
+            else
+                site_rates_ = {};
         }
 
         template <class Process_>
@@ -229,7 +232,7 @@ namespace kmc
 
         Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
         {
-            if constexpr (caches_site_rates)
+            if (caches_site_rates())
                 return site_rates_[index];
             else
                 return calculate_rate(index, classes);
@@ -245,7 +248,7 @@ namespace kmc
 
         void cache_rate(lattice::Index index, Rate rate)
         {
-            if constexpr (caches_site_rates)
+            if (caches_site_rates())
                 site_rates_[index] = rate;
         }
 

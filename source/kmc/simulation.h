@@ -67,8 +67,8 @@ public:
     Model const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
     static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<Model>::bytes_per_site };
-    static constexpr bool caches_site_rates{ SlotStorage<Model>::caches_site_rates };
-    static constexpr std::size_t site_rate_cache_bytes_per_site{ SlotStorage<Model>::site_rate_cache_bytes_per_site };
+    bool caches_site_rates() const noexcept { return slot_storage_.caches_site_rates(); }
+    std::size_t site_rate_cache_bytes_per_site() const noexcept { return slot_storage_.site_rate_cache_bytes_per_site(); }
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
         return slot_storage_.key(index, slot);
