@@ -174,7 +174,7 @@ namespace
 
     using Samples = std::array<Measurement, measured_runs>;
 
-    void report(std::string_view model, std::string_view algorithm, Workload workload,
+    void report(std::string_view study, std::string_view model, Workload workload,
         Samples const& samples)
     {
         Duration mean{};
@@ -190,14 +190,14 @@ namespace
         auto const& first{ samples.front() };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
 
-        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10.2f} {:>12.2f}",
-            model, algorithm, first.sites, magic_enum::enum_name(workload),
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f}",
+            study, model, magic_enum::enum_name(workload), first.sites,
             std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
             100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
     }
 
     template <class Model_, class Factory_>
-    void benchmark(std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
+    void benchmark(std::string_view study, std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
     {
         using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
         setup.seed = seed;
@@ -219,8 +219,9 @@ namespace
                     throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
         }
 
+        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
         for (auto workload : workloads)
-            report(model, Simulation::algorithm_name, workload, samples[workload]);
+            report(study, label, workload, samples[workload]);
     }
 }
 
@@ -231,16 +232,16 @@ int main()
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
         report_environment();
         std::println("");
-        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12}",
-            "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
-        std::println("{}", std::string(93, '-'));
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
+            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(104, '-'));
 
         namespace dealloying = studies::dealloying;
         for (auto cells : { 25., 50., 100. })
         {
             auto setup{ dealloying::setups::internal_cavity(.10, .86_V, 300_K) };
             setup.geometry->scale = math::Vector<3>::all(cells);
-            benchmark("dealloying", setup, dealloying::analysis::plans::statistics);
+            benchmark("dealloying", "internal_cavity", setup, dealloying::analysis::plans::statistics);
         }
 
         namespace magnetism = studies::magnetism;
@@ -248,13 +249,13 @@ int main()
         Model model{ 50_K };
         model.hamiltonian().set_energy_parameters(magnetism::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
-        benchmark("heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
+        benchmark("magnetism", "heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
             magnetism::analysis::plans::statistics<Model>);
 
         namespace catalysis = studies::catalysis;
-        benchmark("zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
-        benchmark("ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
-        benchmark("pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
+        benchmark("catalysis", "zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
+        benchmark("catalysis", "ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
+        benchmark("catalysis", "pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
         return 0;
     }
     catch (std::exception const& error)

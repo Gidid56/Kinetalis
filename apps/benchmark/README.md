@@ -45,6 +45,8 @@ Each mode has three runs with identical initial seeds (1..8). The first 20% of s
 
 ## Output
 
+Each row identifies the study, model (setup name followed by the algorithm in parentheses), and mode, followed by lattice site count and performance metrics.
+
 The header records software and build provenance, runtime hardware and sampling limits. Source revision and dirty status are reported when Git metadata is available. Startup and maximum clock frequencies are OS-reported values rather than measured frequencies under benchmark load. Cache capacities are host-wide totals, counting each shared cache once.
 
 | Metric | Definition |
