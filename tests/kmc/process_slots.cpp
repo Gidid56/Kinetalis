@@ -345,7 +345,7 @@ namespace
             simulation::RNG rng;
             auto lattice{make_probe_setup().create_microstate(rng)};
             Processes<SiteProbe, OrderedProbe> processes;
-            std::optional<lattice::NeighborRange> cached;
+            std::optional<lattice::Neighborhood> cached;
             const auto source{lattice::Index{0}};
             const auto neighbors{lattice.geometry().neighbors(source)};
             const auto record{processes.make_record(SiteProbe::slot_count, source, lattice, 1, cached)};

@@ -185,13 +185,13 @@ namespace kmc
         event::Record make_record(SlotId slot, lattice::Index source,
             auto const& microstate, RateClassKey class_key) const
         {
-            std::optional<lattice::NeighborRange> neighbors;
+            std::optional<lattice::Neighborhood> neighbors;
             return make_record(slot, source, microstate, class_key, neighbors);
         }
 
         event::Record make_record(SlotId slot, lattice::Index source,
             auto const& microstate, RateClassKey class_key,
-            std::optional<lattice::NeighborRange>& neighbors) const
+            std::optional<lattice::Neighborhood>& neighbors) const
         {
             neighbors.reset();
             std::optional<event::Record> record;
@@ -223,7 +223,7 @@ namespace kmc
 
         // Neighborhoods are resolved in location order from the immutable geometry.
         void execute(SlotId slot, event::Location const& location, auto& microstate,
-            std::span<lattice::NeighborRange const> neighborhoods) const
+            std::span<lattice::Neighborhood const> neighborhoods) const
         {
             assert(neighborhoods.size() == location.size());
             visit(slot, [&](auto const& process, SlotId, ProcessId) {

@@ -67,13 +67,13 @@ namespace microstate
             occupations_[index] = id;
         }
 
-        void set_species(lattice::NeighborRange neighbors, SpeciesId id)
+        void set_species(lattice::Neighborhood neighbors, SpeciesId id)
         {
             set_species(neighbors.source(), id);
         }
 
         void set_occupation(Index index, SpeciesId id) { set_species(index, id); }
-        void set_occupation(lattice::NeighborRange neighbors, SpeciesId id) { set_species(neighbors, id); }
+        void set_occupation(lattice::Neighborhood neighbors, SpeciesId id) { set_species(neighbors, id); }
 
         void exchange(Index first, Index second)
         {
@@ -81,7 +81,7 @@ namespace microstate
             std::swap(occupations_[first], occupations_[second]);
         }
 
-        void exchange(lattice::NeighborRange first, lattice::NeighborRange second)
+        void exchange(lattice::Neighborhood first, lattice::Neighborhood second)
         {
             exchange(first.source(), second.source());
         }
@@ -112,7 +112,7 @@ namespace microstate
 
     inline lattice::Position const& molecule::Site::position() const { return state_->geometry().position(index_); }
     inline lattice::Index molecule::Site::basis_index() const { return state_->geometry().basis_index(index_); }
-    inline lattice::NeighborRange molecule::Site::neighbors() const { return state_->geometry().neighbors(index_); }
+    inline lattice::Neighborhood molecule::Site::neighbors() const { return state_->geometry().neighbors(index_); }
     inline std::size_t molecule::Site::max_neighbors() const { return state_->geometry().neighbor_count(index_); }
     inline molecule::SpeciesId molecule::Site::species() const noexcept { return state_->occupations_[index_]; }
 }

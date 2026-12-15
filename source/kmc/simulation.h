@@ -141,7 +141,7 @@ private:
     void configure_class_counts(ClassCountSelection const&);
 
     template <std::size_t shell = 0>
-    Rate update_site_classes(lattice::Index, std::optional<lattice::NeighborRange> = {});
+    Rate update_site_classes(lattice::Index, std::optional<lattice::Neighborhood> = {});
 
     // Fixed keys preserve class identity when shell traversal is reversed.
     static constexpr bool partial_invalidation{fixed_catalogue and
@@ -149,11 +149,11 @@ private:
 
     template <class Process_, class Site_>
     Rate rebuild_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
-        bool eligible, bool was_eligible, std::optional<lattice::NeighborRange>&);
+        bool eligible, bool was_eligible, std::optional<lattice::Neighborhood>&);
 
     template <class Process_, class Site_>
     Rate update_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
-        lattice::NeighborRange, std::uint64_t dirty_slots);
+        lattice::Neighborhood, std::uint64_t dirty_slots);
 
     template <class Process_, class Site_>
     RateClassKey classify(Process_ const&, ProcessId, Site_ const&,
@@ -162,11 +162,11 @@ private:
     Selection select_event_slot(Rate total_rate);
 
     void update_all_rates();
-    void update_affected_rates(event::Record const&, std::span<lattice::NeighborRange const>);
-    void update_affected_sites(std::span<lattice::Index const>, std::span<lattice::NeighborRange const>);
-    void execute_event(Selection const&, event::Record const&, std::optional<lattice::NeighborRange> const&);
+    void update_affected_rates(event::Record const&, std::span<lattice::Neighborhood const>);
+    void update_affected_sites(std::span<lattice::Index const>, std::span<lattice::Neighborhood const>);
+    void execute_event(Selection const&, event::Record const&, std::optional<lattice::Neighborhood> const&);
     template <std::size_t shell = 0>
-    void update_site_rate(lattice::Index, std::optional<lattice::NeighborRange>);
+    void update_site_rate(lattice::Index, std::optional<lattice::Neighborhood>);
 
     Time time_{};
     Populations populations_;

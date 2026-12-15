@@ -14,7 +14,7 @@ namespace microstate
             lattice::Index index() const noexcept { return index_; }
             lattice::Position const& position() const;
             lattice::Index basis_index() const;
-            lattice::NeighborRange neighbors() const;
+            lattice::Neighborhood neighbors() const;
             std::size_t max_neighbors() const;
             SpeciesId species() const noexcept;
             bool is_occupied() const noexcept { return species() != vacant; }

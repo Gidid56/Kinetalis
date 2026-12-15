@@ -96,7 +96,7 @@ namespace microstate
         }
 
         // The neighborhood must belong to this microstate's immutable geometry.
-        void set_element(lattice::NeighborRange neighbors, Element element)
+        void set_element(lattice::Neighborhood neighbors, Element element)
         {
             assert(neighbors.source() < size());
             auto& state{ states_[neighbors.source()] };
@@ -113,7 +113,7 @@ namespace microstate
             set_element(second, previous);
         }
 
-        void exchange(lattice::NeighborRange first, lattice::NeighborRange second)
+        void exchange(lattice::Neighborhood first, lattice::Neighborhood second)
         {
             const auto previous{ element(first.source()) }, next{ element(second.source()) };
             if (previous == next)
@@ -123,7 +123,7 @@ namespace microstate
         }
 
         void set_occupation(Index index, Element element) { set_element(index, element); }
-        void set_occupation(lattice::NeighborRange neighbors, Element element) { set_element(neighbors, element); }
+        void set_occupation(lattice::Neighborhood neighbors, Element element) { set_element(neighbors, element); }
 
         void fill(Element);
         void fill(simulation::RNG&, Composition const&);
@@ -157,7 +157,7 @@ namespace microstate
             Environment environment{};
         };
 
-        void replace_element(State& state, Element element, lattice::NeighborRange neighbors)
+        void replace_element(State& state, Element element, lattice::Neighborhood neighbors)
         {
             for (auto neighbor : neighbors)
                 states_[neighbor].environment.update(state.element, element);

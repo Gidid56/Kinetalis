@@ -592,7 +592,7 @@ namespace
                 ut::expect(indices.begin()[static_cast<std::ptrdiff_t>(source)] == source);
                 ut::expect(std::ranges::distance(indices) == static_cast<std::ptrdiff_t>(count));
                 const std::array<Index, 2> offsets{Index{} - 1, Index{1}};
-                const NeighborRange neighbors{source, offsets};
+                const Neighborhood neighbors{source, offsets};
                 ut::expect(neighbors.source() == source);
                 ut::expect(neighbors[0] == source - 1);
                 ut::expect(neighbors[1] == source + 1);

@@ -45,7 +45,7 @@ namespace kmc
         time_ += increment;
 
         auto const selection{ select_event_slot(total_rate) };
-        std::optional<lattice::NeighborRange> source_neighbors;
+        std::optional<lattice::Neighborhood> source_neighbors;
         auto record{model_.processes().make_record(selection.slot, selection.source,
             microstate_, selection.class_key, source_neighbors)};
 
@@ -72,12 +72,12 @@ namespace kmc
 
     template <class Model_, simulation::Policy policy_>
     void Simulation<Model_, policy_>::execute_event(Selection const& selection, event::Record const& record,
-        std::optional<lattice::NeighborRange> const& source_neighbors)
+        std::optional<lattice::Neighborhood> const& source_neighbors)
     {
         // Resolve immutable stencils only for accepted event endpoints.
         if constexpr (Model::invalidation_hops > 0)
         {
-            std::array<lattice::NeighborRange, event::Location::capacity> neighborhoods;
+            std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods;
             const auto sites{ record.sites() };
             neighborhoods[0] = source_neighbors ? *source_neighbors :
                 microstate_.geometry().neighbors(sites[0]);
@@ -113,7 +113,7 @@ namespace kmc
 
     template <class Model_, simulation::Policy policy_>
     void Simulation<Model_, policy_>::update_affected_rates(event::Record const& record,
-        std::span<lattice::NeighborRange const> neighborhoods)
+        std::span<lattice::Neighborhood const> neighborhoods)
     {
         populations_.begin_event();
         affected_sites_.clear();
@@ -125,10 +125,10 @@ namespace kmc
 
     template <class Model_, simulation::Policy policy_>
     void Simulation<Model_, policy_>::update_affected_sites(std::span<lattice::Index const> sites,
-        std::span<lattice::NeighborRange const> neighborhoods)
+        std::span<lattice::Neighborhood const> neighborhoods)
     {
         auto update_site = [&]<std::size_t shell>(lattice::Index site) {
-            std::optional<lattice::NeighborRange> neighbors;
+            std::optional<lattice::Neighborhood> neighbors;
             for (std::size_t endpoint{}; endpoint < neighborhoods.size(); ++endpoint)
                 if (site == sites[endpoint])
                 {
@@ -145,7 +145,7 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
     void Simulation<Model_, policy_>::update_site_rate(lattice::Index index,
-        std::optional<lattice::NeighborRange> neighbors)
+        std::optional<lattice::Neighborhood> neighbors)
     {
         const auto old_rate{ site_rate(index) };
         const auto new_rate{ update_site_classes<shell>(index, neighbors) };
@@ -159,7 +159,7 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
     Rate Simulation<Model_, policy_>::update_site_classes(lattice::Index index,
-        std::optional<lattice::NeighborRange> neighbors)
+        std::optional<lattice::Neighborhood> neighbors)
     {
         const auto site{ microstate_.site(index) };
         const bool was_eligible{ source_eligible_[index] };
@@ -214,7 +214,7 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
     Rate Simulation<Model_, policy_>::update_slots(Process_ const& process, ProcessId id,
-        Site_ const& source, lattice::Index index, lattice::NeighborRange neighbors,
+        Site_ const& source, lattice::Index index, lattice::Neighborhood neighbors,
         std::uint64_t dirty_slots)
     {
         auto& current{ slot_storage_.template get<Process_>(index) };
@@ -254,7 +254,7 @@ namespace kmc
     template <class Process_, class Site_>
     Rate Simulation<Model_, policy_>::rebuild_slots(Process_ const& process, ProcessId id,
         Site_ const& source, lattice::Index index, bool eligible, bool was_eligible,
-        std::optional<lattice::NeighborRange>& neighbors)
+        std::optional<lattice::Neighborhood>& neighbors)
     {
         if (not eligible and not was_eligible)
             return {};

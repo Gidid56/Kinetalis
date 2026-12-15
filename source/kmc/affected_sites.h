@@ -23,7 +23,7 @@ namespace kmc
 
         template <std::size_t hops, bool uniform, bool partial>
         void visit(std::span<lattice::Index const> sites,
-            std::span<lattice::NeighborRange const> neighborhoods,
+            std::span<lattice::Neighborhood const> neighborhoods,
             lattice::Geometry const& geometry, auto&& update)
         {
             if constexpr (uniform and not partial and hops <= 1)
@@ -52,7 +52,7 @@ namespace kmc
             }
         }
 
-        std::uint64_t dirty_slots(lattice::NeighborRange neighbors) const
+        std::uint64_t dirty_slots(lattice::Neighborhood neighbors) const
         {
             std::uint64_t mask{};
             const auto count{ std::min<std::size_t>(64, neighbors.size()) };
@@ -73,7 +73,7 @@ namespace kmc
 
         template <std::size_t hops>
         auto collect_shells(std::span<lattice::Index const> sites,
-            std::span<lattice::NeighborRange const> neighborhoods,
+            std::span<lattice::Neighborhood const> neighborhoods,
             lattice::Geometry const& geometry)
         {
             std::array<std::size_t, hops + 1> ends{};

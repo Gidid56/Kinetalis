@@ -37,7 +37,7 @@ namespace study::dealloying::process
         }
 
         void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
-            std::span<lattice::NeighborRange const> neighborhoods) const
+            std::span<lattice::Neighborhood const> neighborhoods) const
             requires requires { crystal.set_element(neighborhoods[0], chemistry::Element::none); }
         {
             crystal.set_element(neighborhoods[0], chemistry::Element::none);
@@ -114,7 +114,7 @@ namespace study::dealloying::process
         }
 
         void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
-            std::span<lattice::NeighborRange const> neighborhoods) const
+            std::span<lattice::Neighborhood const> neighborhoods) const
             requires requires { crystal.exchange(neighborhoods[0], neighborhoods[1]); }
         {
             crystal.exchange(neighborhoods[0], neighborhoods[1]);

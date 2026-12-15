@@ -12,14 +12,14 @@
 namespace lattice
 {
     // Unsigned modular arithmetic: source + offset recovers the target index.
-    class NeighborRange : public std::ranges::view_interface<NeighborRange>
+    class Neighborhood : public std::ranges::view_interface<Neighborhood>
     {
         std::span<Index const> offsets_;
         Index source_{};
 
     public:
-        NeighborRange() = default;
-        NeighborRange(Index source, std::span<Index const> offsets)
+        Neighborhood() = default;
+        Neighborhood(Index source, std::span<Index const> offsets)
             : offsets_{ offsets }, source_{ source } {}
 
         Index source() const noexcept { return source_; }
@@ -51,7 +51,7 @@ namespace lattice
 }
 
 template <>
-inline constexpr bool std::ranges::enable_borrowed_range<lattice::NeighborRange> = true;
+inline constexpr bool std::ranges::enable_borrowed_range<lattice::Neighborhood> = true;
 
 class lattice::Topology
 {
@@ -65,7 +65,7 @@ public:
     std::size_t stencil_count() const noexcept { return stencils_.size(); }
     std::size_t stencil_id_storage_bytes() const noexcept { return stencil_ids_.storage_bytes(); }
 
-    NeighborRange neighbors(Index index) const
+    Neighborhood neighbors(Index index) const
     {
         assert(index < size());
         return { index, stencils_[stencil_ids_[index]] };
@@ -77,7 +77,7 @@ public:
     {
         assert(index < size() and not directions_.empty());
         const auto id{ stencil_ids_[index] };
-        return std::pair{NeighborRange{ index, stencils_[id] },
+        return std::pair{Neighborhood{ index, stencils_[id] },
             std::span<BondDirection const>{ directions_[id] }};
     }
 

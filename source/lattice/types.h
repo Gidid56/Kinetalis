@@ -67,7 +67,7 @@ namespace lattice
         MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Storage);
     }
 
-    class NeighborRange;
+    class Neighborhood;
     class Topology;
     class Site;
 }
