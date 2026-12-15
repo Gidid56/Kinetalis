@@ -4,7 +4,7 @@
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "metropolis/simulation.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <limits>

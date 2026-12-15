@@ -1,5 +1,5 @@
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/simulation.h"
 #include "microstate/recorder.h"
 

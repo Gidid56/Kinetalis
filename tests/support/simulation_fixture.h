@@ -1,6 +1,6 @@
 #pragma once
 #include "kmc/simulation.h"
-#include "kmc/process.h"
+#include "kmc/processes.h"
 #include "simulation/analysis_plan.h"
 #include "microstate/element/elements.h"
 #include "simulation/rng.h"

@@ -1,4 +1,4 @@
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <concepts>
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
@@ -7,7 +7,7 @@
 #include "dealloying/analysis/descriptor_format.h"
 #include "microstate/element/elements.h"
 #include "dealloying/model.h"
-#include "dealloying/process.h"
+#include "dealloying/processes.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
 #include "kmc/observers/grouped_kinetic_activity.h"

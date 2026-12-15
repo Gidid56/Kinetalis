@@ -7,7 +7,7 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <utility>
 
 using namespace physics::unit::literals;

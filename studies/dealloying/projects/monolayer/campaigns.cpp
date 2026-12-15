@@ -4,7 +4,7 @@
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "simulation/rng.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/observers/settings.h"
 #include "simulation/performance.h"
 #include "microstate/recorder.h"

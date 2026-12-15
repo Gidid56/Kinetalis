@@ -3,7 +3,7 @@
 #include "viewer/scientific/history.h"
 #include "viewer/number_format.h"
 #include "viewer/synchronization/state_buffer.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <boost/ut.hpp>
 #include <array>
 #include <stop_token>

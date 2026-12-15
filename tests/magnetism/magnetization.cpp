@@ -2,7 +2,7 @@
 #include "magnetism/model.h"
 #include "metropolis/simulation.h"
 #include "metropolis/energy.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <filesystem>

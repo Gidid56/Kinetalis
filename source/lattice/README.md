@@ -24,7 +24,7 @@ for (auto const& site : geometry.sites())
 ~~~
 
 - [Bravais lattices](bravais.h) and [unit cells](unit_cell.h): conventional and primitive cells, basis coordinates, metric and reciprocal metric, nearest-neighbor spacing and Miller-oriented supercells. `UnitCell` defines an ordered coordinate basis; each site's `basis_index()` identifies its basis coordinate.
-- [Shapes](shape.h): geometric transformations, region selection, volumes and surface areas.
+- [Shapes](shapes.h): geometric transformations, region selection, volumes and surface areas.
 - [Geometry](geometry.h) and [topology](topology.h): linear cell indexing with shared offset stencils, and periodic displacement.
 
 See the [geometry tests](../../tests/lattice/) for regression checks.

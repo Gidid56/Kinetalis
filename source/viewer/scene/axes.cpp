@@ -1,5 +1,5 @@
 #include "axes.h"
-#include "lattice/shape.h"
+#include "lattice/shapes.h"
 #include <algorithm>
 #include <array>
 #include <cmath>

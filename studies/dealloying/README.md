@@ -12,7 +12,7 @@ The default model represents Ag–Au alloys on a fixed FCC lattice. Ag dissolves
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 
 using namespace physics::unit::literals;
 using namespace study::dealloying;
@@ -31,7 +31,7 @@ This example studies an initially single-vacancy cavity in a small periodic allo
 
 | Component | Purpose |
 | --- | --- |
-| [Processes](process.h) and [model](model.h) | Elementary events and compile-time model composition. |
+| [Processes](processes.h) and [model](model.h) | Elementary events and compile-time model composition. |
 | [Kinetics](kinetics/README.md) | Electrochemical rate conventions, binding-energy models and geometry-dependent diffusion. |
 | [Setups](setups/README.md) | Internal cavities, films, particles, rods and monolayers, with optional explicit kinetic parameters. |
 | [Analysis](analysis/README.md) | Regime detection, directional pore extent, charge transfer and analysis plans. |
@@ -85,7 +85,7 @@ The study focuses on atomistic dissolution and surface diffusion. Internal-pore 
 
 ## Code organization
 
-Study namespaces follow the directory structure under `study::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics and postprocess. The root `viewer.h` supplies the typed viewer alias, and `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
+Study namespaces follow the directory structure under `study::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics and postprocess. The root `viewer.h` supplies the typed viewer alias, and `model.h` defines the model aliases, `processes.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
 
 For geometry and initialization details, see [setups](setups/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).
 

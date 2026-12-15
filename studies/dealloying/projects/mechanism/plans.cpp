@@ -8,7 +8,7 @@
 #include "dealloying/analysis/pore_extent.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/observers/kinetic_statistics.h"
 #include "kmc/observers/grouped_kinetic_activity.h"
 #include "kmc/observers/site_population.h"

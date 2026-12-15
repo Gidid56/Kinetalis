@@ -1,5 +1,5 @@
 #pragma once
-#include "kmc/process.h"
+#include "kmc/processes.h"
 #include "microstate/molecule/molecules.h"
 
 #include <string>

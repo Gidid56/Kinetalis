@@ -135,7 +135,7 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"
 #include "kmc/observers/composition_profile.h"

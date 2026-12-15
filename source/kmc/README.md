@@ -14,7 +14,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/observers/time.h"
 
 using namespace physics::unit::literals;
@@ -46,7 +46,7 @@ A process specifies its geometric slots, candidate predicates and microstate cha
 For example, a simplified single-site removal process:
 
 ~~~cpp
-#include "kmc/process.h"
+#include "kmc/processes.h"
 #include "microstate/element/elements.h"
 
 struct Removal
@@ -78,7 +78,7 @@ static_assert(kmc::IsProcess<Removal, microstate::Elements<>>);
 
 The process specifies a possible physical change; kinetics assign its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
 
-**Explore:** [process concept and collections](process.h) · [event representation](event.h) · [dealloying processes](../../studies/dealloying/process.h).
+**Explore:** [process concept and collections](processes.h) · [event representation](event.h) · [dealloying processes](../../studies/dealloying/processes.h).
 
 ### 2. Independent physical rate laws and kinetic equivalence classes
 
@@ -167,7 +167,7 @@ plan.add<simulation::limit::Rejections>().set_limit(4096);
 
 The snapshot schedule is based on accepted steps, combining a minimum interval with a growing interval. Snapshots are enabled by default. Observers explicitly opt in to selection, accepted processing and stopping checks by overriding `observes_selected()`, `observes_processed()` and `observes_stopping()`. Selection includes rejected attempts by default; observers can refine this subscription with `observes_accepted_selection()` and `observes_rejected_selection()`. Each selection list preserves registration order. Processing is delivered only for accepted events after state and rate updates. Observers request class populations per process by overriding `requires_class_counts(ProcessId)`. The simulation tracks the union of these subscriptions; unsubscribed entries in `class_counts()` remain zero. `class_counts_enabled(id)` queries a process subscription. During accepted processing, `changed_class_keys()` reports each subscribed class with a net population change exactly once, in first-change order. Classes whose population returns to its initial value are omitted. [ClassPopulations](class_populations.h) owns the subscriptions, populations and net changes. Its scratch storage scales with the kinetic catalogue, not the lattice.
 
-**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](../simulation/limit.h) · [observer catalogue](observers/README.md).
+**Explore:** [analysis plan](../simulation/analysis_plan.h) · [observer interface](observer.h) · [stopping criteria](../simulation/limits.h) · [observer catalogue](observers/README.md).
 
 ### 6. Controlled simulation sessions
 
@@ -212,7 +212,7 @@ For a fixed state, postselection rejection is a thinning procedure that gives ea
 
 ### Rate storage and updates
 
-- [process.h](process.h): compile-time process collection and fixed source-site slot layout. Process IDs are one-based. Processes may change primary state only at their declared locations.
+- [process.h](processes.h): compile-time process collection and fixed source-site slot layout. Process IDs are one-based. Processes may change primary state only at their declared locations.
 - [kinetics.h](kinetics.h): cached class rates, keyed by a model-defined descriptor. Key zero is reserved for inactive slots. Keys must distinguish different processes as well as every environment with a different rate.
 - [rate_tree.h](rate_tree.h): binary rate-sum tree over blocks of 16 consecutive sites. A draw descends the tree, then scans site rates and finally slot rates by subtraction. With caching disabled, site rates are reconstructed from the stored class keys and masks. Each tree leaf represents a block of sites, with event rates represented by their slot keys.
 - [simulation_impl.hpp](simulation_impl.hpp): local reclassification after an accepted event. Affected source sites are collected within the maximum process radius (neighbor hops); changed block sums and their ancestors are recomputed. For mixed radii, complete process records are reconstructed only within their own radius; unaffected records retain their keys and contribute their existing rates to the site sum. Formerly eligible sources must also be updated so stale rates are removed.

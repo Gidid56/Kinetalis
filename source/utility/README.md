@@ -11,7 +11,7 @@ Shared, nonphysical implementation helpers used throughout Kinetalis. Include th
 | [Sequences](sequence.h) | Checked linear parameter sequences with an inclusive final endpoint, including physical quantities. |
 | [Compact indices](compact_indices.h) | Fixed-width unsigned index vectors selecting 8, 16, 32 or 64 bits from the maximum index. |
 | [Enums](enums.h) | Enum-indexed arrays and flag iteration using magic_enum. |
-| [Colors](color.h) | RGB byte arrays and named color constants. |
+| [Colors](colors.h) | RGB byte arrays and named color constants. |
 
 ~~~cpp
 #include "utility/sequence.h"

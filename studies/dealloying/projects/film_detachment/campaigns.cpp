@@ -7,7 +7,7 @@
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
 #include "kmc/observers/composition_profile.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "microstate/recorder.h"
 #include <cmath>
 

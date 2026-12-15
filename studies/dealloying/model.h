@@ -1,5 +1,5 @@
 #pragma once
-#include "process.h"
+#include "processes.h"
 #include "kinetics/linear_bond_breaking.h"
 #include "kmc/model.h"
 #include "kmc/simulation.h"

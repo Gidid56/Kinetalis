@@ -2,7 +2,7 @@
 #include "catalysis/parameters.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/schematics/schematics.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <array>

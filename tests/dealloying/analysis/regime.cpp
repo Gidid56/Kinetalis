@@ -1,7 +1,7 @@
 #include "dealloying/setups/setups.h"
 #include "kmc/simulation.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "dealloying/analysis/regime.h"
 #include "dealloying/analysis/event_flux.h"
 #include "utility/csv.h"

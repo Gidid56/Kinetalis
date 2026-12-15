@@ -1,7 +1,7 @@
 #include "../support/simulation_fixture.h"
 
 #include "kmc/observers/time.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "kmc/observers/composition.h"
 #include "kmc/observers/kinetic_activity.h"
 #include "kmc/observers/grouped_kinetic_activity.h"

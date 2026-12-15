@@ -1,5 +1,5 @@
 #pragma once
-#include "process.h"
+#include "processes.h"
 #include "kmc/kinetics.h"
 #include "utility/enums.h"
 #include <array>

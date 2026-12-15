@@ -7,7 +7,7 @@
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "physics/functions.h"
 #include "physics/format.h"
 #include "utility/enums.h"

@@ -3,7 +3,7 @@
 #include "metropolis/acceptance.h"
 #include "microstate/spin/spins.h"
 #include "microstate/recorder.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "simulation/performance.h"
 #include <boost/ut.hpp>
 #include <cmath>

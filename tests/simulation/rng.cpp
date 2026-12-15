@@ -1,7 +1,7 @@
 #include "simulation/rng.h"
 #include "physics/constants.h"
 #include "chemistry/composition.h"
-#include "lattice/shape.h"
+#include "lattice/shapes.h"
 
 #include <array>
 #include <bit>

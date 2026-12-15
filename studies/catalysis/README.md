@@ -15,7 +15,7 @@ measured Kinetalis performance.
 
 ## Reaction definitions
 
-Elementary reactions in [process.h](process.h) compose single-site and
+Elementary reactions in [process.h](processes.h) compose single-site and
 nearest-neighbor occupation transitions. For example, oxygen adsorption
 is a pair transition from two vacant sites to two occupied oxygen sites.
 Identical initial and final occupations under site exchange are treated

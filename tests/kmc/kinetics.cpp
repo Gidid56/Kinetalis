@@ -1,6 +1,6 @@
 #include "kmc/kinetics.h"
 #include "kmc/class_populations.h"
-#include "kmc/process.h"
+#include "kmc/processes.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>

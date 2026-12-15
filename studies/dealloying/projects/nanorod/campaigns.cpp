@@ -3,7 +3,7 @@
 #include "campaigns.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "microstate/recorder.h"
 #include "kmc/observers/time.h"
 #include "kmc/observers/surface.h"

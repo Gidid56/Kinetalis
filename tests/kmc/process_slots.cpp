@@ -1,7 +1,7 @@
 #include "kmc/simulation.h"
-#include "kmc/process.h"
+#include "kmc/processes.h"
 #include "simulation/analysis_plan.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "microstate/element/elements.h"
 
 #include <boost/ut.hpp>

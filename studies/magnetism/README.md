@@ -6,7 +6,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 #include "magnetism/setups/setups.h"
 #include "magnetism/parameters.h"
 #include "magnetism/analysis/plans.h"
-#include "simulation/limit.h"
+#include "simulation/limits.h"
 #include "microstate/recorder.h"
 
 using namespace physics::unit::literals;

@@ -1,6 +1,6 @@
 #pragma once
 #include "lattice/types.h"
-#include "catalysis/process.h"
+#include "catalysis/processes.h"
 #include "kmc/observer.h"
 #include "physics/functions.h"
 #include "physics/constants.h"

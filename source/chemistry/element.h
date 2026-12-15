@@ -1,6 +1,6 @@
 #pragma once
 #include <format>
-#include "utility/color.h"
+#include "utility/colors.h"
 
 #include <cstdint>
 #include <string_view>
