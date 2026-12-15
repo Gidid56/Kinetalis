@@ -175,7 +175,7 @@ namespace
         typename Model::Microstate state{specification()};
         simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
         state.fill(rng);
-        const Classical pure{magnetic::energy_parameter::classical::ferromagnetic};
+        const Classical pure{Classical::Parameters{magnetic::energy_parameter::exchange::ferromagnetic}};
         const Exchange exchange{magnetic::energy_parameter::exchange::ferromagnetic};
         ut::expect(pure.energy(state) == exchange.energy(state));
         for (auto coupling : {Energy{10_meV}, Energy{-10_meV}})

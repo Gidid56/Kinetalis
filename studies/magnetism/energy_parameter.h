@@ -16,8 +16,6 @@ namespace study::magnetism::energy_parameter
 
     namespace classical
     {
-        inline constexpr hamiltonian::Classical::Parameters ferromagnetic{exchange::ferromagnetic};
-        inline constexpr hamiltonian::Classical::Parameters antiferromagnetic{exchange::antiferromagnetic};
         inline constexpr hamiltonian::Classical::Parameters easy_axis{exchange::ferromagnetic, 1_meV};
         inline constexpr hamiltonian::Classical::Parameters easy_plane{exchange::ferromagnetic, -1_meV};
         inline constexpr auto chiral = [] {
