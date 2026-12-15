@@ -6,6 +6,7 @@
 #include <concepts>
 #include <cstddef>
 #include <span>
+#include <type_traits>
 
 namespace kmc::transition
 {
@@ -86,14 +87,104 @@ namespace kmc::transition
         }
     };
 
-    template <auto species>
-    requires (species != microstate::vacancy<decltype(species)>)
-    using Removal = Site<species, microstate::vacancy<decltype(species)>>;
+    template <auto first, auto... rest>
+    concept IsSpeciesSet = microstate::IsSpecies<first> and
+        (microstate::IsSpecies<rest> and ...) and
+        (std::same_as<decltype(first), decltype(rest)> and ...);
+
+    namespace detail
+    {
+        // An empty selection accepts any occupied species of the native type.
+        template <class Occupation_, Occupation_... species>
+        struct SpeciesSet
+        {
+            using Occupation = Occupation_;
+
+            static constexpr bool contains(Occupation occupation)
+            {
+                if constexpr (sizeof...(species) == 0)
+                    return occupation != microstate::vacancy<Occupation>;
+                else
+                    return ((occupation == species) or ...);
+            }
+
+            bool is_candidate(auto const& source) const
+                requires std::same_as<decltype(source.occupation()), Occupation>
+            {
+                return contains(source.occupation());
+            }
+        };
+
+        // A selected source determines which occupation is removed.
+        template <class Occupation_, Occupation_... species>
+        struct RemovalSet : SpeciesSet<Occupation_, species...>
+        {
+            using Occupation = Occupation_;
+            static constexpr auto slot_layout{ SlotLayout::site };
+            static constexpr std::size_t slot_count{ 1 };
+            static constexpr std::size_t invalidation_hops{ 0 };
+            static constexpr bool is_exchange{ false };
+
+            // Unlike a fixed transition, the species change depends on the source.
+            static constexpr int population_change(Occupation occupation, Occupation source)
+            {
+                return int(occupation == microstate::vacancy<Occupation>) - int(occupation == source);
+            }
+
+            void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
+                requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+            {
+                state.set_occupation(sites[0], microstate::vacancy<Occupation>);
+            }
+        };
+
+        // A selected source determines which occupation exchanges with vacancy.
+        template <class Occupation_, Occupation_... species>
+        struct DiffusionSet : SpeciesSet<Occupation_, species...>
+        {
+            using Occupation = Occupation_;
+            using SpeciesSet<Occupation_, species...>::is_candidate;
+            static constexpr auto slot_layout{ SlotLayout::neighbor };
+            static constexpr std::size_t invalidation_hops{ 1 };
+            static constexpr std::size_t source_invalidation_hops{ 0 };
+            static constexpr bool symmetric{ false };
+            static constexpr bool is_exchange{ true };
+
+            static constexpr int population_change(Occupation) { return 0; }
+
+            bool is_candidate(event::Location const& event, auto const& state) const
+                requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+            {
+                return state.occupation(event.sites()[1]) == microstate::vacancy<Occupation>;
+            }
+
+            void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
+                requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+            {
+                state.exchange(sites[0], sites[1]);
+            }
+        };
+    }
+
+    template <auto first, auto... rest>
+    requires IsSpeciesSet<first, rest...>
+    using Removal = std::conditional_t<sizeof...(rest) == 0,
+        Site<first, microstate::vacancy<decltype(first)>>,
+        detail::RemovalSet<decltype(first), first, rest...>>;
 
     template <auto species>
-    requires (species != microstate::vacancy<decltype(species)>)
+    requires microstate::IsSpecies<species>
     using Insertion = Site<microstate::vacancy<decltype(species)>, species>;
 
-    template <auto species>
-    using Diffusion = Pair<Removal<species>, Insertion<species>>;
+    template <auto first, auto... rest>
+    requires IsSpeciesSet<first, rest...>
+    using Diffusion = std::conditional_t<sizeof...(rest) == 0,
+        Pair<Removal<first>, Insertion<first>>,
+        detail::DiffusionSet<decltype(first), first, rest...>>;
+
+    template <class Occupation_>
+    using AnyRemoval = detail::RemovalSet<Occupation_>;
+
+    template <class Occupation_>
+    using AnyDiffusion = detail::DiffusionSet<Occupation_>;
 }

@@ -282,6 +282,58 @@ namespace
                 ut::expect(state.coordination(target.index()) == 0u);
             };
 
+            "packed removal and diffusion use a single occupation-selected channel"_test = [] {
+                using Remove = transition::Removal<Element::Ag, Element::Au>;
+                using Move = transition::Diffusion<Element::Ag, Element::Au>;
+                using AnyRemove = transition::AnyRemoval<Element>;
+                using AnyMove = transition::AnyDiffusion<Element>;
+                static_assert(microstate::IsSpecies<Element::Ag>);
+                static_assert(not microstate::IsSpecies<Element::none>);
+                static_assert(transition::IsSpeciesSet<Element::Ag, Element::Au>);
+                static_assert(not transition::IsSpeciesSet<Element::Ag, Element::none>);
+                static_assert(not transition::IsSpeciesSet<Element::Ag, 1u>);
+                static_assert(Remove::slot_count == 1);
+                static_assert(Move::is_exchange and not Move::symmetric);
+                static_assert(Move::population_change(Element::Ag) == 0);
+                static_assert(Remove::population_change(Element::Ag, Element::Ag) == -1);
+                static_assert(Remove::population_change(Element::Ag, Element::Au) == 0);
+
+                Elements state{ make_probe_setup().create_geometry() };
+                state.fill(Element::none);
+                const auto source{ state.geometry().neighbors(0) };
+                const auto target{ state.geometry().neighbors(source[0]) };
+                const std::array endpoints{ source, target };
+                const event::Location location{ source.index(), target.index() };
+                ut::expect(not Remove{}.is_candidate(state.site(source.index())));
+                ut::expect(not AnyMove{}.is_candidate(state.site(source.index())));
+
+                for (auto species : {Element::Ag, Element::Au})
+                {
+                    state.set_occupation(source, species);
+                    ut::expect(Remove{}.is_candidate(state.site(source.index())));
+                    ut::expect(Move{}.is_candidate(state.site(source.index())));
+                    ut::expect(Move{}.is_candidate(location, state));
+                    Move{}.execute(endpoints, state);
+                    ut::expect(state.occupation(source.index()) == Element::none);
+                    ut::expect(state.occupation(target.index()) == species);
+                    ut::expect(state.coordination(source.index()) == 1u);
+                    ut::expect(not Move{}.is_candidate(location, state));
+                    Remove{}.execute(std::span{endpoints}.last(1), state);
+                    ut::expect(state.number_atoms() == 0u);
+                    ut::expect(state.coordination(source.index()) == 0u);
+                }
+
+                state.set_occupation(source, Element::Cu);
+                ut::expect(not Remove{}.is_candidate(state.site(source.index())));
+                ut::expect(not Move{}.is_candidate(state.site(source.index())));
+                ut::expect(AnyRemove{}.is_candidate(state.site(source.index())));
+                ut::expect(AnyMove{}.is_candidate(state.site(source.index())));
+                AnyMove{}.execute(endpoints, state);
+                ut::expect(state.occupation(target.index()) == Element::Cu);
+                AnyRemove{}.execute(std::span{endpoints}.last(1), state);
+                ut::expect(state.number_atoms() == 0u);
+            };
+
             "shared slot population differences match logical slots"_test = [] {
                 using Record = kmc::SharedSlots<std::uint8_t, 12>;
                 Record first, same, fewer, other, empty;
