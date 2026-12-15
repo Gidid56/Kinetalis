@@ -163,7 +163,8 @@ namespace
                     kmc::RateClassKey key{};
                     if (reaction.is_candidate(site) and kmc::has_slot(reaction, site, slot))
                     {
-                        const auto location{reaction.location(site, slot, state)};
+                        const auto location{kmc::slot_location<std::remove_cvref_t<decltype(reaction)>>(site.index(), slot,
+                             state.geometry().neighbors(site.index()))};
                         if (kmc::is_location_candidate(reaction, location, state))
                         {
                             const auto descriptor{sim.kinetics().classify(reaction, location, state)};
@@ -479,16 +480,18 @@ namespace
             ut::expect(adsorption.is_candidate(source));
             ut::expect(adsorption.is_candidate(pair, state));
             ut::expect(not adsorption.is_candidate(kmc::event::Location{target, source.index()}, state));
-            adsorption.execute(pair, state);
+            const std::array endpoints{state.geometry().neighbors(source.index()),
+                state.geometry().neighbors(target)};
+            adsorption.execute(endpoints, state);
             ut::expect(state.species(source.index()) == oxygen);
             ut::expect(state.species(target) == oxygen);
             state.set_species(source.index(), vacant);
-            process::COAdsorption{}.execute(kmc::event::Location{source.index()}, state);
+            process::COAdsorption{}.execute(std::span{endpoints}.first(1), state);
             ut::expect(state.species(source.index()) == co);
             process::Oxidation oxidation;
             ut::expect(oxidation.is_candidate(source));
             ut::expect(oxidation.is_candidate(pair, state));
-            oxidation.execute(pair, state);
+            oxidation.execute(endpoints, state);
             ut::expect(state.species(source.index()) == vacant);
             ut::expect(state.species(target) == vacant);
         };

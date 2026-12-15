@@ -52,22 +52,18 @@ For example, a simplified single-site removal process:
 struct Removal
 {
     static constexpr std::string_view name{ "removal" };
+    static constexpr auto slot_layout{ kmc::SlotLayout::site };
     static constexpr std::size_t slot_count = 1;
-
-    auto location(auto const& site, kmc::SlotId, auto const&) const
-    {
-        return kmc::event::Location{ site.index() };
-    }
 
     bool is_candidate(auto const& site) const
     {
         return site.is_occupied() && site.is_surface();
     }
 
-    void execute(kmc::event::Location const& location,
+    void execute(std::span<lattice::Neighborhood const> sites,
                  microstate::Elements<>& crystal) const
     {
-        crystal.set_element(location.source(), chemistry::Element::none);
+        crystal.set_occupation(sites[0], chemistry::Element::none);
     }
 
     std::string settings() const { return "surface removal"; }
@@ -76,7 +72,7 @@ struct Removal
 static_assert(kmc::IsProcess<Removal, microstate::Elements<>>);
 ~~~
 
-The process specifies a possible physical change; kinetics assign its rate. Each process explicitly supplies its location mapping; optional predicates refine slot availability, location eligibility and postselection rejection.
+The process specifies a possible physical change; kinetics assign its rate. Each process declares its slot layout (`site` or `neighbor`) and maximum slot count; KMC constructs event locations from that layout. Optional predicates refine slot availability, location eligibility and postselection rejection.
 
 **Explore:** [process concept and collections](processes.h) · [event representation](event.h) · [dealloying processes](../../studies/dealloying/processes.h).
 
@@ -239,7 +235,7 @@ Rate sums and residuals use binary64. The tree bounds residuals to positive chil
 
 ### Local update contracts
 
-A process whose execution also updates cached local environments may provide an additional `execute(location, microstate, neighborhoods)` overload. The span contains immutable, self-identifying neighbor ranges in event-location order; each range exposes its center through `source()`. Occupation microstates accept resolved ranges directly for mutation and exchange, without separate endpoint indices. Site views remain lightweight and resolve their neighborhood only when `neighbors()` is called. The standard two-argument execution remains available. When the kinetic invalidation radius is positive, the simulation resolves these ranges once for accepted events and shares them with rate invalidation. Neighbor-based processes also share a lazily resolved range during reclassification of a site.
+Every process implements `execute(std::span<lattice::Neighborhood const> sites, Microstate&)`. The span contains immutable, self-identifying neighborhoods in event-location order; each exposes its center through `index()`. Occupation microstates accept resolved neighborhoods directly for mutation and exchange, without separate endpoint indices. Index-based mutation remains available for initialization and other algorithms. Site views remain lightweight and resolve their neighborhood only when `neighbors()` is called. The simulation resolves every accepted event endpoint, independently of the invalidation radius, and shares these neighborhoods with mutation and rate invalidation. Neighbor slots share a lazily resolved source neighborhood during selection and reclassification. Event records and rejection predicates retain index-based locations.
 
 A static, constexpr `number_keys()` declares a fixed kinetic-class catalogue: all valid nonzero keys must lie below that count and consistently identify their associated process. Its capacity is checked at compile time. Non-static or non-constexpr counts retain checked, dynamically growing class registration. Both paths validate rates on first registration and refresh.
 

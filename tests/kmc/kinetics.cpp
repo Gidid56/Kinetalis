@@ -29,18 +29,14 @@ namespace
 
     struct Probe
     {
+        static constexpr auto slot_layout{ SlotLayout::site };
         static constexpr std::size_t slot_count{ 2 };
         static constexpr std::string_view name{ "probe" };
 
-        event::Location location(lattice::Index source, SlotId, ProbeState const&) const
-        {
-            return event::Location{ source };
-        }
-
         bool is_candidate(lattice::Index) const { return true; }
-        void execute(event::Location const& location, ProbeState& state) const
+        void execute(std::span<lattice::Neighborhood const> sites, ProbeState& state) const
         {
-            state.changed = location.source();
+            state.changed = sites[0].index();
         }
         std::string settings() const { return {}; }
     };
@@ -100,7 +96,8 @@ namespace
             ut::expect(other.process == ProcessId{2});
             ut::expect(other.location().source() == source);
             ut::expect(other.sites().size() == 1u);
-            processes.execute(2, other.location(), state);
+            const std::array sites{ lattice::Neighborhood{ source, {} } };
+            processes.execute(2, sites, state);
             ut::expect(state.changed == source);
         };
 

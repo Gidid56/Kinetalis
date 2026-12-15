@@ -98,8 +98,8 @@ namespace microstate
         // The neighborhood must belong to this microstate's immutable geometry.
         void set_element(lattice::Neighborhood neighbors, Element element)
         {
-            assert(neighbors.source() < size());
-            auto& state{ states_[neighbors.source()] };
+            assert(neighbors.index() < size());
+            auto& state{ states_[neighbors.index()] };
             if (state.element != element)
                 replace_element(state, element, neighbors);
         }
@@ -115,7 +115,7 @@ namespace microstate
 
         void exchange(lattice::Neighborhood first, lattice::Neighborhood second)
         {
-            const auto previous{ element(first.source()) }, next{ element(second.source()) };
+            const auto previous{ element(first.index()) }, next{ element(second.index()) };
             if (previous == next)
                 return;
             set_element(first, next);

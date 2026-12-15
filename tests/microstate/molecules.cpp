@@ -77,17 +77,17 @@ namespace
             Molecules state{specification(), definitions()};
             const auto source{state.site(0).neighbors()};
             const auto target{state.site(source[0]).neighbors()};
-            ut::expect(source.source() == Index{0});
-            ut::expect(target.source() == source[0]);
-            state.set_occupation(source.source(), co);
+            ut::expect(source.index() == Index{0});
+            ut::expect(target.index() == source[0]);
+            state.set_occupation(source.index(), co);
             state.set_occupation(target, oxygen);
             state.exchange(source, target);
-            ut::expect(state.species(source.source()) == oxygen);
-            ut::expect(state.species(target.source()) == co);
+            ut::expect(state.species(source.index()) == oxygen);
+            ut::expect(state.species(target.index()) == co);
             state.set_species(target, vacant);
-            ut::expect(state.site(target.source()).is_vacant());
+            ut::expect(state.site(target.index()).is_vacant());
             ut::expect(ut::throws<std::out_of_range>([&] { state.set_occupation(source, SpeciesId{3}); }));
-            ut::expect(state.species(source.source()) == oxygen);
+            ut::expect(state.species(source.index()) == oxygen);
         };
 
         "site and neighbor views follow occupations"_test = [] {

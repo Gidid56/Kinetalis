@@ -33,6 +33,7 @@ namespace
     {
         static constexpr std::string_view name{ "site_probe" };
         static constexpr Category category{ Category::dissolution };
+        static constexpr auto slot_layout{ kmc::SlotLayout::site };
         static constexpr std::size_t slot_count{ 2 };
 
         bool enabled{ true };
@@ -41,17 +42,12 @@ namespace
 
         bool has_slot(Site const&, SlotId slot) const { return slot_enabled and slot == 0; }
 
-        event::Location location(Site const& source, SlotId, Elements const&) const
-        {
-            return event::Location{ source.index() };
-        }
-
         bool is_candidate(Site const&) const
         {
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Elements&) const {}
+        void execute(std::span<lattice::Neighborhood const>, Elements&) const {}
         std::string settings() const { return "site probe"; }
     };
 
@@ -59,6 +55,7 @@ namespace
     {
         static constexpr std::string_view name{ "neighbor_probe" };
         static constexpr Category category{ Category::diffusion };
+        static constexpr auto slot_layout{ kmc::SlotLayout::neighbor };
         static constexpr std::size_t slot_count{ 3 };
 
         bool enabled{ true };
@@ -69,18 +66,12 @@ namespace
             return slot < 2 and slot < source.max_neighbors();
         }
 
-        event::Location location(
-            Site const& source, SlotId slot, Elements const& lattice) const
-        {
-            return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
-        }
-
         bool is_candidate(Site const&) const
         {
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Elements&) const {}
+        void execute(std::span<lattice::Neighborhood const>, Elements&) const {}
         std::string settings() const { return "neighbor probe"; }
     };
 
@@ -88,6 +79,7 @@ namespace
     {
         static constexpr std::string_view name{ "sparse_probe" };
         static constexpr Category category{ Category::deposition };
+        static constexpr auto slot_layout{ kmc::SlotLayout::site };
         static constexpr std::size_t slot_count{ 5 };
 
         bool enabled{ true };
@@ -100,17 +92,12 @@ namespace
             return slot == (source.index() % 2 == 0 ? 3u : 4u);
         }
 
-        event::Location location(Site const& source, SlotId, Elements const&) const
-        {
-            return event::Location{ source.index() };
-        }
-
         bool is_candidate(Site const&) const
         {
             if (source_checks) ++*source_checks;
             return enabled;
         }
-        void execute(event::Location const&, Elements&) const {}
+        void execute(std::span<lattice::Neighborhood const>, Elements&) const {}
         std::string settings() const { return "sparse probe"; }
     };
 
@@ -321,7 +308,7 @@ namespace
             ut::expect(pair.sites()[1] == neighbor.index());
 
             SiteProbe process;
-            auto location{ process.location(source, 0, lattice) };
+            auto location{ kmc::slot_location<SiteProbe>(source.index(), 0) };
             ut::expect(ut::eq(location.sites().size(), std::size_t{ 1 }));
             ut::expect(location.source() == source.index());
             ut::expect(kmc::is_location_candidate(process, location, lattice));
@@ -336,10 +323,6 @@ namespace
                     return slot < slot_count and slot < source.max_neighbors();
                 }
 
-                event::Location neighbor_location(Site const& source, lattice::Index target) const
-                {
-                    return event::Location{source.index(), target};
-                }
             };
 
             simulation::RNG rng;

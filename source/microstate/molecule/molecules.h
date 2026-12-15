@@ -69,7 +69,7 @@ namespace microstate
 
         void set_species(lattice::Neighborhood neighbors, SpeciesId id)
         {
-            set_species(neighbors.source(), id);
+            set_species(neighbors.index(), id);
         }
 
         void set_occupation(Index index, SpeciesId id) { set_species(index, id); }
@@ -83,7 +83,7 @@ namespace microstate
 
         void exchange(lattice::Neighborhood first, lattice::Neighborhood second)
         {
-            exchange(first.source(), second.source());
+            exchange(first.index(), second.index());
         }
 
         void fill(SpeciesId);

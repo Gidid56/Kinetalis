@@ -22,7 +22,7 @@ namespace lattice
         Neighborhood(Index source, std::span<Index const> offsets)
             : offsets_{ offsets }, source_{ source } {}
 
-        Index source() const noexcept { return source_; }
+        Index index() const noexcept { return source_; }
         std::size_t size() const noexcept { return offsets_.size(); }
         Index operator[](std::size_t index) const noexcept { return source_ + offsets_[index]; }
 

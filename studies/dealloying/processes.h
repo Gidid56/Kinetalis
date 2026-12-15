@@ -15,32 +15,22 @@ namespace study::dealloying::process
     {
         static constexpr auto category = Event::dissolution;
         static constexpr std::string_view name{ "dissolution" };
+        static constexpr auto slot_layout{ kmc::SlotLayout::site };
         static constexpr std::size_t slot_count{ 1 };
         static constexpr std::size_t invalidation_hops{ 1 };
 
         chemistry::Element element{ chemistry::Element::Ag };
         Coordination max_coordination{ 11 };
 
-        auto location(auto const& source, kmc::SlotId, auto const&) const
-        {
-            return kmc::event::Location{ source.index() };
-        }
-
         bool is_candidate(auto const& source) const
         {
             return source.element() == element and source.coordination() <= max_coordination;
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal) const
+        void execute(std::span<lattice::Neighborhood const> sites,
+            microstate::IsElementMicrostate auto& crystal) const
         {
-            crystal.set_element(location.source(), chemistry::Element::none);
-        }
-
-        void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
-            std::span<lattice::Neighborhood const> neighborhoods) const
-            requires requires { crystal.set_element(neighborhoods[0], chemistry::Element::none); }
-        {
-            crystal.set_element(neighborhoods[0], chemistry::Element::none);
+            crystal.set_occupation(sites[0], chemistry::Element::none);
         }
 
         std::string settings() const
@@ -57,27 +47,12 @@ namespace study::dealloying::process
     {
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
+        static constexpr auto slot_layout{ kmc::SlotLayout::neighbor };
         static constexpr std::size_t slot_count{ 12 };
         static constexpr std::size_t invalidation_hops{ 1 };
 
         static constexpr bool allow_isolated_atom_diffusion{ true };
         Coordination max_source_coordination{ 9 }, min_target_coordination{ 2 };
-
-        bool has_slot(auto const& source, std::size_t slot) const
-        {
-            return slot < source.max_neighbors();
-        }
-
-        auto neighbor_location(auto const& source, lattice::Index target) const
-        {
-            return kmc::event::Location{ source.index(), target };
-        }
-
-        auto location(auto const& source, std::size_t slot,
-            microstate::IsElementMicrostate auto const& crystal) const
-        {
-            return neighbor_location(source, crystal.geometry().neighbors(source.index())[slot]);
-        }
 
         bool is_candidate(auto const& source) const
         {
@@ -108,16 +83,10 @@ namespace study::dealloying::process
             return kinetics.transition_paths(location, crystal);
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal) const
+        void execute(std::span<lattice::Neighborhood const> sites,
+            microstate::IsElementMicrostate auto& crystal) const
         {
-            crystal.exchange(location.source(), location.sites()[1]);
-        }
-
-        void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
-            std::span<lattice::Neighborhood const> neighborhoods) const
-            requires requires { crystal.exchange(neighborhoods[0], neighborhoods[1]); }
-        {
-            crystal.exchange(neighborhoods[0], neighborhoods[1]);
+            crystal.exchange(sites[0], sites[1]);
         }
 
         std::string settings() const

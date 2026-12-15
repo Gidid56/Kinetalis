@@ -20,20 +20,48 @@
 
 namespace kmc
 {
+    enum class SlotLayout { site, neighbor };
+
     template <class Process_, class Microstate_>
     concept IsProcess = requires(Process_ const& process, Microstate_& microstate, Microstate_ const& state,
-        lattice::Index source, event::Location const& location)
+        lattice::Index source, std::span<lattice::Neighborhood const> sites)
     {
         { std::string_view{ Process_::name } } -> std::same_as<std::string_view>;
         { Process_::slot_count } -> std::convertible_to<std::size_t>;
+        { Process_::slot_layout } -> std::convertible_to<SlotLayout>;
         { process.is_candidate(state.site(source)) } -> std::convertible_to<bool>;
-        { process.execute(location, microstate) } -> std::same_as<void>;
+        { process.execute(sites, microstate) } -> std::same_as<void>;
         { process.settings() } -> std::convertible_to<std::string>;
-        { process.location(state.site(source), SlotId{}, state) } -> std::same_as<event::Location>;
-    } and (Process_::slot_count > 0);
+    } and (Process_::slot_count > 0) and
+        (Process_::slot_layout == SlotLayout::site or
+            (Process_::slot_layout == SlotLayout::neighbor and
+                requires(Microstate_ const& state, lattice::Index index) {
+                    { state.site(index).max_neighbors() } -> std::convertible_to<std::size_t>;
+                    { state.geometry().neighbors(index) } -> std::same_as<lattice::Neighborhood>;
+                }));
+
+    // Slots are source-local or ordered by the source's immutable neighbor stencil.
+    template <class Process_>
+    event::Location slot_location(lattice::Index source, SlotId slot,
+        lattice::Neighborhood const& neighbors = {})
+    {
+        if constexpr (Process_::slot_layout == SlotLayout::neighbor)
+        {
+            assert(neighbors.index() == source and slot < neighbors.size());
+            return event::Location{ source, neighbors[slot] };
+        }
+        else
+            return event::Location{ source };
+    }
 
     bool has_slot(auto const& process, auto const& source, SlotId slot)
     {
+        using Process = std::remove_cvref_t<decltype(process)>;
+        if (slot >= Process::slot_count)
+            return false;
+        if constexpr (Process::slot_layout == SlotLayout::neighbor)
+            if (slot >= source.max_neighbors())
+                return false;
         if constexpr (requires { process.has_slot(source, slot); })
             return process.has_slot(source, slot);
         else
@@ -89,8 +117,9 @@ namespace kmc
     template <class Kinetics_, class Process_>
     constexpr bool partial_invalidation()
     {
-        if constexpr (requires { Process_::source_invalidation_hops;
-            Kinetics_::template rate_invalidation_hops<Process_>; })
+        if constexpr (Process_::slot_layout == SlotLayout::neighbor and
+            requires { Process_::source_invalidation_hops;
+                Kinetics_::template rate_invalidation_hops<Process_>; })
         {
             constexpr auto rate_source = [] {
                 if constexpr (requires { Kinetics_::template rate_source_invalidation_hops<Process_>; })
@@ -198,14 +227,15 @@ namespace kmc
             const auto site{ microstate.site(source) };
             visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
                 assert(kmc::has_slot(process, site, local_slot));
+                using Process = std::remove_cvref_t<decltype(process)>;
                 const auto location = [&] {
-                    if constexpr (requires { process.neighbor_location(site, lattice::Index{}); })
+                    if constexpr (Process::slot_layout == SlotLayout::neighbor)
                     {
                         neighbors = microstate.geometry().neighbors(source);
-                        return process.neighbor_location(site, (*neighbors)[local_slot]);
+                        return slot_location<Process>(source, local_slot, *neighbors);
                     }
                     else
-                        return process.location(site, local_slot, microstate);
+                        return slot_location<Process>(source, local_slot);
                 }();
                 const bool rejected{ kmc::is_rejected(process, location, microstate) };
                 record.emplace(location, id, rejected, class_key);
@@ -213,24 +243,12 @@ namespace kmc
             return std::move(*record);
         }
 
-        // Processes may change primary state only at sites in the location.
-        void execute(SlotId slot, event::Location const& location, auto& microstate) const
+        // Processes may change primary state only at the resolved endpoints.
+        void execute(SlotId slot, std::span<lattice::Neighborhood const> sites,
+            auto& microstate) const
         {
             visit(slot, [&](auto const& process, SlotId, ProcessId) {
-                process.execute(location, microstate);
-            });
-        }
-
-        // Neighborhoods are resolved in location order from the immutable geometry.
-        void execute(SlotId slot, event::Location const& location, auto& microstate,
-            std::span<lattice::Neighborhood const> neighborhoods) const
-        {
-            assert(neighborhoods.size() == location.size());
-            visit(slot, [&](auto const& process, SlotId, ProcessId) {
-                if constexpr (requires { process.execute(location, microstate, neighborhoods); })
-                    process.execute(location, microstate, neighborhoods);
-                else
-                    process.execute(location, microstate);
+                process.execute(sites, microstate);
             });
         }
 

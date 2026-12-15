@@ -74,24 +74,16 @@ namespace kmc
     void Simulation<Model_, policy_>::execute_event(Selection const& selection, event::Record const& record,
         std::optional<lattice::Neighborhood> const& source_neighbors)
     {
-        // Resolve immutable stencils only for accepted event endpoints.
-        if constexpr (Model::invalidation_hops > 0)
-        {
-            std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods;
-            const auto sites{ record.sites() };
-            neighborhoods[0] = source_neighbors ? *source_neighbors :
-                microstate_.geometry().neighbors(sites[0]);
-            for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
-                neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
-            const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };
-            model_.processes().execute(selection.slot, record.location(), microstate_, resolved);
-            update_affected_rates(record, resolved);
-        }
-        else
-        {
-            model_.processes().execute(selection.slot, record.location(), microstate_);
-            update_affected_rates(record, {});
-        }
+        // Resolve immutable stencils for every accepted endpoint, reusing the source.
+        std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods;
+        const auto sites{ record.sites() };
+        neighborhoods[0] = source_neighbors ? *source_neighbors :
+            microstate_.geometry().neighbors(sites[0]);
+        for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
+            neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
+        const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };
+        model_.processes().execute(selection.slot, resolved, microstate_);
+        update_affected_rates(resolved);
     }
 
     template <class Model_, simulation::Policy policy_>
@@ -112,34 +104,34 @@ namespace kmc
     }
 
     template <class Model_, simulation::Policy policy_>
-    void Simulation<Model_, policy_>::update_affected_rates(event::Record const& record,
-        std::span<lattice::Neighborhood const> neighborhoods)
+    void Simulation<Model_, policy_>::update_affected_rates(
+        std::span<lattice::Neighborhood const> sites)
     {
         populations_.begin_event();
         affected_sites_.clear();
         affected_blocks_.clear();
-        update_affected_sites(record.sites(), neighborhoods);
+        update_affected_sites(sites);
         affected_blocks_.apply(*rate_tree_, [this](auto index) { return block_rate(index); });
         populations_.finish_event();
     }
 
     template <class Model_, simulation::Policy policy_>
-    void Simulation<Model_, policy_>::update_affected_sites(std::span<lattice::Index const> sites,
-        std::span<lattice::Neighborhood const> neighborhoods)
+    void Simulation<Model_, policy_>::update_affected_sites(
+        std::span<lattice::Neighborhood const> sites)
     {
         auto update_site = [&]<std::size_t shell>(lattice::Index site) {
             std::optional<lattice::Neighborhood> neighbors;
-            for (std::size_t endpoint{}; endpoint < neighborhoods.size(); ++endpoint)
-                if (site == sites[endpoint])
+            for (auto const& endpoint : sites)
+                if (site == endpoint.index())
                 {
-                    neighbors = neighborhoods[endpoint];
+                    neighbors = endpoint;
                     break;
                 }
             update_site_rate<shell>(site, neighbors);
         };
 
         affected_sites_.template visit<Model::invalidation_hops, Model::uniform_invalidation,
-            partial_invalidation>(sites, neighborhoods, microstate_.geometry(), update_site);
+            partial_invalidation>(sites, microstate_.geometry(), update_site);
     }
 
     template <class Model_, simulation::Policy policy_>
@@ -179,7 +171,7 @@ namespace kmc
                     shell == hops and
                     kmc::partial_invalidation<typename Model::Kinetics, Process>())
                 {
-                    static_assert(requires { process.neighbor_location(site, lattice::Index{}); },
+                    static_assert(Process::slot_layout == SlotLayout::neighbor,
                         "Partial invalidation requires ordered nearest-neighbor slots.");
                     // Source eligibility cannot change at this distance.
                     if (not eligible)
@@ -227,8 +219,8 @@ namespace kmc
         {
             const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
             dirty_slots &= dirty_slots - 1;
-            const auto key{ classify(process, id, source,
-                process.neighbor_location(source, neighbors[slot]), source_key) };
+            const auto key{ kmc::has_slot(process, source, slot) ? classify(process, id, source,
+                slot_location<Process_>(index, slot, neighbors), source_key) : RateClassKey{} };
             const auto previous{ current.key(slot) };
             if (previous == key)
                 continue;
@@ -270,20 +262,21 @@ namespace kmc
         if (eligible)
         {
             // Neighbor slots follow the order of the geometry stencil.
-            if constexpr (requires { process.neighbor_location(source, lattice::Index{}); })
+            if constexpr (Process_::slot_layout == SlotLayout::neighbor)
             {
                 if (not neighbors)
                     neighbors = microstate_.geometry().neighbors(index);
                 const auto count{ std::min<std::size_t>(Process_::slot_count, neighbors->size()) };
                 for (SlotId slot{}; slot < count; ++slot)
-                    store(slot, classify(process, id, source,
-                        process.neighbor_location(source, (*neighbors)[slot]), source_key));
+                    store(slot, kmc::has_slot(process, source, slot) ?
+                        classify(process, id, source,
+                            slot_location<Process_>(index, slot, *neighbors), source_key) : RateClassKey{});
             }
             else
                 for (SlotId slot{}; slot < Process_::slot_count; ++slot)
                     store(slot, kmc::has_slot(process, source, slot) ?
                         classify(process, id, source,
-                            process.location(source, slot, microstate_), source_key) : RateClassKey{});
+                            slot_location<Process_>(index, slot), source_key) : RateClassKey{});
         }
         // Population differences include slots that cease to be eligible.
         if (populations_.enabled(id))

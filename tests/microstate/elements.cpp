@@ -75,10 +75,10 @@ namespace
                 auto cached{reference};
                 const auto source{Index{0}};
                 const auto neighbors{cached.site(source).neighbors()};
-                ut::expect(neighbors.source() == source);
+                ut::expect(neighbors.index() == source);
                 const auto target{neighbors[0]};
                 const auto target_neighbors{cached.site(target).neighbors()};
-                ut::expect(target_neighbors.source() == target);
+                ut::expect(target_neighbors.index() == target);
 
                 reference.set_element(target, none);
                 cached.set_occupation(target_neighbors, none);

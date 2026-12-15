@@ -22,19 +22,18 @@ namespace kmc
         void release(lattice::Index index) { queued_[index] = false; }
 
         template <std::size_t hops, bool uniform, bool partial>
-        void visit(std::span<lattice::Index const> sites,
-            std::span<lattice::Neighborhood const> neighborhoods,
+        void visit(std::span<lattice::Neighborhood const> sites,
             lattice::Geometry const& geometry, auto&& update)
         {
             if constexpr (uniform and not partial and hops <= 1)
             {
                 // Preserve the registration and summation order for short-range models.
-                for (std::size_t endpoint{}; endpoint < sites.size(); ++endpoint)
+                for (auto const& endpoint : sites)
                 {
                     if constexpr (hops > 0)
-                        for (auto neighbor : neighborhoods[endpoint])
+                        for (auto neighbor : endpoint)
                             add(neighbor);
-                    add(sites[endpoint]);
+                    add(endpoint.index());
                 }
 
                 for (auto site : sites_)
@@ -42,7 +41,7 @@ namespace kmc
             }
             else
             {
-                [[maybe_unused]] const auto ends{ collect_shells<hops>(sites, neighborhoods, geometry) };
+                [[maybe_unused]] const auto ends{ collect_shells<hops>(sites, geometry) };
 
                 if constexpr (uniform and not partial)
                     for (auto site : sites_)
@@ -72,18 +71,17 @@ namespace kmc
         }
 
         template <std::size_t hops>
-        auto collect_shells(std::span<lattice::Index const> sites,
-            std::span<lattice::Neighborhood const> neighborhoods,
+        auto collect_shells(std::span<lattice::Neighborhood const> sites,
             lattice::Geometry const& geometry)
         {
             std::array<std::size_t, hops + 1> ends{};
-            for (auto site : sites)
-                add(site);
+            for (auto const& site : sites)
+                add(site.index());
             ends[0] = sites_.size();
 
             if constexpr (hops > 0)
             {
-                for (auto neighbors : neighborhoods)
+                for (auto const& neighbors : sites)
                     for (auto neighbor : neighbors)
                         add(neighbor);
                 ends[1] = sites_.size();

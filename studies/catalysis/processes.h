@@ -20,6 +20,7 @@ namespace study::catalysis
         template <SpeciesId from, SpeciesId to>
         struct SiteTransition
         {
+            static constexpr auto slot_layout{ kmc::SlotLayout::site };
             static constexpr std::size_t slot_count{ 1 };
             static constexpr std::size_t invalidation_hops{ 0 };
             static constexpr bool is_exchange{ false };
@@ -31,37 +32,19 @@ namespace study::catalysis
 
             bool is_candidate(Microstate::Site const& source) const { return source.species() == from; }
 
-            kmc::event::Location location(Microstate::Site const& source, kmc::SlotId, Microstate const&) const
+            void execute(std::span<lattice::Neighborhood const> sites, Microstate& state) const
             {
-                return kmc::event::Location{ source.index() };
-            }
-
-            void execute(kmc::event::Location const& event, Microstate& state) const
-            {
-                state.set_species(event.source(), to);
+                state.set_occupation(sites[0], to);
             }
         };
 
         // One slot per nearest neighbor on the square adsorption lattice.
         struct NeighborProcess
         {
+            static constexpr auto slot_layout{ kmc::SlotLayout::neighbor };
             static constexpr std::size_t slot_count{ 4 };
             static constexpr std::size_t invalidation_hops{ 1 };
 
-            bool has_slot(Microstate::Site const& source, kmc::SlotId slot) const
-            {
-                return slot < source.max_neighbors();
-            }
-
-            kmc::event::Location neighbor_location(Microstate::Site const& source, lattice::Index target) const
-            {
-                return kmc::event::Location{ source.index(), target };
-            }
-
-            kmc::event::Location location(Microstate::Site const& source, kmc::SlotId slot, Microstate const& state) const
-            {
-                return neighbor_location(source, state.geometry().neighbors(source.index())[slot]);
-            }
         };
 
         template <SpeciesId source_from, SpeciesId target_from, SpeciesId source_to, SpeciesId target_to>
@@ -91,14 +74,14 @@ namespace study::catalysis
                 return state.species(target) == target_from;
             }
 
-            void execute(kmc::event::Location const& event, Microstate& state) const
+            void execute(std::span<lattice::Neighborhood const> sites, Microstate& state) const
             {
                 if constexpr (is_exchange)
-                    state.exchange(event.source(), event.sites()[1]);
+                    state.exchange(sites[0], sites[1]);
                 else
                 {
-                    state.set_species(event.source(), source_to);
-                    state.set_species(event.sites()[1], target_to);
+                    state.set_occupation(sites[0], source_to);
+                    state.set_occupation(sites[1], target_to);
                 }
             }
         };

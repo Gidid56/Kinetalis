@@ -102,7 +102,7 @@ namespace
             kmc::RateClassKey expected{};
             if (eligible and kmc::has_slot(process,site,slot))
             {
-            auto location{process.location(site,slot,lattice)};
+            auto location{kmc::slot_location<ProcessT>(site.index(),slot,lattice.geometry().neighbors(site.index()))};
             if (kmc::is_location_candidate(process,location,lattice))
             {
             const auto descriptor{
