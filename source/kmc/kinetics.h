@@ -82,7 +82,7 @@ namespace kmc
         Temperature temperature_{ standard_temperature };
 
     private:
-        template <class> friend class Simulation;
+        template <class, simulation::Policy> friend class Simulation;
 
         // A fixed catalogue has already been sized and its key width checked.
         // Rates remain lazily initialized and are validated on first use.
