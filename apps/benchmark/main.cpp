@@ -269,54 +269,62 @@ namespace
         visit("catalysis", "pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
     }
 
-    void run_sample(std::size_t selected, Mode mode, std::filesystem::path const& result)
+    struct SampleRequest
     {
-        std::size_t index{};
-        bool found{};
-        visit_cases([&](std::string_view, std::string_view, auto setup, auto factory) {
-            if (index++ == selected)
-            {
-                write_measurement(result, measure_case(setup, factory, mode));
-                found = true;
-            }
-        });
-        if (not found)
-            throw std::invalid_argument{ "Unknown benchmark case." };
-    }
+        std::size_t index;
+        Mode mode;
+        std::filesystem::path result;
+    };
 
-    void run_suite()
+    void run(std::filesystem::path const& executable, std::optional<SampleRequest> const& request)
     {
-        const auto executable{ benchmark_process::executable_path() };
         struct TemporaryDirectory
         {
-            std::filesystem::path path{ utility::file::create_unique_directory(
-                std::filesystem::temp_directory_path(), "kinetalis_benchmark") };
+            std::filesystem::path path;
             ~TemporaryDirectory()
             {
-                std::error_code error;
-                std::filesystem::remove_all(path, error);
+                if (not path.empty())
+                {
+                    std::error_code error;
+                    std::filesystem::remove_all(path, error);
+                }
             }
         } temporary;
-        const auto result{ temporary.path / "sample.txt" };
 
-        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
-        report_environment();
-        std::println("Isolation: fresh process per repetition");
-        std::println("");
-        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12} {:>12}",
-            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)", "RSS (MiB)");
-        std::println("{}", std::string(117, '-'));
+        if (not request)
+        {
+            temporary.path = utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_benchmark");
+            std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+            report_environment();
+            std::println("Isolation: fresh process per repetition");
+            std::println("");
+            std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12} {:>12}",
+                "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)", "RSS (MiB)");
+            std::println("{}", std::string(117, '-'));
+        }
 
         std::size_t index{};
-        visit_cases([&](std::string_view study, std::string_view model, auto, auto factory) {
+        visit_cases([&](std::string_view study, std::string_view model, auto setup, auto factory) {
+            const auto current{ index++ };
+            if (request)
+            {
+                if (current == request->index)
+                    write_measurement(request->result, measure_case(setup, factory, request->mode));
+                return;
+            }
+
             using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
             benchmark<Simulation>(study, model, [&](Mode mode) {
+                const auto result{ temporary.path / "sample.txt" };
                 std::filesystem::remove(result);
-                benchmark_process::run(executable, index, magic_enum::enum_name(mode), result);
+                benchmark_process::run(executable, current, magic_enum::enum_name(mode), result);
                 return read_measurement(result);
             });
-            ++index;
         });
+
+        if (request and request->index >= index)
+            throw std::invalid_argument{ "Unknown benchmark case." };
     }
 }
 
@@ -329,13 +337,14 @@ int main(int argc, char** argv)
     try
     {
         if (argc == 1)
-            run_suite();
+            run(std::filesystem::path{ argv[0] }, std::nullopt);
         else if (argc == 5 and std::filesystem::path{ argv[1] } == "--sample")
         {
             const auto mode{ magic_enum::enum_cast<Mode>(std::filesystem::path{ argv[3] }.string()) };
             if (not mode)
                 throw std::invalid_argument{ "Unknown benchmark mode." };
-            run_sample(std::stoull(argv[2]), *mode, std::filesystem::path{ argv[4] });
+            run(std::filesystem::path{ argv[0] }, SampleRequest{
+                static_cast<std::size_t>(std::stoull(argv[2])), *mode, std::filesystem::path{ argv[4] } });
         }
         else
             throw std::invalid_argument{ "Invalid benchmark invocation." };
