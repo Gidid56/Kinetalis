@@ -29,7 +29,7 @@ namespace study::catalysis
         };
 
         AdsorptionKinetics();
-        explicit AdsorptionKinetics(Parameters parameters) { set(parameters); }
+        explicit AdsorptionKinetics(Parameters parameters);
 
         auto& set(this auto& self, Parameters parameters)
         {

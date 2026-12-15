@@ -9,6 +9,11 @@ namespace study::catalysis
 
     AdsorptionKinetics::AdsorptionKinetics() : AdsorptionKinetics{rate_law::adsorption} {}
 
+    AdsorptionKinetics::AdsorptionKinetics(Parameters parameters)
+    {
+        set(parameters);
+    }
+
     LateralKinetics::LateralKinetics()
         : LateralKinetics{rate_law::lateral} {}
 
