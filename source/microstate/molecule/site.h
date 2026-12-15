@@ -17,6 +17,7 @@ namespace microstate
             lattice::Neighborhood neighbors() const;
             std::size_t max_neighbors() const;
             SpeciesId species() const noexcept;
+            SpeciesId occupation() const noexcept { return species(); }
             bool is_occupied() const noexcept { return species() != vacant; }
             bool is_vacant() const noexcept { return not is_occupied(); }
 

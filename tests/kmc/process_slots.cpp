@@ -1,5 +1,6 @@
 #include "kmc/simulation.h"
 #include "kmc/processes.h"
+#include "kmc/transition.h"
 #include "simulation/analysis_plan.h"
 #include "simulation/limits.h"
 #include "microstate/element/elements.h"
@@ -236,6 +237,48 @@ namespace
             ut::expect(simulation.class_counts_enabled());
             }
             ut::suite<"kmc.process_slots"> process_slot_tests = [] {
+            "elementary transitions compose ordered endpoint occupations"_test = [] {
+                using Remove = transition::Site<Element::Ag, Element::none>;
+                using Insert = transition::Site<Element::none, Element::Ag>;
+                using Move = transition::Pair<Remove, Insert>;
+                using RemovePair = transition::Pair<Remove, Remove>;
+                using InsertMixed = transition::Pair<Insert, transition::Site<Element::none, Element::Au>>;
+                static_assert(Move::is_exchange and not Move::symmetric);
+                static_assert(RemovePair::symmetric and not RemovePair::is_exchange);
+                static_assert(not InsertMixed::symmetric);
+                static_assert(RemovePair::population_change(Element::Ag) == -2);
+                static_assert(Move::population_change(Element::Ag) == 0);
+
+                Elements state{ make_probe_setup().create_geometry() };
+                state.fill(Element::none);
+                const auto source{ state.geometry().neighbors(0) };
+                const auto target{ state.geometry().neighbors(source[0]) };
+                const std::array endpoints{ source, target };
+                const event::Location forward{ source.index(), target.index() };
+                const event::Location reverse{ target.index(), source.index() };
+                ut::expect(InsertMixed{}.is_candidate(state.site(source.index())));
+                ut::expect(InsertMixed{}.is_candidate(forward, state));
+                ut::expect(InsertMixed{}.is_candidate(reverse, state));
+
+                Insert{}.execute(std::span{endpoints}.first(1), state);
+                ut::expect(state.occupation(source.index()) == Element::Ag);
+                ut::expect(Move{}.is_candidate(state.site(source.index())));
+                ut::expect(Move{}.is_candidate(forward, state));
+                Move{}.execute(endpoints, state);
+                ut::expect(state.site(source.index()).occupation() == Element::none);
+                ut::expect(state.site(target.index()).occupation() == Element::Ag);
+                ut::expect(state.coordination(source.index()) == 1u);
+                ut::expect(state.coordination(target.index()) == 0u);
+
+                Insert{}.execute(std::span{endpoints}.first(1), state);
+                ut::expect(RemovePair{}.is_candidate(forward, state));
+                ut::expect(not RemovePair{}.is_candidate(reverse, state));
+                RemovePair{}.execute(endpoints, state);
+                ut::expect(state.number_atoms() == 0u);
+                ut::expect(state.coordination(source.index()) == 0u);
+                ut::expect(state.coordination(target.index()) == 0u);
+            };
+
             "shared slot population differences match logical slots"_test = [] {
                 using Record = kmc::SharedSlots<std::uint8_t, 12>;
                 Record first, same, fewer, other, empty;

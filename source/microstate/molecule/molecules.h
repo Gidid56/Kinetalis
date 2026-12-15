@@ -37,6 +37,7 @@ namespace microstate
 
         std::size_t size() const noexcept { return occupations_.size(); }
         SpeciesId species(Index index) const { assert(index < size()); return occupations_[index]; }
+        SpeciesId occupation(Index index) const { return species(index); }
         std::span<SpeciesId const> occupations() const noexcept { return occupations_; }
 
         Site site(Index index) const

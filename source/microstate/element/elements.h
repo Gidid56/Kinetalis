@@ -70,6 +70,7 @@ namespace microstate
         auto center_site() const { return site(geometry().center_site().index()); }
 
         Element element(Index index) const { assert(index < size()); return states_[index].element; }
+        Element occupation(Index index) const { return element(index); }
         Count coordination(Index index) const { assert(index < size()); return states_[index].environment.occupied(); }
 
         Count coordination(Index index, Element element) const
