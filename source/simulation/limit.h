@@ -146,12 +146,7 @@ public:
                 .template as<Duration>();
     }
 
-    Duration time_per_step() const
-    {
-        if (not result_)
-            throw std::logic_error{ "Timing interval has not completed." };
-        return *result_;
-    }
+    std::optional<Duration> time_per_step() const { return result_; }
 
 private:
     std::string_view name() const override { return "timed_sampling"; }

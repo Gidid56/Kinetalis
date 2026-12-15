@@ -147,20 +147,20 @@ namespace
             auto& timing{ plan.add<simulation::limit::TimedSampling>().set_limit(5).set_start(2) };
             ut::expect(not plan.stop_requested(sim));
             ut::expect(sim.queries.empty());
-            ut::expect(ut::throws<std::logic_error>([&] { timing.time_per_step(); }));
+            ut::expect(not timing.time_per_step().has_value());
 
             std::stop_source stop;
             sim.pause = &stop;
             ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(sim.attempts() == 2u);
             ut::expect(sim.queries == std::vector<simulation::Step>{2});
-            ut::expect(ut::throws<std::logic_error>([&] { timing.time_per_step(); }));
+            ut::expect(not timing.time_per_step().has_value());
 
             sim.pause = nullptr;
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(sim.attempts() == 5u);
             ut::expect(sim.queries == std::vector<simulation::Step>{2, 5});
-            ut::expect(timing.time_per_step().value() == 1.);
+            ut::expect(timing.time_per_step() == physics::quantity::Duration{1.});
         };
 
         "timed sampling validates interval and rejects incomplete results"_test = [] {
@@ -174,7 +174,7 @@ namespace
             plan.add<simulation::limit::Steps>().set_limit(2);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(sim.step() == 2u);
-            ut::expect(ut::throws<std::logic_error>([&] { timing.time_per_step(); }));
+            ut::expect(not timing.time_per_step().has_value());
         };
 
         "generic run tracks accepted and rejected moves independently"_test = [] {

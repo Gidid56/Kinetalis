@@ -128,7 +128,7 @@ sim.run(plan);
 auto duration_per_step = timing.time_per_step();
 ~~~
 
-The simulation stops at the last coordinate. Timing excludes execution before the first coordinate, preserves the analysis session across pauses, and reports a result only when the interval completes.
+The simulation stops at the last coordinate. Timing excludes execution before the first coordinate, preserves the analysis session across pauses, and returns an optional duration per sampling step, populated only when the interval completes.
 
 ## Scientific observables
 

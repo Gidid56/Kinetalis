@@ -128,7 +128,7 @@ namespace
             throw std::runtime_error{ "Benchmark stopped before reaching its sampling limit." };
 
         Measurement result{
-            .time_per_step = timing.time_per_step(),
+            .time_per_step = timing.time_per_step().value(),
             .sites = geometry->size(),
             .resident = utility::process::memory().current,
             .accepted = simulation.step(),
