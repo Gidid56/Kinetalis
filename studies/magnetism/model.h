@@ -3,7 +3,6 @@
 #include "microstate/spin/spins.h"
 #include "lattice/geometry.h"
 #include "hamiltonian/exchange.h"
-#include "magnetic_field.h"
 #include "physics/functions.h"
 #include "physics/literals.h"
 #include "metropolis/simulation.h"
@@ -19,23 +18,13 @@ namespace study::magnetism
     using namespace physics::unit::literals;
 
     template <class Hamiltonian_, class State_>
-    concept IsFieldHamiltonianFor = microstate::IsSpinMicrostate<State_> and
-        requires(Hamiltonian_ const& hamiltonian, State_ const& state,
-            lattice::Index index, typename State_::Value trial, MagneticField const& field)
-        {
-            { hamiltonian.energy(state, field) } -> std::same_as<physics::quantity::Energy>;
-            { hamiltonian.energy_change(state, index, trial, field) } -> std::same_as<physics::quantity::Energy>;
-        };
-
-    template <class Hamiltonian_, class State_>
-    concept IsHamiltonianFor = IsFieldHamiltonianFor<Hamiltonian_, State_> or
-        (microstate::IsSpinMicrostate<State_> and
+    concept IsHamiltonianFor = microstate::IsSpinMicrostate<State_> and
         requires(Hamiltonian_ const& hamiltonian, State_ const& state,
             lattice::Index index, typename State_::Value trial)
         {
             { hamiltonian.energy(state) } -> std::same_as<physics::quantity::Energy>;
             { hamiltonian.energy_change(state, index, trial) } -> std::same_as<physics::quantity::Energy>;
-        });
+        };
 
     // Single-site symmetric spin proposals with an interchangeable Hamiltonian.
     template <microstate::spin::IsValue Spin_, class Hamiltonian_ = hamiltonian::Exchange>
@@ -64,25 +53,6 @@ namespace study::magnetism
         auto& hamiltonian(this auto& self) noexcept { return self.hamiltonian_; }
         Temperature temperature() const noexcept { return temperature_; }
 
-        MagneticField const& magnetic_field() const noexcept
-            requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
-        {
-            return field_;
-        }
-
-        Model& set(MagneticField field)
-            requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
-        {
-            field_ = std::move(field);
-            return *this;
-        }
-
-        Model& set_magnetic_field(MagneticField::Strength strength)
-            requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
-        {
-            return set(MagneticField{ strength, field_.direction() });
-        }
-
         Proposal propose(Microstate const& state, simulation::RNG& rng) const
         {
             // Metropolis checks exhaustion before proposing a move.
@@ -96,10 +66,7 @@ namespace study::magnetism
 
         Energy energy_change(Microstate const& state, Proposal const& proposal) const
         {
-            if constexpr (IsFieldHamiltonianFor<Hamiltonian, Microstate>)
-                return hamiltonian_.energy_change(state, proposal.index, proposal.value, field_);
-            else
-                return hamiltonian_.energy_change(state, proposal.index, proposal.value);
+            return hamiltonian_.energy_change(state, proposal.index, proposal.value);
         }
 
         void execute(Microstate& state, Proposal const& proposal) const
@@ -109,16 +76,12 @@ namespace study::magnetism
 
         Energy energy(Microstate const& state) const
         {
-            if constexpr (IsFieldHamiltonianFor<Hamiltonian, Microstate>)
-                return hamiltonian_.energy(state, field_);
-            else
-                return hamiltonian_.energy(state);
+            return hamiltonian_.energy(state);
         }
 
     private:
         Hamiltonian hamiltonian_;
         Temperature temperature_;
-        MagneticField field_{};
     };
 
     namespace model

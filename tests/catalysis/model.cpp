@@ -38,16 +38,16 @@ namespace
     static_assert(PdOModel::invalidation_hops == 2 and not PdOModel::uniform_invalidation);
     static_assert(AdsorptionModel::invalidation_hops == 0 and AdsorptionModel::uniform_invalidation);
     static_assert(LateralModel::invalidation_hops == 1 and not LateralModel::uniform_invalidation);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::Insertion<co>>() == 0);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::Removal<co>>() == 1);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::PairInsertion<oxygen, oxygen>>() == 1);
-    using COPair = kmc::transition::SpeciesPair<co, oxygen>;
-    using OPair = kmc::transition::SpeciesPair<oxygen, oxygen>;
-    using PackedRemoval = process::PairRemovalSet<COPair, OPair>;
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Adsorption<co>>() == 0);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Desorption<co>>() == 1);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::DissociativeAdsorption<oxygen, oxygen>>() == 1);
+    using COPair = process::SpeciesPair<co, oxygen>;
+    using OPair = process::SpeciesPair<oxygen, oxygen>;
+    using PackedRemoval = process::AssociativeDesorptionSet<COPair, OPair>;
     static_assert(kmc::transition::IsPairSet<COPair, OPair>);
     static_assert(not kmc::transition::IsPairSet<COPair, COPair>);
-    static_assert(not kmc::transition::IsPairSet<COPair, kmc::transition::SpeciesPair<oxygen, co>>);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::PairRemoval<oxygen, oxygen>>() == 2);
+    static_assert(not kmc::transition::IsPairSet<COPair, process::SpeciesPair<oxygen, co>>);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::AssociativeDesorption<oxygen, oxygen>>() == 2);
     static_assert(kmc::invalidation_hops<PdOKinetics, PackedRemoval>() == 2);
     static_assert(kmc::invalidation_hops<RuO2Kinetics, PackedRemoval>() == 1);
     static_assert(kmc::partial_invalidation<PdOKinetics, PackedRemoval>());
@@ -56,10 +56,10 @@ namespace
     static_assert(PackedRemoval::population_change(oxygen, oxygen, oxygen) == -2);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co, oxygen>>() == 2);
 
-    static_assert(kmc::partial_invalidation<ZGBKinetics, process::PairInsertion<oxygen, oxygen>>());
+    static_assert(kmc::partial_invalidation<ZGBKinetics, process::DissociativeAdsorption<oxygen, oxygen>>());
     static_assert(kmc::partial_invalidation<RuO2Kinetics, process::Diffusion<co, oxygen>>());
     static_assert(kmc::partial_invalidation<PdOKinetics, process::Diffusion<co, oxygen>>());
-    static_assert(not kmc::partial_invalidation<PdOKinetics, process::Removal<co>>());
+    static_assert(not kmc::partial_invalidation<PdOKinetics, process::Desorption<co>>());
 
     // Conservatively attribute the full dependency radius to the source
     // to exercise the existing complete-record path with identical physics.
@@ -166,12 +166,13 @@ namespace
         sim.run(plan);
         ut::expect(sim.step() == 1000u);
         ut::expect(sim.rejections() == 0u);
-        ut::expect(coverage.adsorbed() + coverage.count(channel_id(process::Category::adsorption, co, oxygen)) - coverage.desorbed() - coverage.produced() == state.count(co));
-        ut::expect(2 * (coverage.count(channel_id(process::Category::adsorption, oxygen, oxygen)) - coverage.count(channel_id(process::Category::desorption, oxygen, oxygen)))
-            + coverage.count(channel_id(process::Category::adsorption, co, oxygen)) - coverage.produced() == state.count(oxygen));
+        ut::expect(coverage.adsorbed() + coverage.count(process::Category::dissociative_adsorption, co) - coverage.desorbed() - coverage.produced() == state.count(co));
+        ut::expect(2 * (coverage.count(process::Category::dissociative_adsorption, oxygen) - coverage.count(process::Category::associative_desorption, oxygen))
+            + coverage.count(process::Category::dissociative_adsorption, co) - coverage.produced() == state.count(oxygen));
         ut::expect(sim.time().value() > 0.);
         simulation::Step events{};
-        for (ChannelId channel{1}; channel < channel_count; ++channel) events += coverage.count(channel);
+        for (auto category : magic_enum::enum_values<process::Category>())
+            for (auto species : {co, oxygen}) events += coverage.count(category, species);
         ut::expect(events == sim.step());
 
         double expected{};
@@ -210,10 +211,10 @@ namespace
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
             const ZGBKinetics kinetics{.45};
-            ut::expect(kinetics.rate(channel_id(process::Category::adsorption, co)) == .45_Hz);
-            ut::expect(std::abs(kinetics.rate(channel_id(process::Category::adsorption, oxygen, oxygen)).value() - .275) < 1e-14);
-            ut::expect(kinetics.rate(channel_id(process::Category::desorption, co, oxygen)) == 1.e15_Hz);
-            ut::expect(kinetics.rate(channel_id(process::Category::desorption, co)) == 1.e-13_Hz);
+            ut::expect(kinetics.rate({process::Category::adsorption, co}) == .45_Hz);
+            ut::expect(std::abs(kinetics.rate({process::Category::dissociative_adsorption, oxygen}).value() - .275) < 1e-14);
+            ut::expect(kinetics.rate({process::Category::associative_desorption, co}) == 1.e15_Hz);
+            ut::expect(kinetics.rate({process::Category::desorption, co}) == 1.e-13_Hz);
             check_benchmark<ZGBSimulation>(setup::zgb(.45, 12), 4, 144);
         };
 
@@ -229,13 +230,13 @@ namespace
             const RuO2Kinetics ru;
             const Kinetics basic;
             const PackedRemoval packed;
-            const process::PairRemoval<oxygen, oxygen> oxygen_pair;
-            const process::PairRemoval<co, oxygen> mixed_pair;
+            const process::AssociativeDesorption<oxygen, oxygen> oxygen_pair;
+            const process::AssociativeDesorption<co, oxygen> mixed_pair;
 
             ut::expect(packed.is_candidate(state.site(low)));
             ut::expect(packed.is_candidate(forward, state));
             ut::expect(not packed.is_candidate(reverse, state));
-            ut::expect(basic.classify(packed, state.site(low)) == channel_id(process::Category::desorption, oxygen, oxygen));
+            ut::expect(basic.classify(packed, state.site(low)) == kinetics::Descriptor{process::Category::associative_desorption, oxygen});
             ut::expect(pd.key(pd.classify(packed, forward, state)) ==
                 pd.key(pd.classify(oxygen_pair, forward, state)));
             ut::expect(ru.key(ru.classify(packed, forward, state)) ==
@@ -244,7 +245,7 @@ namespace
             state.set_occupation(high, co);
             ut::expect(not packed.is_candidate(forward, state));
             ut::expect(packed.is_candidate(reverse, state));
-            ut::expect(basic.classify(packed, state.site(high)) == channel_id(process::Category::desorption, co, oxygen));
+            ut::expect(basic.classify(packed, state.site(high)) == kinetics::Descriptor{process::Category::associative_desorption, co});
             ut::expect(pd.key(pd.classify(packed, reverse, state)) ==
                 pd.key(pd.classify(mixed_pair, reverse, state)));
             ut::expect(ru.key(ru.classify(packed, reverse, state)) ==
@@ -258,7 +259,7 @@ namespace
 
         "packed diffusion retains species-specific kinetic keys"_test = [] {
             using Packed = process::Diffusion<co, oxygen>;
-            using AnyMove = kmc::transition::Diffusion<>;
+            using AnyMove = process::Diffusion<>;
             auto setup{setup::pdo(rate_law::pdo, 8)};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             auto state{setup.create_microstate(rng)};
@@ -269,8 +270,8 @@ namespace
             const std::array endpoints{state.geometry().neighbors(source), state.geometry().neighbors(target)};
             const auto settings{ReactiveProcesses{}.settings(state)};
             ut::expect(settings.find("[adsorption]\n* -> CO") != std::string::npos);
-            ut::expect(settings.find("* + * -> O + O") != std::string::npos);
-            ut::expect(settings.find("[desorption]\nCO + O -> * + *\nO + O -> * + *") != std::string::npos);
+            ut::expect(settings.find("[dissociative_adsorption]\n* + * -> O + O") != std::string::npos);
+            ut::expect(settings.find("[associative_desorption]\nCO + O -> * + *\nO + O -> * + *") != std::string::npos);
             ut::expect(settings.find("[desorption]\nCO -> *") != std::string::npos);
             ut::expect(settings.find("[diffusion]\nCO + * -> * + CO\nO + * -> * + O") != std::string::npos);
             ut::expect(not AnyMove{}.is_candidate(state.site(source)));
@@ -280,18 +281,19 @@ namespace
             for (auto species : {co, oxygen})
             {
                 state.set_occupation(source, species);
-                const auto expected{ channel_id(process::Category::diffusion, species) };
+                const auto expected{ kinetics::Descriptor{process::Category::diffusion, species} };
                 ut::expect(Packed{}.is_candidate(state.site(source)));
                 ut::expect(Packed{}.is_candidate(location, state));
                 ut::expect(AnyMove{}.is_candidate(state.site(source)));
                 ut::expect(AnyMove{}.is_candidate(location, state));
                 ut::expect(basic.classify(Packed{}, state.site(source)) == expected);
+                ut::expect(basic.classify(AnyMove{}, state.site(source)) == expected);
                 const auto descriptor{ pd.classify(Packed{}, location, state) };
                 const auto ru_descriptor{ ru.classify(Packed{}, location, state) };
-                ut::expect(descriptor.channel == expected);
-                ut::expect(ru_descriptor.channel == expected);
-                ut::expect(pd.descriptor(pd.key(descriptor)).channel == expected);
-                ut::expect(ru.descriptor(ru.key(ru_descriptor)).channel == expected);
+                ut::expect(descriptor.category == expected.category and descriptor.species == expected.species);
+                ut::expect(ru_descriptor.category == expected.category and ru_descriptor.species == expected.species);
+                ut::expect(pd.descriptor(pd.key(descriptor)).category == expected.category and pd.descriptor(pd.key(descriptor)).species == expected.species);
+                ut::expect(ru.descriptor(ru.key(ru_descriptor)).category == expected.category and ru.descriptor(ru.key(ru_descriptor)).species == expected.species);
                 if (species == co)
                 {
                     ut::expect(pd.key(descriptor) == pd.key(pd.classify(process::Diffusion<co>{}, location, state)));
@@ -313,12 +315,12 @@ namespace
         "RuO2 and PdO basis-dependent rates and topology"_test = [] {
             const RuO2Kinetics ru;
             const PdOKinetics pd;
-            ut::expect(ru.rate({channel_id(process::Category::desorption, co), 0, 0, 0}) < ru.rate({channel_id(process::Category::desorption, co), 1, 1, 0}));
-            ut::expect(ru.rate({channel_id(process::Category::desorption, co, oxygen), 0, 1, 0}) > ru.rate({channel_id(process::Category::desorption, co, oxygen), 0, 0, 0}));
-            ut::expect(pd.rate({channel_id(process::Category::adsorption, oxygen, oxygen), 0, 0, 0}) < pd.rate({channel_id(process::Category::adsorption, oxygen, oxygen), 0, 1, 0}));
-            ut::expect(pd.rate({channel_id(process::Category::desorption, co), 0, 0, 28}) > pd.rate({channel_id(process::Category::desorption, co), 0, 0, 0}));
-            const auto d{pd.descriptor(pd.key({channel_id(process::Category::diffusion, oxygen), 1, 0, -28}))};
-            ut::expect(d.channel == channel_id(process::Category::diffusion, oxygen));
+            ut::expect(ru.rate({process::Category::desorption, co, 0, 0, 0}) < ru.rate({process::Category::desorption, co, 1, 1, 0}));
+            ut::expect(ru.rate({process::Category::associative_desorption, co, 0, 1, 0}) > ru.rate({process::Category::associative_desorption, co, 0, 0, 0}));
+            ut::expect(pd.rate({process::Category::dissociative_adsorption, oxygen, 0, 0, 0}) < pd.rate({process::Category::dissociative_adsorption, oxygen, 0, 1, 0}));
+            ut::expect(pd.rate({process::Category::desorption, co, 0, 0, 28}) > pd.rate({process::Category::desorption, co, 0, 0, 0}));
+            const auto d{pd.descriptor(pd.key({process::Category::diffusion, oxygen, 1, 0, -28}))};
+            ut::expect(d.category == process::Category::diffusion and d.species == oxygen);
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
             check_benchmark<RuO2Simulation>(setup::ruo2(rate_law::oxide_reference<false>, 8), 4, 128);
             check_benchmark<PdOSimulation>(setup::pdo(rate_law::pdo, 8), 6, 128);
@@ -359,11 +361,11 @@ namespace
             if (target == neighbors.end()) return;
 
             const PdOKinetics kinetics;
-            const auto d{kinetics.classify(process::PairRemoval<oxygen, oxygen>{},
+            const auto d{kinetics.classify(process::AssociativeDesorption<oxygen, oxygen>{},
                 kmc::event::Location{source, *target}, state)};
-            ut::expect(d.channel == channel_id(process::Category::desorption, oxygen, oxygen));
+            ut::expect(d.category == process::Category::associative_desorption and d.species == oxygen);
             ut::expect(d.correction == 256);
-            const auto reversed{kinetics.classify(process::PairRemoval<oxygen, oxygen>{},
+            const auto reversed{kinetics.classify(process::AssociativeDesorption<oxygen, oxygen>{},
                 kmc::event::Location{*target, source}, state)};
             ut::expect(kinetics.key(reversed) == kinetics.key(d));
             const auto decoded{kinetics.descriptor(kinetics.key(d))};
@@ -372,15 +374,15 @@ namespace
 
             for (int correction : {-140, 0, 256, 308})
             {
-                const auto key{kinetics.key({channel_id(process::Category::desorption, oxygen, oxygen), 0, 0, correction})};
+                const auto key{kinetics.key({process::Category::associative_desorption, oxygen, 0, 0, correction})};
                 ut::expect(key < PdOKinetics::number_keys());
                 ut::expect(kinetics.descriptor(key).correction == correction);
             }
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)kinetics.key({channel_id(process::Category::desorption, oxygen, oxygen), 0, 0, -PdOKinetics::offset - 1});
+                (void)kinetics.key({process::Category::associative_desorption, oxygen, 0, 0, -PdOKinetics::offset - 1});
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                (void)kinetics.key({channel_id(process::Category::desorption, oxygen, oxygen), 0, 0, PdOKinetics::stride - PdOKinetics::offset});
+                (void)kinetics.key({process::Category::associative_desorption, oxygen, 0, 0, PdOKinetics::stride - PdOKinetics::offset});
             }));
         };
 
@@ -408,10 +410,10 @@ namespace
             oxide.set_temperature(600_K);
             const RuO2Kinetics reference{rate_law::oxide_reference<false>};
             ut::expect(oxide.temperature() == reference.temperature());
-            ut::expect(oxide.rate({channel_id(process::Category::adsorption, co), 0, 0, 0}) ==
-                reference.rate({channel_id(process::Category::adsorption, co), 0, 0, 0}));
+            ut::expect(oxide.rate({process::Category::adsorption, co, 0, 0, 0}) ==
+                reference.rate({process::Category::adsorption, co, 0, 0, 0}));
             const Kinetics inactive{Kinetics::Parameters{}};
-            ut::expect(inactive.rate(channel_id(process::Category::adsorption, co)) == kmc::Rate{});
+            ut::expect(inactive.rate({process::Category::adsorption, co}) == kmc::Rate{});
         };
 
         "tutorial rate laws and independent-site equilibrium"_test = [] {
@@ -480,9 +482,9 @@ namespace
             auto const& kinetics{sim.kinetics()};
             for (std::uint8_t n{}; n <= 4; ++n)
             {
-                const LateralKinetics::Descriptor descriptor{channel_id(process::Category::desorption, co), n};
+                const LateralKinetics::Descriptor descriptor{process::Category::desorption, co, n};
                 const auto decoded{kinetics.descriptor(kinetics.key(descriptor))};
-                ut::expect(decoded.channel == channel_id(process::Category::desorption, co));
+                ut::expect(decoded.category == process::Category::desorption and decoded.species == co);
                 ut::expect(decoded.neighbors == n);
                 const double expected{kinetics.adsorption_rate().value() *
                     std::exp((-0.3 + 0.1 * n) * 1.602176634e-19 / (1.380649e-23 * 600.))};
@@ -500,8 +502,8 @@ namespace
                 for (auto neighbor : state.neighbors(site.index()))
                     if (neighbor.species() == co) ++neighbors;
                 const auto descriptor{site.is_vacant() ?
-                    LateralKinetics::Descriptor{channel_id(process::Category::adsorption, co), 0} :
-                    LateralKinetics::Descriptor{channel_id(process::Category::desorption, co), neighbors}};
+                    LateralKinetics::Descriptor{process::Category::adsorption, co, 0} :
+                    LateralKinetics::Descriptor{process::Category::desorption, co, neighbors}};
                 const auto slot{site.is_vacant() ? kmc::SlotId{0} : kmc::SlotId{1}};
                 ut::expect(sim.slot_class_key(site.index(), slot) == kinetics.key(descriptor));
                 total += kinetics.rate(descriptor).value();
@@ -528,35 +530,36 @@ namespace
             ut::expect(sim.step() == 5000u);
             ut::expect(sim.rejections() == 0u);
             ut::expect(coverage.produced() > 0u);
-            ut::expect(coverage.count(channel_id(process::Category::diffusion, co)) > 0u);
-            ut::expect(coverage.count(channel_id(process::Category::diffusion, oxygen)) > 0u);
+            ut::expect(coverage.count(process::Category::diffusion, co) > 0u);
+            ut::expect(coverage.count(process::Category::diffusion, oxygen) > 0u);
             ut::expect(coverage.desorbed() > 0u);
-            ut::expect(coverage.count(channel_id(process::Category::desorption, oxygen, oxygen)) > 0u);
+            ut::expect(coverage.count(process::Category::associative_desorption, oxygen) > 0u);
             ut::expect(coverage.adsorbed() - coverage.desorbed() - coverage.produced() == state.count(co));
-            ut::expect(2 * (coverage.count(channel_id(process::Category::adsorption, oxygen, oxygen)) - coverage.count(channel_id(process::Category::desorption, oxygen, oxygen)))
+            ut::expect(2 * (coverage.count(process::Category::dissociative_adsorption, oxygen) - coverage.count(process::Category::associative_desorption, oxygen))
                 - coverage.produced() == state.count(oxygen));
             simulation::Step events{};
-            for (ChannelId channel{1}; channel < channel_count; ++channel) events += coverage.count(channel);
+            for (auto category : magic_enum::enum_values<process::Category>())
+            for (auto species : {co, oxygen}) events += coverage.count(category, species);
             ut::expect(events == sim.step());
 
             // Independently enumerate eligible physical events, including periodic pairs.
             double total{};
             for (auto site : state.sites())
             {
-                if (site.is_vacant()) total += sim.kinetics().rate(channel_id(process::Category::adsorption, co)).value();
-                if (site.species() == co) total += sim.kinetics().rate(channel_id(process::Category::desorption, co)).value();
+                if (site.is_vacant()) total += sim.kinetics().rate({process::Category::adsorption, co}).value();
+                if (site.species() == co) total += sim.kinetics().rate({process::Category::desorption, co}).value();
                 for (auto neighbor : state.neighbors(site.index()))
                 {
                     if (site.is_vacant() and neighbor.is_vacant() and site.index() < neighbor.index())
-                        total += sim.kinetics().rate(channel_id(process::Category::adsorption, oxygen, oxygen)).value();
+                        total += sim.kinetics().rate({process::Category::dissociative_adsorption, oxygen}).value();
                     if (site.species() == oxygen and neighbor.species() == oxygen and site.index() < neighbor.index())
-                        total += sim.kinetics().rate(channel_id(process::Category::desorption, oxygen, oxygen)).value();
+                        total += sim.kinetics().rate({process::Category::associative_desorption, oxygen}).value();
                     if (site.species() == co and neighbor.species() == oxygen)
-                        total += sim.kinetics().rate(channel_id(process::Category::desorption, co, oxygen)).value();
+                        total += sim.kinetics().rate({process::Category::associative_desorption, co}).value();
                     if (site.species() == co and neighbor.is_vacant())
-                        total += sim.kinetics().rate(channel_id(process::Category::diffusion, co)).value();
+                        total += sim.kinetics().rate({process::Category::diffusion, co}).value();
                     if (site.species() == oxygen and neighbor.is_vacant())
-                        total += sim.kinetics().rate(channel_id(process::Category::diffusion, oxygen)).value();
+                        total += sim.kinetics().rate({process::Category::diffusion, oxygen}).value();
                 }
             }
             ut::expect(std::abs(sim.rate_tree().rate_sum().value() / total - 1.) < 1e-12);
@@ -586,7 +589,7 @@ namespace
             auto const source{state.site(0)};
             auto const target{state.geometry().neighbors(0).front()};
             const kmc::event::Location pair{source.index(), target};
-            process::PairInsertion<oxygen, oxygen> adsorption;
+            process::DissociativeAdsorption<oxygen, oxygen> adsorption;
             ut::expect(adsorption.is_candidate(source));
             ut::expect(adsorption.is_candidate(pair, state));
             ut::expect(not adsorption.is_candidate(kmc::event::Location{target, source.index()}, state));
@@ -596,9 +599,9 @@ namespace
             ut::expect(state.species(source.index()) == oxygen);
             ut::expect(state.species(target) == oxygen);
             state.set_species(source.index(), vacant);
-            process::Insertion<co>{}.execute(std::span{endpoints}.first(1), state);
+            process::Adsorption<co>{}.execute(std::span{endpoints}.first(1), state);
             ut::expect(state.species(source.index()) == co);
-            process::PairRemoval<co, oxygen> oxidation;
+            process::AssociativeDesorption<co, oxygen> oxidation;
             ut::expect(oxidation.is_candidate(source));
             ut::expect(oxidation.is_candidate(pair, state));
             oxidation.execute(endpoints, state);
@@ -623,29 +626,43 @@ namespace
         kmc::transition::Pair<kmc::transition::Insertion<oxygen>, kmc::transition::Insertion<oxygen>>>);
     static_assert(std::same_as<kmc::transition::PairRemoval<co, oxygen>,
         kmc::transition::Pair<kmc::transition::Removal<co>, kmc::transition::Removal<oxygen>>>);
-    static_assert(process::PairRemoval<oxygen, oxygen>::symmetric);
-    static_assert(not process::PairRemoval<co, oxygen>::symmetric);
-    static_assert(process::PairRemoval<oxygen, oxygen>::category == process::PairRemoval<co, oxygen>::category);
-    static_assert(channel_id<process::PairRemoval<oxygen, oxygen>>() != channel_id<process::PairRemoval<co, oxygen>>());
-    static_assert(channel_id<process::Insertion<co>>() == 1);
-    static_assert(channel_id<process::PairInsertion<oxygen, oxygen>>() == 2);
-    static_assert(channel_id<process::PairRemoval<co, oxygen>>() == 3);
-    static_assert(channel_id<process::Removal<co>>() == 4);
-    static_assert(channel_id<process::PairRemoval<oxygen, oxygen>>() == 5);
-    static_assert(channel_id<process::Diffusion<co>>() == 6);
-    static_assert(channel_id<process::Diffusion<oxygen>>() == 7);
-    static_assert(channel_id<process::PairInsertion<co, oxygen>>() == 8);
-    static_assert(channel_id<process::Diffusion<co, oxygen>>() == no_channel);
-    static_assert(channel_id<process::Diffusion<co, oxygen>>(co) == channel_id(process::Category::diffusion, co));
-    static_assert(channel_id<process::Diffusion<co, oxygen>>(oxygen) == channel_id(process::Category::diffusion, oxygen));
-    static_assert(channel_id<PackedRemoval>(co) == channel_id(process::Category::desorption, co, oxygen));
-    static_assert(channel_id<PackedRemoval>(oxygen) == channel_id(process::Category::desorption, oxygen, oxygen));
-    static_assert(process::PairInsertion<oxygen, oxygen>::symmetric);
-    static_assert(not process::PairInsertion<co, oxygen>::symmetric);
-    static_assert(process::PairInsertion<oxygen, oxygen>::population_change(oxygen) == 2);
-    static_assert(process::PairRemoval<co, oxygen>::population_change(co) == -1);
-    static_assert(process::PairRemoval<co, oxygen>::population_change(oxygen) == -1);
+    static_assert(process::AssociativeDesorption<oxygen, oxygen>::symmetric);
+    static_assert(not process::AssociativeDesorption<co, oxygen>::symmetric);
+    static_assert(process::AssociativeDesorption<oxygen, oxygen>::category == process::AssociativeDesorption<co, oxygen>::category);
+    static_assert(kinetics::classify(process::Adsorption<co>{}, vacant) ==
+        kinetics::Descriptor{process::Category::adsorption, co});
+    static_assert(kinetics::classify(process::DissociativeAdsorption<oxygen, oxygen>{}, vacant) ==
+        kinetics::Descriptor{process::Category::dissociative_adsorption, oxygen});
+    static_assert(kinetics::classify(process::DissociativeAdsorption<co, oxygen>{}, vacant) ==
+        kinetics::Descriptor{process::Category::dissociative_adsorption, co});
+    static_assert(kinetics::classify(PackedRemoval{}, co) ==
+        kinetics::Descriptor{process::Category::associative_desorption, co});
+    static_assert(kinetics::classify(PackedRemoval{}, oxygen) ==
+        kinetics::Descriptor{process::Category::associative_desorption, oxygen});
+    static_assert(kinetics::classify(process::Diffusion<co, oxygen>{}, co) ==
+        kinetics::Descriptor{process::Category::diffusion, co});
+    static_assert(kinetics::classify(process::Diffusion<>{}, oxygen) ==
+        kinetics::Descriptor{process::Category::diffusion, oxygen});
+    static_assert([] {
+        for (auto category : {process::Category::adsorption, process::Category::desorption,
+            process::Category::dissociative_adsorption, process::Category::associative_desorption,
+            process::Category::diffusion})
+            for (SpeciesId species : {co, oxygen})
+            {
+                if (species == oxygen and (category == process::Category::adsorption or category == process::Category::desorption))
+                    continue;
+                const kinetics::Descriptor d{category, species};
+                if (Kinetics::descriptor(Kinetics::key(d)) != d)
+                    return false;
+            }
+        return true;
+    }());
+    static_assert(process::DissociativeAdsorption<oxygen, oxygen>::symmetric);
+    static_assert(not process::DissociativeAdsorption<co, oxygen>::symmetric);
+    static_assert(process::DissociativeAdsorption<oxygen, oxygen>::population_change(oxygen) == 2);
+    static_assert(process::AssociativeDesorption<co, oxygen>::population_change(co) == -1);
+    static_assert(process::AssociativeDesorption<co, oxygen>::population_change(oxygen) == -1);
     static_assert(process::Diffusion<co, oxygen>::population_change(co) == 0);
-    static_assert(process::PairInsertion<co, oxygen>::population_change(co) == 1);
-    static_assert(process::PairInsertion<co, oxygen>::population_change(oxygen) == 1);
+    static_assert(process::DissociativeAdsorption<co, oxygen>::population_change(co) == 1);
+    static_assert(process::DissociativeAdsorption<co, oxygen>::population_change(oxygen) == 1);
 }

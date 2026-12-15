@@ -31,7 +31,7 @@ int run_magnetism()
 
     SpinModel model{ 20_K };
     model.hamiltonian().set(hamiltonian::chiral);
-    model.set_magnetic_field(1_T);
+    model.hamiltonian().set_magnetic_field(1_T);
 
     Viewer viewer{ setup::random(model, setup::fcc(10_nm)),
         analysis::plan::statistics<SpinModel> };

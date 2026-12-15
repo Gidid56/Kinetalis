@@ -245,7 +245,7 @@ int main()
         using Model = magnetism::Model<microstate::spin::Heisenberg, magnetism::hamiltonian::Classical>;
         Model model{ 50_K };
         model.hamiltonian().set(magnetism::hamiltonian::chiral);
-        model.set_magnetic_field(1_T);
+        model.hamiltonian().set_magnetic_field(1_T);
         benchmark("magnetism", "heisenberg", magnetism::setup::random(model, magnetism::setup::fcc(20_nm)),
             magnetism::analysis::plan::statistics<Model>);
 

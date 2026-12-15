@@ -91,7 +91,7 @@ namespace study::catalysis::setup
             std::move(kinetics), { species::CO(), species::O() },
             [](lattice::Geometry const& geometry) {
                 for (auto site : geometry.sites())
-                    if (geometry.neighbor_count(site.index()) > process::NeighborProcess::slot_count)
+                    if (geometry.neighbor_count(site.index()) > process::square_neighbors)
                         throw std::invalid_argument{"Catalysis requires at most four neighbors per site."};
             });
     }

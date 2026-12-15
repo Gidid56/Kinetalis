@@ -11,14 +11,45 @@ namespace study::catalysis
 {
     // kmos first-model tutorial: independent adsorption sites on Pd(100).
     // delta_g is the adjustable effective free energy in the tutorial.
-    class AdsorptionKinetics : public kmc::Kinetics,
-        public ChannelClasses<channel_id(process::Category::adsorption, co), channel_id(process::Category::desorption, co)>
+    class AdsorptionKinetics : public kmc::Kinetics
     {
     public:
-        using Descriptor = ChannelId;
+        using Descriptor = kinetics::Descriptor;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::size_t invalidation_hops{ 0 };
+
+        template <class Process_>
+        constexpr Descriptor classify(Process_ const& process, Microstate::Site const& source) const
+        {
+            return kinetics::classify(process, source.occupation());
+        }
+
+        template <class Process_>
+        constexpr Descriptor classify(Process_ const& process, kmc::event::Location const& location,
+            Microstate const& state) const
+        {
+            return kinetics::classify(process, state.occupation(location.source()));
+        }
+
+        static constexpr kmc::RateClassKey key(Descriptor d)
+        {
+            if (d.species == co)
+            {
+                if (d.category == process::Category::adsorption) return 1;
+                if (d.category == process::Category::desorption) return 2;
+            }
+            throw std::invalid_argument{"Invalid CO adsorption descriptor."};
+        }
+
+        static constexpr Descriptor descriptor(kmc::RateClassKey key)
+        {
+            if (key == 1) return { process::Category::adsorption, co };
+            if (key == 2) return { process::Category::desorption, co };
+            throw std::invalid_argument{"Invalid CO adsorption class."};
+        }
+
+        static constexpr std::size_t number_keys() noexcept { return 3; }
 
         struct Parameters
         {
@@ -70,12 +101,12 @@ namespace study::catalysis
 
         kmc::Rate rate(Descriptor descriptor) const
         {
-            switch (descriptor)
+            if (descriptor.species == co)
             {
-                case channel_id(process::Category::adsorption, co): return adsorption_rate();
-                case channel_id(process::Category::desorption, co): return desorption_rate();
-                default: throw std::invalid_argument{"Unknown adsorption process."};
+                if (descriptor.category == process::Category::adsorption) return adsorption_rate();
+                if (descriptor.category == process::Category::desorption) return desorption_rate();
             }
+            throw std::invalid_argument{"Unknown adsorption process."};
         }
         std::string settings() const
         {
@@ -90,7 +121,7 @@ namespace study::catalysis
     };
 
 
-    using AdsorptionProcesses = kmc::Processes<process::Insertion<co>, process::Removal<co>>;
+    using AdsorptionProcesses = kmc::Processes<process::Adsorption<co>, process::Desorption<co>>;
     using AdsorptionModel = kmc::Model<Microstate, AdsorptionKinetics, AdsorptionProcesses>;
     using AdsorptionSimulation = kmc::Simulation<AdsorptionModel>;
     using AdsorptionSetup = simulation::Setup<AdsorptionModel>;

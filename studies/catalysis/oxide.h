@@ -16,19 +16,16 @@ namespace study::catalysis
 {
     namespace process
     {
-        // PdO has six neighbors; RuO2 has four. Reuse the same local transitions.
-        template <class Process_, std::size_t neighbors>
-        struct PairProcess : Process_
-        {
-            static constexpr std::size_t slot_count{ neighbors };
-        };
-
+        // PdO has six neighbors; RuO2 has four. Reuse the same processes.
         template <std::size_t n>
-        using OxideProcesses = kmc::Processes<Insertion<co>, Removal<co>,
-            PairProcess<PairInsertion<oxygen, oxygen>, n>,
-            PairProcess<PairRemovalSet<transition::SpeciesPair<co, oxygen>, transition::SpeciesPair<oxygen, oxygen>>, n>,
-            PairProcess<PairInsertion<co, oxygen>, n>,
-            PairProcess<Diffusion<co, oxygen>, n>>;
+        using OxideProcesses = kmc::Processes<
+            Adsorption<co>,
+            Desorption<co>,
+            NeighborTransition<DissociativeAdsorption<oxygen, oxygen>, n>,
+            NeighborTransition<AssociativeDesorptionSet<
+                SpeciesPair<co, oxygen>, SpeciesPair<oxygen, oxygen>>, n>,
+            NeighborTransition<DissociativeAdsorption<co, oxygen>, n>,
+            NeighborTransition<Diffusion<co, oxygen>, n>>;
     }
 
     // Two site types (basis 0 = bridge; 1 = cus or hollow). Energetics in
@@ -53,20 +50,22 @@ namespace study::catalysis
 
         struct Descriptor
         {
-            ChannelId channel{};
+            process::Category category{};
+            SpeciesId species{};
             std::uint8_t first{}, second{};
             int correction{}; // hundredths of eV
         };
         static constexpr auto classification{ kmc::Classification::location };
         template <class Process_>
         static constexpr std::size_t rate_invalidation_hops = [] {
+            using enum process::Category;
             if constexpr (not pdo)
                 return 0u; // Basis types are immutable.
-            else if constexpr (channel_id<Process_>() == channel_id(process::Category::desorption, co))
+            else if constexpr (Process_::category == desorption)
                 return 1u;
-            else if constexpr (channel_id<Process_>() == channel_id(process::Category::desorption, oxygen, oxygen) or
-                (channel_id<Process_>() == no_channel and Process_::category == process::Category::desorption) or
-                Process_::category == process::Category::diffusion)
+            else if constexpr (Process_::category == diffusion or
+                (Process_::category == associative_desorption and
+                    (Process_::species.size() != 1 or Process_::species.front() == oxygen)))
                 return 2u;
             else
                 return 0u;
@@ -149,12 +148,11 @@ namespace study::catalysis
         }
 
         template <class Process_>
-        Descriptor classify(Process_ const&, kmc::event::Location const& event,
+        Descriptor classify(Process_ const& process, kmc::event::Location const& event,
             Microstate const& state) const
         {
-            constexpr auto fixed_channel{ channel_id<Process_>() };
-            constexpr bool packed_removal{ fixed_channel == no_channel and
-                Process_::category == process::Category::desorption };
+            using enum process::Category;
+            constexpr auto category{ Process_::category };
             constexpr bool single{ Process_::slot_layout == kmc::SlotLayout::site };
             assert(event.size() == (single ? 1u : 2u));
             auto const& geometry{ state.geometry() };
@@ -162,49 +160,36 @@ namespace study::catalysis
             const auto j{ single ? i : event.sites()[1] };
             const auto first{ static_cast<std::uint8_t>(geometry.basis_index(i)) };
             const auto second{ single ? first : static_cast<std::uint8_t>(geometry.basis_index(j)) };
-            const auto species = [&] {
-                if constexpr (fixed_channel == no_channel)
-                    return state.occupation(i);
-                else if constexpr (fixed_channel == channel_id(process::Category::diffusion, co))
-                    return co;
-                else if constexpr (fixed_channel == channel_id(process::Category::diffusion, oxygen))
-                    return oxygen;
-                else
-                    return vacant;
-            }();
-            Descriptor d{ channel_id<Process_>(species), first, second, 0 };
-            // For symmetric O2 pairs the descriptor is independent of index order.
-            if constexpr (fixed_channel == channel_id(process::Category::adsorption, oxygen, oxygen) or
-                fixed_channel == channel_id(process::Category::desorption, oxygen, oxygen) or packed_removal)
-                if ((not packed_removal or d.channel == channel_id(process::Category::desorption, oxygen, oxygen)) and d.first > d.second)
+            const auto species{ kinetics::classify(process, state.occupation(i)).species };
+            Descriptor d{ category, species, first, second, 0 };
+            // Symmetric O2 pairs have no distinguished endpoint.
+            if constexpr (category == dissociative_adsorption or category == associative_desorption)
+                if (species == oxygen and d.first > d.second)
                     std::swap(d.first, d.second);
 
             if constexpr (pdo)
             {
-                if constexpr (fixed_channel == channel_id(process::Category::desorption, co))
-                    d.correction = environment(state, i, first, co, i);
-                else if constexpr (fixed_channel == channel_id(process::Category::desorption, oxygen, oxygen) or packed_removal)
+                if constexpr (category == desorption)
+                    d.correction = environment(state, i, first, species, i);
+                else if constexpr (category == associative_desorption)
                 {
-                    if (not packed_removal or d.channel == channel_id(process::Category::desorption, oxygen, oxygen))
+                    if (species == oxygen)
                         d.correction = environment(state, i, first, oxygen, j)
                             + environment(state, j, second, oxygen, i)
                             + interaction(oxygen, first, oxygen, second);
                 }
-                else if constexpr (Process_::category == process::Category::diffusion)
-                {
+                else if constexpr (category == diffusion)
                     d.correction = environment(state, j, second, species, i)
                         - environment(state, i, first, species, j);
-                }
             }
             return d;
         }
 
         kmc::RateClassKey key(Descriptor d) const
         {
-            if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= stride - offset
-                or d.channel == no_channel or d.channel >= channel_count)
+            if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= stride - offset)
                 throw std::invalid_argument{"Invalid oxide descriptor."};
-            const auto base{ 4 * (static_cast<unsigned>(d.channel) - 1) + 2 * d.first + d.second };
+            const auto base{ 4 * (kinetics::detail::key(d.category, d.species) - 1) + 2 * d.first + d.second };
             if constexpr (pdo)
                 return 1 + base * stride + d.correction + offset;
             else return 1 + base;
@@ -215,14 +200,15 @@ namespace study::catalysis
             if (key == 0 or key >= number_keys()) throw std::out_of_range{"Invalid oxide rate key."};
             const auto base{ (key - 1) / (pdo ? stride : 1) };
             const auto correction{ pdo ? static_cast<int>((key - 1) % stride) - offset : 0 };
-            return {static_cast<ChannelId>(1 + base / 4),
+            const auto process{ kinetics::detail::descriptor(1 + base / 4) };
+            return {process.category, process.species,
                 static_cast<std::uint8_t>((base % 4) / 2),
                 static_cast<std::uint8_t>(base % 2), correction};
         }
 
         static constexpr std::size_t number_keys() noexcept
         {
-            return 1 + (channel_count - 1) * 4 * (pdo ? stride : 1);
+            return 1 + (kinetics::detail::number_keys - 1) * 4 * (pdo ? stride : 1);
         }
 
         kmc::Rate rate(Descriptor d) const
@@ -241,40 +227,45 @@ namespace study::catalysis
             const auto co_area{ area / 2u };
             const auto oxygen_area{ area / (pdo ? 3u : 1u) };
             const auto oxygen_barrier{ pdo and i == 0 and j == 0 ? 1.9_eV : 0_eV };
-            switch (d.channel)
+            using enum process::Category;
+            if (d.species != co and d.species != oxygen)
+                throw std::invalid_argument{"Unknown oxide species."};
+            switch (d.category)
             {
-                case channel_id(process::Category::adsorption, co):
-                    return flux(co_pressure_, co_mass, co_area);
-                case channel_id(process::Category::desorption, co):
+                case adsorption:
+                    if (d.species == co) return flux(co_pressure_, co_mass, co_area);
+                    break;
+                case desorption:
                     // Evaluate at the reference pressure so the physical
                     // desorption rate is independent of gas pressure.
-                    return flux(1_bar, co_mass, co_area) *
-                        boltzmann_factor(gas.co - energy(binding(co, i) + d.correction), t);
-                case channel_id(process::Category::adsorption, oxygen, oxygen):
+                    if (d.species == co)
+                        return flux(1_bar, co_mass, co_area) *
+                            boltzmann_factor(gas.co - energy(binding(co, i) + d.correction), t);
+                    break;
+                case dissociative_adsorption:
+                    if (d.species == co) return co2_dissociation_[pair];
                     return flux(oxygen_pressure_, oxygen_mass, oxygen_area) *
                         boltzmann_factor(oxygen_barrier, t);
-                case channel_id(process::Category::desorption, oxygen, oxygen):
-                    return flux(1_bar, oxygen_mass, oxygen_area) *
-                        boltzmann_factor(gas.oxygen + oxygen_barrier -
-                            energy(binding(oxygen, i) + binding(oxygen, j) + d.correction), t);
-                case channel_id(process::Category::desorption, co, oxygen):
+                case associative_desorption:
+                    if (d.species == oxygen)
+                        return flux(1_bar, oxygen_mass, oxygen_area) *
+                            boltzmann_factor(gas.oxygen + oxygen_barrier -
+                                energy(binding(oxygen, i) + binding(oxygen, j) + d.correction), t);
+                    else
+                    {
+                        // Index order: CO site then O site.
+                        constexpr std::array ru{ 150, 80, 120, 90 };
+                        constexpr std::array pd{ 100, 90, 50, 160 };
+                        return tst_rate(energy((pdo ? pd : ru)[pair]), t);
+                    }
+                case diffusion:
                 {
-                    // Index order: CO site then O site.
-                    constexpr std::array ru{ 150, 80, 120, 90 };
-                    constexpr std::array pd{ 100, 90, 50, 160 };
-                    return tst_rate(energy((pdo ? pd : ru)[pair]), t);
-                }
-                case channel_id(process::Category::adsorption, co, oxygen): return co2_dissociation_[pair];
-                case channel_id(process::Category::diffusion, co):
-                case channel_id(process::Category::diffusion, oxygen):
-                {
-                    const bool carbon{ d.channel == channel_id(process::Category::diffusion, co) };
+                    const bool carbon{ d.species == co };
                     if constexpr (pdo)
                     {
                         const int base{carbon ? (i == j ? (i ? 60 : 40) : 30)
                             : (i == j ? (i ? 140 : 120) : 10)};
-                        const auto species{ carbon ? co : oxygen };
-                        const auto delta{ binding(species, j) - binding(species, i) + d.correction };
+                        const auto delta{ binding(d.species, j) - binding(d.species, i) + d.correction };
                         return tst_rate(energy(base + std::max(0, delta)), t);
                     }
                     else
@@ -284,8 +275,9 @@ namespace study::catalysis
                         return tst_rate(energy((carbon ? co_barriers : o_barriers)[pair]), t);
                     }
                 }
-                default: throw std::invalid_argument{"Unknown oxide reaction."};
+                default: break;
             }
+            throw std::invalid_argument{"No rate for this oxide process."};
         }
 
         std::string settings() const

@@ -183,7 +183,7 @@ namespace
             Model model{300_K};
             model.hamiltonian().set(Classical::Parameters{Exchange::Parameters{.exchange = coupling}, 2_meV, 1_meV})
                 .set_anisotropy_axis({1., 2., 3.});
-            model.set(magnetic::MagneticField{2_T, {1., -2., 3.}});
+            model.hamiltonian().set(magnetic::MagneticField{2_T, {1., -2., 3.}});
             ut::expect(std::abs(model.hamiltonian().anisotropy_axis().norm().value() - 1.) < 1.e-12);
             for (unsigned i{}; i < 100; ++i)
             {
@@ -198,7 +198,7 @@ namespace
 
         Model model{300_K};
         model.hamiltonian().set(Classical::Parameters{magnetic::hamiltonian::ferromagnetic, 2_meV, 1_meV});
-        model.set_magnetic_field(1_T);
+        model.hamiltonian().set_magnetic_field(1_T);
         auto setup = magnetic::setup::random(model, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
@@ -241,8 +241,8 @@ namespace
         "chiral Hamiltonian agrees with direct position-based bond evaluation"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             const auto parameters{magnetic::hamiltonian::chiral};
-            const Classical h{parameters, {1., 2., 3.}};
             const magnetic::MagneticField field{-2_T, {1., -2., 3.}};
+            const Classical h{parameters, {1., 2., 3.}, field};
             auto direct_energy = [&](auto const& state) {
                 Energy total{};
                 auto const& geometry{state.geometry()};
@@ -271,9 +271,9 @@ namespace
                 for (unsigned i{}; i < 30; ++i)
                 {
                     const auto before{direct_energy(state)};
-                    ut::expect(std::abs(((h.energy(state, field) - before) / Energy{1_meV}).value()) < 1.e-8);
+                    ut::expect(std::abs(((h.energy(state) - before) / Energy{1_meV}).value()) < 1.e-8);
                     const auto proposal{model.propose(state, rng)};
-                    const auto delta{h.energy_change(state, proposal.index, proposal.value, field)};
+                    const auto delta{h.energy_change(state, proposal.index, proposal.value)};
                     model.execute(state, proposal);
                     const auto after{direct_energy(state)};
                     ut::expect(std::abs(((after - before - delta) / Energy{1_meV}).value()) < 1.e-8);
@@ -290,21 +290,20 @@ namespace
         "anisotropy and Zeeman energies reproduce analytical single-spin differences"_test = [] {
             const Classical h{Classical::Parameters{
                 .anisotropy = 2_meV},
-                Classical::Direction::unit_z()};
-            const magnetic::MagneticField external{2_T};
+                Classical::Direction::unit_z(), magnetic::MagneticField{2_T}};
             const auto field{physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T)};
             microstate::Spins<spin::Heisenberg> state{specification()};
-            const auto before{h.energy(state, external)};
+            const auto before{h.energy(state)};
             const auto expected{-(Energy{2_meV} + field) * static_cast<double>(state.size())};
             ut::expect(std::abs(((before - expected) / Energy{1_meV}).value()) < 1.e-9);
-            ut::expect(std::abs(((h.energy_change(state, 0, spin::Heisenberg::unit_x(), external) - 2_meV - field)
+            ut::expect(std::abs(((h.energy_change(state, 0, spin::Heisenberg::unit_x()) - 2_meV - field)
                 / Energy{1_meV}).value()) < 1.e-12);
             microstate::Spins<spin::Ising> ising{specification()};
-            ut::expect(std::abs(((h.energy_change(ising, 0, -1, external) - 2.*field)
+            ut::expect(std::abs(((h.energy_change(ising, 0, -1) - 2.*field)
                 / Energy{1_meV}).value()) < 1.e-12);
             microstate::Spins<spin::XY> xy{specification()};
-            ut::expect(h.energy_change(xy, 0, spin::XY::unit_y(), external) == Energy{});
+            ut::expect(h.energy_change(xy, 0, spin::XY::unit_y()) == Energy{});
             const Classical easy_plane{Classical::Parameters{
                 .anisotropy = -2_meV}};
             ut::expect(easy_plane.energy_change(state, 0, spin::Heisenberg::unit_x()) == -2_meV);
@@ -377,20 +376,20 @@ namespace
             const auto parameters = magnetic::hamiltonian::chiral;
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             const magnetic::MagneticField field{1_T, {1., 0., 0.}};
-            const Classical expected{parameters, {0., 1., 0.}};
+            const Classical expected{parameters, {0., 1., 0.}, field};
             Model actual{300_K};
             microstate::Spins<spin::Heisenberg> state{specification()};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             state.fill(rng);
             ut::expect(actual.energy(state) == Energy{});
             actual.hamiltonian().set(parameters).set_anisotropy_axis({0., 1., 0.});
-            actual.set(field);
-            ut::expect(actual.energy(state) == expected.energy(state, field));
+            actual.hamiltonian().set(field);
+            ut::expect(actual.energy(state) == expected.energy(state));
             ut::expect(actual.energy_change(state, {0, spin::Heisenberg::unit_x()}) ==
-                expected.energy_change(state, 0, spin::Heisenberg::unit_x(), field));
-            actual.set_magnetic_field(2_T);
-            ut::expect(actual.magnetic_field().strength() == 2_T);
-            ut::expect(actual.magnetic_field().direction() == field.direction());
+                expected.energy_change(state, 0, spin::Heisenberg::unit_x()));
+            actual.hamiltonian().set_magnetic_field(2_T);
+            ut::expect(actual.hamiltonian().magnetic_field().strength() == 2_T);
+            ut::expect(actual.hamiltonian().magnetic_field().direction() == field.direction());
             const auto before = actual.energy(state);
             ut::expect(ut::throws<std::invalid_argument>([&] {
                 actual.hamiltonian().set(Classical::Parameters{Exchange::Parameters{.exchange =
@@ -398,7 +397,7 @@ namespace
             }));
             ut::expect(actual.energy(state) == before);
             actual.hamiltonian().set(Classical::Parameters{});
-            actual.set_magnetic_field(0_T);
+            actual.hamiltonian().set_magnetic_field(0_T);
             ut::expect(actual.energy(state) == Energy{});
             magnetic::model::Heisenberg exchange{};
             exchange.hamiltonian().set(magnetic::hamiltonian::antiferromagnetic);
@@ -408,19 +407,20 @@ namespace
         "external magnetic fields vary independently of intrinsic interactions and moment"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             Model model{100_K};
-            model.set_magnetic_field(1_T);
+            model.hamiltonian().set_magnetic_field(1_T);
             const auto moment{2. * physics::constant::bohr_magneton};
             Model::Microstate state{specification()};
             state.set_magnetic_moment(moment);
             const auto coefficient = physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
-            ut::expect(model.hamiltonian().energy(state) == Energy{});
+            ut::expect(model.hamiltonian().parameters().exchange == Energy{});
             const auto expected = -coefficient * static_cast<double>(state.size());
+            ut::expect(model.hamiltonian().energy(state) == model.energy(state));
             ut::expect(std::abs(((model.energy(state) - expected) / Energy{1_meV}).value()) < 1.e-9);
             auto reverse = model;
-            reverse.set_magnetic_field(-1_T);
+            reverse.hamiltonian().set_magnetic_field(-1_T);
             ut::expect(std::abs(((reverse.energy(state) + model.energy(state)) / Energy{1_meV}).value()) < 1.e-9);
-            ut::expect(model.magnetic_field().strength() == 1_T);
+            ut::expect(model.hamiltonian().magnetic_field().strength() == 1_T);
             ut::expect(state.magnetic_moment() == moment);
             Model::Microstate nonmagnetic{state.shared_geometry()};
             nonmagnetic.set_magnetic_moment({});

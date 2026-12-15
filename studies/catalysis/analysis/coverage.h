@@ -8,6 +8,7 @@
 #include "physics/units.h"
 #include <array>
 #include "utility/file.h"
+#include "utility/enums.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -25,66 +26,45 @@ namespace study::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{ requires { Kinetics::arbitrary_time; }};
 
-        struct ChannelInfo
+        using Category = process::Category;
+
+        struct Activity
         {
-            ChannelId channel{};
+            simulation::Step count{};
             int co{}, oxygen{};
-            std::string_view activity{};
+            bool active{};
         };
 
-        using Channels = std::array<ChannelInfo, channel_count>;
-
-        static constexpr std::string_view activity_name(ChannelId channel)
-        {
-            using enum process::Category;
-            switch (channel)
-            {
-                case channel_id(adsorption, co): return "CO adsorption";
-                case channel_id(adsorption, oxygen, oxygen): return "O2 adsorption";
-                case channel_id(adsorption, co, oxygen): return "CO2 dissociation";
-                case channel_id(desorption, co): return "CO desorption";
-                case channel_id(desorption, oxygen, oxygen): return "O2 desorption";
-                case channel_id(desorption, co, oxygen): return "CO2 production";
-                default: return {};
-            }
-        }
+        // Counts and stoichiometry are indexed directly by the physical
+        // descriptor; the model's process list supplies the available entries.
+        enums::array<Category, std::array<Activity, oxygen + 1>> activities_{};
 
         template <class Process_>
-        static constexpr void add_channels(Channels& channels)
+        void add_process(Process_ const&)
         {
-            if constexpr (constexpr auto channel{ channel_id<Process_>() }; channel != no_channel)
-                channels[channel] = {channel, Process_::population_change(co),
-                    Process_::population_change(oxygen), activity_name(channel)};
+            const auto add = [&](SpeciesId species) {
+                auto& activity{ activities_[Process_::category].at(species) };
+                activity.active = true;
+                if constexpr (requires { Process_::population_change(co); })
+                {
+                    activity.co = Process_::population_change(co);
+                    activity.oxygen = Process_::population_change(oxygen);
+                }
+                else
+                {
+                    activity.co = Process_::population_change(co, species, Process_::partner);
+                    activity.oxygen = Process_::population_change(oxygen, species, Process_::partner);
+                }
+            };
+            if constexpr (Process_::species.empty()) // Unrestricted diffusion.
+            {
+                add(co);
+                if (has_oxygen_) add(oxygen);
+            }
             else
-                []<class... Channels_>(std::tuple<Channels_...> const*, Channels& result) {
-                    (add_channels<Channels_>(result), ...);
-                }(static_cast<typename Process_::Channels const*>(nullptr), channels);
+                for (auto species : Process_::species)
+                    add(species);
         }
-
-        template <class... Processes_>
-        static constexpr auto channels(kmc::Processes<Processes_...> const*)
-        {
-            Channels result{};
-            (add_channels<Processes_>(result), ...);
-            return result;
-        }
-
-        template <class... Processes_>
-        static constexpr auto process_channels(kmc::Processes<Processes_...> const*)
-        {
-            return std::array{ channel_id<Processes_>()... };
-        }
-
-        using Processes = typename Simulation_::Model::Processes;
-        static constexpr auto channels_{channels(static_cast<Processes const*>(nullptr))};
-        static constexpr auto process_channels_{process_channels(static_cast<Processes const*>(nullptr))};
-
-        static constexpr bool has_packed_channels = [] {
-            for (auto channel : process_channels_)
-                if (channel == no_channel)
-                    return true;
-            return false;
-        }();
 
         static void apply_change(std::size_t& population, int change)
         {
@@ -106,9 +86,9 @@ namespace study::catalysis::analysis
             n_co_ = state.count(co);
             has_oxygen_ = state.species_table().contains(oxygen);
             n_o_ = has_oxygen_ ? state.count(oxygen) : 0;
-            counts_ = {};
-            if constexpr (has_packed_channels)
-                kinetics_ = &sim.kinetics();
+            activities_ = {};
+            sim.model().processes().for_each([&](auto const& process, auto, auto) { add_process(process); });
+            kinetics_ = &sim.kinetics();
             start_ = sim.time();
             elapsed_ = {};
             if constexpr (not nominal_time)
@@ -128,29 +108,20 @@ namespace study::catalysis::analysis
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            auto identity{ process_channels_.at(event.process - 1) };
-            if constexpr (has_packed_channels)
-                if (identity == no_channel)
-                {
-                    const auto descriptor{ kinetics_->descriptor(event.class_key) };
-                    if constexpr (std::same_as<typename Kinetics::Descriptor, ChannelId>)
-                        identity = descriptor;
-                    else
-                        identity = descriptor.channel;
-                }
-            ++counts_[identity];
-            const auto& channel{ channels_[identity] };
-            apply_change(n_co_, channel.co);
-            apply_change(n_o_, channel.oxygen);
+            const auto d{ kinetics_->descriptor(event.class_key) };
+            auto& activity{ activities_[d.category][d.species] };
+            ++activity.count;
+            apply_change(n_co_, activity.co);
+            apply_change(n_o_, activity.oxygen);
         }
 
         double co_fraction() const noexcept { return fraction(n_co_); }
         double oxygen_fraction() const noexcept { return fraction(n_o_); }
         double vacancy_fraction() const noexcept { return fraction(sites_ - n_co_ - n_o_); }
-        auto count(ChannelId channel) const noexcept { return counts_[channel]; }
-        auto adsorbed() const noexcept { return count(channel_id(process::Category::adsorption, co)); }
-        auto desorbed() const noexcept { return count(channel_id(process::Category::desorption, co)); }
-        auto produced() const noexcept { return count(channel_id(process::Category::desorption, co, oxygen)); }
+        auto count(Category category, SpeciesId species) const noexcept { return activities_[category][species].count; }
+        auto adsorbed() const noexcept { return count(Category::adsorption, co); }
+        auto desorbed() const noexcept { return count(Category::desorption, co); }
+        auto produced() const noexcept { return count(Category::associative_desorption, co); }
 
         void snapshot(Simulation_ const& sim) override
         {
@@ -159,12 +130,12 @@ namespace study::catalysis::analysis
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
                     std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
                         co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
-                        count(channel_id(process::Category::adsorption, oxygen, oxygen)), count(channel_id(process::Category::desorption, oxygen, oxygen)),
-                        count(channel_id(process::Category::diffusion, co)), count(channel_id(process::Category::diffusion, oxygen)),
+                        count(Category::dissociative_adsorption, oxygen), count(Category::associative_desorption, oxygen),
+                        count(Category::diffusion, co), count(Category::diffusion, oxygen),
                         reported_activity(adsorbed()), reported_activity(desorbed()), reported_activity(produced()),
-                        reported_activity(count(channel_id(process::Category::adsorption, oxygen, oxygen))),
-                        reported_activity(count(channel_id(process::Category::desorption, oxygen, oxygen))),
-                        count(channel_id(process::Category::adsorption, co, oxygen)), reported_activity(count(channel_id(process::Category::adsorption, co, oxygen)))));
+                        reported_activity(count(Category::dissociative_adsorption, oxygen)),
+                        reported_activity(count(Category::associative_desorption, oxygen)),
+                        count(Category::dissociative_adsorption, co), reported_activity(count(Category::dissociative_adsorption, co))));
         }
 
         void describe(simulation::Observables& out) const override
@@ -178,10 +149,17 @@ namespace study::catalysis::analysis
             auto& activity{nominal_time ? out.history("Mean activity", "Events per reactant impingement")
                 : out.history("Mean activity", "Activity", activity_unit_)};
             activity.default_coordinate = Coordinate::physical_time;
-            for (auto const& channel : channels_)
-                if (not channel.activity.empty())
-                    activity.curves.push_back({std::string{ channel.activity }, {},
-                        { display_activity(count(channel.channel)) }});
+            const auto add = [&](Category category, SpeciesId species, std::string_view label) {
+                auto const& entry{ activities_[category][species] };
+                if (entry.active)
+                    activity.curves.push_back({std::string{ label }, {}, { display_activity(entry.count) }});
+            };
+            add(Category::adsorption, co, "CO adsorption");
+            add(Category::dissociative_adsorption, oxygen, "O2 adsorption");
+            add(Category::associative_desorption, co, "CO2 production");
+            add(Category::desorption, co, "CO desorption");
+            add(Category::associative_desorption, oxygen, "O2 desorption");
+            add(Category::dissociative_adsorption, co, "CO2 dissociation");
         }
 
     private:
@@ -239,7 +217,6 @@ namespace study::catalysis::analysis
         Kinetics const* kinetics_{};
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        std::array<simulation::Step, channel_count> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{ 1. };

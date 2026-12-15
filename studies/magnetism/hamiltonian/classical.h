@@ -4,6 +4,7 @@
 #include "physics/equations/magnetism.h"
 #include <concepts>
 #include <stdexcept>
+#include <utility>
 
 namespace study::magnetism::hamiltonian
 {
@@ -26,7 +27,8 @@ namespace study::magnetism::hamiltonian
 
         Classical() = default;
         explicit Classical(Parameters parameters,
-            Direction anisotropy_axis = Direction::unit_z())
+            Direction anisotropy_axis = Direction::unit_z(), MagneticField field = MagneticField{})
+            : field_{ std::move(field) }
         {
             set(parameters);
             set_anisotropy_axis(anisotropy_axis);
@@ -49,6 +51,18 @@ namespace study::magnetism::hamiltonian
             return *this;
         }
 
+        Classical& set(MagneticField field)
+        {
+            field_ = std::move(field);
+            return *this;
+        }
+
+        Classical& set_magnetic_field(MagneticField::Strength strength)
+        {
+            return set(MagneticField{ strength, field_.direction() });
+        }
+
+        MagneticField const& magnetic_field() const noexcept { return field_; }
         Parameters const& parameters() const noexcept { return parameters_; }
         Direction const& anisotropy_axis() const noexcept { return anisotropy_axis_; }
         static Energy zeeman_energy(microstate::IsSpinMicrostate auto const& state,
@@ -63,12 +77,12 @@ namespace study::magnetism::hamiltonian
 
         template <microstate::IsSpinMicrostate State_>
         Energy energy_change(State_ const& state, lattice::Index index,
-            typename State_::Value trial, MagneticField const& field = MagneticField{}) const
+            typename State_::Value trial) const
         {
             const auto old{ direction(state.spin(index)) };
             const auto next{ direction(trial) };
             const auto difference{ next - old };
-            const auto zeeman{ zeeman_energy(state, field) };
+            const auto zeeman{ zeeman_energy(state, field_) };
             Energy delta{};
             if (parameters_.anisotropy != Energy{})
                 delta -= parameters_.anisotropy * (next.dot(anisotropy_axis_).square() - old.dot(anisotropy_axis_).square());
@@ -88,19 +102,18 @@ namespace study::magnetism::hamiltonian
                     // Apply the combined local interaction tensor without
                     // constructing a matrix per bond or retaining local fields.
                     const auto effective_field{exchange * parameters_.exchange
-                        + dmi * parameters_.dmi + field.direction() * zeeman};
+                        + dmi * parameters_.dmi + field_.direction() * zeeman};
                     return delta - difference.dot(effective_field);
                 }
 
             // Preserve scalar Ising and planar XY exchange arithmetic when
             // DMI is absent. No three-dimensional neighbor embedding is needed.
             if (zeeman != Energy{})
-                delta -= zeeman * difference.dot(field.direction());
+                delta -= zeeman * difference.dot(field_.direction());
             return delta + exchange_energy_change(state, index, trial, parameters_.exchange);
         }
 
-        Energy energy(microstate::IsSpinMicrostate auto const& state,
-            MagneticField const& field = MagneticField{}) const
+        Energy energy(microstate::IsSpinMicrostate auto const& state) const
         {
             Energy total{};
             using State = std::remove_cvref_t<decltype(state)>;
@@ -126,10 +139,10 @@ namespace study::magnetism::hamiltonian
                 total = -parameters_.exchange * exchange - parameters_.dmi * dmi;
             }
 
-            const auto zeeman{ zeeman_energy(state, field) };
+            const auto zeeman{ zeeman_energy(state, field_) };
             if (parameters_.anisotropy != Energy{} or zeeman != Energy{})
                 for (auto const& spin : state.spins())
-                    total += onsite(direction(spin), field.direction(), zeeman);
+                    total += onsite(direction(spin), field_.direction(), zeeman);
             return total;
         }
 
@@ -148,6 +161,7 @@ namespace study::magnetism::hamiltonian
         }
 
         Parameters parameters_{};
+        MagneticField field_{};
         // Easy axis for positive anisotropy; normal to the easy plane for negative anisotropy.
         Direction anisotropy_axis_{ Direction::unit_z() };
     };

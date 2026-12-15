@@ -3,8 +3,12 @@
 
 namespace study::catalysis
 {
-    using ZGBProcesses = kmc::Processes<process::Insertion<co>, process::PairInsertion<oxygen, oxygen>,
-        process::PairRemovalSet<kmc::transition::SpeciesPair<co, oxygen>, kmc::transition::SpeciesPair<oxygen, oxygen>>, process::Removal<co>>;
+    using ZGBProcesses = kmc::Processes<
+        process::Adsorption<co>,
+        process::DissociativeAdsorption<oxygen, oxygen>,
+        process::AssociativeDesorptionSet<
+            process::SpeciesPair<co, oxygen>, process::SpeciesPair<oxygen, oxygen>>,
+        process::Desorption<co>>;
 
     // Distinguish the arbitrary ZGB time unit from physical oxide kinetics.
     class ZGBKinetics : public Kinetics

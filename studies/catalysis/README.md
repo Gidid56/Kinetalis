@@ -15,14 +15,25 @@ measured Kinetalis performance.
 
 ## Reaction definitions
 
-Elementary reactions in [process.h](processes.h) compose single-site and
-nearest-neighbor occupation transitions. For example, oxygen adsorption
-is a pair transition from two vacant sites to two occupied oxygen sites.
-Identical initial and final occupations under site exchange are treated
-as undirected pairs; diffusion and CO2 dissociation retain their directed
-site roles. The coverage observer derives population changes from the
-same transition definitions. The KMC engine uses the ordinary statically
-typed process interface.
+Processes in [processes.h](processes.h) compose the generic single-site and
+nearest-neighbor KMC transitions. Their physical categories are adsorption,
+desorption, dissociative adsorption, associative desorption and diffusion.
+For example, `process::DissociativeAdsorption<oxygen, oxygen>` occupies two
+vacant sites with atomic oxygen, whereas
+`process::AssociativeDesorption<co, oxygen>` removes adjacent CO and O to form CO2.
+Identical endpoint transitions retain undirected pair symmetry; unlike species
+and diffusion retain their directed site roles. Each model lists its available
+processes in `kmc::Processes<...>`. The kinetic law evaluates the physical
+rate for the selected process and the coverage observer obtains population
+changes from its transition.
+
+~~~cpp
+using Processes = kmc::Processes<
+    process::Adsorption<co>,
+    process::DissociativeAdsorption<oxygen, oxygen>,
+    process::AssociativeDesorption<co, oxygen>>;
+using Model = kmc::Model<Microstate, Kinetics, Processes>;
+~~~
 
 Configurable rate-law aggregates are nested in their owning kinetics classes (`Kinetics::Parameters`, `AdsorptionKinetics::Parameters`, `LateralKinetics::Parameters`, and `OxideKinetics<pdo>::Parameters`). Named values in [`parameters.h`](parameters.h) hold reference and benchmark configurations; the aggregates themselves do not contain calibrated defaults. Default-constructed kinetics retain their reference configurations. The reactive preset extends oxidation; lateral parameters extend adsorption parameters. ZGB constructs its rates directly from `rate_law::zgb(y)`. Temperatures in parameter aggregates are initialization inputs; `kmc::Kinetics` owns the only runtime temperature.
 
@@ -152,4 +163,24 @@ are no longer viewer examples.
 
 ### Rate-class representation
 
-Reaction-only kinetics classify rates at the source, allowing the KMC engine to compress equivalent directions into masks. Reactive, RuO2 and PdO models pack CO and O diffusion into a single `process::Diffusion<co, oxygen>`; the source occupation selects the species-specific reaction descriptor and rate. Each kinetic channel is derived from its process category and participating occupied species. Fixed transition types define the shared compact channel catalogue, which validates supported reactions and packed channel selection. Process names default to their category; generated occupation transitions distinguish them in the settings, while coverage supplies the chemical activity labels. The concrete processes are parameterized by occupations: `process::Insertion<co>`, `process::Removal<co>`, `process::PairInsertion<oxygen, oxygen>`, `process::PairRemoval<oxygen, oxygen>`, `process::PairRemoval<co, oxygen>` (oxidation), and `process::PairInsertion<co, oxygen>` (reverse CO2 dissociation). The reaction catalogue still distinguishes the corresponding chemical rates and activities. Pair insertion and removal use the generic KMC transition aliases. ZGB, reactive and oxide models pack CO–O oxidation and O–O desorption into a single `process::PairRemovalSet` using `transition::SpeciesPair` descriptors. Both have an oxygen target, so the source occupation identifies the reaction. O–O events retain index-order deduplication and CO–O events retain CO-first orientation. Coverage derives species changes from the selected kinetic reaction. PdO uses the maximum invalidation radius of the packed removal channels. Competing pair insertions retain separate slots. Oxide kinetics use fixed compile-time catalogues: RuO2 stores 8-bit class keys and PdO stores 16-bit class keys. PdO interaction energies are looked up in an immutable six-by-six integer matrix indexed by species and basis type. The 512-entry correction stride covers [-192, 319] hundredths of an eV, including densely occupied O2 desorption environments. These representations require no separate scheduler or persistent interaction-energy cache.
+Reaction-only kinetics classify at the source, allowing the KMC engine to
+compress equivalent directions into masks. Reactive and oxide models pack
+CO and O diffusion into `process::Diffusion<co, oxygen>`. ZGB, reactive and
+oxide models pack CO–O oxidation and O–O desorption into a single
+`process::AssociativeDesorptionSet<process::SpeciesPair<co, oxygen>,
+process::SpeciesPair<oxygen, oxygen>>`. Both removals share an oxygen target;
+the source occupation selects the physical rate. O–O events retain index-order
+deduplication and CO–O events retain CO-first orientation. Competing pair
+insertions retain separate slots.
+
+The CO/O kinetic descriptor contains the mechanism category and the first
+occupied species; the oxide descriptors additionally include both site types
+and an integer energy correction. The rate law encodes these fields directly
+as compact rate-class keys. RuO2 uses 8-bit slot keys and PdO uses 16-bit slot
+keys. Coverage uses the same physical descriptor and derives population
+changes and active activity curves from the model's transitions. PdO uses the
+maximum invalidation radius of the packed removals. PdO interaction energies
+are looked up in an immutable six-by-six integer matrix indexed by species
+and basis type. The 512-entry correction stride covers [-192, 319] hundredths
+of an eV, including densely occupied O2 desorption environments. No separate
+reaction catalogue, scheduler or persistent interaction-energy cache is needed.
