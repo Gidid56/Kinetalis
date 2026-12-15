@@ -7,7 +7,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
-#include <string_view>
 #include <tuple>
 
 namespace study::catalysis
@@ -35,68 +34,38 @@ namespace study::catalysis
             static constexpr std::size_t slot_count{ NeighborProcess::slot_count };
         };
 
-        // These constraints describe the available reaction catalogue, not
-        // restrictions of the generic occupation transitions in KMC.
         template <SpeciesId species>
-        concept HasSiteReaction = species == co;
-
-        template <SpeciesId source, SpeciesId target>
-        concept HasPairReaction = (source == co or source == oxygen) and target == oxygen;
-
-        template <SpeciesId species>
-        requires HasSiteReaction<species>
         struct Insertion : transition::Insertion<species>
         {
-            static constexpr std::string_view name{ "CO adsorption" };
             static constexpr auto category{ Category::adsorption };
         };
 
         template <SpeciesId species>
-        requires HasSiteReaction<species>
         struct Removal : transition::Removal<species>
         {
-            static constexpr std::string_view name{ "CO desorption" };
             static constexpr auto category{ Category::desorption };
         };
 
         template <SpeciesId source, SpeciesId target>
-        requires HasPairReaction<source, target>
         struct PairInsertion : NeighborTransition<transition::PairInsertion<source, target>>
         {
-            static constexpr bool oxygen_pair{ source == oxygen };
-            static constexpr std::string_view name{ oxygen_pair ? "O2 adsorption" : "CO2 dissociation" };
             static constexpr auto category{ Category::adsorption };
         };
 
         template <SpeciesId source, SpeciesId target>
-        requires HasPairReaction<source, target>
         struct PairRemoval : NeighborTransition<transition::PairRemoval<source, target>>
         {
-            static constexpr bool oxygen_pair{ source == oxygen };
-            static constexpr std::string_view name{ oxygen_pair ? "O2 desorption" : "CO oxidation" };
-            static constexpr std::string_view activity_name{ oxygen_pair ? "O2 desorption" : "CO2 production" };
             static constexpr auto category{ Category::desorption };
         };
 
-        template <class Pair_>
-        concept HasRemovalPair = std::same_as<typename Pair_::Occupation, SpeciesId> and
-            HasPairReaction<Pair_::source, Pair_::target>;
-
         template <class... Pairs_>
-        requires (HasRemovalPair<Pairs_> and ...)
         struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<Pairs_...>>
         {
             using Channels = std::tuple<PairRemoval<Pairs_::source, Pairs_::target>...>;
-            static constexpr std::string_view name{ "pair removal" };
             static constexpr auto category{ Category::desorption };
         };
 
-        template <SpeciesId species>
-        concept IsDiffusingSpecies = species == co or species == oxygen;
-
-        // A kinetic catalogue must explicitly enumerate its diffusion reactions.
         template <SpeciesId... species>
-        requires (sizeof...(species) > 0 and (IsDiffusingSpecies<species> and ...))
         struct Diffusion : NeighborTransition<transition::Diffusion<species...>>
         {
             using Channels = std::tuple<Diffusion<species>...>;
@@ -184,10 +153,34 @@ namespace study::catalysis
     consteval ChannelId channel_id()
     {
         constexpr auto channel{ detail::channel_definition<Process_>() };
-        constexpr auto id{ channel_id(channel.category, channel.species, channel.partner) };
-        static_assert(channel.category == process::Category::none or id != no_channel,
-            "The fixed transition is missing from the kinetic channel catalogue.");
-        return id;
+        if constexpr (channel.category != process::Category::none)
+        {
+            constexpr auto id{ channel_id(channel.category, channel.species, channel.partner) };
+            static_assert(id != no_channel, "The fixed transition is missing from the kinetic channel catalogue.");
+            return id;
+        }
+        else
+        {
+            // Validate packed channels here, not in each process declaration.
+            []<class... Channels_>(std::tuple<Channels_...> const*) {
+                static_assert(sizeof...(Channels_) > 0,
+                    "A packed kinetic process needs at least one explicitly defined channel.");
+                constexpr std::array<ChannelId, sizeof...(Channels_)> ids{ channel_id<Channels_>()... };
+                static_assert([](auto const& values) {
+                    for (std::size_t i{}; i < values.size(); ++i)
+                    {
+                        if (values[i] == no_channel)
+                            return false;
+                        for (std::size_t j{}; j < i; ++j)
+                            if (values[i] != values[j] and
+                                channel_catalogue[values[i]].species == channel_catalogue[values[j]].species)
+                                return false;
+                    }
+                    return true;
+                }(ids), "Packed channels must be fixed and uniquely identified by their source species.");
+            }(static_cast<typename Process_::Channels const*>(nullptr));
+            return no_channel;
+        }
     }
 
     namespace detail

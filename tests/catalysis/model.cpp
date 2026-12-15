@@ -268,11 +268,11 @@ namespace
             const kmc::event::Location location{source, target};
             const std::array endpoints{state.geometry().neighbors(source), state.geometry().neighbors(target)};
             const auto settings{ReactiveProcesses{}.settings(state)};
-            ut::expect(settings.find("* -> CO") != std::string::npos);
+            ut::expect(settings.find("[adsorption]\n* -> CO") != std::string::npos);
             ut::expect(settings.find("* + * -> O + O") != std::string::npos);
-            ut::expect(settings.find("CO + O -> * + *\nO + O -> * + *") != std::string::npos);
-            ut::expect(settings.find("CO -> *") != std::string::npos);
-            ut::expect(settings.find("CO + * -> * + CO\nO + * -> * + O") != std::string::npos);
+            ut::expect(settings.find("[desorption]\nCO + O -> * + *\nO + O -> * + *") != std::string::npos);
+            ut::expect(settings.find("[desorption]\nCO -> *") != std::string::npos);
+            ut::expect(settings.find("[diffusion]\nCO + * -> * + CO\nO + * -> * + O") != std::string::npos);
             ut::expect(not AnyMove{}.is_candidate(state.site(source)));
             const PdOKinetics pd;
             const RuO2Kinetics ru;

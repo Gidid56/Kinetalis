@@ -34,13 +34,19 @@ namespace study::catalysis::analysis
 
         using Channels = std::array<ChannelInfo, channel_count>;
 
-        template <class Process_>
-        static constexpr std::string_view activity_name()
+        static constexpr std::string_view activity_name(ChannelId channel)
         {
-            if constexpr (Process_::is_exchange)
-                return {};
-            else if constexpr (requires { Process_::activity_name; }) return Process_::activity_name;
-            else return kmc::process_name<Process_>();
+            using enum process::Category;
+            switch (channel)
+            {
+                case channel_id(adsorption, co): return "CO adsorption";
+                case channel_id(adsorption, oxygen, oxygen): return "O2 adsorption";
+                case channel_id(adsorption, co, oxygen): return "CO2 dissociation";
+                case channel_id(desorption, co): return "CO desorption";
+                case channel_id(desorption, oxygen, oxygen): return "O2 desorption";
+                case channel_id(desorption, co, oxygen): return "CO2 production";
+                default: return {};
+            }
         }
 
         template <class Process_>
@@ -48,7 +54,7 @@ namespace study::catalysis::analysis
         {
             if constexpr (constexpr auto channel{ channel_id<Process_>() }; channel != no_channel)
                 channels[channel] = {channel, Process_::population_change(co),
-                    Process_::population_change(oxygen), activity_name<Process_>()};
+                    Process_::population_change(oxygen), activity_name(channel)};
             else
                 []<class... Channels_>(std::tuple<Channels_...> const*, Channels& result) {
                     (add_channels<Channels_>(result), ...);
