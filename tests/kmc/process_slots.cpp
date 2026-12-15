@@ -301,6 +301,7 @@ namespace
                 static_assert(not transition::IsSpeciesSet<>);
                 static_assert(not transition::IsSpeciesSet<Element::Ag, Element::none>);
                 static_assert(not transition::IsSpeciesSet<Element::Ag, 1u>);
+                static_assert(not transition::IsSpeciesSet<1, 1u>);
                 using AgAu = transition::SpeciesPair<Element::Ag, Element::Au>;
                 using AuAg = transition::SpeciesPair<Element::Au, Element::Ag>;
                 using AuAu = transition::SpeciesPair<Element::Au, Element::Au>;

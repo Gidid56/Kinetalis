@@ -97,6 +97,12 @@ namespace kmc::transition
         }
     };
 
+    // Array deduction requires a homogeneous pack; no transition implementation
+    // needs to be instantiated merely to validate the species selection.
+    template <auto... species>
+    concept IsSpeciesSet = sizeof...(species) > 0 and (microstate::IsSpecies<species> and ...)
+        and requires { std::array{ species... }; };
+
     namespace detail
     {
         // An empty selection accepts any occupied species of the native type.
@@ -179,8 +185,6 @@ namespace kmc::transition
         struct SpeciesTransitions;
 
         template <auto first, auto... rest>
-        requires microstate::IsSpecies<first> and (microstate::IsSpecies<rest> and ...)
-            and (std::same_as<decltype(first), decltype(rest)> and ...)
         struct SpeciesTransitions<first, rest...>
         {
             using Occupation = decltype(first);
@@ -194,9 +198,6 @@ namespace kmc::transition
     }
 
     template <auto... species>
-    concept IsSpeciesSet = requires { typename detail::SpeciesTransitions<species...>::Occupation; };
-
-    template <auto... species>
     requires IsSpeciesSet<species...>
     using Removal = typename detail::SpeciesTransitions<species...>::Removal;
 
@@ -207,11 +208,9 @@ namespace kmc::transition
     // Endpoint order is significant for unlike species; identical pairs
     // retain the elementary Pair symmetry rule.
     template <auto source, auto target>
-    requires IsSpeciesSet<source, target>
     using PairRemoval = Pair<Removal<source>, Removal<target>>;
 
     template <auto source, auto target>
-    requires IsSpeciesSet<source, target>
     using PairInsertion = Pair<Insertion<source>, Insertion<target>>;
 
     template <auto source_, auto target_>
@@ -264,7 +263,6 @@ namespace kmc::transition
     struct PairRemovalSet;
 
     template <class First_, class... Rest_>
-    requires IsPairSet<First_, Rest_...>
     struct PairRemovalSet<First_, Rest_...>
     {
         using Occupation = typename First_::Occupation;

@@ -99,7 +99,7 @@ namespace study::catalysis
             HasPairReaction<Pair_::source, Pair_::target>;
 
         template <class... Pairs_>
-        requires (HasRemovalPair<Pairs_> and ...) and transition::IsPairSet<Pairs_...>
+        requires transition::IsPairSet<Pairs_...> and (HasRemovalPair<Pairs_> and ...)
         struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<Pairs_...>>
         {
             using Channels = std::tuple<PairRemoval<Pairs_::source, Pairs_::target>...>;
@@ -119,7 +119,7 @@ namespace study::catalysis
         concept IsDiffusingSpecies = species == co or species == oxygen;
 
         template <SpeciesId... species>
-        requires (sizeof...(species) > 0 and (IsDiffusingSpecies<species> and ...))
+        requires transition::IsSpeciesSet<species...> and (IsDiffusingSpecies<species> and ...)
         struct Diffusion : NeighborTransition<transition::Diffusion<species...>>
         {
             using Channels = std::tuple<Diffusion<species>...>;
