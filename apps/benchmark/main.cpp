@@ -23,6 +23,10 @@
 #include <string>
 #include <string_view>
 
+#if defined(__linux__) && defined(__GLIBC__)
+#include <malloc.h>
+#endif
+
 using namespace physics::unit::literals;
 
 namespace
@@ -125,6 +129,11 @@ namespace
         if (simulation.run(plan) != simulation::Status::analysed or
             simulation.sampling_step() != target)
             throw std::runtime_error{ "Benchmark stopped before reaching its sampling limit." };
+
+        // Release unused heap pages before sampling RSS, outside the timed interval.
+#if defined(__linux__) && defined(__GLIBC__)
+        malloc_trim(0);
+#endif
 
         Measurement result{
             .time_per_step = timing.time_per_step().value(),
