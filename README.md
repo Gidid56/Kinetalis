@@ -273,7 +273,7 @@ Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.13 GHz startup mean, 
 | RuO₂ | KMC | 2,048 | 512.05 ± 0.06 | 514.72 ± 0.26 |
 | PdO | KMC | 2,048 | 2,065.74 ± 7.46 | 2,074.09 ± 1.98 |
 
-Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt. For the four-million-site dealloying system, resident process memory is 9.56 B/site in minimal mode and 9.69 B/site with scientific analysis, including process overhead.
+Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt. This reference used whole-run timing after a separate warm-up; the current benchmark instead times the final 80% of each run. For the four-million-site dealloying system, resident process memory is 9.56 B/site in minimal mode and 9.69 B/site with scientific analysis, including process overhead.
 
 See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for the measurement conditions, rejection fractions and memory consumption.
 

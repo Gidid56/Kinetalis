@@ -5,7 +5,7 @@
 #include "magnetism/setups/setups.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
-#include "simulation/observer.h"
+#include "simulation/analysis_plan.h"
 #include "physics/functions.h"
 #include "physics/format.h"
 #include "utility/enums.h"
@@ -31,8 +31,7 @@ namespace
     using simulation::Duration;
     using physics::quantity::Time;
 
-    constexpr enums::array<Algorithm, Step> target_steps{ 100'000, 1'000'000 };
-    constexpr Step timing_start(Step steps) { return steps / 5; }
+    constexpr enums::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -60,7 +59,7 @@ namespace
 
         const auto hardware{ utility::process::hardware() };
         const auto ghz = [](double mhz) {
-            return mhz > 0 ? std::format("{:.2f} GHz", mhz / 1000.) : "unknown";
+            return mhz > 0 ? std::format("{:GHz;.2f}", mhz * 1_MHz) : "unknown";
         };
         const auto gib = [](std::uint64_t bytes) {
             return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024. * 1024.)) : "unknown";
@@ -88,7 +87,7 @@ namespace
     {
     public:
         static constexpr auto target{ target_steps[Simulation_::algorithm] };
-        static constexpr auto start{ timing_start(target) };
+        static constexpr auto start{ target / 5 };
 
         std::string_view name() const override { return "sampling_limit"; }
         bool observes_snapshots() const override { return false; }
@@ -178,7 +177,7 @@ namespace
         Duration mean{};
         for (auto const& sample : samples)
             mean += sample.time_per_step;
-        mean /= samples.size();
+        mean = (mean / samples.size()).as<Duration>();
 
         auto squared{ Duration{}.square() };
         for (auto const& sample : samples)
