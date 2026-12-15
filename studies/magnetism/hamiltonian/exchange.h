@@ -57,9 +57,9 @@ namespace studies::magnetism::hamiltonian
     public:
         using Energy = physics::quantity::Energy;
 
-        explicit Exchange(EnergyParameter parameters = {}) { set_energy_parameters(parameters); }
+        explicit Exchange(EnergyParameter parameters = {}) { set(parameters); }
 
-        Exchange& set_energy_parameters(EnergyParameter parameters)
+        Exchange& set(EnergyParameter parameters)
         {
             if (not physics::isfinite(parameters.exchange))
                 throw std::invalid_argument{"Exchange coupling must be finite."};

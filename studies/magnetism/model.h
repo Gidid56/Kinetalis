@@ -68,17 +68,17 @@ namespace studies::magnetism
             return field_;
         }
 
-        Model& set_magnetic_field(MagneticField field)
+        Model& set(MagneticField field)
             requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
         {
             field_ = std::move(field);
             return *this;
         }
 
-        Model& set_magnetic_field(MagneticField::Strength strength)
+        Model& set(MagneticField::Strength strength)
             requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
         {
-            return set_magnetic_field(MagneticField{ strength, field_.direction() });
+            return set(MagneticField{ strength, field_.direction() });
         }
 
         Proposal propose(Microstate const& state, simulation::RNG& rng) const

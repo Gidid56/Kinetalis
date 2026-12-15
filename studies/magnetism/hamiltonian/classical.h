@@ -23,12 +23,12 @@ namespace studies::magnetism::hamiltonian
             Direction axis = Direction::unit_z(),
             physics::quantity::MagneticMoment moment = physics::constant::bohr_magneton)
         {
-            set_energy_parameters(parameters);
-            set_anisotropy_axis(axis);
-            set_magnetic_moment(moment);
+            set(parameters);
+            set_anisotropy(axis);
+            set(moment);
         }
 
-        Classical& set_energy_parameters(EnergyParameter parameters)
+        Classical& set(EnergyParameter parameters)
         {
             if (not physics::isfinite(parameters.anisotropy) or
                 not physics::isfinite(parameters.dmi))
@@ -39,13 +39,13 @@ namespace studies::magnetism::hamiltonian
             return *this;
         }
 
-        Classical& set_anisotropy_axis(Direction axis)
+        Classical& set_anisotropy(Direction axis)
         {
             axis_ = normalized_direction(axis);
             return *this;
         }
 
-        Classical& set_magnetic_moment(physics::quantity::MagneticMoment moment)
+        Classical& set(physics::quantity::MagneticMoment moment)
         {
             if (not physics::isfinite(moment) or moment < physics::quantity::MagneticMoment{})
                 throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};
