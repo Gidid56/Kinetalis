@@ -17,9 +17,9 @@ namespace study::dealloying::project::mechanism
 {
     namespace
     {
-        inline std::vector<study::dealloying::kinetics::LinearBondBreaking::Descriptor> modulation_descriptors()
+        inline std::vector<study::dealloying::kinetics::CoordinationDependent::Descriptor> modulation_descriptors()
         {
-            std::vector<study::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
+            std::vector<study::dealloying::kinetics::CoordinationDependent::Descriptor> descriptors;
 
             for (Coordination coordination{ 7 }; coordination <= 10; ++coordination)
                 descriptors.emplace_back(Event::dissolution, chemistry::Element::Ag, coordination);
@@ -249,7 +249,7 @@ namespace study::dealloying::project::mechanism
                 for (auto ratio : modulation_ratios)
                     for (auto overpotential : wide_overpotential_range)
                     {
-                        kinetics::LinearBondBreaking::Modulation modulation{ descriptor, ratio };
+                        kinetics::CoordinationDependent::Modulation modulation{ descriptor, ratio };
                         setups.emplace_back(
                             internal_cavity(
                                 BoxSizePreset::bifurcation,

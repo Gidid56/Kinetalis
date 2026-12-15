@@ -29,7 +29,8 @@ namespace
     static_assert(HasBondEnergy<kinetics::LinearBondBreaking>);
     static_assert(not HasBondEnergy<kinetics::PowerLawBondEnergy>);
     static_assert(std::same_as<Descriptor, kinetics::LinearBondBreaking::Descriptor>);
-    static_assert(std::derived_from<kinetics::PowerLawBondEnergy, kinetics::CoordinationDependent>);
+    static_assert(std::derived_from<kinetics::PowerLawBondEnergy, kinetics::StaticCoordination>);
+    static_assert(std::derived_from<kinetics::StaticCoordination, kinetics::CoordinationDependent>);
     static_assert(not std::derived_from<kinetics::PowerLawBondEnergy, kinetics::LinearBondBreaking>);
 
     void expect_energy(Energy actual, Energy expected)

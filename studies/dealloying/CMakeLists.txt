@@ -6,6 +6,8 @@ target_sources(
     PRIVATE        
         kinetics/electrochemical_interface.cpp
         kinetics/coordination_dependent.cpp
+        kinetics/static_coordination.cpp
+        kinetics/power_law_binding.cpp
         kinetics/linear_bond_breaking.cpp
         kinetics/composition_dependent.cpp
         kinetics/power_law_bond_energy.cpp

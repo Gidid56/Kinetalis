@@ -2,7 +2,7 @@
 #include <cstddef>
 #include <span>
 #include <string>
-#include "dealloying/kinetics/power_law_bond_energy.h"
+#include "dealloying/kinetics/coordination_dependent.h"
 #include "environment.h"
 #include <cstdint>
 #include <memory>
@@ -15,9 +15,10 @@ namespace study::dealloying::kinetics::gtc
     // Power-law binding energies with a geometry-dependent diffusion saddle.
     // FCC paths and Gaussian weights are precomputed and cached by the canonical
     // 18-site occupancy mask. No-path fallback uses the direct-hop midpoint.
-    class GTC : public PowerLawBondEnergy
+    class GTC : public CoordinationDependent
     {
     public:
+        GTC();
         using SlotKey = kmc::RateClassKey;
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
         static constexpr auto classification{ kmc::Classification::location };

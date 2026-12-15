@@ -1,4 +1,5 @@
 #include "simulation/limit.h"
+#include <concepts>
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
@@ -223,6 +224,9 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;
             static_assert(kinetics::gtc::GTC::invalidation_hops == 2);
+            static_assert(std::derived_from<kinetics::gtc::GTC, kinetics::CoordinationDependent>);
+            static_assert(not std::derived_from<kinetics::gtc::GTC, kinetics::StaticCoordination>);
+            static_assert(not std::derived_from<kinetics::gtc::GTC, kinetics::PowerLawBondEnergy>);
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })

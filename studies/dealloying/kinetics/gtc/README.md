@@ -2,7 +2,7 @@
 
 **Local geometric estimation of diffusion barriers for FCC nearest-neighbor hops.**
 
-GTC extends nonlinear binding energetics by estimating how nearby spectators stabilize a moving atom along a geometric path. Hops with identical initial coordination can therefore have different barriers.
+GTC shares the power-law binding-energy functions with the fixed-saddle model without inheriting its rate-class catalogue or saddle assumption. It extends nonlinear binding energetics by estimating how nearby spectators stabilize a moving atom along a geometric path. Hops with identical initial coordination can therefore have different barriers.
 
 ## Physical idea
 

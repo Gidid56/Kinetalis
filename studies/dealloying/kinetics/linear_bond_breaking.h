@@ -1,12 +1,12 @@
 #pragma once
-#include "coordination_dependent.h"
+#include "static_coordination.h"
 
 namespace study::dealloying::kinetics
 {
-    class LinearBondBreaking : public CoordinationDependent
+    class LinearBondBreaking : public StaticCoordination
     {
     public:
-        using CoordinationDependent::set;
+        using StaticCoordination::set;
 
         struct Parameters { Energy bond_energy{}; };
 

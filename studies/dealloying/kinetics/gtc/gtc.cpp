@@ -1,5 +1,7 @@
 #include "pch.h"
 #include "gtc.h"
+#include "dealloying/kinetics/power_law_binding.h"
+#include "dealloying/kinetics/rate_law.h"
 #include "path_cache.h"
 #include <memory>
 
@@ -10,6 +12,13 @@ using study::dealloying::Event;
 using study::dealloying::Coordination;
 using namespace study::dealloying::kinetics;
 using namespace study::dealloying::kinetics::gtc;
+
+GTC::GTC()
+{
+    const auto parameters{ rate_law::power_law_tst() };
+    set(parameters);
+    set_potential(parameters.reference_potential);
+}
 
 GTC::Descriptor GTC::classify(
     Event type, event::Location const& location, Microstate const& crystal) const
@@ -69,12 +78,14 @@ RateClassKey GTC::key(Descriptor const& desc)
 
 Rate GTC::rate(Descriptor const& desc) const
 {
-    const PowerLawBondEnergy::Descriptor baseline{
+    const CoordinationDependent::Descriptor baseline{
         desc.event, desc.element, desc.coordination
     };
 
     if (desc.event != Event::diffusion)
-        return PowerLawBondEnergy::rate(baseline);
+        return ElectrochemicalInterface::rate(desc.event, desc.element,
+            power_law_binding::energy(desc.element, static_cast<double>(desc.coordination)),
+            modulation_ratio(baseline));
 
     // A supplied path saddle overrides the geometric path calculation,
     // but never the final-site energy. The cached result already includes
@@ -85,9 +96,8 @@ Rate GTC::rate(Descriptor const& desc) const
         : saddle_coordination(desc.environment)};
     physics::validate<physics::Domain::non_negative>(n_TS);
 
-    const Energy barrier{std::max<Energy>(Energy{},
-        binding_energy(desc.element, static_cast<double>(desc.coordination)) -
-        binding_energy(desc.element, n_TS))};
+    const auto barrier{power_law_binding::barrier(desc.element,
+        static_cast<double>(desc.coordination), n_TS)};
 
     return ElectrochemicalInterface::rate(
         desc.event, desc.element, barrier, modulation_ratio(baseline));
@@ -103,5 +113,5 @@ std::string GTC::settings(std::span<const Event> events) const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        binding_settings(), CoordinationDependent::settings(events));
+        power_law_binding::settings(elements), CoordinationDependent::settings(events));
 }

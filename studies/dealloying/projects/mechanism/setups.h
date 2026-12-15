@@ -10,7 +10,7 @@ namespace study::dealloying::project::mechanism
         physics::Fraction x0 = 0.10,
         physics::quantity::Voltage overpotential = 0_V,
         kmc::Temperature temperature = 300_K,
-        std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
+        std::optional<kinetics::CoordinationDependent::Modulation> modulation = {});
 
     Setup spherical_geometry(lattice::Radius radius, bool inverted);
 }

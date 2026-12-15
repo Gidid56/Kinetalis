@@ -30,7 +30,7 @@ int run_magnetism()
     using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
     SpinModel model{ 20_K };
-    model.hamiltonian().set(energy_parameter::chiral);
+    model.hamiltonian().set(hamiltonian::chiral);
     model.set_magnetic_field(1_T);
 
     Viewer viewer{ setup::random(model, setup::fcc(10_nm)),
