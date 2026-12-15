@@ -15,14 +15,15 @@ namespace utility::process
 {
     using physics::quantity::Frequency;
 
+    // OS-reported resident set size (RSS), including shared pages.
+    // The peak is the lifetime high-water mark, not a resettable interval.
     struct Memory
     {
-        Byte resident{};
-        Byte peak_resident{};
+        Byte current{};
+        Byte peak{};
     };
 
-    // OS-reported resident memory of the current process, including shared pages.
-    // The peak is the lifetime high-water mark, not a resettable interval.
+    // Memory of the current process.
     Memory memory();
 
     struct Hardware

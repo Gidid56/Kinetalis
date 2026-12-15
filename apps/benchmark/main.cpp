@@ -163,7 +163,7 @@ namespace
         Measurement result{
             .time_per_step = limit.time_per_step(simulation),
             .sites = geometry->size(),
-            .resident = utility::process::memory().resident,
+            .resident = utility::process::memory().current,
             .accepted = simulation.step(),
             .attempts = simulation.attempts()
         };

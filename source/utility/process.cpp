@@ -246,12 +246,12 @@ namespace utility::process
 
             if (resident)
             {
-                result.resident = kib * 1024;
+                result.current = kib * 1024;
                 resident_found = true;
             }
             else
             {
-                result.peak_resident = kib * 1024;
+                result.peak = kib * 1024;
                 peak_found = true;
             }
             if (resident_found and peak_found)
