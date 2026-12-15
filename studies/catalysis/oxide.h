@@ -25,8 +25,9 @@ namespace study::catalysis
 
         template <std::size_t n>
         using OxideProcesses = kmc::Processes<Insertion<co>, Removal<co>,
-            PairProcess<PairInsertion<oxygen, oxygen>, n>, PairProcess<PairRemoval<oxygen, oxygen>, n>,
-            PairProcess<PairRemoval<co, oxygen>, n>, PairProcess<PairInsertion<co, oxygen>, n>,
+            PairProcess<PairInsertion<oxygen, oxygen>, n>,
+            PairProcess<PairRemovalSet<transition::SpeciesPair<co, oxygen>, transition::SpeciesPair<oxygen, oxygen>>, n>,
+            PairProcess<PairInsertion<co, oxygen>, n>,
             PairProcess<Diffusion<co, oxygen>, n>>;
     }
 
@@ -65,6 +66,7 @@ namespace study::catalysis
             else if constexpr (Process_::reaction == co_desorption)
                 return 1u;
             else if constexpr (Process_::reaction == oxygen_desorption or
+                (Process_::reaction == Reaction::none and Process_::category == process::Category::desorption) or
                 Process_::category == process::Category::diffusion)
                 return 2u;
             else
@@ -153,6 +155,8 @@ namespace study::catalysis
         {
             using enum Reaction;
             constexpr auto fixed_reaction{ Reaction_::reaction };
+            constexpr bool packed_removal{ fixed_reaction == Reaction::none and
+                Reaction_::category == process::Category::desorption };
             constexpr bool single{ Reaction_::slot_layout == kmc::SlotLayout::site };
             assert(event.size() == (single ? 1u : 2u));
             auto const& geometry{ state.geometry() };
@@ -172,18 +176,21 @@ namespace study::catalysis
             }();
             Descriptor d{ reaction_for<Reaction_>(species), first, second, 0 };
             // For symmetric O2 pairs the descriptor is independent of index order.
-            if constexpr (fixed_reaction == oxygen_adsorption or fixed_reaction == oxygen_desorption)
-                if (d.first > d.second)
+            if constexpr (fixed_reaction == oxygen_adsorption or fixed_reaction == oxygen_desorption or packed_removal)
+                if ((not packed_removal or d.reaction == oxygen_desorption) and d.first > d.second)
                     std::swap(d.first, d.second);
 
             if constexpr (pdo)
             {
                 if constexpr (fixed_reaction == co_desorption)
                     d.correction = environment(state, i, first, co, i);
-                else if constexpr (fixed_reaction == oxygen_desorption)
-                    d.correction = environment(state, i, first, oxygen, j)
-                        + environment(state, j, second, oxygen, i)
-                        + interaction(oxygen, first, oxygen, second);
+                else if constexpr (fixed_reaction == oxygen_desorption or packed_removal)
+                {
+                    if (not packed_removal or d.reaction == oxygen_desorption)
+                        d.correction = environment(state, i, first, oxygen, j)
+                            + environment(state, j, second, oxygen, i)
+                            + interaction(oxygen, first, oxygen, second);
+                }
                 else if constexpr (Reaction_::category == process::Category::diffusion)
                 {
                     d.correction = environment(state, j, second, species, i)

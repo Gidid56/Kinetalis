@@ -3,6 +3,7 @@
 #include "lattice/topology.h"
 #include "microstate/occupation.h"
 
+#include <array>
 #include <concepts>
 #include <cstddef>
 #include <span>
@@ -185,6 +186,102 @@ namespace kmc::transition
     template <auto source, auto target>
     requires IsSpeciesSet<source, target>
     using PairInsertion = Pair<Insertion<source>, Insertion<target>>;
+
+    template <auto source_, auto target_>
+    requires IsSpeciesSet<source_, target_>
+    struct SpeciesPair
+    {
+        using Occupation = decltype(source_);
+        static constexpr auto source{ source_ }, target{ target_ };
+    };
+
+    template <class Pair_>
+    concept IsSpeciesPair = requires {
+        typename Pair_::Occupation;
+        requires IsSpeciesSet<Pair_::source, Pair_::target>;
+        requires std::same_as<typename Pair_::Occupation,
+            std::remove_cv_t<decltype(Pair_::source)>>;
+    };
+
+    // Disallow repeated and reversed pairs: each physical removal has
+    // exactly one orientation, except identical species use index order.
+    template <class First_, class... Rest_>
+    concept IsPairSet = IsSpeciesPair<First_> and (IsSpeciesPair<Rest_> and ...) and
+        (std::same_as<typename First_::Occupation, typename Rest_::Occupation> and ...) and
+        ([] {
+            constexpr std::array sources{ First_::source, Rest_::source... };
+            constexpr std::array targets{ First_::target, Rest_::target... };
+            for (std::size_t i{}; i < sources.size(); ++i)
+                for (std::size_t j{}; j < i; ++j)
+                    if ((sources[i] == sources[j] and targets[i] == targets[j]) or
+                        (sources[i] == targets[j] and targets[i] == sources[j]))
+                        return false;
+            return true;
+        }());
+
+    // One slot per neighbor for any of the listed occupation pairs.
+    // Source eligibility is checked separately before location eligibility.
+    template <class First_, class... Rest_>
+    requires IsPairSet<First_, Rest_...>
+    struct PairRemovalSet
+    {
+        using Occupation = typename First_::Occupation;
+        static constexpr auto slot_layout{ SlotLayout::neighbor };
+        static constexpr std::size_t invalidation_hops{ 1 };
+        static constexpr std::size_t source_invalidation_hops{ 0 };
+        static constexpr bool is_exchange{ false };
+
+        static constexpr bool common_target{ ((First_::target == Rest_::target) and ...) };
+        static constexpr bool symmetric{ First_::source == First_::target and
+            ((Rest_::source == Rest_::target) and ...) };
+
+        static constexpr int population_change(Occupation occupation, Occupation source, Occupation target)
+        {
+            return 2 * int(occupation == microstate::vacancy<Occupation>)
+                - int(occupation == source) - int(occupation == target);
+        }
+
+        bool is_candidate(auto const& source) const
+            requires std::same_as<decltype(source.occupation()), Occupation>
+        {
+            const auto occupation{ source.occupation() };
+            return occupation == First_::source or ((occupation == Rest_::source) or ...);
+        }
+
+        bool is_candidate(event::Location const& event, auto const& state) const
+            requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+        {
+            const auto i{ event.source() }, j{ event.sites()[1] };
+            const auto target{ state.occupation(j) };
+            if constexpr (common_target)
+            {
+                if (target != First_::target)
+                    return false;
+                // With a common target, an eligible source determines the pair.
+                // Only equal species require the canonical index order.
+                if (i < j)
+                    return true;
+                return state.occupation(i) != target;
+            }
+            else
+            {
+                const auto source{ state.occupation(i) };
+                const auto matches = [&]<class Pair_> {
+                    return source == Pair_::source and target == Pair_::target
+                        and (Pair_::source != Pair_::target or i < j);
+                };
+                return matches.template operator()<First_>() or
+                    (matches.template operator()<Rest_>() or ...);
+            }
+        }
+
+        void execute(std::span<lattice::Neighborhood const> sites, auto& state) const
+            requires std::same_as<decltype(state.occupation(lattice::Index{})), Occupation>
+        {
+            state.set_occupation(sites[0], microstate::vacancy<Occupation>);
+            state.set_occupation(sites[1], microstate::vacancy<Occupation>);
+        }
+    };
 
     template <auto first, auto... rest>
     requires IsSpeciesSet<first, rest...>

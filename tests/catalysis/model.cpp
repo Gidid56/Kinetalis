@@ -22,13 +22,13 @@ namespace
     static_assert(RuO2Model::geometry_storage == lattice::geometry::Storage::basis_indices);
     static_assert(PdOModel::geometry_storage == lattice::geometry::Storage::basis_indices);
     static_assert(ZGBKinetics::classification == kmc::Classification::source);
-    static_assert(ZGBSimulation::slot_storage_bytes_per_site == 8);
-    static_assert(ReactiveSimulation::slot_storage_bytes_per_site == 10);
-    static_assert(ReactiveProcesses::process_count == 6);
-    static_assert(RuO2Model::Processes::process_count == 7);
-    static_assert(PdOModel::Processes::process_count == 7);
-    static_assert(RuO2Simulation::slot_storage_bytes_per_site == 22);
-    static_assert(PdOSimulation::slot_storage_bytes_per_site == 64);
+    static_assert(ZGBSimulation::slot_storage_bytes_per_site == 6);
+    static_assert(ReactiveSimulation::slot_storage_bytes_per_site == 8);
+    static_assert(ReactiveProcesses::process_count == 5);
+    static_assert(RuO2Model::Processes::process_count == 6);
+    static_assert(PdOModel::Processes::process_count == 6);
+    static_assert(RuO2Simulation::slot_storage_bytes_per_site == 18);
+    static_assert(PdOSimulation::slot_storage_bytes_per_site == 52);
     static_assert(RuO2Kinetics::number_keys() == 33);
     static_assert(PdOKinetics::number_keys() == 16385);
     static_assert(LateralKinetics::number_keys() == 7);
@@ -40,7 +40,19 @@ namespace
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Insertion<co>>() == 0);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Removal<co>>() == 1);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::PairInsertion<oxygen, oxygen>>() == 1);
+    using COPair = kmc::transition::SpeciesPair<co, oxygen>;
+    using OPair = kmc::transition::SpeciesPair<oxygen, oxygen>;
+    using PackedRemoval = process::PairRemovalSet<COPair, OPair>;
+    static_assert(kmc::transition::IsPairSet<COPair, OPair>);
+    static_assert(not kmc::transition::IsPairSet<COPair, COPair>);
+    static_assert(not kmc::transition::IsPairSet<COPair, kmc::transition::SpeciesPair<oxygen, co>>);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::PairRemoval<oxygen, oxygen>>() == 2);
+    static_assert(kmc::invalidation_hops<PdOKinetics, PackedRemoval>() == 2);
+    static_assert(kmc::invalidation_hops<RuO2Kinetics, PackedRemoval>() == 1);
+    static_assert(kmc::partial_invalidation<PdOKinetics, PackedRemoval>());
+    static_assert(kmc::partial_invalidation<ZGBKinetics, PackedRemoval>());
+    static_assert(PackedRemoval::population_change(co, co, oxygen) == -1);
+    static_assert(PackedRemoval::population_change(oxygen, oxygen, oxygen) == -2);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co, oxygen>>() == 2);
 
     static_assert(kmc::partial_invalidation<ZGBKinetics, process::PairInsertion<oxygen, oxygen>>());
@@ -204,6 +216,46 @@ namespace
             ut::expect(kinetics.rate(oxidation) == 1.e15_Hz);
             ut::expect(kinetics.rate(co_desorption) == 1.e-13_Hz);
             check_benchmark<ZGBSimulation>(setup::zgb(.45, 12), 4, 144);
+        };
+
+        "packed pair removal preserves orientation, reaction keys and occupations"_test = [] {
+            using enum Reaction;
+            const auto setup{setup::pdo(rate_law::pdo, 8)};
+            simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
+            auto state{setup.create_microstate(rng)};
+            state.fill(oxygen);
+            const lattice::Index low{};
+            const auto high{state.geometry().neighbors(low)[0]};
+            const kmc::event::Location forward{low, high}, reverse{high, low};
+            const PdOKinetics pd;
+            const RuO2Kinetics ru;
+            const Kinetics basic;
+            const PackedRemoval packed;
+            const process::PairRemoval<oxygen, oxygen> oxygen_pair;
+            const process::PairRemoval<co, oxygen> mixed_pair;
+
+            ut::expect(packed.is_candidate(state.site(low)));
+            ut::expect(packed.is_candidate(forward, state));
+            ut::expect(not packed.is_candidate(reverse, state));
+            ut::expect(basic.classify(packed, state.site(low)) == oxygen_desorption);
+            ut::expect(pd.key(pd.classify(packed, forward, state)) ==
+                pd.key(pd.classify(oxygen_pair, forward, state)));
+            ut::expect(ru.key(ru.classify(packed, forward, state)) ==
+                ru.key(ru.classify(oxygen_pair, forward, state)));
+
+            state.set_occupation(high, co);
+            ut::expect(not packed.is_candidate(forward, state));
+            ut::expect(packed.is_candidate(reverse, state));
+            ut::expect(basic.classify(packed, state.site(high)) == oxidation);
+            ut::expect(pd.key(pd.classify(packed, reverse, state)) ==
+                pd.key(pd.classify(mixed_pair, reverse, state)));
+            ut::expect(ru.key(ru.classify(packed, reverse, state)) ==
+                ru.key(ru.classify(mixed_pair, reverse, state)));
+
+            const std::array endpoints{state.geometry().neighbors(high), state.geometry().neighbors(low)};
+            packed.execute(endpoints, state);
+            ut::expect(state.occupation(high) == vacant and state.occupation(low) == vacant);
+            ut::expect(not packed.is_candidate(state.site(high)));
         };
 
         "packed diffusion retains species-specific kinetic keys"_test = [] {

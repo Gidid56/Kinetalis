@@ -13,7 +13,7 @@ namespace study::catalysis
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
 
     using ReactiveProcesses = kmc::Processes<process::Insertion<co>, process::PairInsertion<oxygen, oxygen>,
-        process::PairRemoval<co, oxygen>, process::Removal<co>, process::PairRemoval<oxygen, oxygen>,
+        process::PairRemovalSet<kmc::transition::SpeciesPair<co, oxygen>, kmc::transition::SpeciesPair<oxygen, oxygen>>, process::Removal<co>,
         process::Diffusion<co, oxygen>>;
     using ReactiveModel = kmc::Model<Microstate, Kinetics, ReactiveProcesses>;
     using ReactiveSimulation = kmc::Simulation<ReactiveModel>;

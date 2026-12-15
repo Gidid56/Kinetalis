@@ -26,12 +26,14 @@ namespace study::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{ requires { Kinetics::arbitrary_time; }};
 
-        struct ProcessInfo
+        struct ReactionInfo
         {
-            Reaction reaction;
-            int co, oxygen;
-            std::string_view activity;
+            Reaction reaction{};
+            int co{}, oxygen{};
+            std::string_view activity{};
         };
+
+        using Reactions = enums::array<Reaction, ReactionInfo>;
 
         template <class Process_>
         static constexpr std::string_view activity_name()
@@ -42,19 +44,39 @@ namespace study::catalysis::analysis
             else return Process_::name;
         }
 
+        template <class Process_>
+        static constexpr void add_reactions(Reactions& reactions)
+        {
+            if constexpr (Process_::reaction != Reaction::none)
+                reactions[Process_::reaction] = {Process_::reaction, Process_::population_change(co),
+                    Process_::population_change(oxygen), activity_name<Process_>()};
+            else
+                []<class... Channels_>(std::tuple<Channels_...> const*, Reactions& result) {
+                    (add_reactions<Channels_>(result), ...);
+                }(static_cast<typename Process_::Channels const*>(nullptr), reactions);
+        }
+
         template <class... Processes_>
         static constexpr auto reactions(kmc::Processes<Processes_...> const*)
         {
-            return std::array{ProcessInfo{Processes_::reaction, Processes_::population_change(co),
-                Processes_::population_change(oxygen), activity_name<Processes_>()}...};
+            Reactions result{};
+            (add_reactions<Processes_>(result), ...);
+            return result;
         }
 
-        static constexpr auto reactions_{reactions(
-            static_cast<typename Simulation_::Model::Processes const*>(nullptr))};
+        template <class... Processes_>
+        static constexpr auto process_reactions(kmc::Processes<Processes_...> const*)
+        {
+            return std::array{ Processes_::reaction... };
+        }
+
+        using Processes = typename Simulation_::Model::Processes;
+        static constexpr auto reactions_{reactions(static_cast<Processes const*>(nullptr))};
+        static constexpr auto process_reactions_{process_reactions(static_cast<Processes const*>(nullptr))};
 
         static constexpr bool has_packed_reactions = [] {
-            for (auto const& reaction : reactions_)
-                if (reaction.reaction == Reaction::none)
+            for (auto reaction : process_reactions_)
+                if (reaction == Reaction::none)
                     return true;
             return false;
         }();
@@ -101,8 +123,7 @@ namespace study::catalysis::analysis
 
         void observe_processed(kmc::event::Record const& event) override
         {
-            const auto& reaction{ reactions_.at(event.process - 1) };
-            auto identity{ reaction.reaction };
+            auto identity{ process_reactions_.at(event.process - 1) };
             if constexpr (has_packed_reactions)
                 if (identity == Reaction::none)
                 {
@@ -113,6 +134,7 @@ namespace study::catalysis::analysis
                         identity = descriptor.reaction;
                 }
             ++counts_[identity];
+            const auto& reaction{ reactions_[identity] };
             apply_change(n_co_, reaction.co);
             apply_change(n_o_, reaction.oxygen);
         }

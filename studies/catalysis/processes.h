@@ -5,6 +5,7 @@
 
 #include <string>
 #include <string_view>
+#include <tuple>
 
 namespace study::catalysis
 {
@@ -92,6 +93,30 @@ namespace study::catalysis
             }
         };
 
+        template <class Pair_>
+        concept HasRemovalPair = transition::IsSpeciesPair<Pair_> and
+            std::same_as<typename Pair_::Occupation, SpeciesId> and
+            HasPairReaction<Pair_::source, Pair_::target>;
+
+        template <class First_, class... Rest_>
+        requires HasRemovalPair<First_> and (HasRemovalPair<Rest_> and ...)
+            and transition::IsPairSet<First_, Rest_...>
+        struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<First_, Rest_...>>
+        {
+            using Channels = std::tuple<PairRemoval<First_::source, First_::target>,
+                PairRemoval<Rest_::source, Rest_::target>...>;
+            static constexpr std::string_view name{ "pair removal" };
+            static constexpr auto category{ Category::desorption };
+            static constexpr auto reaction{ Reaction::none };
+
+            std::string settings() const
+            {
+                std::string result{ PairRemoval<First_::source, First_::target>{}.settings() };
+                ((result += "\n" + PairRemoval<Rest_::source, Rest_::target>{}.settings()), ...);
+                return result;
+            }
+        };
+
         template <SpeciesId species>
         concept IsDiffusingSpecies = species == co or species == oxygen;
 
@@ -99,6 +124,7 @@ namespace study::catalysis
         requires IsDiffusingSpecies<first> and (IsDiffusingSpecies<rest> and ...)
         struct Diffusion : NeighborTransition<transition::Diffusion<first, rest...>>
         {
+            using Channels = std::tuple<Diffusion<first>, Diffusion<rest>...>;
             static constexpr std::string_view name{ "diffusion" };
             static constexpr auto category{ Category::diffusion };
             static constexpr auto reaction{ sizeof...(rest) == 0
@@ -114,14 +140,19 @@ namespace study::catalysis
         };
     }
 
-    // Fixed reactions need no occupation lookup. Packed diffusion is resolved
-    // by the occupied source, which the candidate predicate already validated.
+    // Fixed reactions need no occupation lookup. The occupied source uniquely
+    // identifies the reaction for packed diffusion and the common-target pair removal.
     template <class Process_>
     constexpr Reaction reaction_for(SpeciesId occupation) noexcept
     {
         if constexpr (Process_::reaction != Reaction::none)
             return Process_::reaction;
-        else
+        else if constexpr (Process_::category == process::Category::diffusion)
             return occupation == co ? Reaction::co_diffusion : Reaction::oxygen_diffusion;
+        else
+        {
+            static_assert(Process_::category == process::Category::desorption);
+            return occupation == co ? Reaction::oxidation : Reaction::oxygen_desorption;
+        }
     }
 }
