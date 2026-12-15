@@ -27,7 +27,15 @@ namespace study::dealloying::process
 
         bool is_candidate(auto const& source) const
         {
-            return Transition::is_candidate(source) and source.coordination() <= max_coordination;
+            const auto element{ source.element() };
+            return (element == first or ((element == rest) or ...))
+                and source.coordination() <= max_coordination;
+        }
+
+        void execute(std::span<lattice::Neighborhood const> sites,
+            microstate::IsElementMicrostate auto& crystal) const
+        {
+            crystal.set_occupation(sites[0], chemistry::Element::none);
         }
 
         std::string settings() const
@@ -67,7 +75,6 @@ namespace study::dealloying::process
     struct Diffusion : detail::DiffusionTransition<species...>::Type
     {
         using Transition = typename detail::DiffusionTransition<species...>::Type;
-        using Transition::is_candidate;
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
         static constexpr std::size_t slot_count{ 12 };
@@ -79,7 +86,17 @@ namespace study::dealloying::process
 
         bool is_candidate(auto const& source) const
         {
-            return Transition::is_candidate(source) and source.coordination() <= max_source_coordination;
+            if constexpr (sizeof...(species) == 0)
+                return source.is_occupied() and source.coordination() <= max_source_coordination;
+            else
+                return ((source.element() == species) or ...)
+                    and source.coordination() <= max_source_coordination;
+        }
+
+        bool is_candidate(kmc::event::Location const& location,
+            microstate::IsElementMicrostate auto const& crystal) const
+        {
+            return crystal.site(location.sites()[1]).is_vacant();
         }
 
         // A selected candidate can still be rejected by additional constraints.
@@ -98,6 +115,12 @@ namespace study::dealloying::process
             requires requires { kinetics.transition_paths(location, crystal); }
         {
             return kinetics.transition_paths(location, crystal);
+        }
+
+        void execute(std::span<lattice::Neighborhood const> sites,
+            microstate::IsElementMicrostate auto& crystal) const
+        {
+            crystal.exchange(sites[0], sites[1]);
         }
 
         std::string settings() const
