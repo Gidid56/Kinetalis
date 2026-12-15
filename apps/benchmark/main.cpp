@@ -83,7 +83,7 @@ namespace
             target_steps[Algorithm::kmc], target_steps[Algorithm::metropolis]);
     }
 
-    enum class Workload { minimal, analysis };
+    enum class Mode { minimal, analysis, memory };
 
     struct Measurement
     {
@@ -106,15 +106,16 @@ namespace
     };
 
     template <class Simulation_, class Factory_>
-    Measurement measure(typename Simulation_::Setup setup, Factory_ const& factory, Workload workload)
+    Measurement measure(typename Simulation_::Setup setup, Factory_ const& factory, Mode mode)
     {
         using Plan = simulation::AnalysisPlan<Simulation_>;
 
-        Plan plan = workload == Workload::minimal ? Plan{} : factory(std::filesystem::path{});
+        setup.policy = mode == Mode::memory ? Policy::memory : Policy::performance;
+        Plan plan = mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{};
         constexpr auto target{ target_steps[Simulation_::algorithm] };
         auto& timing{ plan.template add<simulation::limit::TimedSampling>().set_limit(target).set_start(target / 5) };
 
-        if (workload == Workload::analysis)
+        if (mode == Mode::analysis)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
                 simulation::Observables data;
                 observer.describe(data);
@@ -142,7 +143,7 @@ namespace
 
     using Samples = std::array<Measurement, measured_runs>;
 
-    void report(std::string_view study, std::string_view model, Workload workload, Policy policy,
+    void report(std::string_view study, std::string_view model, Mode mode,
         Samples const& samples)
     {
         Duration mean{};
@@ -158,8 +159,8 @@ namespace
         auto const& first{ samples.front() };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
 
-        std::println("{:<12} {:<24} {:<9} {:<12} {:>10} {:>21} {:>10.2f} {:>12.2f}",
-            study, model, magic_enum::enum_name(workload), magic_enum::enum_name(policy), first.sites,
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f}",
+            study, model, magic_enum::enum_name(mode), first.sites,
             std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
             100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
     }
@@ -170,38 +171,31 @@ namespace
         using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
         setup.seed = seed;
 
-        constexpr auto workloads{ magic_enum::enum_values<Workload>() };
-        constexpr auto policies = [] {
+        constexpr auto modes = [] {
             if constexpr (Simulation::algorithm == Algorithm::kmc)
-                return std::array{ Policy::performance, Policy::memory };
+                return magic_enum::enum_values<Mode>();
             else
-                return std::array{ Policy::performance };
+                return std::array{ Mode::minimal, Mode::analysis };
         }();
-        enums::array<Policy, enums::array<Workload, Samples>> samples{};
-        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
-
-        for (auto policy : policies)
+        enums::array<Mode, Samples> samples{};
+        for (std::size_t run{}; run < measured_runs; ++run)
         {
-            setup.policy = policy;
-            auto& results{ samples[policy] };
-            for (std::size_t run{}; run < measured_runs; ++run)
+            // Alternate order to reduce systematic thermal/frequency bias.
+            for (std::size_t offset{}; offset < modes.size(); ++offset)
             {
-                // Alternate workload order within each policy.
-                for (std::size_t offset{}; offset < workloads.size(); ++offset)
-                {
-                    const auto workload{ workloads[run % 2 == 0 ? offset : workloads.size() - 1 - offset] };
-                    results[workload][run] = measure<Simulation>(setup, factory, workload);
-                }
-
-                const auto& reference{ samples[Policy::performance][Workload::minimal].front() };
-                for (auto workload : workloads)
-                    if (not reference.same_trajectory(results[workload][run]))
-                        throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
+                const auto mode{ modes[run % 2 == 0 ? offset : modes.size() - 1 - offset] };
+                samples[mode][run] = measure<Simulation>(setup, factory, mode);
             }
 
-            for (auto workload : workloads)
-                report(study, label, workload, policy, results[workload]);
+            const auto& reference{ samples[Mode::minimal].front() };
+            for (auto mode : modes)
+                if (not reference.same_trajectory(samples[mode][run]))
+                    throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
         }
+
+        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
+        for (auto mode : modes)
+            report(study, label, mode, samples[mode]);
     }
 }
 
@@ -212,9 +206,9 @@ int main()
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
         report_environment();
         std::println("");
-        std::println("{:<12} {:<24} {:<9} {:<12} {:>10} {:>21} {:>10} {:>12}",
-            "Study", "Model", "Mode", "Policy", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
-        std::println("{}", std::string(117, '-'));
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
+            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(104, '-'));
 
         namespace dealloying = studies::dealloying;
         for (auto cells : { 25., 50., 100. })
