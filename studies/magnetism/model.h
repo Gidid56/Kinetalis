@@ -16,6 +16,8 @@
 
 namespace study::magnetism
 {
+    using namespace physics::unit::literals;
+
     template <class Hamiltonian_, class State_>
     concept IsFieldHamiltonianFor = microstate::IsSpinMicrostate<State_> and
         requires(Hamiltonian_ const& hamiltonian, State_ const& state,

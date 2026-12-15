@@ -87,9 +87,9 @@ namespace study::catalysis
 
         OxideKinetics& set(Parameters parameters)
         {
-            parameters.temperature.validate<physics::Domain::positive>();
-            parameters.co_pressure.validate<physics::Domain::non_negative>();
-            parameters.oxygen_pressure.validate<physics::Domain::non_negative>();
+            parameters.temperature.template validate<physics::Domain::positive>();
+            parameters.co_pressure.template validate<physics::Domain::non_negative>();
+            parameters.oxygen_pressure.template validate<physics::Domain::non_negative>();
             for (auto rate : parameters.co2_dissociation)
                 rate.validate();
             if (parameters.reference)
