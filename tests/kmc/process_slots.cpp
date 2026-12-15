@@ -342,15 +342,18 @@ namespace
             Processes<SiteProbe, OrderedProbe> processes;
             const auto source{lattice::Index{0}};
             const auto neighbors{lattice.geometry().neighbors(source)};
-            const auto record{processes.make_record(SiteProbe::slot_count, neighbors, lattice, 1)};
+            processes.visit(SiteProbe::slot_count, [&](auto const& process, SlotId slot, ProcessId id) {
+                const auto record{ kmc::make_record(process, slot, id, neighbors, lattice, 1) };
+                ut::expect(record.location().source() == source);
+                ut::expect(record.sites().size() == 2u);
+                ut::expect(record.sites()[1] == neighbors[0]);
+            });
 
-            ut::expect(record.location().source() == source);
-            ut::expect(record.sites().size() == 2u);
-            ut::expect(record.sites()[1] == neighbors[0]);
-
-            const auto single{processes.make_record(0, neighbors, lattice, 2)};
-            ut::expect(single.location().source() == source);
-            ut::expect(single.sites().size() == 1u);
+            processes.visit(0, [&](auto const& process, SlotId slot, ProcessId id) {
+                const auto single{ kmc::make_record(process, slot, id, neighbors, lattice, 2) };
+                ut::expect(single.location().source() == source);
+                ut::expect(single.sites().size() == 1u);
+            });
         };
 
         "source eligibility short-circuits across processes"_test = [] {

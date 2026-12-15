@@ -10,7 +10,6 @@
 #include <cstddef>
 #include <format>
 #include <functional>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -94,6 +93,16 @@ namespace kmc
             return process.is_rejected(location, microstate);
         else
             return false;
+    }
+
+    // The selected process has already been dispatched; retain its type for execution.
+    template <class Process_>
+    event::Record make_record(Process_ const& process, SlotId local_slot, ProcessId id,
+        lattice::Neighborhood const& source, auto const& microstate, RateClassKey class_key)
+    {
+        assert(is_slot_candidate(process, microstate.site(source.index()), local_slot));
+        const auto location{ slot_location<Process_>(source.index(), local_slot, source) };
+        return event::Record{ location, id, is_rejected(process, location, microstate), class_key };
     }
 
     // Radii are measured from the source of a stored event, including all
@@ -214,29 +223,6 @@ namespace kmc
         {
             visit_slot(slot, [&](auto index, SlotId local, ProcessId id) {
                 std::invoke(function, std::get<decltype(index)::value>(processes_), local, id);
-            });
-        }
-
-        event::Record make_record(SlotId slot, lattice::Neighborhood const& source,
-            auto const& microstate, RateClassKey class_key) const
-        {
-            std::optional<event::Record> record;
-            visit(slot, [&](auto const& process, SlotId local_slot, ProcessId id) {
-                using Process = std::remove_cvref_t<decltype(process)>;
-                assert(kmc::is_slot_candidate(process, microstate.site(source.index()), local_slot));
-                const auto location{ slot_location<Process>(source.index(), local_slot, source) };
-                const bool rejected{ kmc::is_rejected(process, location, microstate) };
-                record.emplace(location, id, rejected, class_key);
-            });
-            return std::move(*record);
-        }
-
-        // Processes may change primary state only at the resolved endpoints.
-        void execute(SlotId slot, std::span<lattice::Neighborhood const> sites,
-            auto& microstate) const
-        {
-            visit(slot, [&](auto const& process, SlotId, ProcessId) {
-                process.execute(sites, microstate);
             });
         }
 

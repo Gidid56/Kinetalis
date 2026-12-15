@@ -89,16 +89,20 @@ namespace
             constexpr lattice::Index source{ 7 };
 
             const lattice::Neighborhood neighbors{ source, {} };
-            auto first{ processes.make_record(0, neighbors, state, 1) };
-            auto second_slot{ processes.make_record(1, neighbors, state, 1) };
-            auto other{ processes.make_record(2, neighbors, state, 2) };
-            ut::expect(first.process == ProcessId{1});
-            ut::expect(second_slot.process == first.process);
-            ut::expect(other.process == ProcessId{2});
-            ut::expect(other.location().source() == source);
-            ut::expect(other.sites().size() == 1u);
             const std::array sites{ neighbors };
-            processes.execute(2, sites, state);
+            std::size_t visits{};
+            for (SlotId slot{}; slot < processes.slot_count; ++slot)
+                processes.visit(slot, [&](auto const& process, SlotId local, ProcessId id) {
+                    ++visits;
+                    const auto record{ kmc::make_record(process, local, id, neighbors, state,
+                        slot < 2 ? RateClassKey{1} : RateClassKey{2}) };
+                    ut::expect(record.process == (slot < 2 ? ProcessId{1} : ProcessId{2}));
+                    ut::expect(record.location().source() == source);
+                    ut::expect(record.sites().size() == 1u);
+                    if (slot == 2)
+                        process.execute(sites, state);
+                });
+            ut::expect(visits == processes.slot_count);
             ut::expect(state.changed == source);
         };
 

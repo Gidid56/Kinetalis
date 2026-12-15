@@ -46,32 +46,33 @@ namespace kmc
 
         auto const selection{ select_event_slot(total_rate) };
         const auto source{ microstate_.geometry().neighbors(selection.source) };
-        auto record{model_.processes().make_record(selection.slot, source,
-            microstate_, selection.class_key)};
+        model_.processes().visit(selection.slot, [&](auto const& process, SlotId slot, ProcessId id) {
+            const auto record{ kmc::make_record(process, slot, id, source, microstate_, selection.class_key) };
+            if (record.outcome == event::Outcome::accepted)
+            {
+                for (auto* observer : accepted)
+                    observer->observe_selected(record);
+                record_attempt(true);
 
-        if (record.outcome == event::Outcome::accepted)
-        {
-            for (auto* observer : accepted)
-                observer->observe_selected(record);
-            record_attempt(true);
+                execute_event(process, record, source);
 
-            execute_event(selection, record, source);
-
-            for (auto* observer : processed)
-                observer->observe_processed(record);
-        }
-        else if (record.outcome == event::Outcome::rejected)
-        {
-            for (auto* observer : rejected)
-                observer->observe_selected(record);
-            record_attempt(false);
-        }
+                for (auto* observer : processed)
+                    observer->observe_processed(record);
+            }
+            else if (record.outcome == event::Outcome::rejected)
+            {
+                for (auto* observer : rejected)
+                    observer->observe_selected(record);
+                record_attempt(false);
+            }
+        });
 
         return true;
     }
 
     template <class Model_, simulation::Policy policy_>
-    void Simulation<Model_, policy_>::execute_event(Selection const& selection, event::Record const& record,
+    template <class Process_>
+    void Simulation<Model_, policy_>::execute_event(Process_ const& process, event::Record const& record,
         lattice::Neighborhood const& source)
     {
         // The source is already resolved; acquire remaining accepted endpoints.
@@ -80,7 +81,7 @@ namespace kmc
         for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
             neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
         const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };
-        model_.processes().execute(selection.slot, resolved, microstate_);
+        process.execute(resolved, microstate_);
         update_affected_rates(resolved);
     }
 
