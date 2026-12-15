@@ -67,7 +67,6 @@ namespace study::dealloying::process
     struct Diffusion : detail::DiffusionTransition<species...>::Type
     {
         using Transition = typename detail::DiffusionTransition<species...>::Type;
-        using Transition::is_candidate;
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
         static constexpr std::size_t slot_count{ 12 };
@@ -80,6 +79,12 @@ namespace study::dealloying::process
         bool is_candidate(auto const& source) const
         {
             return Transition::is_candidate(source) and source.coordination() <= max_source_coordination;
+        }
+
+        bool is_candidate(kmc::event::Location const& location,
+            microstate::IsElementMicrostate auto const& crystal) const
+        {
+            return Transition::is_candidate(location, crystal);
         }
 
         // A selected candidate can still be rejected by additional constraints.
