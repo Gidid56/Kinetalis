@@ -22,7 +22,7 @@ cmake --build --preset build-tuhh-hpc-benchmark-release
 ./build/tuhh-hpc-benchmark-release/Release/bin/kinetalis_benchmark
 ~~~
 
-Use a Release build for performance comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; no viewer is required. The executable runs the complete suite and takes no runtime arguments. Modify `main.cpp` and rebuild to change the suite.
+Use a Release build for performance comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; no viewer is required. Run the executable without arguments to execute the complete suite. It launches itself internally to measure each repetition in a fresh process on Windows or Linux. Modify `main.cpp` and rebuild to change the suite.
 
 ## Workloads
 
@@ -44,7 +44,7 @@ The benchmark distinguishes three modes:
 
 KMC runs all three modes. Metropolis omits memory mode because it currently has no policy-dependent optimization. Compare memory with minimal to isolate the policy effect, and analysis with minimal to isolate analysis overhead. The frozen results cover all applicable modes using compile-time simulation specializations for KMC policies. Build the benchmark with the study analysis plans configured for the performance policy; memory mode instantiates its own simulation type.
 
-Each mode has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
+Each mode has three runs with identical initial seeds (1..8). Each repetition runs in a separate child process, sequentially; the parent collects the measurements and checks child exit status before reporting. The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
 
 ## Output
 
@@ -54,10 +54,11 @@ The header records software and build provenance, runtime hardware and sampling 
 
 | Metric | Definition |
 |---|---|
-| ns/step | Mean ± sample standard deviation of execution time per accepted KMC step or Metropolis attempt over the final 80% of each run, including in-loop scientific analysis. Geometry construction, initialization and callbacks outside the timed loop are excluded. |
+| ns/step | Mean ± sample standard deviation of execution time per accepted KMC step or Metropolis attempt over the final 80% of each run, including in-loop scientific analysis. Process startup, geometry construction, initialization and callbacks outside the timed loop are excluded. |
 | Reject (%) | Fraction of attempted transitions rejected over the entire run, in percent. |
-| RSS (B/site) | Largest sampled resident process memory across repetitions divided by the lattice site count, measured after execution while the simulation is alive. |
+| RSS (B/site) | Largest sampled resident child-process memory across repetitions divided by the lattice site count, measured after execution while the simulation is alive. |
+| RSS (MiB) | The same resident memory in absolute units. |
 
-RSS includes executable and library pages, geometry, simulation state, observers, allocator overhead and retained allocations from earlier cases. Small lattices therefore have large apparent per-site costs, and differences between sessions do not necessarily indicate model-specific memory regressions.
+RSS includes executable and library pages, geometry, simulation state, observers and allocator overhead. Process isolation eliminates retained allocations from preceding simulation runs, but small lattices still have large apparent per-site costs and small allocation differences may not be resolved by RSS. The frozen reference predates process isolation; its memory measurements are not directly comparable to isolated runs.
 
 Compare the same workload, hardware, compiler configuration and execution environment. Viewer timings are not directly comparable because they include synchronization and rendering.

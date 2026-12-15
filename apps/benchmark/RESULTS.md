@@ -1,6 +1,6 @@
 # Benchmark results
 
-Frozen reference measurements for Kinetalis, recorded on 15 December 2026 on TUHH `hpc3`. Source reference: [d78c31b](https://github.com/Gidid56/Kinetalis/commit/d78c31b480e6ff170c784469bf0cac04a1f2e04b) (branch head when the measurements were supplied; the executable's Git revision and dirty status were unavailable). Minimal and analysis use the compile-time performance policy; memory uses the compile-time memory policy without scientific observers.
+Frozen reference measurements for Kinetalis, recorded on 15 December 2026 on TUHH `hpc3`. Source reference: [d78c31b](https://github.com/Gidid56/Kinetalis/commit/d78c31b480e6ff170c784469bf0cac04a1f2e04b) (branch head when the measurements were supplied; the executable's Git revision and dirty status were unavailable). Minimal and analysis use the compile-time performance policy; memory uses the compile-time memory policy without scientific observers. These measurements precede process isolation and do not include the new absolute RSS column.
 
 ~~~text
 Kinetalis benchmark | 3 runs | mean +/- sample SD
