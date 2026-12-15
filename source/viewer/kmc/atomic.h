@@ -4,9 +4,12 @@
 #include "viewer/microstate/atomic_replay.h"
 #include "kmc/simulation.h"
 #include "kmc/event.h"
+#include "kmc/processes.h"
 #include "chemistry/atom.h"
 #include <algorithm>
 #include <concepts>
+#include <optional>
+#include <type_traits>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -76,12 +79,22 @@ namespace viewer::adapter
                 const auto element{source.element()};
                 const float radius{element == chemistry::Element::none
                     ? .06f : static_cast<float>((chemistry::Atom{element}.display_radius() / 1_nm).value())};
+                std::optional<lattice::Neighborhood> neighbors;
                 model.processes().for_each([&](auto const& process, auto, auto) {
+                    using Process = std::remove_cvref_t<decltype(process)>;
                     if (not process.is_candidate(source)) return;
+                    if constexpr (Process::slot_layout == ::kmc::SlotLayout::neighbor)
+                        if (not neighbors)
+                            neighbors = geometry.neighbors(index);
                     for (::kmc::SlotId slot{}; slot < process.slot_count; ++slot)
                     {
                         if (not ::kmc::has_slot(process, source, slot)) continue;
-                        auto const location{process.location(source, slot, state)};
+                        const auto location = [&] {
+                            if constexpr (Process::slot_layout == ::kmc::SlotLayout::neighbor)
+                                return ::kmc::slot_location<Process>(index, slot, *neighbors);
+                            else
+                                return ::kmc::slot_location<Process>(index, slot);
+                        }();
                         if (not ::kmc::is_location_candidate(process, location, state) or
                             ::kmc::is_rejected(process, location, state)) continue;
 
