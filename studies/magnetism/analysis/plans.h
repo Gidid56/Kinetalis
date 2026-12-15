@@ -13,8 +13,8 @@ namespace studies::magnetism::analysis::plans
     {
         AnalysisPlan<Model_> plan;
         plan.template add<simulation::Performance>(path);
-        plan.template add<metropolis::Energy>(path).set_resolution({1000, 1.0});
-        plan.template add<metropolis::Acceptance>(path).set_resolution({1000, 1.0});
+        plan.template add<metropolis::Energy>(path).set({1000, 1.0});
+        plan.template add<metropolis::Acceptance>(path).set({1000, 1.0});
         return plan;
     }
 
@@ -22,7 +22,7 @@ namespace studies::magnetism::analysis::plans
     AnalysisPlan<Model_> statistics(std::filesystem::path const& path)
     {
         auto plan = basic<Model_>(path);
-        plan.template add<Magnetization>(path).set_resolution({1000, 1.0});
+        plan.template add<Magnetization>(path).set({1000, 1.0});
         return plan;
     }
 }

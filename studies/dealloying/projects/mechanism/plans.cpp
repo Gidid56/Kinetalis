@@ -26,7 +26,7 @@ namespace studies::dealloying::projects::mechanism::plans
         using enum analysis::Regime::Condition;
 
         plan.add<analysis::Regime>(path)
-            .set_resolution({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
+            .set({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
             .set_save_lattice(false)
             .set_stop_conditions(porous | arrested)
             .set_marker_conditions(bifurcated)
@@ -62,7 +62,7 @@ namespace studies::dealloying::projects::mechanism::plans
         using enum kmc::event::Outcome;
         plan.add<kmc::observers::KineticStatistics>(path)
             .set_outcomes({ active, accepted })
-            .set_resolution(extent.resolution());
+            .set(extent.resolution());
 
         return plan;
     }
@@ -75,9 +75,9 @@ namespace studies::dealloying::projects::mechanism::plans
         regime.set_stop_conditions(analysis::Regime::Condition::none);
 
         // Detailed morphology histories are explicitly selected for this study.
-        plan.add<analysis::Phases>(path).set_resolution(regime.resolution());
-        plan.add<kmc::observers::Surface>(path).set_resolution(regime.resolution());
-        plan.add<analysis::EventFlux>(path).set_resolution(regime.resolution());
+        plan.add<analysis::Phases>(path).set(regime.resolution());
+        plan.add<kmc::observers::Surface>(path).set(regime.resolution());
+        plan.add<analysis::EventFlux>(path).set(regime.resolution());
 
         // Group kinetic-class activity without scanning all environments at each event.
         plan.add<kmc::observers::GroupedKineticActivity>(path);

@@ -113,7 +113,7 @@ namespace viewer
         {
             // Keep each scientific observer's configured resolution.
             plan_.template add<ProgressObserver>(*this)
-                .set_resolution({ 100, 1.05 });
+                .set({ 100, 1.05 });
             for (auto const& observer : plan_)
                 sources_.emplace(observer.get(), sources_.size());
 

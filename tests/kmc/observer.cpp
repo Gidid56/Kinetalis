@@ -105,7 +105,7 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             Probe probe;
-            probe.set_resolution({ 3, 1.0 });
+            probe.set({ 3, 1.0 });
             probe.observe_step(simulation, 0);
             probe.observe_step(simulation, 1);
             probe.observe_step(simulation, 2);
@@ -149,7 +149,7 @@ namespace
             ut::expect(ut::throws<std::logic_error>([&] { other.run(plan); }));
             ut::expect(other.step() == simulation::Step{});
             ut::expect(ut::throws<std::logic_error>([&] { plan.add<simulation::limit::Steps>().set_limit(9); }));
-            ut::expect(ut::throws<std::logic_error>([&] { plan.set_resolution({ 1, 1.0 }); }));
+            ut::expect(ut::throws<std::logic_error>([&] { plan.set({ 1, 1.0 }); }));
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
@@ -239,7 +239,7 @@ namespace
             struct Probe final : kmc::Observer<TestSimulation>
             {
                 explicit Probe(bool active, Resolution resolution)
-                    : active_{ active } { this->set_resolution(resolution); }
+                    : active_{ active } { this->set(resolution); }
 
                 std::string_view name() const override { return "dispatch-probe"; }
             private:

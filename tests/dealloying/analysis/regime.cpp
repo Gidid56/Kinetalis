@@ -101,10 +101,10 @@ namespace
                     setup.geometry->periodic_boundaries = periodic;
                     TestSimulation sim{setup}, minimal{setup}, selective{setup};
                     TestSimulation::AnalysisPlan plan, reference_plan, selective_plan;
-                    auto& phases{plan.add<Phases>().set_resolution({7, 1.0})};
-                    auto& surface{plan.add<kmc::observers::Surface>().set_resolution({7, 1.0})};
-                    auto& flux{plan.add<EventFlux>().set_resolution({7, 1.0})};
-                    auto& regime{plan.add<Regime>().set_resolution({7, 1.0})};
+                    auto& phases{plan.add<Phases>().set({7, 1.0})};
+                    auto& surface{plan.add<kmc::observers::Surface>().set({7, 1.0})};
+                    auto& flux{plan.add<EventFlux>().set({7, 1.0})};
+                    auto& regime{plan.add<Regime>().set({7, 1.0})};
                     auto configure = [passivation](Regime& observer) {
                         observer.set_marker_conditions(Condition::arrested | Condition::porous | Condition::bifurcated)
                             .set_threshold(Condition::arrested, 0.5)
@@ -115,7 +115,7 @@ namespace
                                 .set_threshold(Condition::passivated, 0.005);
                     };
                     configure(regime);
-                    auto& selective_regime{selective_plan.add<Regime>().set_resolution({7, 1.0})};
+                    auto& selective_regime{selective_plan.add<Regime>().set({7, 1.0})};
                     configure(selective_regime);
                     selective_plan.add<simulation::limit::Steps>().set_limit(40);
                     selective_plan.add<simulation::limit::Rejections>().set_limit(4096);
@@ -223,7 +223,7 @@ namespace
                 const auto destination{root / (history ? "history" : "outcome")};
                 TestSimulation sim{make_setup()};
                 TestSimulation::AnalysisPlan plan;
-                auto& regime{plan.add<Regime>(destination).set_resolution({2, 1.0})};
+                auto& regime{plan.add<Regime>(destination).set({2, 1.0})};
                 regime.set_save_pore_history(history);
                 plan.add<simulation::limit::Steps>().set_limit(4);
                 plan.add<simulation::limit::Rejections>().set_limit(4096);
@@ -291,7 +291,7 @@ namespace
                 auto& phases{ plan.add<Phases>() };
                 auto& history{ plan.add<ReferenceHistory>() };
                 auto& surface{plan.add<kmc::observers::Surface>()};
-                phases.set_resolution({1, 1.0});
+                phases.set({1, 1.0});
                 plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
                     if (&observer != &phases) return;
                     const auto& crystal{sim.microstate()};
@@ -356,7 +356,7 @@ namespace
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
             auto& flux{ plan.add<dealloying::analysis::EventFlux>() };
-            flux.set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+            flux.set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<simulation::limit::Steps>().set_limit(40);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
 
@@ -412,8 +412,8 @@ namespace
             TestSimulation simulation{make_setup()};
             TestSimulation minimal{make_setup()};
             TestSimulation::AnalysisPlan plan, reference_plan;
-            auto& direct{plan.add<DirectFlux>().set_resolution({7, 1.0})};
-            auto& flux{plan.add<dealloying::analysis::EventFlux>().set_resolution({7, 1.0})};
+            auto& direct{plan.add<DirectFlux>().set({7, 1.0})};
+            auto& flux{plan.add<dealloying::analysis::EventFlux>().set({7, 1.0})};
             plan.add<simulation::limit::Steps>().set_limit(100);
             reference_plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);

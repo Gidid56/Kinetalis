@@ -41,11 +41,11 @@ public:
         return data;
     }
 
-    void set_resolution(typename Observer::Resolution const& resolution)
+    void set(typename Observer::Resolution const& resolution)
     {
         require_created();
         for (auto& observer : observers_)
-            observer->set_resolution(resolution);
+            observer->set(resolution);
     }
 
     // The consumer is installed before execution and sees each completed

@@ -42,7 +42,7 @@ public:
 
     virtual ~Observer() = default;
 
-    auto& set_resolution(this auto& self, Resolution const& resolution)
+    auto& set(this auto& self, Resolution const& resolution)
     {
         validate(resolution);
         self.resolution_ = resolution;

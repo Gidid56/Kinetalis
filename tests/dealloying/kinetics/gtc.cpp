@@ -520,7 +520,7 @@ namespace
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
             simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
-            plan.add<GtcReferenceObserver>().set_target(12).set_resolution({1, 1.0});
+            plan.add<GtcReferenceObserver>().set_target(12).set({1, 1.0});
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
             ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
@@ -530,12 +530,12 @@ namespace
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
             simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
-            plan.add<GtcReferenceObserver>().set_target(8).set_resolution({1, 1.0});
+            plan.add<GtcReferenceObserver>().set_target(8).set({1, 1.0});
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             auto& grouped{plan.add<kmc::observers::GroupedKineticActivity>()};
             auto& detailed{plan.add<kmc::observers::KineticActivity>()};
-            grouped.set_resolution({1,1.0});
-            detailed.set_resolution({1,1.0});
+            grouped.set({1,1.0});
+            detailed.set({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
             ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
 

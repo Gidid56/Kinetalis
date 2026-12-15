@@ -58,8 +58,8 @@ namespace studies::dealloying::projects::monolayer
                 plan.add<kmc::observers::Time>(path);
                 plan.add<simulation::Performance>(path);
                 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
-                plan.set_resolution({1000,1.5});
-                plan.add<microstate::Recorder>(path, XYZ{}).set_resolution({10000,2.0});
+                plan.set({1000,1.5});
+                plan.add<microstate::Recorder>(path, XYZ{}).set({10000,2.0});
                 return plan;
             };
 

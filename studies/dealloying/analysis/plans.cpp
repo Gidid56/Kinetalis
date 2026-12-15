@@ -33,7 +33,7 @@ namespace studies::dealloying::analysis::plans
         plan.add<Phases>(path);
         plan.add<EventFlux>(path);
         plan.add<kmc::observers::Surface>(path);
-        plan.add<kmc::observers::KineticStatistics>(path).set_resolution(
+        plan.add<kmc::observers::KineticStatistics>(path).set(
             { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
         plan.add<kmc::observers::Composition>(path).set_elements(
             { chemistry::Element::Ag, chemistry::Element::Au });

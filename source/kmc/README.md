@@ -92,7 +92,7 @@ For example, a simple descriptor may contain event type, chemical element and lo
 using Kinetics = studies::dealloying::kinetics::LinearBondBreaking;
 
 Kinetics kinetics;
-kinetics.set_temperature(300_K);
+kinetics.set(300_K);
 kinetics.set_bond_energy(0.15_eV);
 ~~~
 
@@ -122,7 +122,7 @@ A setup bundles the model, geometry specification (`geometry`), physical initial
 auto setup = dealloying::setups::internal_cavity(
     0.10, 0.85_V, 300_K, 5_nm);
 
-setup.model.kinetics().set_temperature(350_K);
+setup.model.kinetics().set(350_K);
 ~~~
 
 Static dispatch keeps the model-specific event path independent of virtual process calls. Reusable observers are parameterized by the simulation type.
@@ -155,7 +155,7 @@ An analysis plan composes observers independently of the kinetic model. It may r
 simulation::AnalysisPlan<kmc::Simulation<dealloying::Model>> plan;
 
 plan.add<kmc::observers::Surface>("results")
-    .set_resolution({ 100, 1.2 });
+    .set({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");
 plan.add<simulation::limit::Steps>().set_limit(10000);

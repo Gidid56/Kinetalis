@@ -67,9 +67,9 @@ namespace studies::dealloying::projects::film_detachment
                      .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                 plan.add<analysis::Electrochemistry>(path);
                 plan.add<simulation::limit::Steps>().set_limit(steps);
-                plan.set_resolution({1000,1.5});
+                plan.set({1000,1.5});
                 if (snapshots)
-                    plan.add<microstate::Recorder>(path, XYZ{ .save_bulk = true }).set_resolution({1000,1.5});
+                    plan.add<microstate::Recorder>(path, XYZ{ .save_bulk = true }).set({1000,1.5});
                 return plan;
             };
 

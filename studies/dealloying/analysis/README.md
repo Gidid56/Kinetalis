@@ -43,7 +43,7 @@ Bifurcation is detected from the volume-equivalent radius divided by a nearest-n
 #include "dealloying/analysis/pore_extent.h"
 
 auto& extent = plan.add<studies::dealloying::analysis::PoreExtent>("results");
-extent.set_resolution({100, 1.05});
+extent.set({100, 1.05});
 ~~~
 
 Eight support distances along signed FCC {111} normals track a pore initialized from a single vacancy. Their mean represents the directional half-width of the pore. The observer requires an aligned fully periodic FCC box and marks measurements invalid after boundary contact.
