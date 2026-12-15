@@ -44,7 +44,9 @@ This example studies an initially single-vacancy cavity in a small periodic allo
 The model is defined by combining the physical microstate, process collection and a kinetic law:
 
 ~~~cpp
-using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
+using Processes = kmc::Processes<
+    process::Dissolution<chemistry::Element::Ag>,
+    process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>>;
 using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 

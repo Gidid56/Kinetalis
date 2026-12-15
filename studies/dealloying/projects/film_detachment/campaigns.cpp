@@ -48,7 +48,7 @@ namespace study::dealloying::project::film_detachment
                 }) };
             setup.model.kinetics().set(kinetics::parameters::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
-            setup.model.processes().get<process::Dissolution>().max_coordination = 9;
+            setup.model.processes().get<process::Dissolution<chemistry::Element::Ag>>().max_coordination = 9;
             setup.name = std::format("film; side = {:nm}; height = {:nm}; substrate = {:nm}; profile = {}",
                 side, height, base, magic_enum::enum_name(profile));
             if (profile == Profile::exponential)

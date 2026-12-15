@@ -19,7 +19,7 @@ namespace
             auto base_setup{ make_setup() };
             using Kinetics = study::dealloying::kinetics::CompositionDependent;
             using C = Kinetics::Microstate;
-            using CompositionModel = kmc::Model<C, Kinetics, kmc::Processes<study::dealloying::process::Dissolution, study::dealloying::process::Diffusion>>;
+            using CompositionModel = kmc::Model<C, Kinetics, study::dealloying::Processes>;
             simulation::Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;

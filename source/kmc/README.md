@@ -107,7 +107,9 @@ A concrete model combines a physical microstate type, a kinetic law and a compil
 ~~~cpp
 using namespace study::dealloying;
 
-using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
+using Processes = kmc::Processes<
+    process::Dissolution<chemistry::Element::Ag>,
+    process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>>;
 using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 using Setup = simulation::Setup<Model>;
 ~~~

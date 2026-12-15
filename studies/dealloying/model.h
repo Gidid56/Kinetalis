@@ -8,7 +8,9 @@
 
 namespace study::dealloying
 {
-    using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
+    using Processes = kmc::Processes<
+        process::Dissolution<chemistry::Element::Ag>,
+        process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>>;
     using BaseModel = kmc::Model<kinetics::LinearBondBreaking::Microstate,
         kinetics::LinearBondBreaking, Processes>;
 

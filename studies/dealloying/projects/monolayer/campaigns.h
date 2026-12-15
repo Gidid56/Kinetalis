@@ -6,7 +6,7 @@
 
 namespace study::dealloying::project::monolayer
 {
-    struct Dissolution : process::Dissolution
+    struct Dissolution : process::Dissolution<chemistry::Element::Ag>
     {
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
         Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
@@ -14,16 +14,16 @@ namespace study::dealloying::project::monolayer
         bool is_candidate(auto const& site) const
         {
             return setup::is_monolayer_site(site, spacing) and
-                process::Dissolution::is_candidate(site);
+                process::Dissolution<chemistry::Element::Ag>::is_candidate(site);
         }
 
         std::string settings() const
         {
-            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
+            return process::Dissolution<chemistry::Element::Ag>::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
-    struct Diffusion : process::Diffusion
+    struct Diffusion : process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>
     {
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
         Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
@@ -31,18 +31,18 @@ namespace study::dealloying::project::monolayer
         bool is_candidate(auto const& site) const
         {
             return setup::is_monolayer_site(site, spacing) and
-                process::Diffusion::is_candidate(site);
+                process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>::is_candidate(site);
         }
 
         bool is_candidate(kmc::event::Location const& location, microstate::IsElementMicrostate auto const& crystal) const
         {
             return setup::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
-                process::Diffusion::is_candidate(location, crystal);
+                process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>::is_candidate(location, crystal);
         }
 
         std::string settings() const
         {
-            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
+            return process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 

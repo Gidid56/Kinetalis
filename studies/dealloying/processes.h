@@ -14,33 +14,40 @@
 
 namespace study::dealloying::process
 {
-    struct Dissolution : kmc::transition::AnyRemoval<chemistry::Element>
+    template <chemistry::Element first, chemistry::Element... rest>
+    requires kmc::transition::IsSpeciesSet<first, rest...>
+    struct Dissolution : kmc::transition::Removal<first, rest...>
     {
+        using Transition = kmc::transition::Removal<first, rest...>;
         static constexpr auto category = Event::dissolution;
         static constexpr std::string_view name{ "dissolution" };
         static constexpr std::size_t invalidation_hops{ 1 };
 
-        chemistry::Element element{ chemistry::Element::Ag };
         Coordination max_coordination{ 11 };
 
         bool is_candidate(auto const& source) const
         {
-            return source.element() == element and source.coordination() <= max_coordination;
+            return Transition::is_candidate(source) and source.coordination() <= max_coordination;
         }
 
         std::string settings() const
         {
+            std::string elements{ std::format("{}", first) };
+            ((elements += std::format(", {}", rest)), ...);
             return std::format(
-                "element = {}\n"
+                "{} = {}\n"
                 "max_coordination = {}",
-                element,
+                sizeof...(rest) == 0 ? "element" : "elements",
+                elements,
                 max_coordination);
         }
     };
 
-    struct Diffusion : kmc::transition::AnyDiffusion<chemistry::Element>
+    template <chemistry::Element first, chemistry::Element... rest>
+    requires kmc::transition::IsSpeciesSet<first, rest...>
+    struct Diffusion : kmc::transition::Diffusion<first, rest...>
     {
-        using Transition = kmc::transition::AnyDiffusion<chemistry::Element>;
+        using Transition = kmc::transition::Diffusion<first, rest...>;
         using Transition::is_candidate;
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
@@ -76,10 +83,14 @@ namespace study::dealloying::process
 
         std::string settings() const
         {
+            std::string elements{ std::format("{}", first) };
+            ((elements += std::format(", {}", rest)), ...);
             return std::format(
+                "elements = {}\n"
                 "allow_isolated_atom_diffusion = {}\n"
                 "max_source_coordination = {}\n"
                 "min_target_coordination = {}",
+                elements,
                 allow_isolated_atom_diffusion,
                 max_source_coordination,
                 min_target_coordination);
