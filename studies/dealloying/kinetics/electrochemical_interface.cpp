@@ -18,6 +18,10 @@ using study::dealloying::Coordination;
 using chemistry::Element;
 using namespace study::dealloying::kinetics;
 
+ElectrochemicalInterface::ElectrochemicalInterface()
+    : potential_{ rate_law::tst.reference_potential }, electrochemical_parameters_{ rate_law::tst }
+{}
+
 void ElectrochemicalInterface::validate(Parameters const& parameters)
 {
     parameters.solvation_energy.validate<physics::Domain::positive>();

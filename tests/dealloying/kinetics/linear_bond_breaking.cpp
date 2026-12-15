@@ -77,6 +77,27 @@ namespace
             ut::expect(ut::eq(keys.size() + 1, model.number_keys()));
         };
 
+        "electrochemical parameters are independent of the calibrated TST preset"_test = [] {
+            constexpr kinetics::ElectrochemicalInterface::Parameters uncalibrated{};
+            static_assert(uncalibrated.reference_potential == ElectricPotential{});
+            static_assert(uncalibrated.solvation_energy == Energy{});
+            static_assert(uncalibrated.charge_transfer_coefficient == physics::Fraction{});
+
+            constexpr auto tst{ kinetics::rate_law::tst };
+            static_assert(tst.reference_potential == 0.535737863990985_V);
+            static_assert(tst.solvation_energy == 0.75_eV);
+            static_assert(tst.charge_transfer_coefficient == 1);
+            static_assert(tst.clamp_activation_energy);
+            kinetics::LinearBondBreaking model;
+            auto const& parameters{ model.electrochemical_parameters() };
+            ut::expect(parameters.reference_potential == tst.reference_potential);
+            ut::expect(parameters.solvation_energy == tst.solvation_energy);
+            ut::expect(parameters.charge_transfer_coefficient == tst.charge_transfer_coefficient);
+            ut::expect(model.potential() == tst.reference_potential);
+            for (auto const& prefactor : tst.prefactors)
+                ut::expect(not prefactor.has_value());
+        };
+
         "default TST rates retain the original formula"_test = [] {
             kinetics::LinearBondBreaking model;
             for (auto temperature : { 250_K, 300_K, 350_K })

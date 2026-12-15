@@ -24,15 +24,16 @@ namespace study::dealloying::kinetics
         static constexpr auto standard_concentration{ 1_mol / 1_l };
         struct Parameters
         {
-            ElectricPotential reference_potential{ 0.535737863990985_V };
-            Energy solvation_energy{ 0.75_eV };
-            Fraction charge_transfer_coefficient{ 1 };
+            ElectricPotential reference_potential{};
+            Energy solvation_energy{};
+            Fraction charge_transfer_coefficient{};
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
             enums::array<Event, std::optional<Rate>> prefactors{};
         };
 
+        ElectrochemicalInterface();
         static void validate(Parameters const&);
 
         auto& set_potential(this auto& self, ElectricPotential potential)
@@ -70,14 +71,19 @@ namespace study::dealloying::kinetics
         Fraction transmission_coefficient(Event, chemistry::Element) const;
         Energy activation_gibbs_energy(Event, Energy) const;
 
-        ElectricPotential potential_{ Parameters{}.reference_potential };
+        ElectricPotential potential_{};
         MolarConcentration concentration_{ standard_concentration };
         Parameters electrochemical_parameters_{};
     };
 
     namespace rate_law
     {
-        inline constexpr ElectrochemicalInterface::Parameters tst{};
+        inline constexpr ElectrochemicalInterface::Parameters tst{
+            .reference_potential = 0.535737863990985_V,
+            .solvation_energy = 0.75_eV,
+            .charge_transfer_coefficient = 1,
+            .clamp_activation_energy = true,
+        };
 
         inline constexpr auto erlebacher = [] {
             auto parameters{ tst };
