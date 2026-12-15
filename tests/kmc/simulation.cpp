@@ -560,21 +560,19 @@ namespace
             using LocationModel = Model<Elements, LocationKinetics, TestProcesses>;
             kmc::Simulation<LocationModel> reference{ make_setup<LocationKinetics>() };
             using ExactModel = Model<Elements, ExactKinetics, TestProcesses>;
-            using ExactSimulation = kmc::Simulation<ExactModel>;
-            auto setup{ make_setup<ExactKinetics>() };
-            setup.policy = simulation::Policy::memory;
-            ExactSimulation optimized{ setup };
+            using ExactSimulation = kmc::Simulation<ExactModel, simulation::Policy::memory>;
+            ExactSimulation optimized{ make_setup<ExactKinetics>() };
             static_assert(ExactSimulation::slot_storage_bytes_per_site == 3 * sizeof(RateClassKey));
-            ut::expect(optimized.site_rate_cache_bytes_per_site() == 0u);
+            static_assert(ExactSimulation::site_rate_cache_bytes_per_site == 0u);
             static_assert(kmc::Simulation<LocationModel>::slot_storage_bytes_per_site == 13 * sizeof(RateClassKey));
-            ut::expect(reference.site_rate_cache_bytes_per_site() == sizeof(Rate));
+            static_assert(kmc::Simulation<LocationModel>::site_rate_cache_bytes_per_site == sizeof(Rate));
             expect_same_state(reference, optimized);
 
             simulation::AnalysisPlan<kmc::Simulation<LocationModel>> reference_plan;
             reference_plan.template add<simulation::limit::Steps>().set_limit(40);
             reference_plan.template add<simulation::limit::Rejections>().set_limit(4096);
             reference_plan.template add<TrackClassCounts>();
-            simulation::AnalysisPlan<kmc::Simulation<ExactModel>> optimized_plan;
+            ExactSimulation::AnalysisPlan optimized_plan;
             optimized_plan.add<simulation::limit::Steps>().set_limit(40);
             optimized_plan.add<simulation::limit::Rejections>().set_limit(4096);
             optimized_plan.add<TrackClassCounts>();
@@ -588,26 +586,29 @@ namespace
 
         "site rate caching is optional and preserves seeded trajectories"_test = [] {
             auto compare = []<class Kinetics_>() {
-                using Simulation = kmc::Simulation<Model<Elements, Kinetics_, TestProcesses>>;
+                using PhysicalModel = Model<Elements, Kinetics_, TestProcesses>;
+                using Cached = kmc::Simulation<PhysicalModel, simulation::Policy::performance>;
+                using Uncached = kmc::Simulation<PhysicalModel, simulation::Policy::memory>;
+                static_assert(Cached::policy == simulation::Policy::performance);
+                static_assert(Uncached::policy == simulation::Policy::memory);
+                static_assert(Cached::site_rate_cache_bytes_per_site == sizeof(Rate));
+                static_assert(Uncached::site_rate_cache_bytes_per_site == 0u);
+                static_assert(Cached::slot_storage_bytes_per_site == Uncached::slot_storage_bytes_per_site);
+
                 auto setup{make_setup<Kinetics_>()};
                 auto geometry{setup.create_geometry()};
-                Simulation cached{setup, geometry};
-                setup.policy = simulation::Policy::memory;
-                Simulation uncached{setup, geometry};
-                ut::expect(cached.policy() == simulation::Policy::performance);
-                ut::expect(uncached.policy() == simulation::Policy::memory);
-                ut::expect(cached.site_rate_cache_bytes_per_site() == sizeof(Rate));
-                ut::expect(uncached.site_rate_cache_bytes_per_site() == 0u);
+                Cached cached{setup, geometry};
+                Uncached uncached{setup, geometry};
                 expect_same_state(cached, uncached);
 
                 for (simulation::Step target : { simulation::Step{1}, simulation::Step{20}, simulation::Step{120} })
                 {
-                    typename Simulation::AnalysisPlan cached_plan;
+                    typename Cached::AnalysisPlan cached_plan;
                     cached_plan.template add<simulation::limit::Steps>().set_limit(target);
                     cached_plan.template add<simulation::limit::Rejections>().set_limit(4096);
                     cached_plan.template add<TrackClassCounts>();
 
-                    typename Simulation::AnalysisPlan uncached_plan;
+                    typename Uncached::AnalysisPlan uncached_plan;
                     uncached_plan.template add<simulation::limit::Steps>().set_limit(target);
                     uncached_plan.template add<simulation::limit::Rejections>().set_limit(4096);
                     uncached_plan.template add<TrackClassCounts>();
@@ -753,7 +754,7 @@ namespace
             auto geometry{setup.create_geometry()};
             TestSimulation reference{setup, geometry};
             CompactSimulation compact{make_setup<CompactKinetics>(), geometry};
-            ut::expect(compact.site_rate_cache_bytes_per_site() == sizeof(Rate));
+            static_assert(CompactSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
             expect_same_state(reference, compact);
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> reference_plan;

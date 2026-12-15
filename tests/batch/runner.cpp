@@ -57,8 +57,6 @@ namespace
                 {
                     auto setup = make_batch_setup();
                     setup.name = "setup, " + std::to_string(i);
-                    if (i == 1)
-                        setup.policy = simulation::Policy::memory;
                     campaign.setups.push_back(std::move(setup));
                 }
                 batch::campaign::Base const& base{ campaign };
@@ -91,7 +89,7 @@ namespace
                 for (std::size_t i{}; i < 3; ++i)
                 {
                     ut::expect(descriptions[i + 1][1] == ("setup, " + std::to_string(i)));
-                    ut::expect(descriptions[i + 1][2] == (i == 1 ? "memory" : "performance"));
+                    ut::expect(descriptions[i + 1][2] == "performance");
                 }
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);

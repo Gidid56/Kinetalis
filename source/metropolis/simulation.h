@@ -27,7 +27,7 @@ namespace metropolis
         using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
 
         explicit Simulation(Setup const& setup, lattice::SharedGeometry geometry = {})
-            : simulation::Base{ setup.seed, setup.policy },
+            : simulation::Base{ setup.seed },
               microstate_{ setup.create_microstate(rng_, std::move(geometry)) },
               model_{ setup.model }
         {

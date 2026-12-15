@@ -76,11 +76,10 @@ public:
     }
 
     RNG const& rng() const noexcept { return rng_; }
-    Policy policy() const noexcept { return policy_; }
+    static constexpr auto policy{ Policy::performance };
 
 protected:
-    explicit Base(std::optional<Seed> seed, Policy policy = Policy::performance)
-        : rng_{ seed }, policy_{ policy } {}
+    explicit Base(std::optional<Seed> seed) : rng_{ seed } {}
 
     simulation::RNG rng_;
 
@@ -106,7 +105,6 @@ protected:
     }
 
 private:
-    Policy policy_;
     Step step_{}, rejections_{}, consecutive_rejections_{};
     utility::Timer timer_;
 };

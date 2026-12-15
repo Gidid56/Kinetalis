@@ -40,7 +40,7 @@ namespace kmc
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_ = simulation::Policy::performance>
     class Simulation;
 
     class EventObserver;

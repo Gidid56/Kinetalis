@@ -183,12 +183,13 @@ namespace kmc
         }
     };
 
-    template <class Model_, class Processes_ = typename Model_::Processes>
+    template <class Model_, simulation::Policy policy_ = simulation::Policy::performance,
+        class Processes_ = typename Model_::Processes>
     class SlotStorage;
 
     // One vector of typed site records per process, plus optional cached site rates.
-    template <class Model_, class... ProcessesPack_>
-    class SlotStorage<Model_, Processes<ProcessesPack_...>>
+    template <class Model_, simulation::Policy policy_, class... ProcessesPack_>
+    class SlotStorage<Model_, policy_, Processes<ProcessesPack_...>>
     {
         using Key = typename Model_::Kinetics::SlotKey;
 
@@ -212,16 +213,14 @@ namespace kmc
 
     public:
         static constexpr std::size_t bytes_per_site{ (sizeof(Record<ProcessesPack_>) + ... + std::size_t{}) };
-        bool caches_site_rates() const noexcept { return not site_rates_.empty(); }
-        std::size_t site_rate_cache_bytes_per_site() const noexcept { return caches_site_rates() ? sizeof(Rate) : 0; }
+        static constexpr bool caches_site_rates{ policy_ == simulation::Policy::performance };
+        static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
 
-        void resize(std::size_t site_count, simulation::Policy policy = simulation::Policy::performance)
+        void resize(std::size_t site_count)
         {
             std::apply([&](auto&... storage) { (storage.sites.resize(site_count), ...); }, processes_);
-            if (policy == simulation::Policy::performance)
+            if constexpr (caches_site_rates)
                 site_rates_.resize(site_count);
-            else
-                Rates{}.swap(site_rates_);
         }
 
         template <class Process_>
@@ -232,7 +231,7 @@ namespace kmc
 
         Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
         {
-            if (caches_site_rates())
+            if constexpr (caches_site_rates)
                 return site_rates_[index];
             else
                 return calculate_rate(index, classes);
@@ -248,7 +247,7 @@ namespace kmc
 
         void cache_rate(lattice::Index index, Rate rate)
         {
-            if (caches_site_rates())
+            if constexpr (caches_site_rates)
                 site_rates_[index] = rate;
         }
 

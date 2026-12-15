@@ -26,11 +26,12 @@
 
 #include <stop_token>
 
-template <class Model_>
+template <class Model_, simulation::Policy policy_>
 class kmc::Simulation final : public simulation::Base
 {
 public:
     static constexpr auto algorithm{ simulation::Algorithm::kmc };
+    static constexpr auto policy{ policy_ };
     static constexpr std::string_view algorithm_name{"KMC"};
     using Model = Model_;
     using EventObserver = kmc::EventObserver;
@@ -66,9 +67,9 @@ public:
     // The model and rate tree are coupled to the stored event classes.
     Model const& model() const noexcept { return model_; }
     kmc::rate_tree::Interface const& rate_tree() const noexcept { return *rate_tree_; }
-    static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<Model>::bytes_per_site };
-    bool caches_site_rates() const noexcept { return slot_storage_.caches_site_rates(); }
-    std::size_t site_rate_cache_bytes_per_site() const noexcept { return slot_storage_.site_rate_cache_bytes_per_site(); }
+    static constexpr std::size_t slot_storage_bytes_per_site{ SlotStorage<Model, policy>::bytes_per_site };
+    static constexpr bool caches_site_rates{ SlotStorage<Model, policy>::caches_site_rates };
+    static constexpr std::size_t site_rate_cache_bytes_per_site{ SlotStorage<Model, policy>::site_rate_cache_bytes_per_site };
     RateClassKey slot_class_key(lattice::Index index, SlotId slot) const noexcept
     {
         return slot_storage_.key(index, slot);
@@ -172,7 +173,7 @@ private:
     Microstate microstate_;
     Model model_;
     std::unique_ptr<rate_tree::Interface> rate_tree_;
-    SlotStorage<Model> slot_storage_;
+    SlotStorage<Model, policy> slot_storage_;
     AffectedSites affected_sites_;
     AffectedBlocks affected_blocks_;
     std::vector<bool> source_eligible_;

@@ -18,7 +18,8 @@ namespace studies::dealloying
     };
 
     using Setup = simulation::Setup<Model>;
-    using Simulation = kmc::Simulation<Model>;
+    inline constexpr auto policy{ simulation::Policy::performance };
+    using Simulation = kmc::Simulation<Model, policy>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Campaign = batch::Campaign<Simulation>;
 }

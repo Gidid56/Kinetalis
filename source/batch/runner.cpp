@@ -150,7 +150,7 @@ namespace batch
                 "{},{},{}\n",
                 index,
                 csv::Table::encode_field(campaign.setup_name(index)),
-                magic_enum::enum_name(campaign.setup_policy(index)));
+                magic_enum::enum_name(campaign.policy()));
 
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }

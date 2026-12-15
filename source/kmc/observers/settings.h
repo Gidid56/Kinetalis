@@ -30,7 +30,7 @@ namespace kmc::observers
             utility::file::write<utility::file::Type::txt>(root_ / "processes", kmc.process_settings());
             utility::file::write<utility::file::Type::txt>(root_ / "provenance", utility::process::build_info());
             utility::file::write<utility::file::Type::txt>(root_ / "simulation",
-                std::format("policy = {}\n", magic_enum::enum_name(kmc.policy())));
+                std::format("policy = {}\n", magic_enum::enum_name(Simulation_::policy)));
         }
         std::filesystem::path root_;
     };

@@ -13,9 +13,9 @@
 
 namespace kmc
 {
-    template <class Model_>
-    Simulation<Model_>::Simulation(Setup const& setup, lattice::SharedGeometry geometry)
-        : simulation::Base{ setup.seed, setup.policy },
+    template <class Model_, simulation::Policy policy_>
+    Simulation<Model_, policy_>::Simulation(Setup const& setup, lattice::SharedGeometry geometry)
+        : simulation::Base{ setup.seed },
           microstate_{ setup.create_microstate(rng_, std::move(geometry)) },
           model_{ setup.model }
     {
@@ -24,15 +24,15 @@ namespace kmc
         source_eligible_.resize(site_count);
         affected_sites_.resize(site_count);
         affected_blocks_.resize(site_count);
-        slot_storage_.resize(site_count, setup.policy);
+        slot_storage_.resize(site_count);
         model_.kinetics().resize_classes(model_.kinetics().number_keys());
         populations_.resize(model_.kinetics().kinetic_classes().size());
 
         update_all_rates();
     }
 
-    template <class Model_>
-    bool Simulation<Model_>::iterate(std::span<EventObserver* const> accepted,
+    template <class Model_, simulation::Policy policy_>
+    bool Simulation<Model_, policy_>::iterate(std::span<EventObserver* const> accepted,
         std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
@@ -70,8 +70,8 @@ namespace kmc
         return true;
     }
 
-    template <class Model_>
-    void Simulation<Model_>::execute_event(Selection const& selection, event::Record const& record,
+    template <class Model_, simulation::Policy policy_>
+    void Simulation<Model_, policy_>::execute_event(Selection const& selection, event::Record const& record,
         std::optional<lattice::NeighborRange> const& source_neighbors)
     {
         // Resolve immutable stencils only for accepted event endpoints.
@@ -94,9 +94,9 @@ namespace kmc
         }
     }
 
-    template <class Model_>
-    typename Simulation<Model_>::Selection
-    Simulation<Model_>::select_event_slot(Rate total_rate)
+    template <class Model_, simulation::Policy policy_>
+    typename Simulation<Model_, policy_>::Selection
+    Simulation<Model_, policy_>::select_event_slot(Rate total_rate)
     {
         Rate selected_rate{ total_rate * rng_.fraction() };
         const auto block{ rate_tree_->index(selected_rate) };
@@ -111,8 +111,8 @@ namespace kmc
         return { site_index, selected.slot, selected.key };
     }
 
-    template <class Model_>
-    void Simulation<Model_>::update_affected_rates(event::Record const& record,
+    template <class Model_, simulation::Policy policy_>
+    void Simulation<Model_, policy_>::update_affected_rates(event::Record const& record,
         std::span<lattice::NeighborRange const> neighborhoods)
     {
         populations_.begin_event();
@@ -123,8 +123,8 @@ namespace kmc
         populations_.finish_event();
     }
 
-    template <class Model_>
-    void Simulation<Model_>::update_affected_sites(std::span<lattice::Index const> sites,
+    template <class Model_, simulation::Policy policy_>
+    void Simulation<Model_, policy_>::update_affected_sites(std::span<lattice::Index const> sites,
         std::span<lattice::NeighborRange const> neighborhoods)
     {
         auto update_site = [&]<std::size_t shell>(lattice::Index site) {
@@ -142,9 +142,9 @@ namespace kmc
             partial_invalidation>(sites, neighborhoods, microstate_.geometry(), update_site);
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
-    void Simulation<Model_>::update_site_rate(lattice::Index index,
+    void Simulation<Model_, policy_>::update_site_rate(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
         const auto old_rate{ site_rate(index) };
@@ -156,9 +156,9 @@ namespace kmc
             affected_sites_.release(index);
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
-    Rate Simulation<Model_>::update_site_classes(lattice::Index index,
+    Rate Simulation<Model_, policy_>::update_site_classes(lattice::Index index,
         std::optional<lattice::NeighborRange> neighbors)
     {
         const auto site{ microstate_.site(index) };
@@ -211,9 +211,9 @@ namespace kmc
         return total;
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
-    Rate Simulation<Model_>::update_slots(Process_ const& process, ProcessId id,
+    Rate Simulation<Model_, policy_>::update_slots(Process_ const& process, ProcessId id,
         Site_ const& source, lattice::Index index, lattice::NeighborRange neighbors,
         std::uint64_t dirty_slots)
     {
@@ -250,9 +250,9 @@ namespace kmc
         return current.rate(model_.kinetics().kinetic_classes());
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
-    Rate Simulation<Model_>::rebuild_slots(Process_ const& process, ProcessId id,
+    Rate Simulation<Model_, policy_>::rebuild_slots(Process_ const& process, ProcessId id,
         Site_ const& source, lattice::Index index, bool eligible, bool was_eligible,
         std::optional<lattice::NeighborRange>& neighbors)
     {
@@ -296,9 +296,9 @@ namespace kmc
         return rate;
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
-    RateClassKey Simulation<Model_>::classify(
+    RateClassKey Simulation<Model_, policy_>::classify(
         Process_ const& process, ProcessId id, Site_ const& source,
         event::Location const& location, RateClassKey& source_key)
     {
@@ -317,8 +317,8 @@ namespace kmc
             return register_class(id, kinetics.classify(process, location, microstate_));
     }
 
-    template <class Model_>
-    void Simulation<Model_>::configure_class_counts(ClassCountSelection const& enabled)
+    template <class Model_, simulation::Policy policy_>
+    void Simulation<Model_, policy_>::configure_class_counts(ClassCountSelection const& enabled)
     {
         if (not populations_.configure(enabled) or not populations_.enabled())
             return;
@@ -339,17 +339,17 @@ namespace kmc
         }
     }
 
-    template <class Model_>
-    Rate Simulation<Model_>::site_rate(lattice::Index index) const
+    template <class Model_, simulation::Policy policy_>
+    Rate Simulation<Model_, policy_>::site_rate(lattice::Index index) const
     {
-        if (not caches_site_rates())
+        if constexpr (not caches_site_rates)
             if (not source_eligible_[index])
                 return {};
         return slot_storage_.rate(index, model_.kinetics().kinetic_classes());
     }
 
-    template <class Model_>
-    Rate Simulation<Model_>::block_rate(lattice::Index index) const
+    template <class Model_, simulation::Policy policy_>
+    Rate Simulation<Model_, policy_>::block_rate(lattice::Index index) const
     {
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
 
@@ -361,9 +361,9 @@ namespace kmc
         return total;
     }
 
-    template <class Model_>
+    template <class Model_, simulation::Policy policy_>
     template <class Descriptor_>
-    RateClassKey Simulation<Model_>::register_class(
+    RateClassKey Simulation<Model_, policy_>::register_class(
         ProcessId id, Descriptor_ const& descriptor)
     {
         auto& kinetics{ model_.kinetics() };
@@ -389,8 +389,8 @@ namespace kmc
         }
     }
 
-    template <class Model_>
-    void Simulation<Model_>::update_all_rates()
+    template <class Model_, simulation::Policy policy_>
+    void Simulation<Model_, policy_>::update_all_rates()
     {
         auto& kinetics{ model_.kinetics() };
         kinetics.refresh_rates();
