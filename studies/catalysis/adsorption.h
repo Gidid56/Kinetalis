@@ -90,7 +90,7 @@ namespace study::catalysis
     };
 
 
-    using AdsorptionProcesses = kmc::Processes<process::COAdsorption, process::CODesorption>;
+    using AdsorptionProcesses = kmc::Processes<process::Insertion<co>, process::Removal<co>>;
     using AdsorptionModel = kmc::Model<Microstate, AdsorptionKinetics, AdsorptionProcesses>;
     using AdsorptionSimulation = kmc::Simulation<AdsorptionModel>;
     using AdsorptionSetup = simulation::Setup<AdsorptionModel>;

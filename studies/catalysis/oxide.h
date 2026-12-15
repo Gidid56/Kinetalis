@@ -24,9 +24,9 @@ namespace study::catalysis
         };
 
         template <std::size_t n>
-        using OxideProcesses = kmc::Processes<COAdsorption, CODesorption,
-            PairProcess<OxygenAdsorption, n>, PairProcess<OxygenDesorption, n>,
-            PairProcess<Oxidation, n>, PairProcess<CO2Adsorption, n>,
+        using OxideProcesses = kmc::Processes<Insertion<co>, Removal<co>,
+            PairProcess<PairInsertion<oxygen, oxygen>, n>, PairProcess<PairRemoval<oxygen, oxygen>, n>,
+            PairProcess<PairRemoval<co, oxygen>, n>, PairProcess<PairInsertion<co, oxygen>, n>,
             PairProcess<Diffusion<co, oxygen>, n>>;
     }
 

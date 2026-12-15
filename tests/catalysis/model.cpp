@@ -37,16 +37,16 @@ namespace
     static_assert(PdOModel::invalidation_hops == 2 and not PdOModel::uniform_invalidation);
     static_assert(AdsorptionModel::invalidation_hops == 0 and AdsorptionModel::uniform_invalidation);
     static_assert(LateralModel::invalidation_hops == 1 and not LateralModel::uniform_invalidation);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::COAdsorption>() == 0);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::CODesorption>() == 1);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenAdsorption>() == 1);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenDesorption>() == 2);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Insertion<co>>() == 0);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Removal<co>>() == 1);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::PairInsertion<oxygen, oxygen>>() == 1);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::PairRemoval<oxygen, oxygen>>() == 2);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co, oxygen>>() == 2);
 
-    static_assert(kmc::partial_invalidation<ZGBKinetics, process::OxygenAdsorption>());
+    static_assert(kmc::partial_invalidation<ZGBKinetics, process::PairInsertion<oxygen, oxygen>>());
     static_assert(kmc::partial_invalidation<RuO2Kinetics, process::Diffusion<co, oxygen>>());
     static_assert(kmc::partial_invalidation<PdOKinetics, process::Diffusion<co, oxygen>>());
-    static_assert(not kmc::partial_invalidation<PdOKinetics, process::CODesorption>());
+    static_assert(not kmc::partial_invalidation<PdOKinetics, process::Removal<co>>());
 
     // Conservatively attribute the full dependency radius to the source
     // to exercise the existing complete-record path with identical physics.
@@ -296,11 +296,11 @@ namespace
             if (target == neighbors.end()) return;
 
             const PdOKinetics kinetics;
-            const auto d{kinetics.classify(process::OxygenDesorption{},
+            const auto d{kinetics.classify(process::PairRemoval<oxygen, oxygen>{},
                 kmc::event::Location{source, *target}, state)};
             ut::expect(d.reaction == oxygen_desorption);
             ut::expect(d.correction == 256);
-            const auto reversed{kinetics.classify(process::OxygenDesorption{},
+            const auto reversed{kinetics.classify(process::PairRemoval<oxygen, oxygen>{},
                 kmc::event::Location{*target, source}, state)};
             ut::expect(kinetics.key(reversed) == kinetics.key(d));
             const auto decoded{kinetics.descriptor(kinetics.key(d))};
@@ -525,7 +525,7 @@ namespace
             auto const source{state.site(0)};
             auto const target{state.geometry().neighbors(0).front()};
             const kmc::event::Location pair{source.index(), target};
-            process::OxygenAdsorption adsorption;
+            process::PairInsertion<oxygen, oxygen> adsorption;
             ut::expect(adsorption.is_candidate(source));
             ut::expect(adsorption.is_candidate(pair, state));
             ut::expect(not adsorption.is_candidate(kmc::event::Location{target, source.index()}, state));
@@ -535,9 +535,9 @@ namespace
             ut::expect(state.species(source.index()) == oxygen);
             ut::expect(state.species(target) == oxygen);
             state.set_species(source.index(), vacant);
-            process::COAdsorption{}.execute(std::span{endpoints}.first(1), state);
+            process::Insertion<co>{}.execute(std::span{endpoints}.first(1), state);
             ut::expect(state.species(source.index()) == co);
-            process::Oxidation oxidation;
+            process::PairRemoval<co, oxygen> oxidation;
             ut::expect(oxidation.is_candidate(source));
             ut::expect(oxidation.is_candidate(pair, state));
             oxidation.execute(endpoints, state);
@@ -558,12 +558,20 @@ namespace
 namespace
 {
     using namespace study::catalysis;
-    static_assert(process::OxygenAdsorption::symmetric);
-    static_assert(not process::CO2Adsorption::symmetric);
-    static_assert(process::OxygenAdsorption::population_change(oxygen) == 2);
-    static_assert(process::Oxidation::population_change(co) == -1);
-    static_assert(process::Oxidation::population_change(oxygen) == -1);
+    static_assert(std::same_as<kmc::transition::PairInsertion<oxygen, oxygen>,
+        kmc::transition::Pair<kmc::transition::Insertion<oxygen>, kmc::transition::Insertion<oxygen>>>);
+    static_assert(std::same_as<kmc::transition::PairRemoval<co, oxygen>,
+        kmc::transition::Pair<kmc::transition::Removal<co>, kmc::transition::Removal<oxygen>>>);
+    static_assert(process::PairRemoval<oxygen, oxygen>::symmetric);
+    static_assert(not process::PairRemoval<co, oxygen>::symmetric);
+    static_assert(process::PairRemoval<oxygen, oxygen>::category == process::PairRemoval<co, oxygen>::category);
+    static_assert(process::PairRemoval<oxygen, oxygen>::reaction != process::PairRemoval<co, oxygen>::reaction);
+    static_assert(process::PairInsertion<oxygen, oxygen>::symmetric);
+    static_assert(not process::PairInsertion<co, oxygen>::symmetric);
+    static_assert(process::PairInsertion<oxygen, oxygen>::population_change(oxygen) == 2);
+    static_assert(process::PairRemoval<co, oxygen>::population_change(co) == -1);
+    static_assert(process::PairRemoval<co, oxygen>::population_change(oxygen) == -1);
     static_assert(process::Diffusion<co, oxygen>::population_change(co) == 0);
-    static_assert(process::CO2Adsorption::population_change(co) == 1);
-    static_assert(process::CO2Adsorption::population_change(oxygen) == 1);
+    static_assert(process::PairInsertion<co, oxygen>::population_change(co) == 1);
+    static_assert(process::PairInsertion<co, oxygen>::population_change(oxygen) == 1);
 }

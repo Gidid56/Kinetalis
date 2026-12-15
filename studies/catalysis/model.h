@@ -6,14 +6,14 @@
 
 namespace study::catalysis
 {
-    using Processes = kmc::Processes<process::COAdsorption, process::OxygenAdsorption, process::Oxidation>;
+    using Processes = kmc::Processes<process::Insertion<co>, process::PairInsertion<oxygen, oxygen>, process::PairRemoval<co, oxygen>>;
     using Model = kmc::Model<Microstate, Kinetics, Processes>;
     using Simulation = kmc::Simulation<Model>;
     using Setup = simulation::Setup<Model>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
 
-    using ReactiveProcesses = kmc::Processes<process::COAdsorption, process::OxygenAdsorption,
-        process::Oxidation, process::CODesorption, process::OxygenDesorption,
+    using ReactiveProcesses = kmc::Processes<process::Insertion<co>, process::PairInsertion<oxygen, oxygen>,
+        process::PairRemoval<co, oxygen>, process::Removal<co>, process::PairRemoval<oxygen, oxygen>,
         process::Diffusion<co, oxygen>>;
     using ReactiveModel = kmc::Model<Microstate, Kinetics, ReactiveProcesses>;
     using ReactiveSimulation = kmc::Simulation<ReactiveModel>;

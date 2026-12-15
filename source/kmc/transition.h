@@ -176,6 +176,16 @@ namespace kmc::transition
     requires microstate::IsSpecies<species>
     using Insertion = Site<microstate::vacancy<decltype(species)>, species>;
 
+    // Endpoint order is significant for unlike species; identical pairs
+    // retain the elementary Pair symmetry rule.
+    template <auto source, auto target>
+    requires IsSpeciesSet<source, target>
+    using PairRemoval = Pair<Removal<source>, Removal<target>>;
+
+    template <auto source, auto target>
+    requires IsSpeciesSet<source, target>
+    using PairInsertion = Pair<Insertion<source>, Insertion<target>>;
+
     template <auto first, auto... rest>
     requires IsSpeciesSet<first, rest...>
     using Diffusion = std::conditional_t<sizeof...(rest) == 0,
