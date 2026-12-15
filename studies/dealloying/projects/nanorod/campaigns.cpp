@@ -39,8 +39,8 @@ namespace studies::dealloying::projects::nanorod
                         {Au,x0}};
                     auto setup{ junction ? setups::nanorod_junction(alloy,radius) :
                         setups::nanorod(alloy,radius) };
-                    setup.model.kinetics().set(kinetics::rate_laws::erlebacher)
-                        .set(0.98_V).set(300_K);
+                    setup.model.kinetics().set(kinetics::rate_law::erlebacher)
+                        .set_potential(0.98_V).set_temperature(300_K);
                     setup.name = std::format("r = {:nm}; x_Au = {:.15g}; T = 300 K; E = 0.98 V",radius,x0.value() * 100.0);
                     campaign.setups.push_back(std::move(setup));
                 }

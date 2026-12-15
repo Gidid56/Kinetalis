@@ -25,7 +25,7 @@ namespace studies::magnetism::hamiltonian
         {
             set(parameters);
             set_anisotropy(axis);
-            set(moment);
+            set_magnetic_moment(moment);
         }
 
         Classical& set(EnergyParameter parameters)
@@ -45,7 +45,7 @@ namespace studies::magnetism::hamiltonian
             return *this;
         }
 
-        Classical& set(physics::quantity::MagneticMoment moment)
+        Classical& set_magnetic_moment(physics::quantity::MagneticMoment moment)
         {
             if (not physics::isfinite(moment) or moment < physics::quantity::MagneticMoment{})
                 throw std::invalid_argument{"Magnetic moment must be finite and nonnegative."};

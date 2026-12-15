@@ -20,7 +20,6 @@ namespace studies::dealloying::kinetics
         using MolarConcentration = physics::quantity::MolarConcentration;
 
     public:
-        using kmc::Kinetics::set;
 
         static constexpr auto standard_concentration{ 1_mol / 1_l };
         struct Parameters
@@ -36,14 +35,14 @@ namespace studies::dealloying::kinetics
 
         static void validate(Parameters const&);
 
-        auto& set(this auto& self, ElectricPotential potential)
+        auto& set_potential(this auto& self, ElectricPotential potential)
         {
             potential.validate();
             self.potential_ = potential;
             return self;
         }
 
-        auto& set(this auto& self, MolarConcentration concentration)
+        auto& set_concentration(this auto& self, MolarConcentration concentration)
         {
             concentration.validate();
             self.concentration_ = concentration;
@@ -76,7 +75,7 @@ namespace studies::dealloying::kinetics
         Parameters electrochemical_parameters_{};
     };
 
-    namespace rate_laws
+    namespace rate_law
     {
         inline constexpr ElectrochemicalInterface::Parameters tst{};
 

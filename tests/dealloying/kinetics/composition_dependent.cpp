@@ -51,15 +51,15 @@ namespace
 
         "composition model works without globally stored element neighbors"_test = [] {
             kinetics::CompositionDependent model;
-            model.set(1.0_V);
-            model.set(300_K);
+            model.set_potential(1.0_V);
+            model.set_temperature(300_K);
             ut::expect(ut::eq(model.number_keys(), std::size_t{ 1 }));
         };
 
         "EMT tangent barriers use bond slopes and z=0 species offsets"_test = [] {
             kinetics::CompositionDependent model;
-            model.set(300_K);
-            model.set(model.electrochemical_parameters().reference_potential);
+            model.set_temperature(300_K);
+            model.set_potential(model.electrochemical_parameters().reference_potential);
 
             using physics::equations::kinetics::tst_rate;
             auto const ag6{ make_descriptor(studies::dealloying::Event::diffusion, Ag, 6, 0) };
@@ -95,8 +95,8 @@ namespace
 
             for (auto temperature : { 250_K, 300_K, 350_K })
             {
-                old_model.set(temperature).set(0.85_V);
-                new_model.set(temperature).set(0.85_V);
+                old_model.set_temperature(temperature).set_potential(0.85_V);
+                new_model.set_temperature(temperature).set_potential(0.85_V);
                 expect_rate(new_model.rate(ag9), old_model.rate(old_ag9));
             }
         };

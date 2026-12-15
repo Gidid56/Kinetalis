@@ -74,7 +74,7 @@ auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 5_nm, 1_nm);
 Each rate convention defines its own potential scale. The model uses the default linear bond-breaking cost unless configured otherwise. Research projects can override conventions and process parameters.
 
 ~~~cpp
-cavity.model.kinetics().set(350_K);
+cavity.model.kinetics().set_temperature(350_K);
 cavity.seed = simulation::Seed{1, 2, 3, 4, 5, 6, 7, 8};
 ~~~
 

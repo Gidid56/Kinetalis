@@ -266,9 +266,9 @@ namespace studies::dealloying::setups
         auto setup{ internal_cavity(x0, side) };
 
         auto& kinetics{ setup.model.kinetics() };
-        kinetics.set(potential)
-            .set(temperature)
-            .set(kinetics::rate_laws::erlebacher);
+        kinetics.set_potential(potential)
+            .set_temperature(temperature)
+            .set(kinetics::rate_law::erlebacher);
 
         if (modulation)
             kinetics.set(*modulation);
@@ -293,9 +293,9 @@ namespace studies::dealloying::setups
         auto setup{ thin_film(x0, side, box_height, substrate_thickness, surface_orientation) };
 
         setup.model.kinetics()
-            .set(potential)
-            .set(temperature)
-            .set(kinetics::rate_laws::tst);
+            .set_potential(potential)
+            .set_temperature(temperature)
+            .set(kinetics::rate_law::tst);
         setup.name = std::format(
             "thin film; x_Au = {:.15g}; side = {:nm}; box height = {:nm}; "
             "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",
@@ -319,9 +319,9 @@ namespace studies::dealloying::setups
             chemistry::Composition{ { Ag, physics::complement(x0) }, { Au, x0 } }, radius, padding) };
 
         setup.model.kinetics()
-            .set(potential)
-            .set(temperature)
-            .set(kinetics::rate_laws::erlebacher);
+            .set_potential(potential)
+            .set_temperature(temperature)
+            .set(kinetics::rate_law::erlebacher);
 
         setup.name = std::format(
             "nanoparticle; r = {:nm}; x_Au = {:.15g}; T = {:K}; E = {:V}",

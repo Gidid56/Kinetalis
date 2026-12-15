@@ -65,10 +65,10 @@ namespace studies::dealloying::projects::film_detachment
         };
 
         setup.model.kinetics()
-            .set(kinetics::rate_laws::erlebacher)
+            .set(kinetics::rate_law::erlebacher)
             .set_bond_energy(0.15_eV)
-            .set(300_K)
-            .set(1.1_V);
+            .set_temperature(300_K)
+            .set_potential(1.1_V);
         setup.model.processes().get<process::Dissolution>().max_coordination = 9;
         setup.name = std::format(
             "supported Au pillar; radius = {:nm}; height = {:nm}; side = {:nm}; "

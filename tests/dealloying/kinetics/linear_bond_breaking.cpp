@@ -82,7 +82,7 @@ namespace
             for (auto temperature : { 250_K, 300_K, 350_K })
                 for (ElectricPotential potential : { 0.0_V, 0.85_V, 1.2_V })
                 {
-                    model.set(temperature).set(potential);
+                    model.set_temperature(temperature).set_potential(potential);
                     for (studies::dealloying::Coordination n{}; n < kinetics::LinearBondBreaking::coordination_count; ++n)
                     {
                         const Energy barrier{ n * Energy{ 0.15_eV } };
@@ -97,18 +97,18 @@ namespace
         };
 
         "Erlebacher preset reproduces unclamped constant-prefactor rates"_test = [] {
-            static_assert(not kinetics::rate_laws::erlebacher.clamp_activation_energy);
-            static_assert(kinetics::rate_laws::erlebacher.prefactors[studies::dealloying::Event::diffusion]
+            static_assert(not kinetics::rate_law::erlebacher.clamp_activation_energy);
+            static_assert(kinetics::rate_law::erlebacher.prefactors[studies::dealloying::Event::diffusion]
                 == 1e13_Hz);
-            static_assert(kinetics::rate_laws::erlebacher.prefactors[studies::dealloying::Event::dissolution]
+            static_assert(kinetics::rate_law::erlebacher.prefactors[studies::dealloying::Event::dissolution]
                 == 1e4_Hz);
             kinetics::LinearBondBreaking model;
-            model.set(kinetics::rate_laws::erlebacher);
+            model.set(kinetics::rate_law::erlebacher);
 
             for (auto temperature : { 250_K, 300_K, 350_K })
                 for (ElectricPotential potential : { 0.0_V, 0.85_V, 1.2_V })
                 {
-                    model.set(temperature).set(potential);
+                    model.set_temperature(temperature).set_potential(potential);
                     for (studies::dealloying::Coordination n{}; n < kinetics::LinearBondBreaking::coordination_count; ++n)
                     {
                         const Energy barrier{ n * Energy{ 0.15_eV } };
@@ -127,12 +127,12 @@ namespace
                 using ElectrochemicalInterface::rate;
             };
             Probe model;
-            model.set(300_K);
+            model.set_temperature(300_K);
             const auto barrier{ Energy{ -0.1_eV } };
             expect_rate(model.rate(studies::dealloying::Event::diffusion, Au, barrier),
                 tst_rate(Energy{}, 300_K));
 
-            model.set(kinetics::rate_laws::erlebacher);
+            model.set(kinetics::rate_law::erlebacher);
             expect_rate(model.rate(studies::dealloying::Event::diffusion, Au, barrier),
                 1e13_Hz * boltzmann_factor(barrier, 300_K));
         };
@@ -141,10 +141,10 @@ namespace
             kinetics::LinearBondBreaking model;
             const kinetics::LinearBondBreaking::Descriptor descriptor{
                 studies::dealloying::Event::dissolution, Ag, 0 };
-            model.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
             const auto original{ model.rate(descriptor) };
 
-            auto parameters{ kinetics::rate_laws::erlebacher };
+            auto parameters{ kinetics::rate_law::erlebacher };
             parameters.clamp_activation_energy = true;
             model.set(parameters);
             model.set(kinetics::LinearBondBreaking::Modulation{ descriptor, 2 });
@@ -154,7 +154,7 @@ namespace
             model.set(parameters);
             ut::expect(model.rate(descriptor) == Rate{});
 
-            model.set(kinetics::rate_laws::tst);
+            model.set(kinetics::rate_law::tst);
             expect_rate(model.rate(descriptor), 2u * original);
             ut::expect(model.potential() == 0.85_V);
         };
@@ -183,13 +183,13 @@ namespace
 
         "deposition retains its TST transmission coefficient"_test = [] {
             kinetics::LinearBondBreaking model;
-            model.set(300_K).set(0.535737863990985_V);
+            model.set_temperature(300_K).set_potential(0.535737863990985_V);
             const kinetics::LinearBondBreaking::Descriptor descriptor{
                 studies::dealloying::Event::deposition, Ag, 0 };
             const auto full_rate{ model.rate(descriptor) };
-            model.set(0.5_mol / 1_l);
+            model.set_concentration(0.5_mol / 1_l);
             expect_rate(model.rate(descriptor), full_rate / 2u);
-            model.set(0_mol / 1_l);
+            model.set_concentration(0_mol / 1_l);
             ut::expect(model.rate(descriptor) == Rate{});
         };
 
@@ -197,7 +197,7 @@ namespace
             for (auto prefactor : { Rate{ -1.0 }, Rate{ std::numeric_limits<double>::infinity() },
                                     Rate{ std::numeric_limits<double>::quiet_NaN() } })
             {
-                auto parameters{ kinetics::rate_laws::tst };
+                auto parameters{ kinetics::rate_law::tst };
                 parameters.prefactors[studies::dealloying::Event::diffusion] = prefactor;
                 ut::expect(ut::throws<std::domain_error>([&] {
                     kinetics::LinearBondBreaking model;
@@ -211,7 +211,7 @@ namespace
             auto text{ model.settings() };
             ut::expect(text.find("Clamp activation energy = true") != std::string::npos);
             ut::expect(text.find("diffusion prefactor = k_B T / h") != std::string::npos);
-            model.set(kinetics::rate_laws::erlebacher);
+            model.set(kinetics::rate_law::erlebacher);
             text = model.settings();
             ut::expect(text.find("Clamp activation energy = false") != std::string::npos);
             ut::expect(text.find("dissolution prefactor = k_B T / h") == std::string::npos);

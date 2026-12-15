@@ -33,8 +33,8 @@ namespace studies::dealloying::projects::monolayer
             setup.geometry.emplace(*initial.geometry);
             setup.initialize = std::move(initial.initialize);
             setup.initializer_geometry_storage = initial.initializer_geometry_storage;
-            setup.model.kinetics().set(kinetics::rate_laws::tst)
-                .set(300_K).set(potential).set_bond_energy(0.15_eV);
+            setup.model.kinetics().set(kinetics::rate_law::tst)
+                .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
             const auto spacing{ setups::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };
             dissolution.max_coordination = 9;

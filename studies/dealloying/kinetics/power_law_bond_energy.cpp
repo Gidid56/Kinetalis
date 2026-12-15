@@ -74,7 +74,7 @@ PowerLawBondEnergy::PowerLawBondEnergy()
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
     set(parameters);
-    set(parameters.reference_potential);
+    set_potential(parameters.reference_potential);
 }
 
 physics::quantity::Energy PowerLawBondEnergy::binding_energy(Element element, double coordination)

@@ -19,10 +19,10 @@ using namespace studies::dealloying::kinetics;
 using namespace physics::unit::literals;
 
 LinearBondBreaking law;
-law.set(300_K)
-    .set(0.85_V)
+law.set_temperature(300_K)
+    .set_potential(0.85_V)
     .set_bond_energy(0.15_eV)
-    .set(rate_laws::erlebacher);
+    .set(rate_law::erlebacher);
 ~~~
 
 | Preset | Prefactors | Reference | Clamping |

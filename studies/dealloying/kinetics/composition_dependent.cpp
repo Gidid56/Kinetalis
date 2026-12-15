@@ -88,7 +88,7 @@ CompositionDependent::CompositionDependent()
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
     set(parameters);
-    set(parameters.reference_potential);
+    set_potential(parameters.reference_potential);
 }
 
 CompositionDependent::Descriptor CompositionDependent::classify(

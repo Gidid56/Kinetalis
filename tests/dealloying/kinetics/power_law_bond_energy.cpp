@@ -66,7 +66,7 @@ namespace
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
             kinetics::PowerLawBondEnergy model;
-            model.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
 
             expect_rate(model.rate({ studies::dealloying::Event::diffusion, Au, 6 }),
                 physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
@@ -107,8 +107,8 @@ namespace
             for (auto temperature : { 250_K, 300_K, 350_K })
                 for (auto potential : { 0.80_V, 0.85_V, 0.95_V })
                 {
-                    old_model.set(temperature).set(potential);
-                    new_model.set(temperature).set(potential);
+                    old_model.set_temperature(temperature).set_potential(potential);
+                    new_model.set_temperature(temperature).set_potential(potential);
                     expect_rate(new_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }),
                         old_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
                 }

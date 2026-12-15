@@ -75,7 +75,7 @@ namespace studies::magnetism
             return *this;
         }
 
-        Model& set(MagneticField::Strength strength)
+        Model& set_magnetic_field(MagneticField::Strength strength)
             requires IsFieldHamiltonianFor<Hamiltonian, Microstate>
         {
             return set(MagneticField{ strength, field_.direction() });

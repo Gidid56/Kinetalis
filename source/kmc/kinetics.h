@@ -33,7 +33,7 @@ namespace kmc
 
         static constexpr Temperature standard_temperature{ 25_degC };
 
-        auto& set(this auto& self, Temperature temperature)
+        auto& set_temperature(this auto& self, Temperature temperature)
         {
             temperature.validate<physics::Domain::positive>();
             self.temperature_ = temperature;

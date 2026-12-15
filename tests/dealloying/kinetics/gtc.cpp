@@ -57,7 +57,7 @@ namespace
     {
         simulation::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-        setup.model.kinetics().set(300_K).set(0.85_V);
+        setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
         setup.geometry.emplace(lattice::Specification{
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
             .scale = lattice::Parameters::all(1200_pm),
@@ -223,8 +223,8 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;
             static_assert(kinetics::gtc::GTC::invalidation_hops == 2);
-            model.set(300_K).set(0.85_V);
-            baseline.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
+            baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })
                 for (auto n : { studies::dealloying::Coordination{3}, studies::dealloying::Coordination{6}, studies::dealloying::Coordination{9} })
                 {
@@ -241,7 +241,7 @@ namespace
 
         "an explicitly specified saddle changes the diffusion rate only"_test = [] {
             kinetics::gtc::GTC model;
-            model.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
             kinetics::gtc::GTC::Descriptor baseline{ studies::dealloying::Event::diffusion, Au, 6, 2.0,
                 kinetics::gtc::FccEnvironment::full_mask };
             auto refined{baseline};
@@ -254,7 +254,7 @@ namespace
                 "nTS=3.1") != std::string::npos);
 
             kinetics::PowerLawBondEnergy reference;
-            reference.set(model.temperature()).set(model.potential());
+            reference.set_temperature(model.temperature()).set_potential(model.potential());
             expect_rate(model.rate({ studies::dealloying::Event::dissolution, Ag, 9, std::nullopt }),
                 reference.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
         };
@@ -357,7 +357,7 @@ namespace
 
         "cached admissible path affects the kinetic diffusion rate"_test = [] {
             kinetics::gtc::GTC model;
-            model.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
 
             constexpr std::array<unsigned,4> common{6,7,10,11};
             bool found{};
@@ -387,7 +387,7 @@ namespace
 
         "explicit transition state is capped by the final lattice-site energy"_test = [] {
             kinetics::gtc::GTC model;
-            model.set(300_K).set(0.85_V);
+            model.set_temperature(300_K).set_potential(0.85_V);
             const std::uint32_t target_only{1u<<14};
             // Only one target neighbor remains: any larger path coordination
             // must give the same rate as n_TS=1.
@@ -471,7 +471,7 @@ namespace
             auto source{lattice.site(0)};
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy binding;
-            model.set(300_K);
+            model.set_temperature(300_K);
             const auto thermal{physics::equations::kinetics::thermal_energy(300_K)};
 
             for (auto target:lattice.neighbors(source))

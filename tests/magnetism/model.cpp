@@ -194,7 +194,7 @@ namespace
 
         Model model{300_K};
         model.hamiltonian().set(magnetic::EnergyParameter{.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV});
-        model.set(1_T);
+        model.set_magnetic_field(1_T);
         auto setup = magnetic::setups::random(model, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
@@ -382,7 +382,7 @@ namespace
             ut::expect(actual.energy(state) == expected.energy(state, field));
             ut::expect(actual.energy_change(state, {0, spin::Heisenberg::unit_x()}) ==
                 expected.energy_change(state, 0, spin::Heisenberg::unit_x(), field));
-            actual.set(2_T);
+            actual.set_magnetic_field(2_T);
             ut::expect(actual.magnetic_field().strength() == 2_T);
             ut::expect(actual.magnetic_field().direction() == field.direction());
             const auto before = actual.energy(state);
@@ -392,7 +392,7 @@ namespace
             }));
             ut::expect(actual.energy(state) == before);
             actual.hamiltonian().set(magnetic::EnergyParameter{});
-            actual.set(0_T);
+            actual.set_magnetic_field(0_T);
             ut::expect(actual.energy(state) == Energy{});
             magnetic::model::Heisenberg exchange{};
             exchange.hamiltonian().set(magnetic::energy_parameter::antiferromagnetic);
@@ -402,8 +402,8 @@ namespace
         "external magnetic fields vary independently of intrinsic interactions and moment"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             Model model{100_K};
-            model.hamiltonian().set(2. * physics::constant::bohr_magneton);
-            model.set(1_T);
+            model.hamiltonian().set_magnetic_moment(2. * physics::constant::bohr_magneton);
+            model.set_magnetic_field(1_T);
             Model::Microstate state{specification()};
             const auto coefficient = physics::equations::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
@@ -411,7 +411,7 @@ namespace
             const auto expected = -coefficient * static_cast<double>(state.size());
             ut::expect(std::abs(((model.energy(state) - expected) / Energy{1_meV}).value()) < 1.e-9);
             auto reverse = model;
-            reverse.set(-1_T);
+            reverse.set_magnetic_field(-1_T);
             ut::expect(std::abs(((reverse.energy(state) + model.energy(state)) / Energy{1_meV}).value()) < 1.e-9);
             ut::expect(model.magnetic_field().strength() == 1_T);
             ut::expect(reverse.hamiltonian().magnetic_moment() == model.hamiltonian().magnetic_moment());
@@ -420,7 +420,7 @@ namespace
                 magnetic::MagneticField invalid{1_T, {}};
             }));
             ut::expect(ut::throws<std::invalid_argument>([&] {
-                model.hamiltonian().set(-physics::constant::bohr_magneton);
+                model.hamiltonian().set_magnetic_moment(-physics::constant::bohr_magneton);
             }));
         };
 
