@@ -311,6 +311,14 @@ namespace
             auto location{ kmc::slot_location<SiteProbe>(source.index(), 0) };
             ut::expect(ut::eq(location.sites().size(), std::size_t{ 1 }));
             ut::expect(location.source() == source.index());
+            const auto neighbors{ source.neighbors() };
+            const auto resolved_single{ kmc::slot_location<SiteProbe>(neighbors, 0) };
+            const auto resolved_pair{ kmc::slot_location<NeighborProbe>(neighbors, 0) };
+            ut::expect(resolved_single.size() == 1u);
+            ut::expect(resolved_single.source() == source.index());
+            ut::expect(resolved_pair.size() == 2u);
+            ut::expect(resolved_pair.source() == source.index());
+            ut::expect(resolved_pair.sites()[1] == neighbors[0]);
             ut::expect(kmc::is_location_candidate(process, location, lattice));
             ut::expect(not kmc::is_rejected(process, location, lattice));
         };

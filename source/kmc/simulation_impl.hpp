@@ -136,7 +136,7 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
     void Simulation<Model_, policy_>::update_site_rate(lattice::Index index,
-        std::optional<lattice::Neighborhood> neighbors)
+        std::optional<lattice::Neighborhood>& neighbors)
     {
         const auto old_rate{ site_rate(index) };
         const auto new_rate{ update_site_classes<shell>(index, neighbors) };
@@ -150,7 +150,7 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <std::size_t shell>
     Rate Simulation<Model_, policy_>::update_site_classes(lattice::Index index,
-        std::optional<lattice::Neighborhood> neighbors)
+        std::optional<lattice::Neighborhood>& neighbors)
     {
         const auto site{ microstate_.site(index) };
         const bool was_eligible{ source_eligible_[index] };
@@ -181,7 +181,7 @@ namespace kmc
                     if (not dirty_slots)
                         dirty_slots = affected_sites_.dirty_slots(*neighbors);
 
-                    total += update_slots(process, id, site, index, *neighbors, *dirty_slots);
+                    total += update_slots(process, id, site, *neighbors, *dirty_slots);
                 }
                 else
                     total += rebuild_slots(process, id, site, index, eligible, was_eligible, neighbors);
@@ -205,10 +205,10 @@ namespace kmc
     template <class Model_, simulation::Policy policy_>
     template <class Process_, class Site_>
     Rate Simulation<Model_, policy_>::update_slots(Process_ const& process, ProcessId id,
-        Site_ const& source, lattice::Index index, lattice::Neighborhood neighbors,
+        Site_ const& source, lattice::Neighborhood const& neighbors,
         std::uint64_t dirty_slots)
     {
-        auto& current{ slot_storage_.template get<Process_>(index) };
+        auto& current{ slot_storage_.template get<Process_>(neighbors.index()) };
         RateClassKey source_key{};
 
         if constexpr (Process_::slot_count < 64)
@@ -219,7 +219,7 @@ namespace kmc
             const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
             dirty_slots &= dirty_slots - 1;
             const auto key{ kmc::is_slot_candidate(process, source, slot) ? classify(process, id, source,
-                slot_location<Process_>(index, slot, neighbors), source_key) : RateClassKey{} };
+                slot_location<Process_>(neighbors, slot), source_key) : RateClassKey{} };
             const auto previous{ current.key(slot) };
             if (previous == key)
                 continue;
@@ -269,7 +269,7 @@ namespace kmc
                 for (SlotId slot{}; slot < count; ++slot)
                     store(slot, kmc::is_slot_candidate(process, source, slot) ?
                         classify(process, id, source,
-                            slot_location<Process_>(index, slot, *neighbors), source_key) : RateClassKey{});
+                            slot_location<Process_>(*neighbors, slot), source_key) : RateClassKey{});
             }
             else
                 for (SlotId slot{}; slot < Process_::slot_count; ++slot)
@@ -392,7 +392,8 @@ namespace kmc
 
         for (lattice::Index index{}; index < source_eligible_.size(); ++index)
         {
-            update_site_classes(index);
+            std::optional<lattice::Neighborhood> neighbors;
+            update_site_classes(index, neighbors);
             affected_sites_.release(index);
         }
         affected_blocks_.reset();

@@ -95,7 +95,7 @@ namespace viewer::adapter
                         if (not ::kmc::is_slot_candidate(process, source, slot)) continue;
                         const auto location = [&] {
                             if constexpr (Process::slot_layout == ::kmc::SlotLayout::neighbor)
-                                return ::kmc::slot_location<Process>(index, slot, *neighbors);
+                                return ::kmc::slot_location<Process>(*neighbors, slot);
                             else
                                 return ::kmc::slot_location<Process>(index, slot);
                         }();

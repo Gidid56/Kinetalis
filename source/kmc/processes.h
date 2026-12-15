@@ -39,16 +39,22 @@ namespace kmc
 
     // Slots are source-local or ordered by the source's immutable neighbor stencil.
     template <class Process_>
-    event::Location slot_location(lattice::Index source, SlotId slot,
-        lattice::Neighborhood const& neighbors = {})
+    requires (Process_::slot_layout == SlotLayout::site)
+    event::Location slot_location(lattice::Index source, SlotId)
+    {
+        return event::Location{ source };
+    }
+
+    template <class Process_>
+    event::Location slot_location(lattice::Neighborhood const& source, SlotId slot)
     {
         if constexpr (Process_::slot_layout == SlotLayout::neighbor)
         {
-            assert(neighbors.index() == source and slot < neighbors.size());
-            return event::Location{ source, neighbors[slot] };
+            assert(slot < source.size());
+            return event::Location{ source.index(), source[slot] };
         }
         else
-            return event::Location{ source };
+            return slot_location<Process_>(source.index(), slot);
     }
 
     // The caller has already established the geometric and process slot bounds.
@@ -101,7 +107,7 @@ namespace kmc
         lattice::Neighborhood const& source, auto const& microstate, RateClassKey class_key)
     {
         assert(is_slot_candidate(process, microstate.site(source.index()), local_slot));
-        const auto location{ slot_location<Process_>(source.index(), local_slot, source) };
+        const auto location{ slot_location<Process_>(source, local_slot) };
         return event::Record{ location, id, is_rejected(process, location, microstate), class_key };
     }
 

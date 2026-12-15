@@ -141,7 +141,7 @@ private:
     void configure_class_counts(ClassCountSelection const&);
 
     template <std::size_t shell = 0>
-    Rate update_site_classes(lattice::Index, std::optional<lattice::Neighborhood> = {});
+    Rate update_site_classes(lattice::Index, std::optional<lattice::Neighborhood>&);
 
     // Fixed keys preserve class identity when shell traversal is reversed.
     static constexpr bool partial_invalidation{fixed_catalogue and
@@ -152,8 +152,8 @@ private:
         bool eligible, bool was_eligible, std::optional<lattice::Neighborhood>&);
 
     template <class Process_, class Site_>
-    Rate update_slots(Process_ const&, ProcessId, Site_ const&, lattice::Index,
-        lattice::Neighborhood, std::uint64_t dirty_slots);
+    Rate update_slots(Process_ const&, ProcessId, Site_ const&,
+        lattice::Neighborhood const&, std::uint64_t dirty_slots);
 
     template <class Process_, class Site_>
     RateClassKey classify(Process_ const&, ProcessId, Site_ const&,
@@ -167,7 +167,7 @@ private:
     template <class Process_>
     void execute_event(Process_ const&, event::Record const&, lattice::Neighborhood const&);
     template <std::size_t shell = 0>
-    void update_site_rate(lattice::Index, std::optional<lattice::Neighborhood>);
+    void update_site_rate(lattice::Index, std::optional<lattice::Neighborhood>&);
 
     Time time_{};
     Populations populations_;

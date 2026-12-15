@@ -51,7 +51,7 @@ namespace kmc
             }
         }
 
-        std::uint64_t dirty_slots(lattice::Neighborhood neighbors) const
+        std::uint64_t dirty_slots(lattice::Neighborhood const& neighbors) const
         {
             std::uint64_t mask{};
             const auto count{ std::min<std::size_t>(64, neighbors.size()) };
