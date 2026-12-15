@@ -11,12 +11,15 @@
 #include "physics/format.h"
 #include "utility/enums.h"
 #include "utility/process.h"
+#include "utility/file.h"
+#include "child_process.h"
 
 #include <algorithm>
 #include <array>
 #include <cstddef>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <optional>
 #include <print>
 #include <stdexcept>
@@ -156,14 +159,15 @@ namespace
         auto const& first{ samples.front() };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
 
-        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f}",
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f} {:>12.3f}",
             study, model, magic_enum::enum_name(mode), first.sites,
             std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
-            100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
+            100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites,
+            resident / (1024. * 1024.));
     }
 
     template <class Model_, class Factory_>
-    void benchmark(std::string_view study, std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
+    Measurement measure_case(simulation::Setup<Model_> setup, Factory_ const& factory, Mode mode)
     {
         using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
         using Plan = typename Simulation::AnalysisPlan;
@@ -171,16 +175,49 @@ namespace
             "The benchmark analysis plan must use the performance policy.");
         setup.seed = seed;
 
-        auto measure_mode = [&](Mode mode) {
+        if (mode == Mode::memory)
+        {
             if constexpr (Simulation::algorithm == Algorithm::kmc)
-                if (mode == Mode::memory)
-                {
-                    using MemorySimulation = kmc::Simulation<Model_, Policy::memory>;
-                    return measure<MemorySimulation>(setup, typename MemorySimulation::AnalysisPlan{}, mode);
-                }
-            return measure<Simulation>(setup, mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{}, mode);
-        };
+            {
+                using MemorySimulation = kmc::Simulation<Model_, Policy::memory>;
+                return measure<MemorySimulation>(setup, typename MemorySimulation::AnalysisPlan{}, mode);
+            }
+            else
+                throw std::invalid_argument{ "Memory mode is not supported by this algorithm." };
+        }
+        return measure<Simulation>(setup, mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{}, mode);
+    }
 
+    void write_measurement(std::filesystem::path const& path, Measurement const& sample)
+    {
+        std::ofstream out{ path };
+        // Round-trip binary64 values exactly, including the final physical time.
+        out << std::format("{:.17g} {} {} {} {} {} {:.17g}\n",
+            sample.time_per_step.value(), sample.sites, sample.resident, sample.accepted, sample.attempts,
+            sample.physical_time.has_value() ? 1 : 0, sample.physical_time.value_or(Time{}).value());
+        out.close();
+        if (not out)
+            throw std::runtime_error{ "Cannot write benchmark measurement." };
+    }
+
+    Measurement read_measurement(std::filesystem::path const& path)
+    {
+        std::ifstream in{ path };
+        Measurement sample;
+        double duration{}, time{};
+        bool has_time{};
+        if (not (in >> duration >> sample.sites >> sample.resident >> sample.accepted >> sample.attempts >> has_time >> time))
+            throw std::runtime_error{ "Cannot read benchmark measurement." };
+        sample.time_per_step = Duration{ duration };
+        if (has_time)
+            sample.physical_time = Time{ time };
+        return sample;
+    }
+
+    template <class Simulation_, class Measure_>
+    void benchmark(std::string_view study, std::string_view model, Measure_ measure_mode)
+    {
+        using Simulation = Simulation_;
         constexpr auto modes = [] {
             if constexpr (Simulation::algorithm == Algorithm::kmc)
                 return magic_enum::enum_values<Mode>();
@@ -207,25 +244,15 @@ namespace
         for (auto mode : modes)
             report(study, label, mode, samples[mode]);
     }
-}
 
-int main()
-{
-    try
+    void visit_cases(auto&& visit)
     {
-        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
-        report_environment();
-        std::println("");
-        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
-            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
-        std::println("{}", std::string(104, '-'));
-
         namespace dealloying = studies::dealloying;
         for (auto cells : { 25., 50., 100. })
         {
             auto setup{ dealloying::setups::internal_cavity(.10, .86_V, 300_K) };
             setup.geometry->scale = math::Vector<3>::all(cells);
-            benchmark("dealloying", "internal_cavity", setup, dealloying::analysis::plans::statistics);
+            visit("dealloying", "internal_cavity", setup, dealloying::analysis::plans::statistics);
         }
 
         namespace magnetism = studies::magnetism;
@@ -233,13 +260,85 @@ int main()
         Model model{ 50_K };
         model.hamiltonian().set_energy_parameters(magnetism::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
-        benchmark("magnetism", "heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
+        visit("magnetism", "heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
             magnetism::analysis::plans::statistics<Model>);
 
         namespace catalysis = studies::catalysis;
-        benchmark("catalysis", "zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
-        benchmark("catalysis", "ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
-        benchmark("catalysis", "pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
+        visit("catalysis", "zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
+        visit("catalysis", "ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
+        visit("catalysis", "pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
+    }
+
+    void run_sample(std::size_t selected, Mode mode, std::filesystem::path const& result)
+    {
+        std::size_t index{};
+        bool found{};
+        visit_cases([&](std::string_view, std::string_view, auto setup, auto factory) {
+            if (index++ == selected)
+            {
+                write_measurement(result, measure_case(setup, factory, mode));
+                found = true;
+            }
+        });
+        if (not found)
+            throw std::invalid_argument{ "Unknown benchmark case." };
+    }
+
+    void run_suite()
+    {
+        const auto executable{ benchmark_process::executable_path() };
+        struct TemporaryDirectory
+        {
+            std::filesystem::path path{ utility::file::create_unique_directory(
+                std::filesystem::temp_directory_path(), "kinetalis_benchmark") };
+            ~TemporaryDirectory()
+            {
+                std::error_code error;
+                std::filesystem::remove_all(path, error);
+            }
+        } temporary;
+        const auto result{ temporary.path / "sample.txt" };
+
+        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+        report_environment();
+        std::println("Isolation: fresh process per repetition");
+        std::println("");
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12} {:>12}",
+            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)", "RSS (MiB)");
+        std::println("{}", std::string(117, '-'));
+
+        std::size_t index{};
+        visit_cases([&](std::string_view study, std::string_view model, auto, auto factory) {
+            using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
+            benchmark<Simulation>(study, model, [&](Mode mode) {
+                std::filesystem::remove(result);
+                benchmark_process::run(executable, index, magic_enum::enum_name(mode), result);
+                return read_measurement(result);
+            });
+            ++index;
+        });
+    }
+}
+
+#if defined(_WIN32)
+int wmain(int argc, wchar_t** argv)
+#else
+int main(int argc, char** argv)
+#endif
+{
+    try
+    {
+        if (argc == 1)
+            run_suite();
+        else if (argc == 5 and std::filesystem::path{ argv[1] } == "--sample")
+        {
+            const auto mode{ magic_enum::enum_cast<Mode>(std::filesystem::path{ argv[3] }.string()) };
+            if (not mode)
+                throw std::invalid_argument{ "Unknown benchmark mode." };
+            run_sample(std::stoull(argv[2]), *mode, std::filesystem::path{ argv[4] });
+        }
+        else
+            throw std::invalid_argument{ "Invalid benchmark invocation." };
         return 0;
     }
     catch (std::exception const& error)
