@@ -1,4 +1,5 @@
 #include "process.h"
+#include "physics/physics.h"
 #include <algorithm>
 #include <stdexcept>
 #include <thread>
@@ -29,6 +30,8 @@
 
 namespace utility::process
 {
+    using namespace physics::unit::literals;
+
     Hardware hardware()
     {
         Hardware result;
@@ -43,7 +46,7 @@ namespace utility::process
         MEMORYSTATUSEX memory_status{};
         memory_status.dwLength = sizeof(memory_status);
         if (GlobalMemoryStatusEx(&memory_status))
-            result.memory_bytes = memory_status.ullTotalPhys;
+            result.memory = memory_status.ullTotalPhys;
 
         result.logical_processors = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
         // Match the ProcessorInformation buffer layout independently of SDK version.
@@ -58,15 +61,15 @@ namespace utility::process
             unsigned count{};
             for (auto const& frequency : frequencies)
             {
-                result.max_clock_mhz = std::max(result.max_clock_mhz, static_cast<double>(frequency.max_mhz));
+                result.max_clock = std::max(result.max_clock, (frequency.max_mhz * 1_MHz).as<Frequency>());
                 if (frequency.current_mhz != 0)
                 {
-                    result.clock_mhz += frequency.current_mhz;
+                    result.clock += (frequency.current_mhz * 1_MHz).as<Frequency>();
                     ++count;
                 }
             }
             if (count != 0)
-                result.clock_mhz /= count;
+                result.clock = (result.clock / count).as<Frequency>();
         }
 
         DWORD bytes{};
@@ -84,8 +87,8 @@ namespace utility::process
                     case RelationProcessorPackage: ++result.sockets; break;
                     case RelationProcessorCore: ++result.physical_cores; break;
                     case RelationCache:
-                        if (entry.Cache.Level >= 1 and entry.Cache.Level <= result.cache_bytes.size())
-                            result.cache_bytes[entry.Cache.Level - 1] += entry.Cache.CacheSize;
+                        if (entry.Cache.Level >= 1 and entry.Cache.Level <= result.cache.size())
+                            result.cache[entry.Cache.Level - 1] += entry.Cache.CacheSize;
                         break;
                     default: break;
                 }
@@ -117,7 +120,7 @@ namespace utility::process
         const auto pages{ sysconf(_SC_PHYS_PAGES) };
         const auto page_size{ sysconf(_SC_PAGESIZE) };
         if (pages > 0 and page_size > 0)
-            result.memory_bytes = static_cast<std::uint64_t>(pages) * page_size;
+            result.memory = static_cast<Byte>(pages) * page_size;
 
         std::set<unsigned> processors;
         unsigned frequency_count{};
@@ -134,7 +137,7 @@ namespace utility::process
                 double mhz{};
                 if ((std::istringstream{ line.substr(colon + 1) } >> mhz) and mhz > 0)
                 {
-                    result.clock_mhz += mhz;
+                    result.clock += (mhz * 1_MHz).as<Frequency>();
                     ++frequency_count;
                 }
             }
@@ -147,7 +150,7 @@ namespace utility::process
         }
 
         if (frequency_count != 0)
-            result.clock_mhz /= frequency_count;
+            result.clock = (result.clock / frequency_count).as<Frequency>();
 
         if (not processors.empty())
             result.logical_processors = static_cast<unsigned>(processors.size());
@@ -161,7 +164,7 @@ namespace utility::process
                 ("cpu" + std::to_string(cpu)) };
             double khz{};
             if ((std::ifstream{ root / "cpufreq/cpuinfo_max_freq" } >> khz) and khz > 0)
-                result.max_clock_mhz = std::max(result.max_clock_mhz, khz / 1000.);
+                result.max_clock = std::max(result.max_clock, (khz * 1_kHz).as<Frequency>());
 
             int package{}, core{};
             if ((std::ifstream{ root / "topology/physical_package_id" } >> package) and package >= 0)
@@ -177,11 +180,11 @@ namespace utility::process
                 unsigned level{};
                 if (not (std::ifstream{ cache / "level" } >> level))
                     break;
-                if (level == 0 or level > result.cache_bytes.size())
+                if (level == 0 or level > result.cache.size())
                     continue;
 
                 std::string type, sharing;
-                std::uint64_t size{};
+                Byte size{};
                 char unit{};
                 if (not (std::ifstream{ cache / "type" } >> type) or
                     not (std::ifstream{ cache / "shared_cpu_list" } >> sharing) or
@@ -197,7 +200,7 @@ namespace utility::process
 
                 // Shared caches occur in the sysfs directory of every sharing CPU.
                 if (caches.emplace(level, type, sharing).second)
-                    result.cache_bytes[level - 1] += size;
+                    result.cache[level - 1] += size;
             }
         }
         result.sockets = static_cast<unsigned>(packages.size());
@@ -235,20 +238,20 @@ namespace utility::process
                 continue;
 
             std::istringstream value{ line.substr(6) };
-            std::size_t kib{};
+            Byte kib{};
             std::string unit;
             if (not (value >> kib >> unit) or unit != "kB" or
-                kib > std::numeric_limits<std::size_t>::max() / 1024)
+                kib > std::numeric_limits<Byte>::max() / 1024)
                 throw std::runtime_error{ "Invalid process memory value in /proc/self/status." };
 
             if (resident)
             {
-                result.resident_bytes = kib * 1024;
+                result.resident = kib * 1024;
                 resident_found = true;
             }
             else
             {
-                result.peak_resident_bytes = kib * 1024;
+                result.peak_resident = kib * 1024;
                 peak_found = true;
             }
             if (resident_found and peak_found)

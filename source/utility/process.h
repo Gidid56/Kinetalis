@@ -1,16 +1,24 @@
 #pragma once
+#include "physics/quantities.h"
+
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
 
+namespace utility
+{
+    using Byte = std::uint64_t;
+}
+
 namespace utility::process
 {
+    using physics::quantity::Frequency;
+
     struct Memory
     {
-        std::size_t resident_bytes;
-        std::size_t peak_resident_bytes;
+        Byte resident{};
+        Byte peak_resident{};
     };
 
     // OS-reported resident memory of the current process, including shared pages.
@@ -23,10 +31,10 @@ namespace utility::process
         std::string processor;
         unsigned sockets{}, physical_cores{}, logical_processors{};
         // OS-reported startup mean and maximum frequency (not measured under load).
-        double clock_mhz{}, max_clock_mhz{};
+        Frequency clock{}, max_clock{};
         // Sum of distinct caches at each level, including instruction caches.
-        std::array<std::uint64_t, 3> cache_bytes{};
-        std::uint64_t memory_bytes{};
+        std::array<Byte, 3> cache{};
+        Byte memory{};
     };
 
     // Hardware visible to the running process, not the build machine.

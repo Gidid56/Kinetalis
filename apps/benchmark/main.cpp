@@ -30,6 +30,8 @@ namespace
     using simulation::Step;
     using simulation::Duration;
     using physics::quantity::Time;
+    using physics::quantity::Frequency;
+    using utility::Byte;
 
     constexpr enums::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
     constexpr std::size_t measured_runs{ 3 };
@@ -58,23 +60,23 @@ namespace
             setting("cxx_standard"), setting("cxx_flags"), setting("lto"));
 
         const auto hardware{ utility::process::hardware() };
-        const auto ghz = [](double mhz) {
-            return mhz > 0 ? std::format("{:GHz;.2f}", mhz * 1_MHz) : "unknown";
+        const auto ghz = [](Frequency clock) {
+            return clock > 0_Hz ? std::format("{:GHz;.2f}", clock) : "unknown";
         };
-        const auto gib = [](std::uint64_t bytes) {
+        const auto gib = [](Byte bytes) {
             return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024. * 1024.)) : "unknown";
         };
-        const auto mib = [](std::uint64_t bytes) {
+        const auto mib = [](Byte bytes) {
             return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024.)) : "unknown";
         };
 
         std::println("Host: {} | {} GiB RAM", hardware.host.empty() ? "unknown" : hardware.host,
-            gib(hardware.memory_bytes));
+            gib(hardware.memory));
         std::println("CPU: {} | {} startup mean | {} reported max",
             hardware.processor.empty() ? "unknown" : hardware.processor,
-            ghz(hardware.clock_mhz), ghz(hardware.max_clock_mhz));
+            ghz(hardware.clock), ghz(hardware.max_clock));
         std::println("Cache totals: L1 {} MiB | L2 {} MiB | L3 {} MiB",
-            mib(hardware.cache_bytes[0]), mib(hardware.cache_bytes[1]), mib(hardware.cache_bytes[2]));
+            mib(hardware.cache[0]), mib(hardware.cache[1]), mib(hardware.cache[2]));
         std::println("Sampling: {} KMC steps | {} Metropolis attempts | timed last 80% | fixed seed 1..8",
             target_steps[Algorithm::kmc], target_steps[Algorithm::metropolis]);
     }
@@ -119,7 +121,8 @@ namespace
     struct Measurement
     {
         Duration time_per_step{};
-        std::size_t sites{}, resident_bytes{};
+        std::size_t sites{};
+        Byte resident{};
         Step accepted{}, attempts{};
         std::optional<Time> physical_time;
 
@@ -160,7 +163,7 @@ namespace
         Measurement result{
             .time_per_step = limit.time_per_step(simulation),
             .sites = geometry->size(),
-            .resident_bytes = utility::process::memory().resident_bytes,
+            .resident = utility::process::memory().resident,
             .accepted = simulation.step(),
             .attempts = simulation.attempts()
         };
@@ -185,7 +188,7 @@ namespace
         const auto deviation{ physics::sqrt(squared / (samples.size() - 1)) };
 
         auto const& first{ samples.front() };
-        const auto resident{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
+        const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
 
         std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10.2f} {:>12.2f}",
             model, algorithm, first.sites, magic_enum::enum_name(workload),

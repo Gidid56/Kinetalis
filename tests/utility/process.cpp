@@ -12,7 +12,7 @@ namespace
             const auto hardware{ utility::process::hardware() };
 #if defined(_WIN32) || defined(__linux__)
             ut::expect(not hardware.host.empty());
-            ut::expect(hardware.memory_bytes > 0u);
+            ut::expect(hardware.memory > 0u);
             if (hardware.physical_cores != 0 and hardware.logical_processors != 0)
                 ut::expect(hardware.physical_cores <= hardware.logical_processors);
             if (hardware.sockets != 0 and hardware.physical_cores != 0)
@@ -27,9 +27,9 @@ namespace
 #if defined(_WIN32) || defined(__linux__)
             auto const first{ utility::process::memory() };
             auto const second{ utility::process::memory() };
-            ut::expect(first.resident_bytes > 0u);
-            ut::expect(first.peak_resident_bytes > 0u);
-            ut::expect(second.peak_resident_bytes >= first.peak_resident_bytes);
+            ut::expect(first.resident > 0u);
+            ut::expect(first.peak_resident > 0u);
+            ut::expect(second.peak_resident >= first.peak_resident);
 #else
             ut::expect(ut::throws<std::runtime_error>([] { utility::process::memory(); }));
 #endif
