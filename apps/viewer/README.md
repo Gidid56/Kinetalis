@@ -40,7 +40,7 @@ using namespace physics::unit::literals;
 using namespace study::magnetism;
 using SpinModel = model::Heisenberg;
 SpinModel model{300_K};
-model.hamiltonian().set(energy_parameter::exchange::ferromagnetic);
+model.hamiltonian().set(energy_parameter::ferromagnetic);
 auto setup = setup::random(model);
 Viewer window{setup, analysis::plan::statistics<SpinModel>};
 return window.run().exec();
