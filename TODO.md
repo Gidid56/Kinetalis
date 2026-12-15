@@ -23,6 +23,7 @@ Versions before 1.0 are development milestones, not fixed release dates.
 
 - [ ] Define public extension contracts and review interfaces across lattice, microstate, simulation, KMC, Metropolis, analysis, batch, viewer and foundational libraries.
 - [ ] Generalize elementary reaction and Hamiltonian composition where concrete models justify it; keep implementation details replaceable.
+- [ ] Resolve KMC classification scope at compile time for each process–kinetics combination, rather than globally for the kinetic model. Support mixed source- and location-classified processes in one model; select shared-key or independent slot records accordingly, and dispatch classification and partial invalidation consistently. Validate source-classification compatibility for packed transformations, preserve existing defaults and verify event rates, class populations, memory and throughput against the reference scheduler.
 - [ ] Strengthen independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay, seed provenance and geometry sharing.
 - [ ] Validate equilibrium spin sampling against analytical or exactly enumerated systems and add representative magnetic ensemble studies.
 - [ ] Extend equilibrium analysis with reusable moments, distributions, autocorrelation, uncertainty and derived heat capacity and susceptibility after defining production sampling.
