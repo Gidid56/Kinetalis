@@ -68,4 +68,42 @@ catalysis    pdo (KMC)                memory          2048      3556.29 +/- 6.02
 
 The 4,000,000-site minimal dealloying measurement has a sample standard deviation of 75.35 ns/step (6.86% of the mean), considerably higher than the other rows. Retain the reported measurement, but use caution when assessing small performance changes against this row.
 
+## Baseline 3 — Single dispatch and consistent neighborhood references
+
+Frozen reference measurements recorded on 15 December 2026 after consolidating selected-event process dispatch, passing neighborhoods by reference during rate reconstruction, and removing redundant site identity from slot location construction. Source reference: [11b8ad2](https://github.com/Gidid56/Kinetalis/commit/11b8ad22b9a20a07682929ed39e3010d969aded6) (branch head when the measurements were supplied; the executable's Git revision and dirty status were unavailable).
+
+~~~text
+Kinetalis benchmark | 3 runs | mean +/- sample SD
+Executed: 2026-12-15T17:05:06Z
+Source: Kinetalis 0.7.1 | unknown | modified=unknown
+Build: GNU 14.2.0 | Release | C++26 | -O3 -DNDEBUG -march=native | LTO=on
+Host: hpc3 | 377.10 GiB RAM
+CPU: AMD EPYC 9124 16-Core Processor | 3.19 GHz startup mean | 3.71 GHz reported max
+Cache totals: L1 2.00 MiB | L2 32.00 MiB | L3 128.00 MiB
+Sampling: 100000 KMC steps | 1000000 Metropolis attempts | timed last 80% | fixed seed 1..8
+
+Study        Model                    Mode           Sites               ns/step Reject (%) RSS (B/site)
+--------------------------------------------------------------------------------------------------------
+dealloying   internal_cavity (KMC)    minimal        62500       877.21 +/- 0.79      36.35       100.66
+dealloying   internal_cavity (KMC)    analysis       62500      1105.43 +/- 0.68      36.35       100.79
+dealloying   internal_cavity (KMC)    memory         62500      1135.95 +/- 0.81      36.35        92.67
+dealloying   internal_cavity (KMC)    minimal       500000       936.27 +/- 2.13      37.20        26.83
+dealloying   internal_cavity (KMC)    analysis      500000      1174.14 +/- 2.25      37.20        26.94
+dealloying   internal_cavity (KMC)    memory        500000      1219.91 +/- 2.69      37.20        18.82
+dealloying   internal_cavity (KMC)    minimal      4000000       999.67 +/- 4.45      37.48        17.58
+dealloying   internal_cavity (KMC)    analysis     4000000      1249.97 +/- 3.62      37.48        17.71
+dealloying   internal_cavity (KMC)    memory       4000000      1278.55 +/- 0.87      37.48         9.58
+magnetism    heisenberg (Metropolis)  minimal       500000        83.75 +/- 0.27      60.30        23.58
+magnetism    heisenberg (Metropolis)  analysis      500000        86.37 +/- 0.20      60.30        23.58
+catalysis    zgb (KMC)                minimal        40000       594.44 +/- 0.64       0.00       152.37
+catalysis    zgb (KMC)                analysis       40000       596.61 +/- 0.50       0.00       152.37
+catalysis    zgb (KMC)                memory         40000       931.35 +/- 0.72       0.00       144.38
+catalysis    ruo2 (KMC)               minimal         2048       457.93 +/- 0.82       0.00       2624.00
+catalysis    ruo2 (KMC)               analysis        2048       459.95 +/- 0.35       0.00       2624.00
+catalysis    ruo2 (KMC)               memory          2048     1211.99 +/- 10.28       0.00       2616.00
+catalysis    pdo (KMC)                minimal         2048      1921.04 +/- 1.44       0.00       2866.00
+catalysis    pdo (KMC)                analysis        2048      1925.32 +/- 0.75       0.00       2866.00
+catalysis    pdo (KMC)                memory          2048      3489.24 +/- 0.69       0.00       2858.00
+~~~
+
 For reproducibility and metric definitions, see the [benchmark guide](README.md). CPU affinity, effective clock frequency during execution and competing system load were not recorded. Standard deviations characterize variation within this session, not between sessions. RSS includes fixed process overhead and any retained allocations not released by allocator trimming.
