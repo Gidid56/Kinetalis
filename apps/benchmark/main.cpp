@@ -105,13 +105,10 @@ namespace
         }
     };
 
-    template <class Simulation_, class Factory_>
-    Measurement measure(typename Simulation_::Setup setup, Factory_ const& factory, Mode mode)
+    template <class Simulation_>
+    Measurement measure(typename Simulation_::Setup setup, typename Simulation_::AnalysisPlan plan, Mode mode)
     {
-        using Plan = simulation::AnalysisPlan<Simulation_>;
-
-        setup.policy = mode == Mode::memory ? Policy::memory : Policy::performance;
-        Plan plan = mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{};
+        using Plan = typename Simulation_::AnalysisPlan;
         constexpr auto target{ target_steps[Simulation_::algorithm] };
         auto& timing{ plan.template add<simulation::limit::TimedSampling>().set_limit(target).set_start(target / 5) };
 
@@ -169,7 +166,20 @@ namespace
     void benchmark(std::string_view study, std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
     {
         using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
+        using Plan = typename Simulation::AnalysisPlan;
+        static_assert(Simulation::policy == Policy::performance,
+            "The benchmark analysis plan must use the performance policy.");
         setup.seed = seed;
+
+        auto measure_mode = [&](Mode mode) {
+            if constexpr (Simulation::algorithm == Algorithm::kmc)
+                if (mode == Mode::memory)
+                {
+                    using MemorySimulation = kmc::Simulation<Model_, Policy::memory>;
+                    return measure<MemorySimulation>(setup, typename MemorySimulation::AnalysisPlan{}, mode);
+                }
+            return measure<Simulation>(setup, mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{}, mode);
+        };
 
         constexpr auto modes = [] {
             if constexpr (Simulation::algorithm == Algorithm::kmc)
@@ -184,7 +194,7 @@ namespace
             for (std::size_t offset{}; offset < modes.size(); ++offset)
             {
                 const auto mode{ modes[run % 2 == 0 ? offset : modes.size() - 1 - offset] };
-                samples[mode][run] = measure<Simulation>(setup, factory, mode);
+                samples[mode][run] = measure_mode(mode);
             }
 
             const auto& reference{ samples[Mode::minimal].front() };
