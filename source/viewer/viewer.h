@@ -26,8 +26,8 @@ public:
         return load(MicrostateVisualization<std::remove_cv_t<Microstate_>>::create(state));
     }
 
-    Viewer& set_task(Task task) { controller_.set_task(task); return *this; }
-    Viewer& run() { return set_task(Task::run); }
+    Viewer& set(Task task) { controller_.set(task); return *this; }
+    Viewer& run() { return set(Task::run); }
     Viewer& align_camera_to(math::Vector<3> axis);
 
     PhysicalView* physical() const noexcept { return physical_.get(); }

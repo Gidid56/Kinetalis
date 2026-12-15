@@ -106,7 +106,7 @@ namespace
         "typed and reusable observers coexist with the same simulation type"_test = [] {
             TestSimulation sim;
             Plan plan;
-            auto& typed = plan.add<TypedProbe>().set_resolution({1, 1.0});
+            auto& typed = plan.add<TypedProbe>().set({1, 1.0});
             auto& limit = plan.add<simulation::limit::Steps>().set_limit(2);
             static_assert(std::same_as<decltype(limit), simulation::limit::Steps<TestSimulation>&>);
             ut::expect(&plan.get<simulation::limit::Steps>() == &limit);
@@ -238,7 +238,7 @@ namespace
             TestSimulation sim;
             std::stop_source stop;
             Plan plan;
-            auto& probe = plan.add<Probe>(&stop).set_resolution({1, 1.0});
+            auto& probe = plan.add<Probe>(&stop).set({1, 1.0});
             plan.add<simulation::limit::Steps>().set_limit(3);
             ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
             ut::expect(sim.step() == simulation::Step{1});
@@ -259,9 +259,9 @@ namespace
             };
             TestSimulation sim;
             Plan plan;
-            plan.add<Scheduled>("first").set_resolution({2, 1.0});
-            plan.add<Scheduled>("second").set_resolution({3, 1.0});
-            plan.add<Scheduled>("third").set_resolution({1, 2.0});
+            plan.add<Scheduled>("first").set({2, 1.0});
+            plan.add<Scheduled>("second").set({3, 1.0});
+            plan.add<Scheduled>("third").set({1, 2.0});
             plan.add<simulation::limit::Steps>().set_limit(5);
             std::stop_source stop;
             std::vector<std::pair<std::string_view, simulation::Step>> observed;

@@ -344,7 +344,7 @@ namespace test::simulation_fixture
     public:
         explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
             : target_{ target }, last_step_{ initial_step }, processes_{ processes }
-        { this->set_resolution({1, 1.0}); }
+        { this->set({1, 1.0}); }
 
         std::string_view name() const override { return "kmc-integration-test"; }
         bool requires_class_counts(kmc::ProcessId) const override { return true; }

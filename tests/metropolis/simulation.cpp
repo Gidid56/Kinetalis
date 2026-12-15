@@ -114,7 +114,7 @@ namespace
             Simulation sim{setup(delta, temperature)};
             Simulation reference{setup(delta, temperature)};
             Plan plan, other;
-            auto& acceptance = plan.add<metropolis::Acceptance>().set_resolution({7, 1.0});
+            auto& acceptance = plan.add<metropolis::Acceptance>().set({7, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(24);
             other.add<simulation::limit::Attempts>().set_limit(24);
             std::stop_source stop;
@@ -151,7 +151,7 @@ namespace
             const auto start_step{sim.step()};
             const auto start_attempt{sim.attempts()};
             Plan next;
-            auto& fresh = next.add<metropolis::Acceptance>().set_resolution({5, 1.0});
+            auto& fresh = next.add<metropolis::Acceptance>().set({5, 1.0});
             next.add<simulation::limit::Attempts>().set_limit(29);
             next.set_snapshot_consumer([&](auto const&, Simulation const& current) {
                 if (current.attempts() == start_attempt)
@@ -175,7 +175,7 @@ namespace
             {
                 Simulation sim{setup(accepted ? Energy{} : Energy{1_eV}, 0_K)};
                 Plan plan;
-                auto& observer = plan.add<metropolis::Acceptance>().set_resolution({2, 1.0});
+                auto& observer = plan.add<metropolis::Acceptance>().set({2, 1.0});
                 plan.add<simulation::limit::Attempts>().set_limit(5);
                 plan.set_snapshot_consumer([&](auto const&, Simulation const& current) {
                     if (current.attempts() == 0) return;
@@ -197,7 +197,7 @@ namespace
 
             Simulation sim{setup(Energy{}, 0_K)};
             Plan plan;
-            auto& observer = plan.add<metropolis::Acceptance>(root).set_resolution({1, 1.0});
+            auto& observer = plan.add<metropolis::Acceptance>(root).set({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(1);
             plan.set_snapshot_consumer([&](auto const&, Simulation const& current) {
                 simulation::Observables data;
@@ -241,7 +241,7 @@ namespace
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{root};
             Sim::AnalysisPlan plan;
-            auto& energy = plan.add<metropolis::Energy>(root).set_resolution({1, 1.0});
+            auto& energy = plan.add<metropolis::Energy>(root).set({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(3);
             std::size_t samples{};
             plan.set_snapshot_consumer([&](auto const&, Sim const& current) {
@@ -300,7 +300,7 @@ namespace
         "rejections retain state and advance the sampling coordinate"_test = [] {
             Simulation sim{setup(1_eV, 0_K)};
             Plan plan;
-            auto& probe = plan.add<Probe>().set_resolution({2, 1.0});
+            auto& probe = plan.add<Probe>().set({2, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(5);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(sim.step() == Step{0});
@@ -366,7 +366,7 @@ namespace
             Simulation sim{setup(1_eV, 0_K)};
             std::stop_source stop;
             Plan plan;
-            auto& probe = plan.add<Probe>().set_resolution({1, 1.0});
+            auto& probe = plan.add<Probe>().set({1, 1.0});
             probe.stop = &stop;
             plan.add<simulation::limit::Attempts>().set_limit(4);
             ut::expect(sim.run(plan, stop.get_token()) == simulation::Status::paused);
@@ -383,7 +383,7 @@ namespace
             first.add<simulation::limit::Attempts>().set_limit(3);
             sim.run(first);
             Plan second;
-            auto& probe = second.add<Probe>().set_resolution({2, 1.0});
+            auto& probe = second.add<Probe>().set({2, 1.0});
             second.add<simulation::limit::Attempts>().set_limit(6);
             sim.run(second);
             ut::expect(probe.samples == std::vector<Step>{3, 5, 6});
@@ -414,8 +414,8 @@ namespace
             auto config{setup(1_eV, 0_K)};
             Plan plan;
             plan.add<microstate::Recorder>(root, microstate::format::XYZ{})
-                .set_resolution({1, 1.0});
-            plan.add<simulation::Performance>(root).set_resolution({1, 1.0});
+                .set({1, 1.0});
+            plan.add<simulation::Performance>(root).set({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(2);
             config.prepare_geometry(plan);
             Simulation sim{config};

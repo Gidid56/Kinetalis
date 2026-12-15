@@ -127,7 +127,7 @@ namespace
             const auto start_time{ simulation.time() };
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> second;
-            auto& probe{ second.add<Probe>().set_resolution({ 2, 2.0 }) };
+            auto& probe{ second.add<Probe>().set({ 2, 2.0 }) };
 
             second.add<simulation::limit::Steps>().set_limit(14);
             second.add<simulation::limit::Rejections>().set_limit(4096);
@@ -175,7 +175,7 @@ namespace
 
             TestSimulation simulation{ make_setup() };
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            auto& probe{ plan.add<Probe>().set_resolution({ 1, 1.0 }) };
+            auto& probe{ plan.add<Probe>().set({ 1, 1.0 }) };
             auto& stop{ plan.add<StopAfterRejection>() };
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
             ut::expect(stop.rejected);
@@ -410,10 +410,10 @@ namespace
                 setup.model.processes().template get<ClusterRule>().min_target_coordination = 0;
                 Sim sim{setup}, reference{setup};
                 typename Sim::AnalysisPlan plan, minimal;
-                auto& direct{plan.template add<Direct>().set_resolution({7, 1.0})};
-                auto& populations{plan.template add<Population>().set_resolution({7, 1.0})};
-                auto& activity{plan.template add<Activity>().set_resolution({7, 1.0})};
-                auto& grouped{plan.template add<Grouped>().set_resolution({7, 1.0})};
+                auto& direct{plan.template add<Direct>().set({7, 1.0})};
+                auto& populations{plan.template add<Population>().set({7, 1.0})};
+                auto& activity{plan.template add<Activity>().set({7, 1.0})};
+                auto& grouped{plan.template add<Grouped>().set({7, 1.0})};
                 plan.template add<simulation::limit::Steps>().set_limit(40);
                 plan.template add<simulation::limit::Rejections>().set_limit(4096);
                 minimal.template add<simulation::limit::Steps>().set_limit(40);
@@ -535,18 +535,18 @@ namespace
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
             plan.add<kmc::observers::Composition>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+                .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<kmc::observers::Time>(root)
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+                .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             plan.add<kmc::observers::KineticActivity>(root)
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
+                .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
             using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
+                .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
             auto& site_population{ plan.add<kmc::observers::SitePopulation>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
-                .set_resolution({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
+                .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
             plan.add<CheckingObserver>(32, setup.model.processes());
             plan.add<simulation::limit::Rejections>().set_limit(4096);

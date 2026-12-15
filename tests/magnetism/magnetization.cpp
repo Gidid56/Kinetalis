@@ -93,8 +93,8 @@ namespace
         using Observer = magnetic::Magnetization<Sim>;
         Sim sim{setup<Value_>(true, 10_meV, 300_K)};
         typename Sim::AnalysisPlan plan;
-        auto& observer = plan.template add<magnetic::Magnetization>().set_resolution({1, 1.0});
-        auto& energy = plan.template add<metropolis::Energy>().set_resolution({1, 1.0});
+        auto& observer = plan.template add<magnetic::Magnetization>().set({1, 1.0});
+        auto& energy = plan.template add<metropolis::Energy>().set({1, 1.0});
         plan.template add<simulation::limit::Attempts>().set_limit(300);
         std::size_t snapshots{};
         std::stop_source stop;
@@ -119,8 +119,8 @@ namespace
 
         // New sessions initialize from the current state, not the original setup.
         typename Sim::AnalysisPlan next;
-        auto& fresh = next.template add<magnetic::Magnetization>().set_resolution({3, 1.0});
-        auto& fresh_energy = next.template add<metropolis::Energy>().set_resolution({3, 1.0});
+        auto& fresh = next.template add<magnetic::Magnetization>().set({3, 1.0});
+        auto& fresh_energy = next.template add<metropolis::Energy>().set({3, 1.0});
         next.template add<simulation::limit::Attempts>().set_limit(310);
         next.set_snapshot_consumer([&](auto const& source, Sim const& current) {
             if (&source != &fresh) return;
@@ -143,8 +143,8 @@ namespace
             using Sim = Simulation<spin::Ising>;
             Sim sim{setup<spin::Ising>(false, 10_meV, 0_K)};
             Sim::AnalysisPlan plan;
-            auto& observer = plan.add<magnetic::Magnetization>().set_resolution({2, 1.0});
-            auto& energy = plan.add<metropolis::Energy>().set_resolution({2, 1.0});
+            auto& observer = plan.add<magnetic::Magnetization>().set({2, 1.0});
+            auto& energy = plan.add<metropolis::Energy>().set({2, 1.0});
             const auto initial_energy{sim.model().energy(sim.microstate())};
             plan.add<simulation::limit::Attempts>().set_limit(5);
             std::vector<Step> attempts;
@@ -172,7 +172,7 @@ namespace
             using Sim = Simulation<spin::XY>;
             Sim sim{setup<spin::XY>(false, 10_meV, 0_K)};
             Sim::AnalysisPlan plan;
-            auto& observer = plan.add<magnetic::Magnetization>(root).set_resolution({1, 1.0});
+            auto& observer = plan.add<magnetic::Magnetization>(root).set({1, 1.0});
             plan.add<simulation::limit::Attempts>().set_limit(0);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             auto input{utility::file::wait_for_read(root / "magnetization.csv")};

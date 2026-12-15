@@ -36,10 +36,10 @@ namespace viewer
         {
             auto const requested = std::exchange(request_, Task::none);
             if (requested != Task::none)
-                set_task(requested);
+                set(requested);
         }
 
-        void set_task(Task requested)
+        void set(Task requested)
         {
             if (requested == Task::pause) { stop(); return; }
             if (not session_ or requested == Task::none)

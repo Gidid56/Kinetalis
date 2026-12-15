@@ -108,8 +108,8 @@ namespace
         "non KMC session publishes actual independent snapshot coordinates"_test = [] {
             viewer::Session<TestSimulation> session{{}, [](auto const&) {
                 simulation::AnalysisPlan<TestSimulation> plan;
-                plan.add<Measurement>("fast").set_resolution({2, 1.0});
-                plan.add<Measurement>("slow").set_resolution({3, 1.0});
+                plan.add<Measurement>("fast").set({2, 1.0});
+                plan.add<Measurement>("slow").set({3, 1.0});
                 plan.add<simulation::limit::Steps>().set_limit(5);
                 return plan;
             }};
@@ -164,7 +164,7 @@ namespace
                 plan.add<simulation::limit::Steps>().set_limit(2);
                 return plan;
             }, [&](TestSimulation const& sim, auto& plan) {
-                plan.template add<Measurement>("bound").set_resolution({1, 1.0});
+                plan.template add<Measurement>("bound").set({1, 1.0});
                 bound = sim.step() == 0;
             }};
             ut::expect(bound);

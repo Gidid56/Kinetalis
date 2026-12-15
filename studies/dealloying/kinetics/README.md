@@ -19,10 +19,10 @@ using namespace studies::dealloying::kinetics;
 using namespace physics::unit::literals;
 
 LinearBondBreaking law;
-law.set_temperature(300_K)
-    .set_potential(0.85_V)
+law.set(300_K)
+    .set(0.85_V)
     .set_bond_energy(0.15_eV)
-    .set_electrochemical_parameters(rate_laws::erlebacher);
+    .set(rate_laws::erlebacher);
 ~~~
 
 | Preset | Prefactors | Reference | Clamping |
@@ -62,7 +62,7 @@ The alternative models introduce chemistry-dependent or nonlinear energetics mot
 ## 3. Targeted kinetic perturbations
 
 ~~~cpp
-law.set_modulation({descriptor, 2.0});
+law.set(LinearBondBreaking::Modulation{descriptor, 2.0});
 ~~~
 
 This multiplies the selected linear-model rate class by two, providing a controlled way to investigate sensitivity to individual atomic processes.
