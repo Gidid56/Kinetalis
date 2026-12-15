@@ -41,7 +41,7 @@ Each setup runs in two modes:
 - **Minimal:** simulation with a fixed stopping condition, without scientific observers.
 - **Analysis:** the study's statistics plan, including event subscriptions, snapshot calculations and observable construction, without plot-history storage, rendering or file output. Output-only calculations may be skipped.
 
-Each mode has a separate 1,000-sampling-step warm-up and three measured runs. All runs start from the same seed (1..8); the warm-up state is discarded and the execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
+Each mode has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
 
 ## Output
 
@@ -49,8 +49,8 @@ The header records software and build provenance, runtime hardware and sampling 
 
 | Metric | Definition |
 |---|---|
-| ns/step | Mean ± sample standard deviation of execution time per accepted KMC step or Metropolis attempt, including in-loop scientific analysis. Geometry construction, initialization and callbacks outside the timed loop are excluded. |
-| Reject (%) | Fraction of attempted transitions rejected, in percent. |
+| ns/step | Mean ± sample standard deviation of execution time per accepted KMC step or Metropolis attempt over the final 80% of each run, including in-loop scientific analysis. Geometry construction, initialization and callbacks outside the timed loop are excluded. |
+| Reject (%) | Fraction of attempted transitions rejected over the entire run, in percent. |
 | RSS (B/site) | Largest sampled resident process memory across repetitions divided by the lattice site count, measured after execution while the simulation is alive. |
 
 RSS includes executable and library pages, geometry, simulation state, observers, allocator overhead and retained allocations from earlier cases. Small lattices therefore have large apparent per-site costs, and differences between sessions do not necessarily indicate model-specific memory regressions.

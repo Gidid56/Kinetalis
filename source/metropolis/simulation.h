@@ -17,6 +17,7 @@ namespace metropolis
     class Simulation final : public simulation::Base
     {
     public:
+        static constexpr auto algorithm{ simulation::Algorithm::metropolis };
         static constexpr std::string_view algorithm_name{"Metropolis"};
         static constexpr std::string_view sampling_coordinate_name{"attempt"};
         using Model = Model_;

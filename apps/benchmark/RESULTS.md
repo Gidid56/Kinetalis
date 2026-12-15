@@ -29,4 +29,4 @@ pdo             KMC              2048 minimal        2065.74 +/- 7.46       0.00
 pdo             KMC              2048 analysis       2074.09 +/- 1.98       0.00      5722.00
 ~~~
 
-For reproducibility and metric definitions, see the [benchmark guide](README.md). CPU affinity, effective clock frequency during execution and competing system load were not recorded. Standard deviations characterize variation within this session, not between sessions. RSS includes fixed process overhead and retained allocations from preceding cases.
+These reference measurements used the original timing protocol (a separate 1,000-step warm-up, followed by timing the entire run). The current benchmark times the final 80% of each run instead; direct timing comparisons therefore require a new reference run. For reproducibility and metric definitions, see the [benchmark guide](README.md). CPU affinity, effective clock frequency during execution and competing system load were not recorded. Standard deviations characterize variation within this session, not between sessions. RSS includes fixed process overhead and retained allocations from preceding cases.

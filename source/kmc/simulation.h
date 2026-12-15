@@ -30,6 +30,7 @@ template <class Model_>
 class kmc::Simulation final : public simulation::Base
 {
 public:
+    static constexpr auto algorithm{ simulation::Algorithm::kmc };
     static constexpr std::string_view algorithm_name{"KMC"};
     using Model = Model_;
     using EventObserver = kmc::EventObserver;

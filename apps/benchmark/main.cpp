@@ -5,32 +5,34 @@
 #include "magnetism/setups/setups.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
-#include "simulation/limit.h"
+#include "simulation/observer.h"
+#include "physics/functions.h"
+#include "physics/format.h"
+#include "utility/enums.h"
 #include "utility/process.h"
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstddef>
 #include <filesystem>
 #include <format>
-#include <numeric>
 #include <optional>
 #include <print>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <vector>
 
 using namespace physics::unit::literals;
 
 namespace
 {
-    namespace fs = std::filesystem;
+    using simulation::Algorithm;
+    using simulation::Step;
+    using simulation::Duration;
+    using physics::quantity::Time;
 
-    constexpr simulation::Step target_steps{100'000};
-    constexpr simulation::Step metropolis_steps{1'000'000};
-    constexpr simulation::Step warmup_steps{1'000};
+    constexpr enums::array<Algorithm, Step> target_steps{ 100'000, 1'000'000 };
+    constexpr Step timing_start(Step steps) { return steps / 5; }
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -74,128 +76,149 @@ namespace
             ghz(hardware.clock_mhz), ghz(hardware.max_clock_mhz));
         std::println("Cache totals: L1 {} MiB | L2 {} MiB | L3 {} MiB",
             mib(hardware.cache_bytes[0]), mib(hardware.cache_bytes[1]), mib(hardware.cache_bytes[2]));
-        std::println("Sampling: {} warm-up | {} KMC steps | {} Metropolis attempts | fixed seed 1..8",
-            warmup_steps, target_steps, metropolis_steps);
+        std::println("Sampling: {} KMC steps | {} Metropolis attempts | timed last 80% | fixed seed 1..8",
+            target_steps[Algorithm::kmc], target_steps[Algorithm::metropolis]);
     }
 
     enum class Workload { minimal, analysis };
+
+    // The usual stopping predicate also captures the timing boundary once.
+    template <class Simulation_>
+    class SamplingLimit final : public simulation::Observer<Simulation_>
+    {
+    public:
+        static constexpr auto target{ target_steps[Simulation_::algorithm] };
+        static constexpr auto start{ timing_start(target) };
+
+        std::string_view name() const override { return "sampling_limit"; }
+        bool observes_snapshots() const override { return false; }
+        bool observes_stopping() const override { return true; }
+
+        bool stop_requested(Simulation_ const& simulation) const override
+        {
+            if (simulation.sampling_step() < next_step_)
+                return false;
+            if (next_step_ == target)
+                return true;
+
+            initial_duration_ = simulation.run_duration();
+            next_step_ = target;
+            return false;
+        }
+
+        Duration time_per_step(Simulation_ const& simulation) const
+        {
+            return ((simulation.run_duration() - initial_duration_) / (target - start))
+                .template as<Duration>();
+        }
+
+    private:
+        mutable Step next_step_{ start };
+        mutable Duration initial_duration_{};
+    };
+
     struct Measurement
     {
-        double ns_per_step{};
+        Duration time_per_step{};
         std::size_t sites{}, resident_bytes{};
-        simulation::Step accepted{}, attempts{};
-        std::optional<double> physical_time;
+        Step accepted{}, attempts{};
+        std::optional<Time> physical_time;
+
+        physics::Fraction rejection_fraction() const
+        {
+            return attempts == 0 ? 0. : static_cast<double>(attempts - accepted) / attempts;
+        }
+
+        bool same_trajectory(Measurement const& other) const
+        {
+            return sites == other.sites and accepted == other.accepted and attempts == other.attempts
+                and physical_time == other.physical_time;
+        }
     };
 
     template <class Simulation_, class Factory_>
-    Measurement measure(typename Simulation_::Setup const& setup, Factory_ const& factory,
-        Workload workload, simulation::Step target)
+    Measurement measure(typename Simulation_::Setup setup, Factory_ const& factory, Workload workload)
     {
         using Plan = simulation::AnalysisPlan<Simulation_>;
-        constexpr bool attempt_based{simulation::sampling_step_name<Simulation_>() == "attempt"};
 
-        Plan plan = workload == Workload::minimal ? Plan{} : factory(fs::path{});
-        // All profiles have the same stopping condition and initial seed.
-        if constexpr (attempt_based)
-            plan.template add<simulation::limit::Attempts>().set_limit(target);
-        else
-            plan.template add<simulation::limit::Steps>().set_limit(target);
+        Plan plan = workload == Workload::minimal ? Plan{} : factory(std::filesystem::path{});
+        auto& limit{ plan.template add<SamplingLimit>() };
 
-        if (workload != Workload::minimal)
+        if (workload == Workload::analysis)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
-                // Exercise scientific observable construction, but not history
-                // storage, GUI synchronization, rendering or disk output.
                 simulation::Observables data;
                 observer.describe(data);
             });
 
-        auto prepared{ setup };
-        prepared.prepare_geometry(plan);
-        auto const geometry{ prepared.create_geometry() };
-        Simulation_ sim{ prepared, geometry };
+        setup.prepare_geometry(plan);
+        const auto geometry{ setup.create_geometry() };
+        Simulation_ simulation{ setup, geometry };
 
-        const auto status{ sim.run(plan) };
-        if (status != simulation::Status::analysed or simulation::sampling_step(sim) != target)
-            throw std::runtime_error{"Benchmark stopped before reaching its sampling limit."};
+        if (simulation.run(plan) != simulation::Status::analysed or
+            simulation.sampling_step() != limit.target)
+            throw std::runtime_error{ "Benchmark stopped before reaching its sampling limit." };
 
         Measurement result{
-            .ns_per_step = 1.e9 * sim.run_duration().value() / target,
+            .time_per_step = limit.time_per_step(simulation),
             .sites = geometry->size(),
             .resident_bytes = utility::process::memory().resident_bytes,
-            .accepted = sim.step(),
-            .attempts = sim.attempts()
+            .accepted = simulation.step(),
+            .attempts = simulation.attempts()
         };
-        if constexpr (requires { sim.time().value(); })
-            result.physical_time = sim.time().value();
+        if constexpr (Simulation_::algorithm == Algorithm::kmc)
+            result.physical_time = simulation.time();
         return result;
     }
 
-    void report(std::string_view model, std::string_view algo, Workload workload,
-        std::vector<Measurement> const& samples)
-    {
-        const auto mean{ std::accumulate(samples.begin(), samples.end(), 0.,
-            [](double sum, Measurement const& sample) { return sum + sample.ns_per_step; })
-            / samples.size() };
+    using Samples = std::array<Measurement, measured_runs>;
 
-        double squared{};
+    void report(std::string_view model, std::string_view algorithm, Workload workload,
+        Samples const& samples)
+    {
+        Duration mean{};
         for (auto const& sample : samples)
-        {
-            const auto difference{ sample.ns_per_step - mean };
-            squared += difference * difference;
-        }
-        const auto deviation{ samples.size() > 1 ? std::sqrt(squared / (samples.size() - 1)) : 0. };
+            mean += sample.time_per_step;
+        mean /= samples.size();
+
+        auto squared{ Duration{}.square() };
+        for (auto const& sample : samples)
+            squared += (sample.time_per_step - mean).square();
+        const auto deviation{ physics::sqrt(squared / (samples.size() - 1)) };
 
         auto const& first{ samples.front() };
-        const auto rejection{ first.attempts != 0
-            ? std::format("{:.2f}", 100. * (first.attempts - first.accepted) / first.attempts)
-            : "-" };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident_bytes).resident_bytes };
 
-        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12.2f}",
-            model, algo, first.sites, workload == Workload::minimal ? "minimal" : "analysis",
-            std::format("{:.2f} +/- {:.2f}", mean, deviation),
-            rejection, static_cast<double>(resident) / first.sites);
+        std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10.2f} {:>12.2f}",
+            model, algorithm, first.sites, magic_enum::enum_name(workload),
+            std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
+            100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
     }
 
-    void verify_same_trajectory(Measurement const& a, Measurement const& b)
-    {
-        if (a.sites != b.sites or a.accepted != b.accepted or a.attempts != b.attempts
-            or a.physical_time != b.physical_time)
-            throw std::runtime_error{"Paired benchmark runs disagree on final counters or time."};
-    }
-
-    // Factory return type determines the simulation; no runtime model registry.
     template <class Model_, class Factory_>
-    void benchmark(std::string_view model, simulation::Setup<Model_> setup, Factory_ factory,
-        simulation::Step target = target_steps)
+    void benchmark(std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
     {
-        using Plan = decltype(factory(fs::path{}));
-        using Simulation = typename Plan::Simulation;
+        using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
         setup.seed = seed;
-        constexpr std::array profiles{ Workload::minimal, Workload::analysis };
-        std::array<std::vector<Measurement>, profiles.size()> samples;
-        // Each workload gets a disposable warm-up on the same geometry.
-        // Measured runs restart from the original seeded state.
-        for (auto profile : profiles)
-            (void)measure<Simulation>(setup, factory, profile, warmup_steps);
 
+        constexpr auto workloads{ magic_enum::enum_values<Workload>() };
+        enums::array<Workload, Samples> samples{};
         for (std::size_t run{}; run < measured_runs; ++run)
         {
             // Alternate order to reduce systematic thermal/frequency bias.
-            for (std::size_t offset{}; offset < profiles.size(); ++offset)
+            for (std::size_t offset{}; offset < workloads.size(); ++offset)
             {
-                const auto i{ run % 2 == 0 ? offset : profiles.size() - 1 - offset };
-                const auto profile{ profiles[i] };
-                auto result{ measure<Simulation>(setup, factory, profile, target) };
-                if (not samples[i].empty())
-                    verify_same_trajectory(samples[i].front(), result);
-                samples[i].push_back(result);
+                const auto workload{ workloads[run % 2 == 0 ? offset : workloads.size() - 1 - offset] };
+                samples[workload][run] = measure<Simulation>(setup, factory, workload);
             }
-            verify_same_trajectory(samples[0].back(), samples[1].back());
+
+            const auto& reference{ samples[Workload::minimal].front() };
+            for (auto workload : workloads)
+                if (not reference.same_trajectory(samples[workload][run]))
+                    throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
         }
 
-        for (std::size_t i{}; i < profiles.size(); ++i)
-            report(model, Simulation::algorithm_name, profiles[i], samples[i]);
+        for (auto workload : workloads)
+            report(model, Simulation::algorithm_name, workload, samples[workload]);
     }
 }
 
@@ -210,26 +233,26 @@ int main()
             "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
         std::println("{}", std::string(93, '-'));
 
-        namespace d = studies::dealloying;
+        namespace dealloying = studies::dealloying;
         for (auto cells : { 25., 50., 100. })
         {
-            auto setup{ d::setups::internal_cavity(.10, .86_V, 300_K) };
+            auto setup{ dealloying::setups::internal_cavity(.10, .86_V, 300_K) };
             setup.geometry->scale = math::Vector<3>::all(cells);
-            benchmark("dealloying", setup, d::analysis::plans::statistics);
+            benchmark("dealloying", setup, dealloying::analysis::plans::statistics);
         }
 
-        namespace m = studies::magnetism;
-        using Model = m::Model<microstate::spin::Heisenberg, m::hamiltonian::Classical>;
+        namespace magnetism = studies::magnetism;
+        using Model = magnetism::Model<microstate::spin::Heisenberg, magnetism::hamiltonian::Classical>;
         Model model{ 50_K };
-        model.hamiltonian().set_energy_parameters(m::energy_parameter::chiral);
+        model.hamiltonian().set_energy_parameters(magnetism::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
-        benchmark("heisenberg", m::setups::random(model, m::setups::fcc(20_nm)),
-            m::analysis::plans::statistics<Model>, metropolis_steps);
+        benchmark("heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
+            magnetism::analysis::plans::statistics<Model>);
 
-        namespace c = studies::catalysis;
-        benchmark("zgb", c::setups::zgb(.45, 200), c::analysis::plans::zgb);
-        benchmark("ruo2", c::setups::ruo2(), c::analysis::plans::ruo2);
-        benchmark("pdo", c::setups::pdo(), c::analysis::plans::pdo);
+        namespace catalysis = studies::catalysis;
+        benchmark("zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
+        benchmark("ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
+        benchmark("pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
         return 0;
     }
     catch (std::exception const& error)

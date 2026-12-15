@@ -28,6 +28,8 @@ namespace simulation
         return Simulation_::sampling_coordinate_name;
     }
 
+    enum class Algorithm { kmc, metropolis };
+
     enum class Status
     {
         paused,
