@@ -3,6 +3,7 @@
 #include "catalysis/adsorption.h"
 #include "catalysis/lateral.h"
 #include "catalysis/benchmarks.h"
+#include "catalysis/rate_law.h"
 
 #include <memory>
 #include <stdexcept>

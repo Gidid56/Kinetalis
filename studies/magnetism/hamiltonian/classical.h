@@ -18,9 +18,8 @@ namespace study::magnetism::hamiltonian
         using Energy = physics::quantity::Energy;
         using Direction = math::Vector<3, physics::Factor>;
 
-        struct Parameters
+        struct Parameters : Exchange::Parameters
         {
-            Energy exchange{};
             Energy anisotropy{}; // positive favors the easy axis
             Energy dmi{}; // bulk Dzyaloshinskii–Moriya coupling
         };

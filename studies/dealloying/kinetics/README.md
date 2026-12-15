@@ -14,6 +14,7 @@ Dissolution lowers the lattice barrier by $\alpha e(E-E_0)$; diffusion is potent
 
 ~~~cpp
 #include "dealloying/kinetics/linear_bond_breaking.h"
+#include "dealloying/kinetics/rate_law.h"
 
 using namespace study::dealloying::kinetics;
 using namespace physics::unit::literals;
@@ -30,9 +31,9 @@ law.set_temperature(300_K)
 | `tst` | $k_BT/h$ unless overridden | 0.53574 V | Enabled |
 | `erlebacher` | Diffusion $10^{13}$ Hz; dissolution $10^4$ Hz | 0 V | Disabled |
 
-`ElectrochemicalInterface::Parameters` is an uncalibrated parameter aggregate; its physical quantities are value-initialized. The named `rate_law::tst` preset owns the calibration, including the positive solvation energy and charge-transfer coefficient. The interface selects this preset on construction to retain its existing default behavior. For custom parameters, start from a named preset or supply a valid positive solvation energy explicitly. The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
+`ElectrochemicalInterface::Parameters` is an uncalibrated parameter aggregate; its physical quantities are value-initialized. The named `rate_law::tst` preset in `kinetics/rate_law.h` owns the calibration, including the positive solvation energy and charge-transfer coefficient. The interface selects this preset on construction to retain its existing default behavior. For custom parameters, start from a named preset or supply a valid positive solvation energy explicitly. The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
 
-**Explore:** [interface and presets](electrochemical_interface.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
+**Explore:** [interface](electrochemical_interface.h) · [presets](rate_law.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
 
 ## 2. A hierarchy of physical approximations
 

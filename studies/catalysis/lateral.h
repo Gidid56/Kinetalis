@@ -88,13 +88,6 @@ namespace study::catalysis
         physics::quantity::Energy interaction_{};
     };
 
-    namespace rate_law
-    {
-        inline constexpr physics::quantity::Energy lateral_interaction{ 0.15_eV };
-    }
-
-    inline LateralKinetics::LateralKinetics()
-        : LateralKinetics{AdsorptionKinetics{}, rate_law::lateral_interaction} {}
 
     using LateralModel = kmc::Model<Microstate, LateralKinetics, AdsorptionProcesses>;
     using LateralSimulation = kmc::Simulation<LateralModel>;

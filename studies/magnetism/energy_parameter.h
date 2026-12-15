@@ -16,10 +16,14 @@ namespace study::magnetism::energy_parameter
 
     namespace classical
     {
-        inline constexpr hamiltonian::Classical::Parameters ferromagnetic{.exchange = exchange::ferromagnetic.exchange};
-        inline constexpr hamiltonian::Classical::Parameters antiferromagnetic{.exchange = exchange::antiferromagnetic.exchange};
-        inline constexpr hamiltonian::Classical::Parameters easy_axis{.exchange = 10_meV, .anisotropy = 1_meV};
-        inline constexpr hamiltonian::Classical::Parameters easy_plane{.exchange = 10_meV, .anisotropy = -1_meV};
-        inline constexpr hamiltonian::Classical::Parameters chiral{.exchange = 10_meV, .anisotropy = 1_meV, .dmi = 2_meV};
+        inline constexpr hamiltonian::Classical::Parameters ferromagnetic{exchange::ferromagnetic};
+        inline constexpr hamiltonian::Classical::Parameters antiferromagnetic{exchange::antiferromagnetic};
+        inline constexpr hamiltonian::Classical::Parameters easy_axis{exchange::ferromagnetic, 1_meV};
+        inline constexpr hamiltonian::Classical::Parameters easy_plane{exchange::ferromagnetic, -1_meV};
+        inline constexpr auto chiral = [] {
+            auto parameters{ easy_axis };
+            parameters.dmi = 2_meV;
+            return parameters;
+        }();
     }
 }

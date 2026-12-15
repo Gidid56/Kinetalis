@@ -76,23 +76,4 @@ namespace study::dealloying::kinetics
         Parameters electrochemical_parameters_{};
     };
 
-    namespace rate_law
-    {
-        inline constexpr ElectrochemicalInterface::Parameters tst{
-            .reference_potential = 0.535737863990985_V,
-            .solvation_energy = 0.75_eV,
-            .charge_transfer_coefficient = 1,
-            .clamp_activation_energy = true,
-        };
-
-        inline constexpr auto erlebacher = [] {
-            auto parameters{ tst };
-            parameters.reference_potential = 0_V;
-            parameters.clamp_activation_energy = false;
-            parameters.prefactors[Event::diffusion] = 1e13_Hz;
-            parameters.prefactors[Event::dissolution] = 1e4_Hz;
-            // No historical deposition law is specified by this preset.
-            return parameters;
-        }();
-    }
 }

@@ -89,14 +89,6 @@ namespace study::catalysis
         physics::quantity::Area area_{};
     };
 
-    namespace rate_law
-    {
-        inline constexpr AdsorptionKinetics::Parameters adsorption{
-            .temperature = 600_K, .pressure = 1_bar, .delta_g = -0.5_eV,
-            .area = physics::constant::square(350_pm)};
-    }
-
-    inline AdsorptionKinetics::AdsorptionKinetics() : AdsorptionKinetics{rate_law::adsorption} {}
 
     using AdsorptionProcesses = kmc::Processes<process::COAdsorption, process::CODesorption>;
     using AdsorptionModel = kmc::Model<Microstate, AdsorptionKinetics, AdsorptionProcesses>;

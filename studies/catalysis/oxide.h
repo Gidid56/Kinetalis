@@ -298,21 +298,6 @@ namespace study::catalysis
 
     using RuO2Kinetics = OxideKinetics<false>;
     using PdOKinetics = OxideKinetics<true>;
-    namespace rate_law
-    {
-        template <bool pdo>
-        inline constexpr typename OxideKinetics<pdo>::Parameters oxide_reference{
-            .temperature = 600_K, .co_pressure = 1_bar, .oxygen_pressure = 1_bar};
-        inline constexpr auto ruo2 = [] {
-            auto parameters{oxide_reference<false>};
-            parameters.temperature = 450_K;
-            return parameters;
-        }();
-        inline constexpr auto pdo{oxide_reference<true>};
-    }
-
-    template <bool pdo>
-    inline OxideKinetics<pdo>::OxideKinetics() : OxideKinetics{rate_law::oxide_reference<pdo>} {}
 
     using RuO2Model = kmc::Model<Microstate, RuO2Kinetics, process::OxideProcesses<4>>;
     using PdOModel = kmc::Model<Microstate, PdOKinetics, process::OxideProcesses<6>>;

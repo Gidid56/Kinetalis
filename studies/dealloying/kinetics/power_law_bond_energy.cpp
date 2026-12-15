@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "dealloying/kinetics/rate_law.h"
 #include "power_law_bond_energy.h"
 #include "physics/constants.h"
 

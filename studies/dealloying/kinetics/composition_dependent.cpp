@@ -1,6 +1,6 @@
 #include "pch.h"
+#include "dealloying/kinetics/rate_law.h"
 #include "composition_dependent.h"
-#include "linear_bond_breaking.h"
 #include "physics/constants.h"
 
 #include <algorithm>

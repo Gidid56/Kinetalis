@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "dealloying/kinetics/rate_law.h"
 #include <limits>
 #include "setups.h"
 #include "simulation/rng.h"

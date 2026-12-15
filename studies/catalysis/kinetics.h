@@ -107,15 +107,4 @@ namespace study::catalysis
         enums::array<Descriptor, kmc::Rate> rates_{};
     };
 
-    namespace rate_law
-    {
-        inline constexpr Kinetics::Parameters oxidation{
-            .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz};
-        inline constexpr Kinetics::Parameters reactive{
-            .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
-            .co_desorption = .1_Hz, .oxygen_desorption = .1_Hz,
-            .co_diffusion = 5_Hz, .oxygen_diffusion = 2_Hz};
-    }
-
-    inline Kinetics::Kinetics() : Kinetics{rate_law::oxidation} {}
 }

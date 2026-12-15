@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "dealloying/kinetics/rate_law.h"
 #include "setups.h"
 #include "dealloying/setups/setups.h"
 #include "microstate/element/elements.h"

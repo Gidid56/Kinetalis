@@ -106,8 +106,4 @@ namespace study::dealloying::kinetics
         Parameters bond_parameters_{};
     };
 
-    namespace rate_law
-    {
-        inline constexpr LinearBondBreaking::Parameters ideal_alloy{ .bond_energy = 0.15_eV };
-    }
 }
