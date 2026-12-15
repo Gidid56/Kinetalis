@@ -251,15 +251,16 @@ namespace kmc
             return {};
 
         auto& current{ slot_storage_.template get<Process_>(index) };
-        // Site eligibility aggregates all processes; this record may already be empty.
-        if (not eligible and current.empty())
-            return {};
-
+        using Record = std::remove_cvref_t<decltype(current)>;
         RateClassKey source_key{};
-        std::remove_cvref_t<decltype(current)> next{};
+        Record next{};
+        Rate rate{};
 
         auto store = [&](SlotId slot, RateClassKey key) {
             next.set(slot, static_cast<SlotKey>(key));
+            if constexpr (not Record::shares_class)
+                if (key != RateClassKey{})
+                    rate += model_.kinetics().kinetic_classes()[key].rate;
         };
 
         if (eligible)
@@ -287,7 +288,10 @@ namespace kmc
                 populations_.update(key, change);
             });
 
-        const auto rate{ eligible ? next.rate(model_.kinetics().kinetic_classes()) : Rate{}};
+        // Shared records retain their class-rate times population reduction.
+        if constexpr (Record::shares_class)
+            if (eligible)
+                rate = next.rate(model_.kinetics().kinetic_classes());
         current = next;
         return rate;
     }

@@ -236,33 +236,6 @@ namespace
             ut::expect(simulation.class_counts_enabled());
             }
             ut::suite<"kmc.process_slots"> process_slot_tests = [] {
-            "slot record emptiness follows occupied keys, not rates"_test = [] {
-                auto check = []<class Record>() {
-                    Record record;
-                    ut::expect(record.empty());
-                    record.set(0, 3);
-                    record.set(Record::slot_count - 1, 3);
-                    ut::expect(not record.empty());
-                    record.clear(0);
-                    ut::expect(not record.empty());
-                    record.clear(Record::slot_count - 1);
-                    ut::expect(record.empty());
-                    record.set(Record::slot_count - 1, 7);
-                    ut::expect(not record.empty());
-                    record = Record{};
-                    ut::expect(record.empty());
-                };
-                check.template operator()<kmc::IndependentSlots<std::uint8_t, 12>>();
-                check.template operator()<kmc::SharedSlots<std::uint8_t, 12>>();
-
-                kmc::IndependentSlots<std::uint8_t, 1> single;
-                ut::expect(single.empty());
-                single.set(0, 1);
-                ut::expect(not single.empty());
-                single.clear(0);
-                ut::expect(single.empty());
-            };
-
             "shared slot population differences match logical slots"_test = [] {
                 using Record = kmc::SharedSlots<std::uint8_t, 12>;
                 Record first, same, fewer, other, empty;

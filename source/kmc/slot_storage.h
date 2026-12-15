@@ -25,7 +25,7 @@ namespace kmc
     {
     public:
         static constexpr auto slot_count{ slots };
-        bool empty() const noexcept { return keys_ == decltype(keys_){}; }
+        static constexpr bool shares_class{ false };
         Key_ key(SlotId slot) const noexcept { return keys_[slot]; }
         void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
         void clear(SlotId slot) noexcept { keys_[slot] = {}; }
@@ -87,10 +87,9 @@ namespace kmc
     {
     public:
         static constexpr auto slot_count{ slots };
+        static constexpr bool shares_class{ true };
         static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key_>::digits) };
         static constexpr auto words{ (slot_count + bits - 1) / bits };
-
-        bool empty() const noexcept { return class_key_ == Key_{}; }
 
         Key_ key(SlotId slot) const noexcept
         {
