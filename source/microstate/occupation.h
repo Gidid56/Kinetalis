@@ -1,5 +1,4 @@
 #pragma once
-#include <type_traits>
 
 namespace microstate
 {
@@ -8,6 +7,5 @@ namespace microstate
     inline constexpr Occupation_ vacancy{};
 
     template <auto species>
-    concept IsSpecies = requires { typename std::bool_constant<(species != vacancy<decltype(species)>)>; }
-        and (species != vacancy<decltype(species)>);
+    concept IsSpecies = (species != vacancy<decltype(species)>);
 }
