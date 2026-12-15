@@ -14,11 +14,11 @@
 
 namespace study::dealloying::process
 {
-    template <chemistry::Element first, chemistry::Element... rest>
-    requires kmc::transition::IsSpeciesSet<first, rest...>
-    struct Dissolution : kmc::transition::Removal<first, rest...>
+    template <chemistry::Element... species>
+    requires (sizeof...(species) > 0 and (microstate::IsSpecies<species> and ...))
+    struct Dissolution : kmc::transition::Removal<species...>
     {
-        using Transition = kmc::transition::Removal<first, rest...>;
+        using Transition = kmc::transition::Removal<species...>;
         static constexpr auto category = Event::dissolution;
         static constexpr std::string_view name{ "dissolution" };
         static constexpr std::size_t invalidation_hops{ 1 };
@@ -32,12 +32,12 @@ namespace study::dealloying::process
 
         std::string settings() const
         {
-            std::string elements{ std::format("{}", first) };
-            ((elements += std::format(", {}", rest)), ...);
+            std::string elements;
+            ((elements += (elements.empty() ? "" : ", ") + std::format("{}", species)), ...);
             return std::format(
                 "{} = {}\n"
                 "max_coordination = {}",
-                sizeof...(rest) == 0 ? "element" : "elements",
+                sizeof...(species) == 1 ? "element" : "elements",
                 elements,
                 max_coordination);
         }
@@ -46,12 +46,9 @@ namespace study::dealloying::process
     namespace detail
     {
         template <chemistry::Element... species>
-        struct DiffusionTransition;
-
-        template <chemistry::Element first, chemistry::Element... rest>
-        struct DiffusionTransition<first, rest...>
+        struct DiffusionTransition
         {
-            using Type = kmc::transition::Diffusion<first, rest...>;
+            using Type = kmc::transition::Diffusion<species...>;
         };
 
         template <>

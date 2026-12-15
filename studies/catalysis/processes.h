@@ -98,21 +98,19 @@ namespace study::catalysis
             std::same_as<typename Pair_::Occupation, SpeciesId> and
             HasPairReaction<Pair_::source, Pair_::target>;
 
-        template <class First_, class... Rest_>
-        requires HasRemovalPair<First_> and (HasRemovalPair<Rest_> and ...)
-            and transition::IsPairSet<First_, Rest_...>
-        struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<First_, Rest_...>>
+        template <class... Pairs_>
+        requires (HasRemovalPair<Pairs_> and ...) and transition::IsPairSet<Pairs_...>
+        struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<Pairs_...>>
         {
-            using Channels = std::tuple<PairRemoval<First_::source, First_::target>,
-                PairRemoval<Rest_::source, Rest_::target>...>;
+            using Channels = std::tuple<PairRemoval<Pairs_::source, Pairs_::target>...>;
             static constexpr std::string_view name{ "pair removal" };
             static constexpr auto category{ Category::desorption };
             static constexpr auto reaction{ Reaction::none };
 
             std::string settings() const
             {
-                std::string result{ PairRemoval<First_::source, First_::target>{}.settings() };
-                ((result += "\n" + PairRemoval<Rest_::source, Rest_::target>{}.settings()), ...);
+                std::string result;
+                ((result += (result.empty() ? "" : "\n") + PairRemoval<Pairs_::source, Pairs_::target>{}.settings()), ...);
                 return result;
             }
         };
@@ -120,21 +118,22 @@ namespace study::catalysis
         template <SpeciesId species>
         concept IsDiffusingSpecies = species == co or species == oxygen;
 
-        template <SpeciesId first, SpeciesId... rest>
-        requires IsDiffusingSpecies<first> and (IsDiffusingSpecies<rest> and ...)
-        struct Diffusion : NeighborTransition<transition::Diffusion<first, rest...>>
+        template <SpeciesId... species>
+        requires (sizeof...(species) > 0 and (IsDiffusingSpecies<species> and ...))
+        struct Diffusion : NeighborTransition<transition::Diffusion<species...>>
         {
-            using Channels = std::tuple<Diffusion<first>, Diffusion<rest>...>;
+            using Channels = std::tuple<Diffusion<species>...>;
             static constexpr std::string_view name{ "diffusion" };
             static constexpr auto category{ Category::diffusion };
-            static constexpr auto reaction{ sizeof...(rest) == 0
-                ? (first == co ? Reaction::co_diffusion : Reaction::oxygen_diffusion)
+            static constexpr auto reaction{ sizeof...(species) == 1
+                ? (((species == co) or ...) ? Reaction::co_diffusion : Reaction::oxygen_diffusion)
                 : Reaction::none };
 
             std::string settings() const
             {
-                std::string result{ first == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*" };
-                ((result += rest == co ? "\nCO* + * -> * + CO*" : "\nO* + * -> * + O*"), ...);
+                std::string result;
+                ((result += (result.empty() ? "" : "\n"),
+                    result += (species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*")), ...);
                 return result;
             }
         };

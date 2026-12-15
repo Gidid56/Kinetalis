@@ -97,11 +97,6 @@ namespace kmc::transition
         }
     };
 
-    template <auto first, auto... rest>
-    concept IsSpeciesSet = microstate::IsSpecies<first> and
-        (microstate::IsSpecies<rest> and ...) and
-        (std::same_as<decltype(first), decltype(rest)> and ...);
-
     namespace detail
     {
         // An empty selection accepts any occupied species of the native type.
@@ -177,13 +172,33 @@ namespace kmc::transition
                 state.exchange(sites[0], sites[1]);
             }
         };
+
+        // Only this internal selection needs to distinguish the first species
+        // to recover the occupation type and the fixed single-species transitions.
+        template <auto... species>
+        struct SpeciesTransitions;
+
+        template <auto first, auto... rest>
+        requires microstate::IsSpecies<first> and (microstate::IsSpecies<rest> and ...)
+            and (std::same_as<decltype(first), decltype(rest)> and ...)
+        struct SpeciesTransitions<first, rest...>
+        {
+            using Occupation = decltype(first);
+            using Remove = Site<first, microstate::vacancy<Occupation>>;
+            using Insert = Site<microstate::vacancy<Occupation>, first>;
+            using Removal = std::conditional_t<sizeof...(rest) == 0,
+                Remove, RemovalSet<Occupation, first, rest...>>;
+            using Diffusion = std::conditional_t<sizeof...(rest) == 0,
+                Pair<Remove, Insert>, DiffusionSet<Occupation, first, rest...>>;
+        };
     }
 
-    template <auto first, auto... rest>
-    requires IsSpeciesSet<first, rest...>
-    using Removal = std::conditional_t<sizeof...(rest) == 0,
-        Site<first, microstate::vacancy<decltype(first)>>,
-        detail::RemovalSet<decltype(first), first, rest...>>;
+    template <auto... species>
+    concept IsSpeciesSet = requires { typename detail::SpeciesTransitions<species...>::Occupation; };
+
+    template <auto... species>
+    requires IsSpeciesSet<species...>
+    using Removal = typename detail::SpeciesTransitions<species...>::Removal;
 
     template <auto species>
     requires microstate::IsSpecies<species>
@@ -215,27 +230,42 @@ namespace kmc::transition
             std::remove_cv_t<decltype(Pair_::source)>>;
     };
 
-    // Disallow repeated and reversed pairs: each physical removal has
-    // exactly one orientation, except identical species use index order.
-    template <class First_, class... Rest_>
-    concept IsPairSet = IsSpeciesPair<First_> and (IsSpeciesPair<Rest_> and ...) and
-        (std::same_as<typename First_::Occupation, typename Rest_::Occupation> and ...) and
-        ([] {
-            constexpr std::array sources{ First_::source, Rest_::source... };
-            constexpr std::array targets{ First_::target, Rest_::target... };
-            for (std::size_t i{}; i < sources.size(); ++i)
-                for (std::size_t j{}; j < i; ++j)
-                    if ((sources[i] == sources[j] and targets[i] == targets[j]) or
-                        (sources[i] == targets[j] and targets[i] == sources[j]))
-                        return false;
-            return true;
-        }());
+    namespace detail
+    {
+        // Disallow repeated and reversed pairs: each physical removal has
+        // exactly one orientation, except identical species use index order.
+        template <class First_, class... Rest_>
+        consteval bool is_pair_set()
+        {
+            if constexpr (not (std::same_as<typename First_::Occupation, typename Rest_::Occupation> and ...))
+                return false;
+            else
+            {
+                constexpr std::array sources{ First_::source, Rest_::source... };
+                constexpr std::array targets{ First_::target, Rest_::target... };
+                for (std::size_t i{}; i < sources.size(); ++i)
+                    for (std::size_t j{}; j < i; ++j)
+                        if ((sources[i] == sources[j] and targets[i] == targets[j]) or
+                            (sources[i] == targets[j] and targets[i] == sources[j]))
+                            return false;
+                return true;
+            }
+        }
+    }
+
+    template <class... Pairs_>
+    concept IsPairSet = sizeof...(Pairs_) > 0 and (IsSpeciesPair<Pairs_> and ...)
+        and detail::is_pair_set<Pairs_...>();
 
     // One slot per neighbor for any of the listed occupation pairs.
     // Source eligibility is checked separately before location eligibility.
+    template <class... Pairs_>
+    requires IsPairSet<Pairs_...>
+    struct PairRemovalSet;
+
     template <class First_, class... Rest_>
     requires IsPairSet<First_, Rest_...>
-    struct PairRemovalSet
+    struct PairRemovalSet<First_, Rest_...>
     {
         using Occupation = typename First_::Occupation;
         static constexpr auto slot_layout{ SlotLayout::neighbor };
@@ -295,11 +325,9 @@ namespace kmc::transition
         }
     };
 
-    template <auto first, auto... rest>
-    requires IsSpeciesSet<first, rest...>
-    using Diffusion = std::conditional_t<sizeof...(rest) == 0,
-        Pair<Removal<first>, Insertion<first>>,
-        detail::DiffusionSet<decltype(first), first, rest...>>;
+    template <auto... species>
+    requires IsSpeciesSet<species...>
+    using Diffusion = typename detail::SpeciesTransitions<species...>::Diffusion;
 
     template <class Occupation_>
     using AnyRemoval = detail::RemovalSet<Occupation_>;

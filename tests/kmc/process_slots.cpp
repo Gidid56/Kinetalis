@@ -296,9 +296,18 @@ namespace
                 using AnyMove = transition::AnyDiffusion<Element>;
                 static_assert(microstate::IsSpecies<Element::Ag>);
                 static_assert(not microstate::IsSpecies<Element::none>);
+                static_assert(transition::IsSpeciesSet<Element::Ag>);
                 static_assert(transition::IsSpeciesSet<Element::Ag, Element::Au>);
+                static_assert(not transition::IsSpeciesSet<>);
                 static_assert(not transition::IsSpeciesSet<Element::Ag, Element::none>);
                 static_assert(not transition::IsSpeciesSet<Element::Ag, 1u>);
+                using AgAu = transition::SpeciesPair<Element::Ag, Element::Au>;
+                using AuAg = transition::SpeciesPair<Element::Au, Element::Ag>;
+                using AuAu = transition::SpeciesPair<Element::Au, Element::Au>;
+                static_assert(not transition::IsPairSet<>);
+                static_assert(transition::IsPairSet<AgAu, AuAu>);
+                static_assert(not transition::IsPairSet<AgAu, AuAg>);
+                static_assert(not transition::IsPairSet<AgAu, AgAu>);
                 static_assert(Remove::slot_count == 1);
                 static_assert(Move::is_exchange and not Move::symmetric);
                 static_assert(Move::population_change(Element::Ag) == 0);
