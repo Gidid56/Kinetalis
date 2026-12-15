@@ -52,6 +52,16 @@ namespace kmc
             return event::Location{ source };
     }
 
+    // The caller has already established the geometric and process slot bounds.
+    bool is_slot_candidate(auto const& process, auto const& source, SlotId slot)
+    {
+        if constexpr (requires { process.has_slot(source, slot); })
+            return process.has_slot(source, slot);
+        else
+            return true;
+    }
+
+    // Complete availability check for callers without a bounded slot range.
     bool has_slot(auto const& process, auto const& source, SlotId slot)
     {
         using Process = std::remove_cvref_t<decltype(process)>;
@@ -60,10 +70,7 @@ namespace kmc
         if constexpr (Process::slot_layout == SlotLayout::neighbor)
             if (slot >= source.max_neighbors())
                 return false;
-        if constexpr (requires { process.has_slot(source, slot); })
-            return process.has_slot(source, slot);
-        else
-            return true;
+        return is_slot_candidate(process, source, slot);
     }
 
     // The source predicate has already been checked once per process and site.

@@ -219,7 +219,7 @@ namespace kmc
         {
             const auto slot{ static_cast<SlotId>(std::countr_zero(dirty_slots)) };
             dirty_slots &= dirty_slots - 1;
-            const auto key{ kmc::has_slot(process, source, slot) ? classify(process, id, source,
+            const auto key{ kmc::is_slot_candidate(process, source, slot) ? classify(process, id, source,
                 slot_location<Process_>(index, slot, neighbors), source_key) : RateClassKey{} };
             const auto previous{ current.key(slot) };
             if (previous == key)
@@ -268,13 +268,13 @@ namespace kmc
                     neighbors = microstate_.geometry().neighbors(index);
                 const auto count{ std::min<std::size_t>(Process_::slot_count, neighbors->size()) };
                 for (SlotId slot{}; slot < count; ++slot)
-                    store(slot, kmc::has_slot(process, source, slot) ?
+                    store(slot, kmc::is_slot_candidate(process, source, slot) ?
                         classify(process, id, source,
                             slot_location<Process_>(index, slot, *neighbors), source_key) : RateClassKey{});
             }
             else
                 for (SlotId slot{}; slot < Process_::slot_count; ++slot)
-                    store(slot, kmc::has_slot(process, source, slot) ?
+                    store(slot, kmc::is_slot_candidate(process, source, slot) ?
                         classify(process, id, source,
                             slot_location<Process_>(index, slot), source_key) : RateClassKey{});
         }

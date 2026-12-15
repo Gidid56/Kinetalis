@@ -83,12 +83,16 @@ namespace viewer::adapter
                 model.processes().for_each([&](auto const& process, auto, auto) {
                     using Process = std::remove_cvref_t<decltype(process)>;
                     if (not process.is_candidate(source)) return;
+                    std::size_t count{Process::slot_count};
                     if constexpr (Process::slot_layout == ::kmc::SlotLayout::neighbor)
+                    {
                         if (not neighbors)
                             neighbors = geometry.neighbors(index);
-                    for (::kmc::SlotId slot{}; slot < process.slot_count; ++slot)
+                        count = std::min(count, neighbors->size());
+                    }
+                    for (::kmc::SlotId slot{}; slot < count; ++slot)
                     {
-                        if (not ::kmc::has_slot(process, source, slot)) continue;
+                        if (not ::kmc::is_slot_candidate(process, source, slot)) continue;
                         const auto location = [&] {
                             if constexpr (Process::slot_layout == ::kmc::SlotLayout::neighbor)
                                 return ::kmc::slot_location<Process>(index, slot, *neighbors);

@@ -61,9 +61,9 @@ namespace
         bool enabled{ true };
         std::size_t* source_checks{};
 
-        bool has_slot(Site const& source, SlotId slot) const
+        bool has_slot(Site const&, SlotId slot) const
         {
-            return slot < 2 and slot < source.max_neighbors();
+            return slot < 2;
         }
 
         bool is_candidate(Site const&) const
@@ -315,14 +315,26 @@ namespace
             ut::expect(not kmc::is_rejected(process, location, lattice));
         };
 
+        "bounded slots only check process-specific availability"_test = [] {
+            simulation::RNG rng;
+            auto lattice{ make_probe_setup().create_microstate(rng) };
+            const auto source{ lattice.site(0) };
+            const NeighborProbe process;
+            const auto neighbors{ source.neighbors() };
+            const auto count{ std::min<std::size_t>(NeighborProbe::slot_count, neighbors.size()) };
+            for (SlotId slot{}; slot < count; ++slot)
+            {
+                ut::expect(kmc::is_slot_candidate(process, source, slot) == (slot < 2));
+                ut::expect(kmc::is_slot_candidate(process, source, slot) ==
+                    kmc::has_slot(process, source, slot));
+            }
+            ut::expect(not kmc::has_slot(process, source, NeighborProbe::slot_count));
+        };
+
         "selected neighbor locations retain the source stencil"_test = [] {
             struct OrderedProbe : NeighborProbe
             {
-                bool has_slot(Site const& source, SlotId slot) const
-                {
-                    return slot < slot_count and slot < source.max_neighbors();
-                }
-
+                bool has_slot(Site const&, SlotId) const { return true; }
             };
 
             simulation::RNG rng;
