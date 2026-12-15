@@ -1,5 +1,4 @@
 #pragma once
-#include <concepts>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -25,7 +24,8 @@ namespace study::dealloying::process
 
         Coordination max_coordination{ 11 };
 
-        bool is_candidate(auto const& source) const
+        template <class Microstate_>
+        bool is_candidate(microstate::element::Site<Microstate_> const& source) const
         {
             return Transition::is_candidate(source) and source.coordination() <= max_coordination;
         }
@@ -57,11 +57,8 @@ namespace study::dealloying::process
         static constexpr bool allow_isolated_atom_diffusion{ true };
         Coordination max_source_coordination{ 9 }, min_target_coordination{ 2 };
 
-        bool is_candidate(auto const& source) const
-            requires requires {
-                { source.occupation() } -> std::same_as<chemistry::Element>;
-                source.coordination();
-            }
+        template <class Microstate_>
+        bool is_candidate(microstate::element::Site<Microstate_> const& source) const
         {
             return Transition::is_candidate(source) and source.coordination() <= max_source_coordination;
         }
