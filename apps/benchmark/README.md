@@ -2,7 +2,7 @@
 
 `kinetalis_benchmark` measures single-threaded simulation performance across physical models, without graphical rendering or disk output.
 
-See the [reference benchmark results](RESULTS.md).
+See the [frozen reference benchmark results](RESULTS.md). Retain the reference workloads, seeds, sampling limits, timing interval and measurement definitions when assessing performance changes.
 
 ## Build and run
 
