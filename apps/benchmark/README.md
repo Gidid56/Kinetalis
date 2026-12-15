@@ -34,18 +34,20 @@ Use a Release build for performance comparisons. The independent CMake option is
 | RuO₂ | RuO₂(110), 32 × 32 two-site cells | 100,000 accepted steps |
 | PdO | PdO(101), 32 × 32 two-site cells | 100,000 accepted steps |
 
-Dealloying uses 10 at.% Au, 300 K, 0.86 V and an enabled site-rate cache. Heisenberg uses 50 K, a 1 T field and the chiral energy parameters. The oxide cases use their setup defaults (see the [catalysis study](../../studies/catalysis/README.md)).
+Dealloying uses 10 at.% Au, 300 K and 0.86 V. Heisenberg uses 50 K, a 1 T field and the chiral energy parameters. The oxide cases use their setup defaults (see the [catalysis study](../../studies/catalysis/README.md)).
 
 Each setup runs in two modes:
 
 - **Minimal:** simulation with a fixed stopping condition, without scientific observers.
 - **Analysis:** the study's statistics plan, including event subscriptions, snapshot calculations and observable construction, without plot-history storage, rendering or file output. Output-only calculations may be skipped.
 
-Each mode has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
+KMC runs both `performance` (site-rate cache enabled) and `memory` (site-rate cache disabled) policies for each mode. Metropolis currently has no policy-dependent optimization and runs only the performance policy. Policies run in that order; the benchmark verifies final counters and physical time across policies as well as modes. The frozen results cover the original performance-policy runs; the expanded suite has not yet been measured.
+
+Each policy/mode combination has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
 
 ## Output
 
-Each row identifies the study, model (setup name followed by the algorithm in parentheses), and mode, followed by lattice site count and performance metrics.
+Each row identifies the study, model (setup name followed by the algorithm in parentheses), mode and policy, followed by lattice site count and performance metrics.
 
 The header records software and build provenance, runtime hardware and sampling limits. Source revision and dirty status are reported when Git metadata is available. Startup and maximum clock frequencies are OS-reported values rather than measured frequencies under benchmark load. Cache capacities are host-wide totals, counting each shared cache once.
 

@@ -28,6 +28,7 @@ using namespace physics::unit::literals;
 namespace
 {
     using simulation::Algorithm;
+    using simulation::Policy;
     using simulation::Step;
     using simulation::Duration;
     using physics::quantity::Time;
@@ -141,7 +142,7 @@ namespace
 
     using Samples = std::array<Measurement, measured_runs>;
 
-    void report(std::string_view study, std::string_view model, Workload workload,
+    void report(std::string_view study, std::string_view model, Workload workload, Policy policy,
         Samples const& samples)
     {
         Duration mean{};
@@ -157,8 +158,8 @@ namespace
         auto const& first{ samples.front() };
         const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
 
-        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f}",
-            study, model, magic_enum::enum_name(workload), first.sites,
+        std::println("{:<12} {:<24} {:<9} {:<12} {:>10} {:>21} {:>10.2f} {:>12.2f}",
+            study, model, magic_enum::enum_name(workload), magic_enum::enum_name(policy), first.sites,
             std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
             100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
     }
@@ -170,25 +171,37 @@ namespace
         setup.seed = seed;
 
         constexpr auto workloads{ magic_enum::enum_values<Workload>() };
-        enums::array<Workload, Samples> samples{};
-        for (std::size_t run{}; run < measured_runs; ++run)
+        constexpr auto policies = [] {
+            if constexpr (Simulation::algorithm == Algorithm::kmc)
+                return std::array{ Policy::performance, Policy::memory };
+            else
+                return std::array{ Policy::performance };
+        }();
+        enums::array<Policy, enums::array<Workload, Samples>> samples{};
+        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
+
+        for (auto policy : policies)
         {
-            // Alternate order to reduce systematic thermal/frequency bias.
-            for (std::size_t offset{}; offset < workloads.size(); ++offset)
+            setup.policy = policy;
+            auto& results{ samples[policy] };
+            for (std::size_t run{}; run < measured_runs; ++run)
             {
-                const auto workload{ workloads[run % 2 == 0 ? offset : workloads.size() - 1 - offset] };
-                samples[workload][run] = measure<Simulation>(setup, factory, workload);
+                // Alternate workload order within each policy.
+                for (std::size_t offset{}; offset < workloads.size(); ++offset)
+                {
+                    const auto workload{ workloads[run % 2 == 0 ? offset : workloads.size() - 1 - offset] };
+                    results[workload][run] = measure<Simulation>(setup, factory, workload);
+                }
+
+                const auto& reference{ samples[Policy::performance][Workload::minimal].front() };
+                for (auto workload : workloads)
+                    if (not reference.same_trajectory(results[workload][run]))
+                        throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
             }
 
-            const auto& reference{ samples[Workload::minimal].front() };
             for (auto workload : workloads)
-                if (not reference.same_trajectory(samples[workload][run]))
-                    throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
+                report(study, label, workload, policy, results[workload]);
         }
-
-        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
-        for (auto workload : workloads)
-            report(study, label, workload, samples[workload]);
     }
 }
 
@@ -199,9 +212,9 @@ int main()
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
         report_environment();
         std::println("");
-        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
-            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
-        std::println("{}", std::string(104, '-'));
+        std::println("{:<12} {:<24} {:<9} {:<12} {:>10} {:>21} {:>10} {:>12}",
+            "Study", "Model", "Mode", "Policy", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(117, '-'));
 
         namespace dealloying = studies::dealloying;
         for (auto cells : { 25., 50., 100. })

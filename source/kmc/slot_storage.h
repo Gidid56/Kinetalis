@@ -221,7 +221,7 @@ namespace kmc
             if (policy == simulation::Policy::performance)
                 site_rates_.resize(site_count);
             else
-                site_rates_ = {};
+                Rates{}.swap(site_rates_);
         }
 
         template <class Process_>

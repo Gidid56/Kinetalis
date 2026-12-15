@@ -1,6 +1,6 @@
 # Benchmark results
 
-Frozen reference measurements for Kinetalis, recorded on 15 December 2026 on TUHH `hpc3`. The dealloying site-rate cache was enabled for this run. The executable's Git revision and dirty status were unavailable; the repository configuration is set to match the reported cache setting.
+Frozen reference measurements for Kinetalis, recorded on 15 December 2026 on TUHH `hpc3`. These measurements precede the introduction of the runtime policy and correspond to the performance policy (site-rate cache enabled). No memory-policy reference measurements are available for the expanded suite yet. The executable's Git revision and dirty status were unavailable; the performance policy is configured to match the reported cache setting.
 
 ~~~text
 Kinetalis benchmark | 3 runs | mean +/- sample SD
