@@ -6,6 +6,7 @@
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"
 #include "simulation/analysis_plan.h"
+#include "simulation/limit.h"
 #include "physics/functions.h"
 #include "physics/format.h"
 #include "utility/enums.h"
@@ -83,41 +84,6 @@ namespace
 
     enum class Workload { minimal, analysis };
 
-    // The usual stopping predicate also captures the timing boundary once.
-    template <class Simulation_>
-    class SamplingLimit final : public simulation::Observer<Simulation_>
-    {
-    public:
-        static constexpr auto target{ target_steps[Simulation_::algorithm] };
-        static constexpr auto start{ target / 5 };
-
-        std::string_view name() const override { return "sampling_limit"; }
-        bool observes_snapshots() const override { return false; }
-        bool observes_stopping() const override { return true; }
-
-        bool stop_requested(Simulation_ const& simulation) const override
-        {
-            if (simulation.sampling_step() < next_step_)
-                return false;
-            if (next_step_ == target)
-                return true;
-
-            initial_duration_ = simulation.run_duration();
-            next_step_ = target;
-            return false;
-        }
-
-        Duration time_per_step(Simulation_ const& simulation) const
-        {
-            return ((simulation.run_duration() - initial_duration_) / (target - start))
-                .template as<Duration>();
-        }
-
-    private:
-        mutable Step next_step_{ start };
-        mutable Duration initial_duration_{};
-    };
-
     struct Measurement
     {
         Duration time_per_step{};
@@ -144,7 +110,8 @@ namespace
         using Plan = simulation::AnalysisPlan<Simulation_>;
 
         Plan plan = workload == Workload::minimal ? Plan{} : factory(std::filesystem::path{});
-        auto& limit{ plan.template add<SamplingLimit>() };
+        constexpr auto target{ target_steps[Simulation_::algorithm] };
+        auto& timing{ plan.template add<simulation::limit::TimedSampling>(target / 5, target) };
 
         if (workload == Workload::analysis)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
@@ -157,11 +124,11 @@ namespace
         Simulation_ simulation{ setup, geometry };
 
         if (simulation.run(plan) != simulation::Status::analysed or
-            simulation.sampling_step() != limit.target)
+            simulation.sampling_step() != target)
             throw std::runtime_error{ "Benchmark stopped before reaching its sampling limit." };
 
         Measurement result{
-            .time_per_step = limit.time_per_step(simulation),
+            .time_per_step = timing.time_per_step(),
             .sites = geometry->size(),
             .resident = utility::process::memory().current,
             .accepted = simulation.step(),

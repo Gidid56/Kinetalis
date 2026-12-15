@@ -53,6 +53,7 @@ namespace simulation
         template <class Simulation_> class Attempts;
         template <class Simulation_> class Rejections;
         template <class Simulation_> class Runtime;
+        template <class Simulation_> class TimedSampling;
     }
 
     namespace observable
