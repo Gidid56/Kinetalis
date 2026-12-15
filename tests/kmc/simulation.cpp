@@ -216,6 +216,70 @@ namespace
             ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move));
         };
 
+        "shell traversal reuses expanded neighborhoods and preserves update order"_test = [] {
+            auto geometry{ make_setup<TwoHopKinetics>().create_geometry() };
+            const auto first{ geometry->neighbors(0) };
+            const auto second{ geometry->neighbors(first[0]) };
+            // Include an overlapping endpoint to verify deduplication.
+            const std::array endpoints{ first, second, first };
+            std::vector<lattice::Index> expected;
+            std::vector<bool> seen(geometry->size());
+            auto add = [&](lattice::Index index) {
+                if (not seen[index])
+                {
+                    seen[index] = true;
+                    expected.push_back(index);
+                }
+            };
+            for (auto const& endpoint : endpoints)
+                add(endpoint.index());
+            const auto end0{ expected.size() };
+            for (auto const& endpoint : endpoints)
+                for (auto neighbor : endpoint)
+                    add(neighbor);
+            const auto end1{ expected.size() };
+            for (auto i{ end0 }; i < end1; ++i)
+                for (auto neighbor : geometry->neighbors(expected[i]))
+                    add(neighbor);
+
+            AffectedSites affected;
+            affected.resize(geometry->size());
+            auto check = [&]<bool uniform, bool partial>() {
+                affected.clear();
+                auto order{ expected };
+                if constexpr (partial)
+                {
+                    order.clear();
+                    order.insert(order.end(), expected.begin() + end1, expected.end());
+                    order.insert(order.end(), expected.begin() + end0, expected.begin() + end1);
+                    order.insert(order.end(), expected.begin(), expected.begin() + end0);
+                }
+                std::vector<lattice::Index> visited;
+                auto update = [&]<std::size_t shell>(lattice::Index index,
+                    lattice::Neighborhood const* resolved) {
+                    visited.push_back(index);
+                    const auto position{ std::ranges::find(expected, index) - expected.begin() };
+                    const auto expected_shell{ position < end0 ? 0u : position < end1 ? 1u : 2u };
+                    ut::expect(shell == (uniform ? 0u : expected_shell));
+                    ut::expect((resolved != nullptr) == (expected_shell < 2));
+                    if (resolved)
+                    {
+                        ut::expect(resolved->index() == index);
+                        ut::expect(std::ranges::equal(*resolved, geometry->neighbors(index)));
+                    }
+                    if constexpr (not partial)
+                        affected.release(index);
+                };
+                affected.visit<2, uniform, partial>(endpoints, *geometry, update);
+                ut::expect(visited == order);
+                for (auto index : expected)
+                    ut::expect(not affected.contains(index));
+            };
+            check.template operator()<true, false>();
+            check.template operator()<false, false>();
+            check.template operator()<false, true>();
+        };
+
         "two-hop invalidation recalculates exactly two neighbor shells"_test = [] {
             std::vector<std::size_t> source_checks;
             auto setup{ make_setup<TwoHopKinetics>() };

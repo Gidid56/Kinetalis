@@ -37,17 +37,25 @@ namespace kmc
                 }
 
                 for (auto site : sites_)
-                    update.template operator()<0>(site);
+                    update.template operator()<0>(site, find_endpoint(sites, site));
             }
             else
             {
                 [[maybe_unused]] const auto ends{ collect_shells<hops>(sites, geometry) };
 
                 if constexpr (uniform and not partial)
-                    for (auto site : sites_)
-                        update.template operator()<0>(site);
+                {
+                    // Preserve uniform reconstruction while reusing expanded shells.
+                    for (std::size_t i{}; i < ends[0]; ++i)
+                        update.template operator()<0>(sites_[i], find_endpoint(sites, sites_[i]));
+                    if constexpr (hops > 1)
+                        for (std::size_t i{ ends[0] }; i < ends[hops - 1]; ++i)
+                            update.template operator()<0>(sites_[i], &expanded_[i - ends[0]]);
+                    for (std::size_t i{ hops > 0 ? ends[hops - 1] : ends[0] }; i < sites_.size(); ++i)
+                        update.template operator()<0>(sites_[i], nullptr);
+                }
                 else
-                    visit_shells<partial>(ends, update, std::make_index_sequence<hops + 1>{});
+                    visit_shells<partial>(ends, sites, update, std::make_index_sequence<hops + 1>{});
             }
         }
 
@@ -62,6 +70,15 @@ namespace kmc
         }
 
     private:
+        static lattice::Neighborhood const* find_endpoint(std::span<lattice::Neighborhood const> sites,
+            lattice::Index index)
+        {
+            for (auto const& endpoint : sites)
+                if (endpoint.index() == index)
+                    return &endpoint;
+            return nullptr;
+        }
+
         void add(lattice::Index index)
         {
             if (contains(index))
@@ -86,19 +103,26 @@ namespace kmc
                         add(neighbor);
                 ends[1] = sites_.size();
 
-                for (std::size_t shell{ 2 }; shell <= hops; ++shell)
+                if constexpr (hops > 1)
                 {
-                    for (auto i{ ends[shell - 2] }; i < ends[shell - 1]; ++i)
-                        for (auto neighbor : geometry.neighbors(sites_[i]))
-                            add(neighbor);
-                    ends[shell] = sites_.size();
+                    expanded_.clear();
+                    for (std::size_t shell{ 2 }; shell <= hops; ++shell)
+                    {
+                        for (auto i{ ends[shell - 2] }; i < ends[shell - 1]; ++i)
+                        {
+                            expanded_.push_back(geometry.neighbors(sites_[i]));
+                            for (auto neighbor : expanded_.back())
+                                add(neighbor);
+                        }
+                        ends[shell] = sites_.size();
+                    }
                 }
             }
             return ends;
         }
 
-        template <std::size_t shell, bool partial>
-        void visit_shell(auto const& ends, auto& update)
+        template <std::size_t shell, std::size_t hops, bool partial>
+        void visit_shell(auto const& ends, std::span<lattice::Neighborhood const> sites, auto& update)
         {
             const auto begin{ shell == 0 ? 0 : ends[shell - 1] };
             const auto end{ ends[shell] };
@@ -109,17 +133,29 @@ namespace kmc
                     release(sites_[i]);
 
             for (auto i{ begin }; i < end; ++i)
-                update.template operator()<shell>(sites_[i]);
+            {
+                if constexpr (shell == 0)
+                    update.template operator()<shell>(sites_[i], find_endpoint(sites, sites_[i]));
+                else if constexpr (shell < hops)
+                    update.template operator()<shell>(sites_[i], &expanded_[i - ends[0]]);
+                else
+                    update.template operator()<shell>(sites_[i], nullptr);
+            }
         }
 
         template <bool partial, std::size_t... shells>
-        void visit_shells(auto const& ends, auto& update, std::index_sequence<shells...>)
+        void visit_shells(auto const& ends, std::span<lattice::Neighborhood const> sites,
+            auto& update, std::index_sequence<shells...>)
         {
-            (visit_shell<partial ? sizeof...(shells) - 1 - shells : shells, partial>(ends, update), ...);
+            (visit_shell<partial ? sizeof...(shells) - 1 - shells : shells,
+                sizeof...(shells) - 1, partial>(ends, sites, update), ...);
         }
 
         std::vector<lattice::Index> sites_;
         std::vector<bool> queued_;
+        // Views of expanded nonendpoint sites, in queue order beginning at ends[0].
+        // Only multi-hop traversal fills this event-local cache.
+        std::vector<lattice::Neighborhood> expanded_;
     };
 
     class AffectedBlocks

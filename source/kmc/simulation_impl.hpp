@@ -119,14 +119,11 @@ namespace kmc
     void Simulation<Model_, policy_>::update_affected_sites(
         std::span<lattice::Neighborhood const> sites)
     {
-        auto update_site = [&]<std::size_t shell>(lattice::Index site) {
+        auto update_site = [&]<std::size_t shell>(lattice::Index site,
+            lattice::Neighborhood const* resolved) {
             std::optional<lattice::Neighborhood> neighbors;
-            for (auto const& endpoint : sites)
-                if (site == endpoint.index())
-                {
-                    neighbors = endpoint;
-                    break;
-                }
+            if (resolved)
+                neighbors = *resolved;
             update_site_rate<shell>(site, neighbors);
         };
 
