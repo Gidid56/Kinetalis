@@ -57,8 +57,8 @@ namespace
             setting("cxx_standard"), setting("cxx_flags"), setting("lto"));
 
         const auto hardware{ utility::process::hardware() };
-        const auto count = [](unsigned value) {
-            return value != 0 ? std::to_string(value) : std::string{"unknown"};
+        const auto ghz = [](double mhz) {
+            return mhz > 0 ? std::format("{:.2f} GHz", mhz / 1000.) : "unknown";
         };
         const auto gib = [](std::uint64_t bytes) {
             return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024. * 1024.)) : "unknown";
@@ -69,9 +69,9 @@ namespace
 
         std::println("Host: {} | {} GiB RAM", hardware.host.empty() ? "unknown" : hardware.host,
             gib(hardware.memory_bytes));
-        std::println("CPU: {} | {} sockets | {} cores | {} logical CPUs",
-            hardware.processor.empty() ? "unknown" : hardware.processor, count(hardware.sockets),
-            count(hardware.physical_cores), count(hardware.logical_processors));
+        std::println("CPU: {} | {} startup mean | {} reported max",
+            hardware.processor.empty() ? "unknown" : hardware.processor,
+            ghz(hardware.clock_mhz), ghz(hardware.max_clock_mhz));
         std::println("Cache totals: L1 {} MiB | L2 {} MiB | L3 {} MiB",
             mib(hardware.cache_bytes[0]), mib(hardware.cache_bytes[1]), mib(hardware.cache_bytes[2]));
         std::println("Sampling: {} warm-up | {} KMC steps | {} Metropolis attempts | fixed seed 1..8",
@@ -205,6 +205,7 @@ int main()
     {
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
         report_environment();
+        std::println("");
         std::println("{:<15} {:<10} {:>10} {:<9} {:>21} {:>10} {:>12}",
             "Model", "Algo", "Sites", "Mode", "ns/step", "Reject (%)", "RSS (B/site)");
         std::println("{}", std::string(93, '-'));

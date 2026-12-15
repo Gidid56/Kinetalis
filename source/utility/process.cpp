@@ -1,4 +1,5 @@
 #include "process.h"
+#include <algorithm>
 #include <stdexcept>
 #include <thread>
 
@@ -8,6 +9,7 @@
 #endif
 #include <windows.h>
 #include <psapi.h>
+#include <powrprof.h>
 #include <system_error>
 #include <vector>
 #if defined(_M_IX86) || defined(_M_X64)
@@ -44,6 +46,29 @@ namespace utility::process
             result.memory_bytes = memory_status.ullTotalPhys;
 
         result.logical_processors = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
+        // Match the ProcessorInformation buffer layout independently of SDK version.
+        struct ProcessorPower
+        {
+            ULONG number, max_mhz, current_mhz, mhz_limit, max_idle_state, current_idle_state;
+        };
+        std::vector<ProcessorPower> frequencies(result.logical_processors);
+        if (not frequencies.empty() and CallNtPowerInformation(ProcessorInformation, nullptr, 0,
+            frequencies.data(), static_cast<ULONG>(frequencies.size() * sizeof(ProcessorPower))) == 0)
+        {
+            unsigned count{};
+            for (auto const& frequency : frequencies)
+            {
+                result.max_clock_mhz = std::max(result.max_clock_mhz, static_cast<double>(frequency.max_mhz));
+                if (frequency.current_mhz != 0)
+                {
+                    result.clock_mhz += frequency.current_mhz;
+                    ++count;
+                }
+            }
+            if (count != 0)
+                result.clock_mhz /= count;
+        }
+
         DWORD bytes{};
         GetLogicalProcessorInformationEx(RelationAll, nullptr, &bytes);
         std::vector<unsigned char> topology(bytes);
@@ -95,6 +120,7 @@ namespace utility::process
             result.memory_bytes = static_cast<std::uint64_t>(pages) * page_size;
 
         std::set<unsigned> processors;
+        unsigned frequency_count{};
         std::ifstream cpuinfo{ "/proc/cpuinfo" };
         for (std::string line; std::getline(cpuinfo, line); )
         {
@@ -103,6 +129,15 @@ namespace utility::process
                 continue;
             if (result.processor.empty() and line.starts_with("model name"))
                 result.processor = line.substr(colon + 1);
+            if (line.starts_with("cpu MHz"))
+            {
+                double mhz{};
+                if ((std::istringstream{ line.substr(colon + 1) } >> mhz) and mhz > 0)
+                {
+                    result.clock_mhz += mhz;
+                    ++frequency_count;
+                }
+            }
             if (line.starts_with("processor"))
             {
                 unsigned cpu{};
@@ -110,6 +145,9 @@ namespace utility::process
                     processors.insert(cpu);
             }
         }
+
+        if (frequency_count != 0)
+            result.clock_mhz /= frequency_count;
 
         if (not processors.empty())
             result.logical_processors = static_cast<unsigned>(processors.size());
@@ -121,6 +159,10 @@ namespace utility::process
         {
             const auto root{ std::filesystem::path{ "/sys/devices/system/cpu" } /
                 ("cpu" + std::to_string(cpu)) };
+            double khz{};
+            if ((std::ifstream{ root / "cpufreq/cpuinfo_max_freq" } >> khz) and khz > 0)
+                result.max_clock_mhz = std::max(result.max_clock_mhz, khz / 1000.);
+
             int package{}, core{};
             if ((std::ifstream{ root / "topology/physical_package_id" } >> package) and package >= 0)
             {

@@ -32,7 +32,7 @@ target_link_libraries(
 )
 
 if(WIN32)
-    target_link_libraries(kinetalis_core PRIVATE Psapi)
+    target_link_libraries(kinetalis_core PRIVATE Psapi PowrProf)
 endif()
 
 kinetalis_target_defaults(kinetalis_core)
