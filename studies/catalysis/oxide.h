@@ -98,7 +98,10 @@ namespace study::catalysis
                 parameters.reference->oxygen.validate();
             }
             set_temperature(parameters.temperature);
-            conditions_ = std::move(parameters);
+            co_pressure_ = parameters.co_pressure;
+            oxygen_pressure_ = parameters.oxygen_pressure;
+            co2_dissociation_ = parameters.co2_dissociation;
+            reference_ = std::move(parameters.reference);
             return *this;
         }
 
@@ -214,7 +217,7 @@ namespace study::catalysis
             const auto t{ temperature() };
             const auto area{pdo ? physics::quantity::Area{ 624_pm * 312_pm }
                 : physics::quantity::Area{ 643_pm * 312_pm }};
-            const auto gas{ conditions_.reference ? *conditions_.reference : ideal_gas_reference(t) };
+            const auto gas{ reference_ ? *reference_ : ideal_gas_reference(t) };
             const auto flux = [&](physics::quantity::Pressure pressure, physics::quantity::Mass mass, auto active_area) -> kmc::Rate {
                 return impingement_rate(pressure, active_area, mass, t);
             };
@@ -227,14 +230,14 @@ namespace study::catalysis
             switch (d.category)
             {
                 case co_adsorption:
-                    return flux(conditions_.co_pressure, co_mass, co_area);
+                    return flux(co_pressure_, co_mass, co_area);
                 case co_desorption:
                     // Evaluate at the reference pressure so the physical
                     // desorption rate is independent of gas pressure.
                     return flux(1_bar, co_mass, co_area) *
                         boltzmann_factor(gas.co - energy(binding(co, i) + d.correction), t);
                 case oxygen_adsorption:
-                    return flux(conditions_.oxygen_pressure, oxygen_mass, oxygen_area) *
+                    return flux(oxygen_pressure_, oxygen_mass, oxygen_area) *
                         boltzmann_factor(oxygen_barrier, t);
                 case oxygen_desorption:
                     return flux(1_bar, oxygen_mass, oxygen_area) *
@@ -247,7 +250,7 @@ namespace study::catalysis
                     constexpr std::array pd{ 100, 90, 50, 160 };
                     return tst_rate(energy((pdo ? pd : ru)[pair]), t);
                 }
-                case co2_adsorption: return conditions_.co2_dissociation[pair];
+                case co2_adsorption: return co2_dissociation_[pair];
                 case co_diffusion:
                 case oxygen_diffusion:
                 {
@@ -275,10 +278,10 @@ namespace study::catalysis
         {
             return std::format("Oxide = {}\nTemperature = {}\np_CO = {}\np_O2 = {}\n"
                 "Gas reference = {}\nCO2 dissociation rates = {}, {}, {}, {}\n",
-                pdo ? "PdO(101)" : "RuO2(110)", temperature(), conditions_.co_pressure,
-                conditions_.oxygen_pressure, conditions_.reference ? "User supplied" : "Ideal gas RRHO",
-                conditions_.co2_dissociation[0], conditions_.co2_dissociation[1],
-                conditions_.co2_dissociation[2], conditions_.co2_dissociation[3]);
+                pdo ? "PdO(101)" : "RuO2(110)", temperature(), co_pressure_,
+                oxygen_pressure_, reference_ ? "User supplied" : "Ideal gas RRHO",
+                co2_dissociation_[0], co2_dissociation_[1],
+                co2_dissociation_[2], co2_dissociation_[3]);
         }
 
     private:
@@ -293,7 +296,9 @@ namespace study::catalysis
             return sum;
         }
 
-        Parameters conditions_{};
+        physics::quantity::Pressure co_pressure_{}, oxygen_pressure_{};
+        std::array<kmc::Rate, 4> co2_dissociation_{};
+        std::optional<GasReference> reference_;
     };
 
     using RuO2Kinetics = OxideKinetics<false>;

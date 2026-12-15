@@ -1,6 +1,6 @@
 #pragma once
 #include "kinetics.h"
-#include "adsorption.h"
+#include "lateral.h"
 #include "oxide.h"
 
 namespace study::catalysis::rate_law
@@ -9,16 +9,20 @@ namespace study::catalysis::rate_law
 
     inline constexpr Kinetics::Parameters oxidation{
         .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz};
-    inline constexpr Kinetics::Parameters reactive{
-        .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
-        .co_desorption = .1_Hz, .oxygen_desorption = .1_Hz,
-        .co_diffusion = 5_Hz, .oxygen_diffusion = 2_Hz};
+    inline constexpr auto reactive = [] {
+        auto parameters{ oxidation };
+        parameters.co_desorption = .1_Hz;
+        parameters.oxygen_desorption = .1_Hz;
+        parameters.co_diffusion = 5_Hz;
+        parameters.oxygen_diffusion = 2_Hz;
+        return parameters;
+    }();
 
     inline constexpr AdsorptionKinetics::Parameters adsorption{
         .temperature = 600_K, .pressure = 1_bar, .delta_g = -0.5_eV,
         .area = physics::constant::square(350_pm)};
 
-    inline constexpr physics::quantity::Energy lateral_interaction{ 0.15_eV };
+    inline constexpr LateralKinetics::Parameters lateral{ adsorption, 0.15_eV };
 
     template <bool pdo>
     inline constexpr typename OxideKinetics<pdo>::Parameters oxide_reference{

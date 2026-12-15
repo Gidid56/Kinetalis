@@ -1,10 +1,10 @@
 #pragma once
 #include <span>
 #include <string>
-#include "linear_bond_breaking.h"
+#include "coordination_dependent.h"
 namespace study::dealloying::kinetics
 {
-    class PowerLawBondEnergy : public LinearBondBreaking
+    class PowerLawBondEnergy : public CoordinationDependent
     {
     public:
         static constexpr double diffusion_transition_state_coordination{ 2.0 };

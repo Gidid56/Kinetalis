@@ -122,5 +122,5 @@ std::string PowerLawBondEnergy::settings(std::span<const Event> events) const
 {
     return std::format("Model = Power law bond energy\nDiffusion TS coordination = {}\n{}{}",
         diffusion_transition_state_coordination, binding_settings(),
-        ElectrochemicalInterface::settings(events));
+        CoordinationDependent::settings(events));
 }

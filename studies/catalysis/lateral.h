@@ -18,11 +18,26 @@ namespace study::catalysis
         static constexpr std::size_t rate_invalidation_hops{
             Process_::category == process::Category::co_desorption ? 1u : 0u};
 
-        LateralKinetics();
-        explicit LateralKinetics(AdsorptionKinetics kinetics, physics::quantity::Energy interaction)
-            : AdsorptionKinetics{ std::move(kinetics) }
+        struct Parameters : AdsorptionKinetics::Parameters
         {
-            set_interaction(interaction);
+            physics::quantity::Energy interaction{};
+        };
+
+        using AdsorptionKinetics::set;
+
+        LateralKinetics();
+        explicit LateralKinetics(Parameters parameters)
+            : AdsorptionKinetics{ parameters }
+        {
+            set_interaction(parameters.interaction);
+        }
+
+        LateralKinetics& set(Parameters parameters)
+        {
+            parameters.interaction.validate();
+            AdsorptionKinetics::set(static_cast<AdsorptionKinetics::Parameters const&>(parameters));
+            interaction_ = parameters.interaction;
+            return *this;
         }
 
         LateralKinetics& set_interaction(physics::quantity::Energy interaction)

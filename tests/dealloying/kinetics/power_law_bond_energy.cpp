@@ -4,6 +4,7 @@
 
 #include <boost/ut.hpp>
 #include <cmath>
+#include <concepts>
 #include <string>
 #include "physics/physics.h"
 
@@ -21,6 +22,15 @@ namespace
     using enum chemistry::Element;
 
     using Descriptor = kinetics::PowerLawBondEnergy::Descriptor;
+
+    template <class Kinetics>
+    concept HasBondEnergy = requires(Kinetics& model) { model.set_bond_energy(0.15_eV); };
+
+    static_assert(HasBondEnergy<kinetics::LinearBondBreaking>);
+    static_assert(not HasBondEnergy<kinetics::PowerLawBondEnergy>);
+    static_assert(std::same_as<Descriptor, kinetics::LinearBondBreaking::Descriptor>);
+    static_assert(std::derived_from<kinetics::PowerLawBondEnergy, kinetics::CoordinationDependent>);
+    static_assert(not std::derived_from<kinetics::PowerLawBondEnergy, kinetics::LinearBondBreaking>);
 
     void expect_energy(Energy actual, Energy expected)
     {
@@ -82,15 +92,28 @@ namespace
 
             ut::expect(
                 power_law.electrochemical_parameters().solvation_energy == Energy{ 0.80_eV });
-            ut::expect(power_law.bond_parameters().bond_energy == Energy{ 0.15_eV })
-                << "LinearBondBreaking's separate bond parameters must not be overwritten";
 
             kinetics::LinearBondBreaking linear;
             auto linear_parameters{ linear.electrochemical_parameters() };
             linear_parameters.solvation_energy = 0.90_eV;
             linear.set(linear_parameters);
+            ut::expect(linear.bond_parameters().bond_energy == Energy{ 0.15_eV });
             ut::expect(
                 linear.electrochemical_parameters().solvation_energy == Energy{ 0.90_eV });
+        };
+
+        "shared coordination classes retain modulation for power-law kinetics"_test = [] {
+            kinetics::PowerLawBondEnergy model;
+            const Descriptor descriptor{ study::dealloying::Event::diffusion, Au, 6 };
+            const Descriptor other{ study::dealloying::Event::diffusion, Au, 9 };
+            const auto rate{ model.rate(descriptor) };
+            const auto unchanged{ model.rate(other) };
+            const auto key{ model.key(descriptor) };
+            ut::expect(model.descriptor(key) == descriptor);
+            model.set(kinetics::CoordinationDependent::Modulation{ descriptor, 2 });
+            expect_rate(model.rate(descriptor), 2u * rate);
+            expect_rate(model.rate(other), unchanged);
+            ut::expect(model.settings().find("Modulated kinetic class = ") != std::string::npos);
         };
 
         "Ag9 dissolution matches the original model at equal E and T"_test = [] {

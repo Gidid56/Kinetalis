@@ -10,7 +10,7 @@ namespace study::catalysis
     AdsorptionKinetics::AdsorptionKinetics() : AdsorptionKinetics{rate_law::adsorption} {}
 
     LateralKinetics::LateralKinetics()
-        : LateralKinetics{AdsorptionKinetics{}, rate_law::lateral_interaction} {}
+        : LateralKinetics{rate_law::lateral} {}
 
     template <bool pdo>
     OxideKinetics<pdo>::OxideKinetics() : OxideKinetics{rate_law::oxide_reference<pdo>} {}
@@ -18,8 +18,5 @@ namespace study::catalysis
     template OxideKinetics<false>::OxideKinetics();
     template OxideKinetics<true>::OxideKinetics();
 
-    Kinetics zgb_kinetics(physics::Fraction y)
-    {
-        return Kinetics{rate_law::zgb(y)};
-    }
+    ZGBKinetics::ZGBKinetics(physics::Fraction y) : Kinetics{rate_law::zgb(y)} {}
 }

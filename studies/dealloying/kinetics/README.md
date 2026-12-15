@@ -44,7 +44,7 @@ law.set_temperature(300_K)
 | [PowerLawBondEnergy](power_law_bond_energy.h) | Nonlinear species-specific binding energy | Initial coordination and fixed effective saddle |
 | [GTC](gtc/README.md) | Geometry-dependent diffusion saddle | Canonical FCC spectator occupancy |
 
-The named `rate_law::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
+The linear and power-law models share [CoordinationDependent](coordination_dependent.h), which owns the descriptor, fixed rate-class mapping and optional modulation but no binding-energy law. Only the linear model exposes a constant bond energy. The named `rate_law::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
 
 ~~~cpp
 LinearBondBreaking::Descriptor descriptor{
@@ -63,12 +63,12 @@ The alternative models introduce chemistry-dependent or nonlinear energetics mot
 ## 3. Targeted kinetic perturbations
 
 ~~~cpp
-law.set(LinearBondBreaking::Modulation{descriptor, 2.0});
+law.set(CoordinationDependent::Modulation{descriptor, 2.0});
 ~~~
 
 This multiplies the selected linear-model rate class by two, providing a controlled way to investigate sensitivity to individual atomic processes.
 
-**Explore:** [modulation interface](linear_bond_breaking.h) · [rate sensitivity campaign](../projects/mechanism/campaigns.cpp).
+**Explore:** [modulation interface](coordination_dependent.h) · [rate sensitivity campaign](../projects/mechanism/campaigns.cpp).
 
 ## 4. Exchange kinetic models
 

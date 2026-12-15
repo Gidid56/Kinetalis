@@ -182,9 +182,9 @@ namespace
         {
             Model model{300_K};
             model.hamiltonian().set(Classical::Parameters{Exchange::Parameters{.exchange = coupling}, 2_meV, 1_meV})
-                .set_anisotropy({1., 2., 3.});
+                .set_anisotropy_axis({1., 2., 3.});
             model.set(magnetic::MagneticField{2_T, {1., -2., 3.}});
-            ut::expect(std::abs(model.hamiltonian().axis().norm().value() - 1.) < 1.e-12);
+            ut::expect(std::abs(model.hamiltonian().anisotropy_axis().norm().value() - 1.) < 1.e-12);
             for (unsigned i{}; i < 100; ++i)
             {
                 const auto before{model.energy(state)};
@@ -240,7 +240,7 @@ namespace
 
         "chiral Hamiltonian agrees with direct position-based bond evaluation"_test = [] {
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
-            const auto parameters{magnetic::energy_parameter::chiral_ferromagnetic};
+            const auto parameters{magnetic::energy_parameter::chiral};
             const Classical h{parameters, {1., 2., 3.}};
             const magnetic::MagneticField field{-2_T, {1., -2., 3.}};
             auto direct_energy = [&](auto const& state) {
@@ -249,7 +249,7 @@ namespace
                 for (Index i{}; i < state.size(); ++i)
                 {
                     const auto spin{microstate::spin::precise(state.spin(i))};
-                    total -= parameters.anisotropy * spin.dot(h.axis()).square()
+                    total -= parameters.anisotropy * spin.dot(h.anisotropy_axis()).square()
                         + physics::equation::magnetism::zeeman_energy(state.magnetic_moment(), field.strength())
                             * spin.dot(field.direction());
                     for (auto j : lattice::forward_neighbors(geometry, i))
@@ -350,7 +350,7 @@ namespace
             }));
             static_assert(std::derived_from<Classical::Parameters, Exchange::Parameters>);
             static_assert(std::is_aggregate_v<Classical::Parameters>);
-            static_assert(magnetic::energy_parameter::chiral_ferromagnetic.exchange ==
+            static_assert(magnetic::energy_parameter::chiral.exchange ==
                 magnetic::energy_parameter::ferromagnetic.exchange);
         };
 
@@ -374,7 +374,7 @@ namespace
         };
 
         "named parameter sets and setters configure the same Hamiltonian as construction"_test = [] {
-            const auto parameters = magnetic::energy_parameter::chiral_ferromagnetic;
+            const auto parameters = magnetic::energy_parameter::chiral;
             using Model = magnetic::Model<spin::Heisenberg, Classical>;
             const magnetic::MagneticField field{1_T, {1., 0., 0.}};
             const Classical expected{parameters, {0., 1., 0.}};
@@ -383,7 +383,7 @@ namespace
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             state.fill(rng);
             ut::expect(actual.energy(state) == Energy{});
-            actual.hamiltonian().set(parameters).set_anisotropy({0., 1., 0.});
+            actual.hamiltonian().set(parameters).set_anisotropy_axis({0., 1., 0.});
             actual.set(field);
             ut::expect(actual.energy(state) == expected.energy(state, field));
             ut::expect(actual.energy_change(state, {0, spin::Heisenberg::unit_x()}) ==

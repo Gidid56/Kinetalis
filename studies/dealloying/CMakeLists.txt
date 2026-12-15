@@ -5,6 +5,7 @@ target_sources(
     kinetalis_dealloying
     PRIVATE        
         kinetics/electrochemical_interface.cpp
+        kinetics/coordination_dependent.cpp
         kinetics/linear_bond_breaking.cpp
         kinetics/composition_dependent.cpp
         kinetics/power_law_bond_energy.cpp

@@ -187,7 +187,7 @@ namespace
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
             using enum process::Category;
-            const auto kinetics{zgb_kinetics(.45)};
+            const ZGBKinetics kinetics{.45};
             ut::expect(kinetics.rate(co_adsorption) == .45_Hz);
             ut::expect(std::abs(kinetics.rate(oxygen_adsorption).value() - .275) < 1e-14);
             ut::expect(kinetics.rate(oxidation) == 1.e15_Hz);
@@ -276,9 +276,27 @@ namespace
             static_assert(AdsorptionKinetics::Parameters{}.delta_g == physics::quantity::Energy{});
             static_assert(RuO2Kinetics::Parameters{}.co_pressure == physics::quantity::Pressure{});
             static_assert(rate_law::oxidation.co_adsorption == 1_Hz);
+            static_assert(rate_law::reactive.co_adsorption == rate_law::oxidation.co_adsorption);
+            static_assert(rate_law::reactive.oxidation == rate_law::oxidation.oxidation);
+            static_assert(std::derived_from<LateralKinetics::Parameters, AdsorptionKinetics::Parameters>);
+            static_assert(rate_law::lateral.delta_g == rate_law::adsorption.delta_g);
+            static_assert(rate_law::lateral.interaction == 0.15_eV);
+            LateralKinetics lateral;
+            auto parameters{rate_law::lateral};
+            parameters.interaction = 0.2_eV;
+            parameters.delta_g = -0.4_eV;
+            lateral.set(parameters);
+            ut::expect(lateral.interaction() == 0.2_eV);
+            ut::expect(lateral.delta_g() == -0.4_eV);
             static_assert(rate_law::adsorption.delta_g == -0.5_eV);
             static_assert(rate_law::ruo2.temperature == 450_K);
             static_assert(rate_law::pdo.temperature == 600_K);
+            RuO2Kinetics oxide{rate_law::ruo2};
+            oxide.set_temperature(600_K);
+            const RuO2Kinetics reference{rate_law::oxide_reference<false>};
+            ut::expect(oxide.temperature() == reference.temperature());
+            ut::expect(oxide.rate({process::Category::co_adsorption, 0, 0, 0}) ==
+                reference.rate({process::Category::co_adsorption, 0, 0, 0}));
             const Kinetics inactive{Kinetics::Parameters{}};
             ut::expect(inactive.rate(process::Category::co_adsorption) == kmc::Rate{});
         };
@@ -344,7 +362,7 @@ namespace
             using enum process::Category;
             auto parameters{rate_law::adsorption};
             parameters.delta_g = -0.3_eV;
-            auto setup{setup::lateral(LateralKinetics{AdsorptionKinetics{parameters}, 0.1_eV}, 8)};
+            auto setup{setup::lateral(LateralKinetics{LateralKinetics::Parameters{parameters, 0.1_eV}}, 8)};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             LateralSimulation sim{setup};
             auto const& kinetics{sim.kinetics()};

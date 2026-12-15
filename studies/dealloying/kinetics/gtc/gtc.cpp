@@ -103,5 +103,5 @@ std::string GTC::settings(std::span<const Event> events) const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        binding_settings(), ElectrochemicalInterface::settings(events));
+        binding_settings(), CoordinationDependent::settings(events));
 }

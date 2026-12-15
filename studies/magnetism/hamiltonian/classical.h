@@ -26,10 +26,10 @@ namespace study::magnetism::hamiltonian
 
         Classical() = default;
         explicit Classical(Parameters parameters,
-            Direction axis = Direction::unit_z())
+            Direction anisotropy_axis = Direction::unit_z())
         {
             set(parameters);
-            set_anisotropy(axis);
+            set_anisotropy_axis(anisotropy_axis);
         }
 
         Classical& set(Parameters parameters)
@@ -43,14 +43,14 @@ namespace study::magnetism::hamiltonian
             return *this;
         }
 
-        Classical& set_anisotropy(Direction axis)
+        Classical& set_anisotropy_axis(Direction axis)
         {
-            axis_ = normalized_direction(axis);
+            anisotropy_axis_ = normalized_direction(axis);
             return *this;
         }
 
         Parameters const& parameters() const noexcept { return parameters_; }
-        Direction const& axis() const noexcept { return axis_; }
+        Direction const& anisotropy_axis() const noexcept { return anisotropy_axis_; }
         static Energy zeeman_energy(microstate::IsSpinMicrostate auto const& state,
             MagneticField const& field)
         {
@@ -71,7 +71,7 @@ namespace study::magnetism::hamiltonian
             const auto zeeman{ zeeman_energy(state, field) };
             Energy delta{};
             if (parameters_.anisotropy != Energy{})
-                delta -= parameters_.anisotropy * (next.dot(axis_).square() - old.dot(axis_).square());
+                delta -= parameters_.anisotropy * (next.dot(anisotropy_axis_).square() - old.dot(anisotropy_axis_).square());
             // Both bond contributions are linear in the spin change.
             // s_j x r_ij gives the DMI contribution to the local field.
             Direction exchange{}, dmi{};
@@ -142,12 +142,13 @@ namespace study::magnetism::hamiltonian
 
         Energy onsite(Direction const& spin, Direction const& field_direction, Energy zeeman) const
         {
-            const auto projection{ spin.dot(axis_) };
+            const auto projection{ spin.dot(anisotropy_axis_) };
             return -parameters_.anisotropy * projection.square() -
                 zeeman * spin.dot(field_direction);
         }
 
         Parameters parameters_{};
-        Direction axis_{ Direction::unit_z() };
+        // Easy axis for positive anisotropy; normal to the easy plane for negative anisotropy.
+        Direction anisotropy_axis_{ Direction::unit_z() };
     };
 }
