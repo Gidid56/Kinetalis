@@ -261,19 +261,19 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 
 ### Benchmark results
 
-Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.35 GHz startup mean, 3.71 GHz reported maximum), GCC 14.2.0, native Release build with LTO.
+Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.08 GHz startup mean, 3.71 GHz reported maximum), GCC 14.2.0, native Release build with LTO.
 
 | Study | Model | Sites | Minimal (ns/step) | Analysis (ns/step) |
 | --- | --- | ---: | ---: | ---: |
-| Dealloying | Internal cavity (KMC) | 62,500 | 1,213.18 ± 1.63 | 1,436.72 ± 2.92 |
-| Dealloying | Internal cavity (KMC) | 500,000 | 1,288.51 ± 0.59 | 1,509.46 ± 0.80 |
-| Dealloying | Internal cavity (KMC) | 4,000,000 | 1,354.71 ± 1.07 | 1,583.80 ± 0.24 |
-| Magnetism | Heisenberg (Metropolis) | 500,000 | 82.61 ± 0.34 | 84.11 ± 0.60 |
-| Catalysis | ZGB (KMC) | 40,000 | 646.77 ± 3.67 | 649.81 ± 3.40 |
-| Catalysis | RuO₂ (KMC) | 2,048 | 501.59 ± 2.06 | 500.34 ± 0.81 |
-| Catalysis | PdO (KMC) | 2,048 | 2,095.91 ± 0.85 | 2,102.13 ± 1.33 |
+| Dealloying | Internal cavity (KMC) | 62,500 | 918.59 ± 1.46 | 1,146.36 ± 1.37 |
+| Dealloying | Internal cavity (KMC) | 500,000 | 981.93 ± 1.37 | 1,211.43 ± 2.27 |
+| Dealloying | Internal cavity (KMC) | 4,000,000 | 1,052.52 ± 1.23 | 1,291.22 ± 1.77 |
+| Magnetism | Heisenberg (Metropolis) | 500,000 | 83.53 ± 0.15 | 85.60 ± 0.09 |
+| Catalysis | ZGB (KMC) | 40,000 | 645.63 ± 0.97 | 649.89 ± 0.06 |
+| Catalysis | RuO₂ (KMC) | 2,048 | 507.79 ± 0.39 | 509.10 ± 1.21 |
+| Catalysis | PdO (KMC) | 2,048 | 2,079.24 ± 1.00 | 2,084.83 ± 0.96 |
 
-Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. For the four-million-site dealloying system, resident process memory is 9.56 B/site in minimal mode and 9.69 B/site with scientific analysis, including process overhead.
+Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. The dealloying model uses the site-rate cache. For the four-million-site dealloying system, resident process memory is 17.72 B/site in both modes, including process overhead.
 
 See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for the measurement conditions, rejection fractions and memory consumption.
 

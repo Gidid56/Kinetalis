@@ -2,7 +2,7 @@
 
 `kinetalis_benchmark` measures single-threaded simulation performance across physical models, without graphical rendering or disk output.
 
-See the [frozen reference benchmark results](RESULTS.md). Retain the reference workloads, seeds, sampling limits, timing interval and measurement definitions when assessing performance changes.
+See the [frozen reference benchmark results](RESULTS.md). Retain the reference workloads, model configuration (including site-rate caching), seeds, sampling limits, timing interval and measurement definitions when assessing performance changes.
 
 ## Build and run
 
@@ -34,7 +34,7 @@ Use a Release build for performance comparisons. The independent CMake option is
 | RuO₂ | RuO₂(110), 32 × 32 two-site cells | 100,000 accepted steps |
 | PdO | PdO(101), 32 × 32 two-site cells | 100,000 accepted steps |
 
-Dealloying uses 10 at.% Au, 300 K and 0.86 V. Heisenberg uses 50 K, a 1 T field and the chiral energy parameters. The oxide cases use their setup defaults (see the [catalysis study](../../studies/catalysis/README.md)).
+Dealloying uses 10 at.% Au, 300 K, 0.86 V and an enabled site-rate cache. Heisenberg uses 50 K, a 1 T field and the chiral energy parameters. The oxide cases use their setup defaults (see the [catalysis study](../../studies/catalysis/README.md)).
 
 Each setup runs in two modes:
 
