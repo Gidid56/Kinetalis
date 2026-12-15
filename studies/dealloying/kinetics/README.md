@@ -23,7 +23,7 @@ LinearBondBreaking law;
 law.set_temperature(300_K)
     .set_potential(0.85_V)
     .set_bond_energy(0.15_eV)
-    .set(rate_law::erlebacher);
+    .set(parameters::erlebacher);
 ~~~
 
 | Preset | Prefactors | Reference | Clamping |
@@ -31,7 +31,7 @@ law.set_temperature(300_K)
 | `tst` | $k_BT/h$ unless overridden | 0.53574 V | Enabled |
 | `erlebacher` | Diffusion $10^{13}$ Hz; dissolution $10^4$ Hz | 0 V | Disabled |
 
-`ElectrochemicalInterface::Parameters` is an uncalibrated parameter aggregate; its physical quantities are value-initialized. The named `rate_law::tst` preset in `kinetics/parameters.h` owns the calibration, including the positive solvation energy and charge-transfer coefficient. The interface selects this preset on construction to retain its existing default behavior. For custom parameters, start from a named preset or supply a valid positive solvation energy explicitly. The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
+`ElectrochemicalInterface::Parameters` is an uncalibrated parameter aggregate; its physical quantities are value-initialized. The named `parameters::tst` preset in `kinetics/parameters.h` owns the calibration, including the positive solvation energy and charge-transfer coefficient. The interface selects this preset on construction to retain its existing default behavior. For custom parameters, start from a named preset or supply a valid positive solvation energy explicitly. The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
 
 **Explore:** [interface](electrochemical_interface.h) · [presets](parameters.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
 
@@ -44,7 +44,7 @@ law.set_temperature(300_K)
 | [PowerLawBondEnergy](power_law_bond_energy.h) | Nonlinear species-specific binding energy | Initial coordination and fixed effective saddle |
 | [GTC](gtc/README.md) | Geometry-dependent diffusion saddle | Canonical FCC spectator occupancy |
 
-All four concrete models derive directly from `ElectrochemicalInterface`. The [coordination utilities](coordination.h) define the shared source descriptor, fixed key mapping and modulation helpers; the linear and fixed-saddle power-law models call these functions directly. GTC maintains its own dynamic catalogue. Both power-law models share binding-energy functions declared in [power_law_bond_energy.h](power_law_bond_energy.h), rather than inheriting one model from another. Only the linear model exposes a constant bond energy. The named `rate_law::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
+All four concrete models derive directly from `ElectrochemicalInterface`. The [coordination utilities](coordination.h) define the shared source descriptor, fixed key mapping and modulation helpers; the linear and fixed-saddle power-law models call these functions directly. GTC maintains its own dynamic catalogue. Both power-law models share binding-energy functions declared in [power_law_bond_energy.h](power_law_bond_energy.h), rather than inheriting one model from another. Only the linear model exposes a constant bond energy. The named `parameters::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
 
 ~~~cpp
 LinearBondBreaking::Descriptor descriptor{
@@ -148,7 +148,7 @@ $$B_{\rm dif}=\max(0,C_M[n^{a_M}-2^{a_M}]),\qquad B_{\rm dis}=C_M n^{a_M}.$$
 
 [GTC](gtc/README.md) replaces this universal diffusion saddle with a path-dependent coordination.
 
-The named `rate_law::composition_dependent_tst()` and `rate_law::power_law_tst()` presets shift the TST reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). The respective constructors select these presets. Replacing their parameters with an unshifted preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
+The named `parameters::composition_dependent_tst()` and `parameters::power_law_tst()` presets shift the TST reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). The respective constructors select these presets. Replacing their parameters with an unshifted preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
 
 ## Electrochemical extensions and scope
 

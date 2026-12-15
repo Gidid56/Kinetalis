@@ -20,7 +20,7 @@ using chemistry::Element;
 using namespace study::dealloying::kinetics;
 
 ElectrochemicalInterface::ElectrochemicalInterface()
-    : potential_{ rate_law::tst.reference_potential }, electrochemical_parameters_{ rate_law::tst }
+    : potential_{ parameters::tst.reference_potential }, electrochemical_parameters_{ parameters::tst }
 {}
 
 void ElectrochemicalInterface::validate(Parameters const& parameters)

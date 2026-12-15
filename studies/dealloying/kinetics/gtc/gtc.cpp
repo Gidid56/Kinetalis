@@ -15,9 +15,9 @@ using namespace study::dealloying::kinetics::gtc;
 
 GTC::GTC()
 {
-    const auto parameters{ rate_law::power_law_tst() };
-    set(parameters);
-    set_potential(parameters.reference_potential);
+    const auto calibration{ parameters::power_law_tst() };
+    set(calibration);
+    set_potential(calibration.reference_potential);
 }
 
 GTC::Descriptor GTC::classify(

@@ -12,7 +12,7 @@ using study::dealloying::Coordination;
 using chemistry::Element;
 using namespace study::dealloying::kinetics;
 
-LinearBondBreaking::LinearBondBreaking() : bond_parameters_{ rate_law::ideal_alloy } {}
+LinearBondBreaking::LinearBondBreaking() : bond_parameters_{ parameters::ideal_alloy } {}
 
 Energy LinearBondBreaking::lattice_energy_barrier(Descriptor const& desc) const
 {

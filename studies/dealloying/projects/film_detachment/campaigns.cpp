@@ -46,7 +46,7 @@ namespace study::dealloying::project::film_detachment
                             break;
                     }
                 }) };
-            setup.model.kinetics().set(kinetics::rate_law::erlebacher)
+            setup.model.kinetics().set(kinetics::parameters::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
             setup.model.processes().get<process::Dissolution>().max_coordination = 9;
             setup.name = std::format("film; side = {:nm}; height = {:nm}; substrate = {:nm}; profile = {}",
