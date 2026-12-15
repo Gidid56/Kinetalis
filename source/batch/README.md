@@ -138,11 +138,11 @@ This is a simplified example with two replicates per setup. For a single replica
 | --- | --- |
 | `campaign.txt` | Campaign RNG and seed, sample counts and completion summary |
 | `provenance.txt` | Embedded software revision and build metadata (Git metadata refreshed in batch-enabled builds) |
-| `setups.csv` | Mapping from setup indices to descriptions |
+| `setups.csv` | Mapping from setup indices to descriptions and optimization policies |
 | `samples.csv` | Mapping from samples to setups, replicates and seeds |
 | Observer metadata | Measurement schedules and analysis settings |
 
-The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, RNG (`rng.txt`) and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
+The [KMC settings observer](../kmc/observers/settings.h) can additionally record individual model, lattice, process, RNG (`rng.txt`), simulation policy (`simulation.txt`) and provenance files. Use clean committed builds and retain the full campaign definition for scientific reproducibility.
 
 **Explore:** [output organization](runner.cpp) · [build provenance](../../cmake/KinetalisBuildInfo.cmake).
 

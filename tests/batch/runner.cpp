@@ -57,6 +57,8 @@ namespace
                 {
                     auto setup = make_batch_setup();
                     setup.name = "setup, " + std::to_string(i);
+                    if (i == 1)
+                        setup.policy = simulation::Policy::memory;
                     campaign.setups.push_back(std::move(setup));
                 }
                 batch::campaign::Base const& base{ campaign };
@@ -79,6 +81,7 @@ namespace
             ut::expect(utility::process::build_info().find("version = ") != std::string_view::npos);
             const auto sample{ root / "seeds" / "setups" / "0" / "samples" / "0" };
             ut::expect(std::filesystem::exists(sample / "provenance.txt"));
+            ut::expect(std::filesystem::exists(sample / "simulation.txt"));
             ut::expect(std::filesystem::exists(sample / "geometry.txt"));
             ut::expect(std::filesystem::exists(sample / "microstate.txt"));
             ut::expect(not std::filesystem::exists(sample / "lattice.txt"));
@@ -86,7 +89,10 @@ namespace
             ut::expect(descriptions.size() == 4u);
             if (descriptions.size() == 4u)
                 for (std::size_t i{}; i < 3; ++i)
+                {
                     ut::expect(descriptions[i + 1][1] == ("setup, " + std::to_string(i)));
+                    ut::expect(descriptions[i + 1][2] == (i == 1 ? "memory" : "performance"));
+                }
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)
