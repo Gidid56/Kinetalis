@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -223,7 +224,9 @@ int main()
 {
     try
     {
+        const auto started{ std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()) };
         std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+        std::println("Executed: {:%FT%T}Z", started);
         report_environment();
         std::println("");
         std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
