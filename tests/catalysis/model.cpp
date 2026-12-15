@@ -64,13 +64,13 @@ namespace
         std::string_view name() const override { return "track-class-counts"; }
     };
 
-    template <class Model_>
+    template <simulation::Policy policy = simulation::Policy::performance, class Model_>
     void check_partial_updates(simulation::Setup<Model_> setup)
     {
         using Kinetics = FullRecordKinetics<typename Model_::Kinetics>;
         using ReferenceModel = kmc::Model<Microstate, Kinetics, typename Model_::Processes>;
         using Reference = kmc::Simulation<ReferenceModel>;
-        using Optimized = kmc::Simulation<Model_>;
+        using Optimized = kmc::Simulation<Model_, policy>;
         static_assert(not ReferenceModel::Processes::template partial_invalidation<Kinetics>);
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         simulation::Setup<ReferenceModel> reference_setup{
@@ -182,8 +182,11 @@ namespace
     ut::suite<"catalysis.model"> tests = [] {
         "partial neighbor updates preserve full-record trajectories"_test = [] {
             check_partial_updates(setup::zgb(.45, 12));
+            check_partial_updates<simulation::Policy::memory>(setup::zgb(.45, 12));
             check_partial_updates(setup::ruo2(rate_law::oxide_reference<false>, 8));
+            check_partial_updates<simulation::Policy::memory>(setup::ruo2(rate_law::oxide_reference<false>, 8));
             check_partial_updates(setup::pdo(rate_law::pdo, 8));
+            check_partial_updates<simulation::Policy::memory>(setup::pdo(rate_law::pdo, 8));
         };
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
