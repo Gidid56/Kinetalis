@@ -51,6 +51,7 @@ public:
     Index index() const noexcept { return index_; }
     Position const& position() const;
     Index basis_index() const;
+    NeighborRange neighbors() const;
 
 private:
     friend class Geometry;

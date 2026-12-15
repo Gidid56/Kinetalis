@@ -110,6 +110,8 @@ private:
 
 namespace lattice
 {
+    inline NeighborRange Site::neighbors() const { return geometry_->neighbors(index_); }
+
     // Traverse each undirected bond once, in increasing site-index order.
     // Use inside a source-site loop to retain the source's local data.
     inline auto forward_neighbors(Geometry const& geometry, Index source)

@@ -74,16 +74,18 @@ namespace
                 auto reference{make_fcc<Environment>()};
                 auto cached{reference};
                 const auto source{Index{0}};
-                const auto neighbors{cached.geometry().neighbors(source)};
+                const auto neighbors{cached.site(source).neighbors()};
+                ut::expect(neighbors.source() == source);
                 const auto target{neighbors[0]};
-                const auto target_neighbors{cached.geometry().neighbors(target)};
+                const auto target_neighbors{cached.site(target).neighbors()};
+                ut::expect(target_neighbors.source() == target);
 
                 reference.set_element(target, none);
-                cached.set_element(target, none, target_neighbors);
+                cached.set_occupation(target_neighbors, none);
                 reference.set_element(source, Ag);
-                cached.set_element(source, Ag, neighbors);
+                cached.set_element(neighbors, Ag);
                 reference.exchange(source, target);
-                cached.exchange(source, target, neighbors, target_neighbors);
+                cached.exchange(neighbors, target_neighbors);
 
                 expect_coordination_consistent(cached);
                 for (auto site : reference.sites())

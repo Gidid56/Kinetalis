@@ -593,6 +593,7 @@ namespace
                 ut::expect(std::ranges::distance(indices) == static_cast<std::ptrdiff_t>(count));
                 const std::array<Index, 2> offsets{Index{} - 1, Index{1}};
                 const NeighborRange neighbors{source, offsets};
+                ut::expect(neighbors.source() == source);
                 ut::expect(neighbors[0] == source - 1);
                 ut::expect(neighbors[1] == source + 1);
             }
@@ -616,6 +617,10 @@ namespace
                 .periodic_boundaries = x | y | z
             };
             auto const full{std::make_shared<Geometry const>(specification)};
+            const auto site{full->site(0)};
+            const auto neighborhood{site.neighbors()};
+            ut::expect(neighborhood.source() == site.index());
+            ut::expect(std::ranges::equal(neighborhood, full->neighbors(site.index())));
             for (bool positions : { false, true })
                 for (bool basis : { false, true })
                 for (bool directions : { false, true })

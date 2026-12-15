@@ -16,6 +16,7 @@ namespace microstate::element
         auto element() const noexcept { return microstate_->states_[index_].element; }
         auto coordination() const noexcept { return microstate_->states_[index_].environment.occupied(); }
         auto coordination(Element element) const { return microstate_->coordination(index_, element); }
+        auto neighbors() const { return microstate_->geometry().neighbors(index_); }
         auto max_neighbors() const { return microstate_->geometry().neighbor_count(index_); }
         auto vacant_neighbors() const { return max_neighbors() - coordination(); }
 

@@ -36,11 +36,11 @@ namespace study::dealloying::process
             crystal.set_element(location.source(), chemistry::Element::none);
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal,
+        void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
             std::span<lattice::NeighborRange const> neighborhoods) const
-            requires requires { crystal.set_element(location.source(), chemistry::Element::none, neighborhoods[0]); }
+            requires requires { crystal.set_element(neighborhoods[0], chemistry::Element::none); }
         {
-            crystal.set_element(location.source(), chemistry::Element::none, neighborhoods[0]);
+            crystal.set_element(neighborhoods[0], chemistry::Element::none);
         }
 
         std::string settings() const
@@ -113,11 +113,11 @@ namespace study::dealloying::process
             crystal.exchange(location.source(), location.sites()[1]);
         }
 
-        void execute(kmc::event::Location const& location, microstate::IsElementMicrostate auto& crystal,
+        void execute(kmc::event::Location const&, microstate::IsElementMicrostate auto& crystal,
             std::span<lattice::NeighborRange const> neighborhoods) const
-            requires requires { crystal.exchange(location.source(), location.sites()[1], neighborhoods[0], neighborhoods[1]); }
+            requires requires { crystal.exchange(neighborhoods[0], neighborhoods[1]); }
         {
-            crystal.exchange(location.source(), location.sites()[1], neighborhoods[0], neighborhoods[1]);
+            crystal.exchange(neighborhoods[0], neighborhoods[1]);
         }
 
         std::string settings() const
