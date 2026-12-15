@@ -119,7 +119,7 @@ Atomic XYZ export uses Extended XYZ with the simulation cell, origin, periodic b
 
 using microstate::format::XYZ;
 plan.add<microstate::Recorder>(path, XYZ{ .save_bulk = true })
-    .set_resolution({1000, 1.5});
+    .set({1000, 1.5});
 ~~~
 
 The analysis plan supplies the simulation type as for any other observer. Supply the format to the recorder constructor (use `XYZ{}` for default XYZ settings). A copyable format object provides a compile-time `file_type` and `serialize(state)` returning text; optional `settings()` and `serialize_final(state)` supply metadata and a terminal file. The latter returns an optional string. Other microstates can supply formats independently.

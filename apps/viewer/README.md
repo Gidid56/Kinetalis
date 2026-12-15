@@ -39,7 +39,7 @@ using namespace physics::unit::literals;
 using namespace studies::magnetism;
 using SpinModel = model::Heisenberg;
 SpinModel model{300_K};
-model.set_energy_parameters(energy_parameter::ferromagnetic);
+model.hamiltonian().set(energy_parameter::ferromagnetic);
 auto setup = setups::random(model);
 Viewer window{setup, analysis::plans::statistics<SpinModel>};
 return window.run().exec();
