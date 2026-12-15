@@ -144,7 +144,7 @@ namespace
         "timed sampling captures its interval across pause and resume"_test = [] {
             ClockSimulation sim;
             simulation::AnalysisPlan<ClockSimulation> plan;
-            auto& timing{ plan.add<simulation::limit::TimedSampling>(2, 5) };
+            auto& timing{ plan.add<simulation::limit::TimedSampling>().set_limit(5).set_start(2) };
             ut::expect(not plan.stop_requested(sim));
             ut::expect(sim.queries.empty());
             ut::expect(ut::throws<std::logic_error>([&] { timing.time_per_step(); }));
@@ -164,11 +164,13 @@ namespace
         };
 
         "timed sampling validates interval and rejects incomplete results"_test = [] {
-            using TimedSampling = simulation::limit::TimedSampling<TestSimulation>;
-            ut::expect(ut::throws<std::invalid_argument>([] { TimedSampling{2, 2}; }));
+            TestSimulation invalid;
+            Plan invalid_plan;
+            invalid_plan.add<simulation::limit::TimedSampling>().set_limit(2).set_start(2);
+            ut::expect(ut::throws<std::invalid_argument>([&] { invalid.run(invalid_plan); }));
             TestSimulation sim;
             Plan plan;
-            auto& timing{ plan.add<simulation::limit::TimedSampling>(1, 4) };
+            auto& timing{ plan.add<simulation::limit::TimedSampling>().set_limit(4).set_start(1) };
             plan.add<simulation::limit::Steps>().set_limit(2);
             ut::expect(sim.run(plan) == simulation::Status::analysed);
             ut::expect(sim.step() == 2u);

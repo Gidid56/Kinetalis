@@ -120,10 +120,10 @@ auto& same_limit = plan.get<simulation::limit::Steps>();
 
 Stopping observers use the fluent `set_limit()` setter. Unconfigured limits default to the maximum representable value. The explicitly instantiated form `plan.add<simulation::limit::Steps<Simulation_>>().set_limit(1000)` is also available. Concrete study-specific observers use the same registration interface. An observer instantiated for a different simulation type is rejected at compile time.
 
-The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and performance per sampling step (accepted event for KMC, attempt for Metropolis). For a single timing interval without periodic snapshots or file output, register `simulation::limit::TimedSampling` with the first and last absolute sampling coordinates:
+The reusable [`simulation::Performance`](performance.h) observer writes computational runtime and performance per sampling step (accepted event for KMC, attempt for Metropolis). For a single timing interval without periodic snapshots or file output, register `simulation::limit::TimedSampling` with the start and limit expressed as absolute sampling coordinates:
 
 ~~~cpp
-auto& timing = plan.add<simulation::limit::TimedSampling>(20'000, 100'000);
+auto& timing = plan.add<simulation::limit::TimedSampling>().set_limit(100'000).set_start(20'000);
 sim.run(plan);
 auto duration_per_step = timing.time_per_step();
 ~~~

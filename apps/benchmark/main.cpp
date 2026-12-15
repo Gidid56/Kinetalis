@@ -111,7 +111,7 @@ namespace
 
         Plan plan = workload == Workload::minimal ? Plan{} : factory(std::filesystem::path{});
         constexpr auto target{ target_steps[Simulation_::algorithm] };
-        auto& timing{ plan.template add<simulation::limit::TimedSampling>(target / 5, target) };
+        auto& timing{ plan.template add<simulation::limit::TimedSampling>().set_limit(target).set_start(target / 5) };
 
         if (workload == Workload::analysis)
             plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
