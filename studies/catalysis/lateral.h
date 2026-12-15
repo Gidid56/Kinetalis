@@ -10,13 +10,13 @@ namespace study::catalysis
     public:
         struct Descriptor
         {
-            process::Category category;
+            Reaction reaction;
             std::uint8_t neighbors{};
         };
         static constexpr auto classification{ kmc::Classification::location };
         template <class Process_>
         static constexpr std::size_t rate_invalidation_hops{
-            Process_::category == process::Category::co_desorption ? 1u : 0u};
+            Process_::reaction == Reaction::co_desorption ? 1u : 0u};
 
         struct Parameters : AdsorptionKinetics::Parameters
         {
@@ -52,20 +52,20 @@ namespace study::catalysis
         Descriptor classify(auto const& reaction, kmc::event::Location const& event,
             Microstate const& state) const
         {
-            if (reaction.category == process::Category::co_adsorption)
-                return { reaction.category, 0 };
+            if (reaction.reaction == Reaction::co_adsorption)
+                return { reaction.reaction, 0 };
             std::uint8_t neighbors{};
             for (auto site : state.neighbors(event.source()))
                 if (site.species() == co)
                     ++neighbors;
-            return { reaction.category, neighbors };
+            return { reaction.reaction, neighbors };
         }
 
         kmc::RateClassKey key(Descriptor descriptor) const
         {
-            if (descriptor.category == process::Category::co_adsorption)
+            if (descriptor.reaction == Reaction::co_adsorption)
                 return 1;
-            if (descriptor.category == process::Category::co_desorption and descriptor.neighbors <= 4)
+            if (descriptor.reaction == Reaction::co_desorption and descriptor.neighbors <= 4)
                 return 2 + descriptor.neighbors;
             throw std::invalid_argument{"Invalid lateral adsorption descriptor."};
         }
@@ -73,9 +73,9 @@ namespace study::catalysis
         Descriptor descriptor(kmc::RateClassKey key) const
         {
             if (key == 1)
-                return { process::Category::co_adsorption, 0 };
+                return { Reaction::co_adsorption, 0 };
             if (key >= 2 and key <= 6)
-                return { process::Category::co_desorption, static_cast<std::uint8_t>(key - 2) };
+                return { Reaction::co_desorption, static_cast<std::uint8_t>(key - 2) };
             throw std::invalid_argument{"Invalid lateral adsorption class."};
         }
 
@@ -83,9 +83,9 @@ namespace study::catalysis
 
         kmc::Rate rate(Descriptor descriptor) const
         {
-            if (descriptor.category == process::Category::co_adsorption)
+            if (descriptor.reaction == Reaction::co_adsorption)
                 return adsorption_rate();
-            if (descriptor.category != process::Category::co_desorption or descriptor.neighbors > 4)
+            if (descriptor.reaction != Reaction::co_desorption or descriptor.neighbors > 4)
                 throw std::invalid_argument{"Invalid lateral adsorption rate descriptor."};
             if (pressure() == 0_Pa)
                 return {};

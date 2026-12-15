@@ -26,9 +26,9 @@ namespace study::catalysis::analysis
         using Kinetics = typename Simulation_::Model::Kinetics;
         static constexpr bool nominal_time{ requires { Kinetics::arbitrary_time; }};
 
-        struct Reaction
+        struct ProcessInfo
         {
-            process::Category category;
+            Reaction reaction;
             int co, oxygen;
             std::string_view activity;
         };
@@ -45,12 +45,19 @@ namespace study::catalysis::analysis
         template <class... Processes_>
         static constexpr auto reactions(kmc::Processes<Processes_...> const*)
         {
-            return std::array{Reaction{Processes_::category, Processes_::population_change(co),
+            return std::array{ProcessInfo{Processes_::reaction, Processes_::population_change(co),
                 Processes_::population_change(oxygen), activity_name<Processes_>()}...};
         }
 
         static constexpr auto reactions_{reactions(
             static_cast<typename Simulation_::Model::Processes const*>(nullptr))};
+
+        static constexpr bool has_packed_reactions = [] {
+            for (auto const& reaction : reactions_)
+                if (reaction.reaction == Reaction::none)
+                    return true;
+            return false;
+        }();
 
         static void apply_change(std::size_t& population, int change)
         {
@@ -73,6 +80,8 @@ namespace study::catalysis::analysis
             has_oxygen_ = state.species_table().contains(oxygen);
             n_o_ = has_oxygen_ ? state.count(oxygen) : 0;
             counts_ = {};
+            if constexpr (has_packed_reactions)
+                kinetics_ = &sim.kinetics();
             start_ = sim.time();
             elapsed_ = {};
             if constexpr (not nominal_time)
@@ -93,7 +102,17 @@ namespace study::catalysis::analysis
         void observe_processed(kmc::event::Record const& event) override
         {
             const auto& reaction{ reactions_.at(event.process - 1) };
-            ++counts_[reaction.category];
+            auto identity{ reaction.reaction };
+            if constexpr (has_packed_reactions)
+                if (identity == Reaction::none)
+                {
+                    const auto descriptor{ kinetics_->descriptor(event.class_key) };
+                    if constexpr (std::same_as<typename Kinetics::Descriptor, Reaction>)
+                        identity = descriptor;
+                    else
+                        identity = descriptor.reaction;
+                }
+            ++counts_[identity];
             apply_change(n_co_, reaction.co);
             apply_change(n_o_, reaction.oxygen);
         }
@@ -101,10 +120,10 @@ namespace study::catalysis::analysis
         double co_fraction() const noexcept { return fraction(n_co_); }
         double oxygen_fraction() const noexcept { return fraction(n_o_); }
         double vacancy_fraction() const noexcept { return fraction(sites_ - n_co_ - n_o_); }
-        auto count(process::Category category) const noexcept { return counts_[category]; }
-        auto adsorbed() const noexcept { return count(process::Category::co_adsorption); }
-        auto desorbed() const noexcept { return count(process::Category::co_desorption); }
-        auto produced() const noexcept { return count(process::Category::oxidation); }
+        auto count(Reaction category) const noexcept { return counts_[category]; }
+        auto adsorbed() const noexcept { return count(Reaction::co_adsorption); }
+        auto desorbed() const noexcept { return count(Reaction::co_desorption); }
+        auto produced() const noexcept { return count(Reaction::oxidation); }
 
         void snapshot(Simulation_ const& sim) override
         {
@@ -113,12 +132,12 @@ namespace study::catalysis::analysis
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
                     std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
                         co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
-                        count(process::Category::oxygen_adsorption), count(process::Category::oxygen_desorption),
-                        count(process::Category::co_diffusion), count(process::Category::oxygen_diffusion),
+                        count(Reaction::oxygen_adsorption), count(Reaction::oxygen_desorption),
+                        count(Reaction::co_diffusion), count(Reaction::oxygen_diffusion),
                         reported_activity(adsorbed()), reported_activity(desorbed()), reported_activity(produced()),
-                        reported_activity(count(process::Category::oxygen_adsorption)),
-                        reported_activity(count(process::Category::oxygen_desorption)),
-                        count(process::Category::co2_adsorption), reported_activity(count(process::Category::co2_adsorption))));
+                        reported_activity(count(Reaction::oxygen_adsorption)),
+                        reported_activity(count(Reaction::oxygen_desorption)),
+                        count(Reaction::co2_adsorption), reported_activity(count(Reaction::co2_adsorption))));
         }
 
         void describe(simulation::Observables& out) const override
@@ -135,7 +154,7 @@ namespace study::catalysis::analysis
             for (auto const& reaction : reactions_)
                 if (not reaction.activity.empty())
                     activity.curves.push_back({std::string{ reaction.activity }, {},
-                        { display_activity(count(reaction.category)) }});
+                        { display_activity(count(reaction.reaction)) }});
         }
 
     private:
@@ -190,9 +209,10 @@ namespace study::catalysis::analysis
             activity_unit_ = std::format("{}{}", prefix::symbol(selected), unit::symbol(Unit::katal));
         }
 
+        Kinetics const* kinetics_{};
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        enums::array<process::Category, simulation::Step> counts_{};
+        enums::array<Reaction, simulation::Step> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{ 1. };

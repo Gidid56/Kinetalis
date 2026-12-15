@@ -12,15 +12,15 @@ namespace study::catalysis
     using namespace physics::unit::literals;
 
     // Compact one-based rate classes for models with one rate per reaction.
-    template <process::Category... categories>
-    class CategoryClasses
+    template <Reaction... categories>
+    class ReactionClasses
     {
     public:
-        using Descriptor = process::Category;
+        using Descriptor = Reaction;
         static constexpr std::array values{ categories... };
 
     private:
-        // Category is a contiguous enum; zero denotes an inactive class.
+        // Reaction is a contiguous enum; zero denotes an inactive class.
         static constexpr auto keys_ = [] {
             std::array<kmc::RateClassKey, magic_enum::enum_count<Descriptor>()> result{};
             for (std::size_t i{}; i < values.size(); ++i)
@@ -30,9 +30,23 @@ namespace study::catalysis
 
     public:
 
-        constexpr Descriptor classify(auto const& process, auto const&...) const
+        template <class Process_>
+        constexpr Descriptor classify(Process_ const&, Microstate::Site const& source) const
         {
-            return process.category;
+            if constexpr (Process_::reaction != Reaction::none)
+                return Process_::reaction;
+            else
+                return reaction_for<Process_>(source.occupation());
+        }
+
+        template <class Process_>
+        constexpr Descriptor classify(Process_ const&, kmc::event::Location const& location,
+            Microstate const& state) const
+        {
+            if constexpr (Process_::reaction != Reaction::none)
+                return Process_::reaction;
+            else
+                return reaction_for<Process_>(state.occupation(location.source()));
         }
 
         constexpr kmc::RateClassKey key(Descriptor descriptor) const
@@ -53,14 +67,14 @@ namespace study::catalysis
         static constexpr std::size_t number_keys() noexcept { return 1 + values.size(); }
     };
 
-    class Kinetics : public kmc::Kinetics, public CategoryClasses<
-        process::Category::co_adsorption, process::Category::oxygen_adsorption,
-        process::Category::oxidation, process::Category::co_desorption,
-        process::Category::oxygen_desorption, process::Category::co_diffusion,
-        process::Category::oxygen_diffusion>
+    class Kinetics : public kmc::Kinetics, public ReactionClasses<
+        Reaction::co_adsorption, Reaction::oxygen_adsorption,
+        Reaction::oxidation, Reaction::co_desorption,
+        Reaction::oxygen_desorption, Reaction::co_diffusion,
+        Reaction::oxygen_diffusion>
     {
     public:
-        using Descriptor = process::Category;
+        using Descriptor = Reaction;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         template <class Process_>

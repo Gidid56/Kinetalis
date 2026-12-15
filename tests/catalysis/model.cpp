@@ -23,8 +23,12 @@ namespace
     static_assert(PdOModel::geometry_storage == lattice::geometry::Storage::basis_indices);
     static_assert(ZGBKinetics::classification == kmc::Classification::source);
     static_assert(ZGBSimulation::slot_storage_bytes_per_site == 8);
-    static_assert(RuO2Simulation::slot_storage_bytes_per_site == 26);
-    static_assert(PdOSimulation::slot_storage_bytes_per_site == 76);
+    static_assert(ReactiveSimulation::slot_storage_bytes_per_site == 10);
+    static_assert(ReactiveProcesses::process_count == 6);
+    static_assert(RuO2Model::Processes::process_count == 7);
+    static_assert(PdOModel::Processes::process_count == 7);
+    static_assert(RuO2Simulation::slot_storage_bytes_per_site == 22);
+    static_assert(PdOSimulation::slot_storage_bytes_per_site == 64);
     static_assert(RuO2Kinetics::number_keys() == 33);
     static_assert(PdOKinetics::number_keys() == 16385);
     static_assert(LateralKinetics::number_keys() == 7);
@@ -37,11 +41,11 @@ namespace
     static_assert(kmc::invalidation_hops<PdOKinetics, process::CODesorption>() == 1);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenAdsorption>() == 1);
     static_assert(kmc::invalidation_hops<PdOKinetics, process::OxygenDesorption>() == 2);
-    static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co>>() == 2);
+    static_assert(kmc::invalidation_hops<PdOKinetics, process::Diffusion<co, oxygen>>() == 2);
 
     static_assert(kmc::partial_invalidation<ZGBKinetics, process::OxygenAdsorption>());
-    static_assert(kmc::partial_invalidation<RuO2Kinetics, process::Diffusion<co>>());
-    static_assert(kmc::partial_invalidation<PdOKinetics, process::Diffusion<co>>());
+    static_assert(kmc::partial_invalidation<RuO2Kinetics, process::Diffusion<co, oxygen>>());
+    static_assert(kmc::partial_invalidation<PdOKinetics, process::Diffusion<co, oxygen>>());
     static_assert(not kmc::partial_invalidation<PdOKinetics, process::CODesorption>());
 
     // Conservatively attribute the full dependency radius to the source
@@ -129,7 +133,7 @@ namespace
     void check_benchmark(simulation::Setup<typename Simulation_::Model> setup, std::size_t degree,
         std::size_t sites)
     {
-        using enum process::Category;
+        using enum Reaction;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         simulation::AnalysisPlan<Simulation_> plan;
         auto& coverage{plan.template add<analysis::Coverage>()};
@@ -154,6 +158,9 @@ namespace
         ut::expect(2 * (coverage.count(oxygen_adsorption) - coverage.count(oxygen_desorption))
             + coverage.count(co2_adsorption) - coverage.produced() == state.count(oxygen));
         ut::expect(sim.time().value() > 0.);
+        simulation::Step events{};
+        for (auto reaction : magic_enum::enum_values<Reaction>()) events += coverage.count(reaction);
+        ut::expect(events == sim.step());
 
         double expected{};
         for (auto site : state.sites())
@@ -163,8 +170,8 @@ namespace
                     kmc::RateClassKey key{};
                     if (reaction.is_candidate(site) and kmc::has_slot(reaction, site, slot))
                     {
-                        const auto location{kmc::slot_location<std::remove_cvref_t<decltype(reaction)>>(site.index(), slot,
-                             state.geometry().neighbors(site.index()))};
+                        const auto location{kmc::slot_location<std::remove_cvref_t<decltype(reaction)>>(
+                             state.geometry().neighbors(site.index()), slot)};
                         if (kmc::is_location_candidate(reaction, location, state))
                         {
                             const auto descriptor{sim.kinetics().classify(reaction, location, state)};
@@ -190,7 +197,7 @@ namespace
         };
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
-            using enum process::Category;
+            using enum Reaction;
             const ZGBKinetics kinetics{.45};
             ut::expect(kinetics.rate(co_adsorption) == .45_Hz);
             ut::expect(std::abs(kinetics.rate(oxygen_adsorption).value() - .275) < 1e-14);
@@ -199,8 +206,47 @@ namespace
             check_benchmark<ZGBSimulation>(setup::zgb(.45, 12), 4, 144);
         };
 
+        "packed diffusion retains species-specific kinetic keys"_test = [] {
+            using Packed = process::Diffusion<co, oxygen>;
+            using enum Reaction;
+            auto setup{setup::pdo(rate_law::pdo, 8)};
+            simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
+            auto state{setup.create_microstate(rng)};
+            state.fill(vacant);
+            const lattice::Index source{};
+            const auto target{state.geometry().neighbors(source)[0]};
+            const kmc::event::Location location{source, target};
+            const PdOKinetics pd;
+            const RuO2Kinetics ru;
+            const Kinetics basic;
+            for (auto species : {co, oxygen})
+            {
+                state.set_occupation(source, species);
+                const auto expected{ species == co ? co_diffusion : oxygen_diffusion };
+                ut::expect(Packed{}.is_candidate(state.site(source)));
+                ut::expect(Packed{}.is_candidate(location, state));
+                ut::expect(basic.classify(Packed{}, state.site(source)) == expected);
+                const auto descriptor{ pd.classify(Packed{}, location, state) };
+                const auto ru_descriptor{ ru.classify(Packed{}, location, state) };
+                ut::expect(descriptor.reaction == expected);
+                ut::expect(ru_descriptor.reaction == expected);
+                ut::expect(pd.descriptor(pd.key(descriptor)).reaction == expected);
+                ut::expect(ru.descriptor(ru.key(ru_descriptor)).reaction == expected);
+                if (species == co)
+                {
+                    ut::expect(pd.key(descriptor) == pd.key(pd.classify(process::Diffusion<co>{}, location, state)));
+                    ut::expect(ru.key(ru_descriptor) == ru.key(ru.classify(process::Diffusion<co>{}, location, state)));
+                }
+                else
+                {
+                    ut::expect(pd.key(descriptor) == pd.key(pd.classify(process::Diffusion<oxygen>{}, location, state)));
+                    ut::expect(ru.key(ru_descriptor) == ru.key(ru.classify(process::Diffusion<oxygen>{}, location, state)));
+                }
+            }
+        };
+
         "RuO2 and PdO basis-dependent rates and topology"_test = [] {
-            using enum process::Category;
+            using enum Reaction;
             const RuO2Kinetics ru;
             const PdOKinetics pd;
             ut::expect(ru.rate({co_desorption, 0, 0, 0}) < ru.rate({co_desorption, 1, 1, 0}));
@@ -208,7 +254,7 @@ namespace
             ut::expect(pd.rate({oxygen_adsorption, 0, 0, 0}) < pd.rate({oxygen_adsorption, 0, 1, 0}));
             ut::expect(pd.rate({co_desorption, 0, 0, 28}) > pd.rate({co_desorption, 0, 0, 0}));
             const auto d{pd.descriptor(pd.key({oxygen_diffusion, 1, 0, -28}))};
-            ut::expect(d.category == oxygen_diffusion);
+            ut::expect(d.reaction == oxygen_diffusion);
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
             check_benchmark<RuO2Simulation>(setup::ruo2(rate_law::oxide_reference<false>, 8), 4, 128);
             check_benchmark<PdOSimulation>(setup::pdo(rate_law::pdo, 8), 6, 128);
@@ -233,7 +279,7 @@ namespace
         };
 
         "PdO correction catalogue includes highly occupied oxygen pairs"_test = [] {
-            using enum process::Category;
+            using enum Reaction;
             const auto setup{setup::pdo(rate_law::pdo, 8)};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             auto state{setup.create_microstate(rng)};
@@ -252,7 +298,7 @@ namespace
             const PdOKinetics kinetics;
             const auto d{kinetics.classify(process::OxygenDesorption{},
                 kmc::event::Location{source, *target}, state)};
-            ut::expect(d.category == oxygen_desorption);
+            ut::expect(d.reaction == oxygen_desorption);
             ut::expect(d.correction == 256);
             const auto reversed{kinetics.classify(process::OxygenDesorption{},
                 kmc::event::Location{*target, source}, state)};
@@ -299,10 +345,10 @@ namespace
             oxide.set_temperature(600_K);
             const RuO2Kinetics reference{rate_law::oxide_reference<false>};
             ut::expect(oxide.temperature() == reference.temperature());
-            ut::expect(oxide.rate({process::Category::co_adsorption, 0, 0, 0}) ==
-                reference.rate({process::Category::co_adsorption, 0, 0, 0}));
+            ut::expect(oxide.rate({Reaction::co_adsorption, 0, 0, 0}) ==
+                reference.rate({Reaction::co_adsorption, 0, 0, 0}));
             const Kinetics inactive{Kinetics::Parameters{}};
-            ut::expect(inactive.rate(process::Category::co_adsorption) == kmc::Rate{});
+            ut::expect(inactive.rate(Reaction::co_adsorption) == kmc::Rate{});
         };
 
         "tutorial rate laws and independent-site equilibrium"_test = [] {
@@ -363,7 +409,7 @@ namespace
         };
 
         "lateral interaction classes and local rate updates"_test = [] {
-            using enum process::Category;
+            using enum Reaction;
             auto parameters{rate_law::adsorption};
             parameters.delta_g = -0.3_eV;
             auto setup{setup::lateral(LateralKinetics{LateralKinetics::Parameters{parameters, 0.1_eV}}, 8)};
@@ -374,7 +420,7 @@ namespace
             {
                 const LateralKinetics::Descriptor descriptor{co_desorption, n};
                 const auto decoded{kinetics.descriptor(kinetics.key(descriptor))};
-                ut::expect(decoded.category == co_desorption);
+                ut::expect(decoded.reaction == co_desorption);
                 ut::expect(decoded.neighbors == n);
                 const double expected{kinetics.adsorption_rate().value() *
                     std::exp((-0.3 + 0.1 * n) * 1.602176634e-19 / (1.380649e-23 * 600.))};
@@ -405,7 +451,7 @@ namespace
         };
 
         "reversible oxidation and diffusion conserve species balance"_test = [] {
-            using enum process::Category;
+            using enum Reaction;
             auto setup{setup::reactive(Kinetics{Kinetics::Parameters{
                 .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
                 .co_desorption = 1_Hz, .oxygen_desorption = 1_Hz,
@@ -429,7 +475,7 @@ namespace
             ut::expect(2 * (coverage.count(oxygen_adsorption) - coverage.count(oxygen_desorption))
                 - coverage.produced() == state.count(oxygen));
             simulation::Step events{};
-            for (auto category : ReactiveProcesses::categories()) events += coverage.count(category);
+            for (auto reaction : magic_enum::enum_values<Reaction>()) events += coverage.count(reaction);
             ut::expect(events == sim.step());
 
             // Independently enumerate eligible physical events, including periodic pairs.
@@ -517,7 +563,7 @@ namespace
     static_assert(process::OxygenAdsorption::population_change(oxygen) == 2);
     static_assert(process::Oxidation::population_change(co) == -1);
     static_assert(process::Oxidation::population_change(oxygen) == -1);
-    static_assert(process::Diffusion<co>::population_change(co) == 0);
+    static_assert(process::Diffusion<co, oxygen>::population_change(co) == 0);
     static_assert(process::CO2Adsorption::population_change(co) == 1);
     static_assert(process::CO2Adsorption::population_change(oxygen) == 1);
 }

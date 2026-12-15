@@ -12,10 +12,10 @@ namespace study::catalysis
     // kmos first-model tutorial: independent adsorption sites on Pd(100).
     // delta_g is the adjustable effective free energy in the tutorial.
     class AdsorptionKinetics : public kmc::Kinetics,
-        public CategoryClasses<process::Category::co_adsorption, process::Category::co_desorption>
+        public ReactionClasses<Reaction::co_adsorption, Reaction::co_desorption>
     {
     public:
-        using Descriptor = process::Category;
+        using Descriptor = Reaction;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
         static constexpr std::size_t invalidation_hops{ 0 };

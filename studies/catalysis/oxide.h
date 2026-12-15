@@ -27,7 +27,7 @@ namespace study::catalysis
         using OxideProcesses = kmc::Processes<COAdsorption, CODesorption,
             PairProcess<OxygenAdsorption, n>, PairProcess<OxygenDesorption, n>,
             PairProcess<Oxidation, n>, PairProcess<CO2Adsorption, n>,
-            PairProcess<Diffusion<co>, n>, PairProcess<Diffusion<oxygen>, n>>;
+            PairProcess<Diffusion<co, oxygen>, n>>;
     }
 
     // Two site types (basis 0 = bridge; 1 = cus or hollow). Energetics in
@@ -52,20 +52,20 @@ namespace study::catalysis
 
         struct Descriptor
         {
-            process::Category category{};
+            Reaction reaction{};
             std::uint8_t first{}, second{};
             int correction{}; // hundredths of eV
         };
         static constexpr auto classification{ kmc::Classification::location };
         template <class Process_>
         static constexpr std::size_t rate_invalidation_hops = [] {
-            using enum process::Category;
+            using enum Reaction;
             if constexpr (not pdo)
                 return 0u; // Basis types are immutable.
-            else if constexpr (Process_::category == co_desorption)
+            else if constexpr (Process_::reaction == co_desorption)
                 return 1u;
-            else if constexpr (Process_::category == oxygen_desorption or
-                Process_::category == co_diffusion or Process_::category == oxygen_diffusion)
+            else if constexpr (Process_::reaction == oxygen_desorption or
+                Process_::category == process::Category::diffusion)
                 return 2u;
             else
                 return 0u;
@@ -151,32 +151,41 @@ namespace study::catalysis
         Descriptor classify(Reaction_ const&, kmc::event::Location const& event,
             Microstate const& state) const
         {
-            using enum process::Category;
-            constexpr auto category{ Reaction_::category };
-            constexpr bool single{ category == co_adsorption or category == co_desorption };
+            using enum Reaction;
+            constexpr auto fixed_reaction{ Reaction_::reaction };
+            constexpr bool single{ Reaction_::slot_layout == kmc::SlotLayout::site };
             assert(event.size() == (single ? 1u : 2u));
             auto const& geometry{ state.geometry() };
             const auto i{ event.source() };
             const auto j{ single ? i : event.sites()[1] };
             const auto first{ static_cast<std::uint8_t>(geometry.basis_index(i)) };
             const auto second{ single ? first : static_cast<std::uint8_t>(geometry.basis_index(j)) };
-            Descriptor d{ category, first, second, 0 };
+            const auto species = [&] {
+                if constexpr (fixed_reaction == Reaction::none)
+                    return state.occupation(i);
+                else if constexpr (fixed_reaction == co_diffusion)
+                    return co;
+                else if constexpr (fixed_reaction == oxygen_diffusion)
+                    return oxygen;
+                else
+                    return vacant;
+            }();
+            Descriptor d{ reaction_for<Reaction_>(species), first, second, 0 };
             // For symmetric O2 pairs the descriptor is independent of index order.
-            if constexpr (category == oxygen_adsorption or category == oxygen_desorption)
+            if constexpr (fixed_reaction == oxygen_adsorption or fixed_reaction == oxygen_desorption)
                 if (d.first > d.second)
                     std::swap(d.first, d.second);
 
             if constexpr (pdo)
             {
-                if constexpr (category == co_desorption)
+                if constexpr (fixed_reaction == co_desorption)
                     d.correction = environment(state, i, first, co, i);
-                else if constexpr (category == oxygen_desorption)
+                else if constexpr (fixed_reaction == oxygen_desorption)
                     d.correction = environment(state, i, first, oxygen, j)
                         + environment(state, j, second, oxygen, i)
                         + interaction(oxygen, first, oxygen, second);
-                else if constexpr (category == co_diffusion or category == oxygen_diffusion)
+                else if constexpr (Reaction_::category == process::Category::diffusion)
                 {
-                    constexpr auto species{ category == co_diffusion ? co : oxygen };
                     d.correction = environment(state, j, second, species, i)
                         - environment(state, i, first, species, j);
                 }
@@ -187,9 +196,9 @@ namespace study::catalysis
         kmc::RateClassKey key(Descriptor d) const
         {
             if (d.first > 1 or d.second > 1 or d.correction < -offset or d.correction >= stride - offset
-                or d.category == process::Category::none or d.category > process::Category::co2_adsorption)
+                or d.reaction == Reaction::none or d.reaction > Reaction::co2_adsorption)
                 throw std::invalid_argument{"Invalid oxide descriptor."};
-            const auto base{ 4 * (static_cast<unsigned>(d.category) - 1) + 2 * d.first + d.second };
+            const auto base{ 4 * (static_cast<unsigned>(d.reaction) - 1) + 2 * d.first + d.second };
             if constexpr (pdo)
                 return 1 + base * stride + d.correction + offset;
             else return 1 + base;
@@ -200,19 +209,19 @@ namespace study::catalysis
             if (key == 0 or key >= number_keys()) throw std::out_of_range{"Invalid oxide rate key."};
             const auto base{ (key - 1) / (pdo ? stride : 1) };
             const auto correction{ pdo ? static_cast<int>((key - 1) % stride) - offset : 0 };
-            return {static_cast<process::Category>(1 + base / 4),
+            return {static_cast<Reaction>(1 + base / 4),
                 static_cast<std::uint8_t>((base % 4) / 2),
                 static_cast<std::uint8_t>(base % 2), correction};
         }
 
         static constexpr std::size_t number_keys() noexcept
         {
-            return 1 + (magic_enum::enum_count<process::Category>() - 1) * 4 * (pdo ? stride : 1);
+            return 1 + (magic_enum::enum_count<Reaction>() - 1) * 4 * (pdo ? stride : 1);
         }
 
         kmc::Rate rate(Descriptor d) const
         {
-            using enum process::Category;
+            using enum Reaction;
             using namespace physics::equation::kinetics;
             const auto t{ temperature() };
             const auto area{pdo ? physics::quantity::Area{ 624_pm * 312_pm }
@@ -227,7 +236,7 @@ namespace study::catalysis
             const auto co_area{ area / 2u };
             const auto oxygen_area{ area / (pdo ? 3u : 1u) };
             const auto oxygen_barrier{ pdo and i == 0 and j == 0 ? 1.9_eV : 0_eV };
-            switch (d.category)
+            switch (d.reaction)
             {
                 case co_adsorption:
                     return flux(co_pressure_, co_mass, co_area);
@@ -254,7 +263,7 @@ namespace study::catalysis
                 case co_diffusion:
                 case oxygen_diffusion:
                 {
-                    const bool carbon{ d.category == co_diffusion };
+                    const bool carbon{ d.reaction == co_diffusion };
                     if constexpr (pdo)
                     {
                         const int base{carbon ? (i == j ? (i ? 60 : 40) : 30)

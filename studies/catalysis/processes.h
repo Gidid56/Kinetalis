@@ -13,10 +13,13 @@ namespace study::catalysis
     using microstate::molecule::vacant;
     inline constexpr SpeciesId co{ 1 }, oxygen{ 2 };
 
+    // Species-specific kinetic identities, independent of stored process IDs.
+    enum class Reaction { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption,
+        oxygen_desorption, co_diffusion, oxygen_diffusion, co2_adsorption };
+
     namespace process
     {
-        enum class Category { none, co_adsorption, oxygen_adsorption, oxidation, co_desorption,
-            oxygen_desorption, co_diffusion, oxygen_diffusion, co2_adsorption };
+        enum class Category { none, adsorption, desorption, oxidation, diffusion };
 
         namespace transition = kmc::transition;
 
@@ -35,39 +38,55 @@ namespace study::catalysis
         struct COAdsorption : transition::Insertion<co>
         {
             static constexpr std::string_view name{"CO adsorption"};
-            static constexpr auto category{ Category::co_adsorption };
+            static constexpr auto category{ Category::adsorption };
+            static constexpr auto reaction{ Reaction::co_adsorption };
             std::string settings() const { return "CO + * -> CO*"; }
         };
 
         struct CODesorption : transition::Removal<co>
         {
             static constexpr std::string_view name{"CO desorption"};
-            static constexpr auto category{ Category::co_desorption };
+            static constexpr auto category{ Category::desorption };
+            static constexpr auto reaction{ Reaction::co_desorption };
             std::string settings() const { return "CO* -> CO + *"; }
         };
 
         struct OxygenAdsorption : PairTransition<transition::Insertion<oxygen>, transition::Insertion<oxygen>>
         {
             static constexpr std::string_view name{"O2 adsorption"};
-            static constexpr auto category{ Category::oxygen_adsorption };
+            static constexpr auto category{ Category::adsorption };
+            static constexpr auto reaction{ Reaction::oxygen_adsorption };
             std::string settings() const { return "O2 + 2* -> 2O*"; }
         };
 
         struct OxygenDesorption : PairTransition<transition::Removal<oxygen>, transition::Removal<oxygen>>
         {
             static constexpr std::string_view name{"O2 desorption"};
-            static constexpr auto category{ Category::oxygen_desorption };
+            static constexpr auto category{ Category::desorption };
+            static constexpr auto reaction{ Reaction::oxygen_desorption };
             std::string settings() const { return "2O* -> O2 + 2*"; }
         };
 
         template <SpeciesId species>
-        requires (species == co or species == oxygen)
-        struct Diffusion : transition::Diffusion<species>
+        concept IsDiffusingSpecies = species == co or species == oxygen;
+
+        template <SpeciesId first, SpeciesId... rest>
+        requires IsDiffusingSpecies<first> and (IsDiffusingSpecies<rest> and ...)
+        struct Diffusion : transition::Diffusion<first, rest...>
         {
             static constexpr std::size_t slot_count{ NeighborProcess::slot_count };
-            static constexpr std::string_view name{species == co ? "CO diffusion" : "O diffusion"};
-            static constexpr auto category{ species == co ? Category::co_diffusion : Category::oxygen_diffusion };
-            std::string settings() const { return species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*"; }
+            static constexpr std::string_view name{ "diffusion" };
+            static constexpr auto category{ Category::diffusion };
+            static constexpr auto reaction{ sizeof...(rest) == 0
+                ? (first == co ? Reaction::co_diffusion : Reaction::oxygen_diffusion)
+                : Reaction::none };
+
+            std::string settings() const
+            {
+                std::string result{ first == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*" };
+                ((result += rest == co ? "\nCO* + * -> * + CO*" : "\nO* + * -> * + O*"), ...);
+                return result;
+            }
         };
 
         struct Oxidation : PairTransition<transition::Removal<co>, transition::Removal<oxygen>>
@@ -75,14 +94,27 @@ namespace study::catalysis
             static constexpr std::string_view name{"CO oxidation"};
             static constexpr std::string_view activity_name{"CO2 production"};
             static constexpr auto category{ Category::oxidation };
+            static constexpr auto reaction{ Reaction::oxidation };
             std::string settings() const { return "CO* + O* -> CO2 + 2*"; }
         };
 
         struct CO2Adsorption : PairTransition<transition::Insertion<co>, transition::Insertion<oxygen>>
         {
             static constexpr std::string_view name{"CO2 dissociation"};
-            static constexpr auto category{ Category::co2_adsorption };
+            static constexpr auto category{ Category::adsorption };
+            static constexpr auto reaction{ Reaction::co2_adsorption };
             std::string settings() const { return "CO2 + 2* -> CO* + O*"; }
         };
+    }
+
+    // Fixed reactions need no occupation lookup. Packed diffusion is resolved
+    // by the occupied source, which the candidate predicate already validated.
+    template <class Process_>
+    constexpr Reaction reaction_for(SpeciesId occupation) noexcept
+    {
+        if constexpr (Process_::reaction != Reaction::none)
+            return Process_::reaction;
+        else
+            return occupation == co ? Reaction::co_diffusion : Reaction::oxygen_diffusion;
     }
 }

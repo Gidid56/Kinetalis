@@ -14,7 +14,7 @@ namespace study::catalysis
 
     using ReactiveProcesses = kmc::Processes<process::COAdsorption, process::OxygenAdsorption,
         process::Oxidation, process::CODesorption, process::OxygenDesorption,
-        process::Diffusion<co>, process::Diffusion<oxygen>>;
+        process::Diffusion<co, oxygen>>;
     using ReactiveModel = kmc::Model<Microstate, Kinetics, ReactiveProcesses>;
     using ReactiveSimulation = kmc::Simulation<ReactiveModel>;
     using ReactiveSetup = simulation::Setup<ReactiveModel>;
