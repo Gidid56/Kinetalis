@@ -42,7 +42,7 @@ The benchmark distinguishes three modes:
 - **Analysis:** performance policy, with the study's statistics plan, including event subscriptions, snapshot calculations and observable construction, without plot-history storage, rendering or file output. Output-only calculations may be skipped.
 - **Memory:** memory policy, otherwise identical to minimal mode.
 
-KMC runs all three modes. Metropolis omits memory mode because it currently has no policy-dependent optimization. Compare memory with minimal to isolate the policy effect, and analysis with minimal to isolate analysis overhead. The frozen results cover all applicable modes.
+KMC runs all three modes. Metropolis omits memory mode because it currently has no policy-dependent optimization. Compare memory with minimal to isolate the policy effect, and analysis with minimal to isolate analysis overhead. The frozen results cover all applicable modes, using the previous runtime-policy implementation. The current KMC policies are compile-time simulation specializations. Build the benchmark with the study analysis plans configured for the performance policy; memory mode instantiates its own simulation type.
 
 Each mode has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
 

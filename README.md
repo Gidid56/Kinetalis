@@ -174,7 +174,7 @@ The [Metropolis engine](source/metropolis/README.md) samples equilibrium configu
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned RNGs, hierarchical seed derivation, recorded sample seeds and build provenance.
 
-The [benchmark application](apps/benchmark/README.md) measures headless KMC and Metropolis execution, rejection fractions and resident memory per site across dealloying, magnetism and catalysis, with paired minimal and scientific analysis workloads.
+The [benchmark application](apps/benchmark/README.md) measures headless KMC and Metropolis execution, rejection fractions and resident memory per site across dealloying, magnetism and catalysis, with minimal, scientific analysis and memory-optimized workloads.
 
 ## Get started
 
@@ -273,7 +273,7 @@ Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.30 GHz startup mean, 
 | Catalysis | RuO₂ (KMC) | 2,048 | 613.96 ± 1.10 | 616.33 ± 2.42 | 1,174.39 ± 0.79 |
 | Catalysis | PdO (KMC) | 2,048 | 2,264.20 ± 2.62 | 2,268.06 ± 1.35 | 3,547.30 ± 4.67 |
 
-Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. Minimal and analysis use the performance policy (site-rate cache enabled for KMC); memory uses the memory policy without scientific analysis. For the four-million-site dealloying system, resident process memory is 17.56 B/site in minimal mode, 17.69 B/site in analysis mode and 9.56 B/site in memory mode, including process overhead.
+Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. The reference predates compile-time policy specialization. Minimal and analysis use the performance policy (site-rate cache enabled for KMC); memory uses the memory policy without scientific analysis. For the four-million-site dealloying system, resident process memory is 17.56 B/site in minimal mode, 17.69 B/site in analysis mode and 9.56 B/site in memory mode, including process overhead.
 
 See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for the measurement conditions, rejection fractions and memory consumption.
 

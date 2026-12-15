@@ -138,7 +138,7 @@ This is a simplified example with two replicates per setup. For a single replica
 | --- | --- |
 | `campaign.txt` | Campaign RNG and seed, sample counts and completion summary |
 | `provenance.txt` | Embedded software revision and build metadata (Git metadata refreshed in batch-enabled builds) |
-| `setups.csv` | Mapping from setup indices to descriptions and optimization policies |
+| `setups.csv` | Mapping from setup indices to descriptions and the campaign's compile-time simulation policy |
 | `samples.csv` | Mapping from samples to setups, replicates and seeds |
 | Observer metadata | Measurement schedules and analysis settings |
 
