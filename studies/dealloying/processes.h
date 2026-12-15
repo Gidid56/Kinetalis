@@ -16,7 +16,6 @@
 namespace study::dealloying::process
 {
     template <chemistry::Element... species>
-    requires kmc::transition::IsSpeciesSet<species...>
     struct Dissolution : kmc::transition::Removal<species...>
     {
         using Transition = kmc::transition::Removal<species...>;
@@ -46,7 +45,6 @@ namespace study::dealloying::process
 
     // An empty species selection permits diffusion of every occupied element.
     template <chemistry::Element... species>
-    requires requires { typename kmc::transition::Diffusion<species...>; }
     struct Diffusion : kmc::transition::Diffusion<species...>
     {
         using Transition = kmc::transition::Diffusion<species...>;

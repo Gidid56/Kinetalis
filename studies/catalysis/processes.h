@@ -94,12 +94,11 @@ namespace study::catalysis
         };
 
         template <class Pair_>
-        concept HasRemovalPair = transition::IsSpeciesPair<Pair_> and
-            std::same_as<typename Pair_::Occupation, SpeciesId> and
+        concept HasRemovalPair = std::same_as<typename Pair_::Occupation, SpeciesId> and
             HasPairReaction<Pair_::source, Pair_::target>;
 
         template <class... Pairs_>
-        requires transition::IsPairSet<Pairs_...> and (HasRemovalPair<Pairs_> and ...)
+        requires (HasRemovalPair<Pairs_> and ...)
         struct PairRemovalSet : NeighborTransition<transition::PairRemovalSet<Pairs_...>>
         {
             using Channels = std::tuple<PairRemoval<Pairs_::source, Pairs_::target>...>;
@@ -118,8 +117,9 @@ namespace study::catalysis
         template <SpeciesId species>
         concept IsDiffusingSpecies = species == co or species == oxygen;
 
+        // A kinetic catalogue must explicitly enumerate its diffusion reactions.
         template <SpeciesId... species>
-        requires transition::IsSpeciesSet<species...> and (IsDiffusingSpecies<species> and ...)
+        requires (sizeof...(species) > 0 and (IsDiffusingSpecies<species> and ...))
         struct Diffusion : NeighborTransition<transition::Diffusion<species...>>
         {
             using Channels = std::tuple<Diffusion<species>...>;
