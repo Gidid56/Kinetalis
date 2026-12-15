@@ -1,5 +1,6 @@
 #pragma once
 #include "chemistry/species.h"
+#include "microstate/occupation.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,7 +14,7 @@
 namespace microstate::molecule
 {
     using SpeciesId = std::uint16_t;
-    inline constexpr SpeciesId vacant{};
+    inline constexpr auto vacant{ microstate::vacancy<SpeciesId> };
     inline constexpr std::size_t max_species{ std::numeric_limits<SpeciesId>::max() };
 
     // IDs are local to this table: zero is vacancy, definitions are one-based.

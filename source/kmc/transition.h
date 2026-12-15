@@ -1,6 +1,7 @@
 #pragma once
 #include "event.h"
 #include "lattice/topology.h"
+#include "microstate/occupation.h"
 
 #include <concepts>
 #include <cstddef>
@@ -84,4 +85,15 @@ namespace kmc::transition
             }
         }
     };
+
+    template <auto species>
+    requires (species != microstate::vacancy<decltype(species)>)
+    using Removal = Site<species, microstate::vacancy<decltype(species)>>;
+
+    template <auto species>
+    requires (species != microstate::vacancy<decltype(species)>)
+    using Insertion = Site<microstate::vacancy<decltype(species)>, species>;
+
+    template <auto species>
+    using Diffusion = Pair<Removal<species>, Insertion<species>>;
 }

@@ -238,11 +238,14 @@ namespace
             }
             ut::suite<"kmc.process_slots"> process_slot_tests = [] {
             "elementary transitions compose ordered endpoint occupations"_test = [] {
-                using Remove = transition::Site<Element::Ag, Element::none>;
-                using Insert = transition::Site<Element::none, Element::Ag>;
-                using Move = transition::Pair<Remove, Insert>;
+                static_assert(microstate::vacancy<Element> == Element::none);
+                using Remove = transition::Removal<Element::Ag>;
+                using Insert = transition::Insertion<Element::Ag>;
+                using Move = transition::Diffusion<Element::Ag>;
                 using RemovePair = transition::Pair<Remove, Remove>;
-                using InsertMixed = transition::Pair<Insert, transition::Site<Element::none, Element::Au>>;
+                using InsertMixed = transition::Pair<Insert, transition::Insertion<Element::Au>>;
+                static_assert(std::same_as<Move, transition::Pair<Remove, Insert>>);
+                static_assert(Remove::to == Element::none and Insert::from == Element::none);
                 static_assert(Move::is_exchange and not Move::symmetric);
                 static_assert(RemovePair::symmetric and not RemovePair::is_exchange);
                 static_assert(not InsertMixed::symmetric);

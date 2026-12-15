@@ -32,28 +32,28 @@ namespace study::catalysis
             static constexpr std::size_t slot_count{ NeighborProcess::slot_count };
         };
 
-        struct COAdsorption : transition::Site<vacant, co>
+        struct COAdsorption : transition::Insertion<co>
         {
             static constexpr std::string_view name{"CO adsorption"};
             static constexpr auto category{ Category::co_adsorption };
             std::string settings() const { return "CO + * -> CO*"; }
         };
 
-        struct CODesorption : transition::Site<co, vacant>
+        struct CODesorption : transition::Removal<co>
         {
             static constexpr std::string_view name{"CO desorption"};
             static constexpr auto category{ Category::co_desorption };
             std::string settings() const { return "CO* -> CO + *"; }
         };
 
-        struct OxygenAdsorption : PairTransition<transition::Site<vacant, oxygen>, transition::Site<vacant, oxygen>>
+        struct OxygenAdsorption : PairTransition<transition::Insertion<oxygen>, transition::Insertion<oxygen>>
         {
             static constexpr std::string_view name{"O2 adsorption"};
             static constexpr auto category{ Category::oxygen_adsorption };
             std::string settings() const { return "O2 + 2* -> 2O*"; }
         };
 
-        struct OxygenDesorption : PairTransition<transition::Site<oxygen, vacant>, transition::Site<oxygen, vacant>>
+        struct OxygenDesorption : PairTransition<transition::Removal<oxygen>, transition::Removal<oxygen>>
         {
             static constexpr std::string_view name{"O2 desorption"};
             static constexpr auto category{ Category::oxygen_desorption };
@@ -62,14 +62,15 @@ namespace study::catalysis
 
         template <SpeciesId species>
         requires (species == co or species == oxygen)
-        struct Diffusion : PairTransition<transition::Site<species, vacant>, transition::Site<vacant, species>>
+        struct Diffusion : transition::Diffusion<species>
         {
+            static constexpr std::size_t slot_count{ NeighborProcess::slot_count };
             static constexpr std::string_view name{species == co ? "CO diffusion" : "O diffusion"};
             static constexpr auto category{ species == co ? Category::co_diffusion : Category::oxygen_diffusion };
             std::string settings() const { return species == co ? "CO* + * -> * + CO*" : "O* + * -> * + O*"; }
         };
 
-        struct Oxidation : PairTransition<transition::Site<co, vacant>, transition::Site<oxygen, vacant>>
+        struct Oxidation : PairTransition<transition::Removal<co>, transition::Removal<oxygen>>
         {
             static constexpr std::string_view name{"CO oxidation"};
             static constexpr std::string_view activity_name{"CO2 production"};
@@ -77,7 +78,7 @@ namespace study::catalysis
             std::string settings() const { return "CO* + O* -> CO2 + 2*"; }
         };
 
-        struct CO2Adsorption : PairTransition<transition::Site<vacant, co>, transition::Site<vacant, oxygen>>
+        struct CO2Adsorption : PairTransition<transition::Insertion<co>, transition::Insertion<oxygen>>
         {
             static constexpr std::string_view name{"CO2 dissociation"};
             static constexpr auto category{ Category::co2_adsorption };

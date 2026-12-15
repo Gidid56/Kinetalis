@@ -1,6 +1,7 @@
 #pragma once
 #include "lattice/types.h"
 #include "environment.h"
+#include "microstate/occupation.h"
 
 namespace microstate::element
 {
@@ -21,7 +22,8 @@ namespace microstate::element
         auto max_neighbors() const { return microstate_->geometry().neighbor_count(index_); }
         auto vacant_neighbors() const { return max_neighbors() - coordination(); }
 
-        bool is_occupied() const { return element() != Element::none; }
+        static_assert(microstate::vacancy<Element> == Element::none);
+        bool is_occupied() const { return occupation() != microstate::vacancy<Element>; }
         bool is_vacant() const { return not is_occupied(); }
         bool is_surface() const { return coordination() != max_neighbors(); }
         bool is_bulk() const { return not is_surface(); }
