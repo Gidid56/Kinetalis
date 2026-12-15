@@ -66,7 +66,7 @@ namespace
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
             kinetics::PowerLawBondEnergy model;
-            model.set_temperature(300_K).set_potential(0.85_V);
+            model.set(300_K).set(0.85_V);
 
             expect_rate(model.rate({ studies::dealloying::Event::diffusion, Au, 6 }),
                 physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
@@ -78,7 +78,7 @@ namespace
             kinetics::PowerLawBondEnergy power_law;
             auto parameters{ power_law.electrochemical_parameters() };
             parameters.solvation_energy = 0.80_eV;
-            power_law.set_electrochemical_parameters(parameters);
+            power_law.set(parameters);
 
             ut::expect(
                 power_law.electrochemical_parameters().solvation_energy == Energy{ 0.80_eV });
@@ -88,7 +88,7 @@ namespace
             kinetics::LinearBondBreaking linear;
             auto linear_parameters{ linear.electrochemical_parameters() };
             linear_parameters.solvation_energy = 0.90_eV;
-            linear.set_electrochemical_parameters(linear_parameters);
+            linear.set(linear_parameters);
             ut::expect(
                 linear.electrochemical_parameters().solvation_energy == Energy{ 0.90_eV });
         };
@@ -107,8 +107,8 @@ namespace
             for (auto temperature : { 250_K, 300_K, 350_K })
                 for (auto potential : { 0.80_V, 0.85_V, 0.95_V })
                 {
-                    old_model.set_temperature(temperature).set_potential(potential);
-                    new_model.set_temperature(temperature).set_potential(potential);
+                    old_model.set(temperature).set(potential);
+                    new_model.set(temperature).set(potential);
                     expect_rate(new_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }),
                         old_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
                 }

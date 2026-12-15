@@ -15,6 +15,8 @@ namespace studies::dealloying::kinetics
     class LinearBondBreaking : public ElectrochemicalInterface
     {
     public:
+        using ElectrochemicalInterface::set;
+
         using Microstate = microstate::Elements<>;
         using SlotKey = std::uint8_t;
         static constexpr auto classification{ kmc::Classification::source };
@@ -32,14 +34,14 @@ namespace studies::dealloying::kinetics
         struct Modulation { Descriptor descriptor; Ratio ratio{ 1.0 }; };
         struct BondParameters { Energy bond_energy{ 0.15_eV }; };
 
-        auto& set_bond_energy(this auto& self, Energy bond_energy)
+        auto& set_bond_energy(this auto& self, Energy energy)
         {
-            bond_energy.validate();
-            self.bond_parameters_.bond_energy = bond_energy;
+            energy.validate();
+            self.bond_parameters_.bond_energy = energy;
             return self;
         }
 
-        auto& set_modulation(this auto& self, Modulation const& modulation)
+        auto& set(this auto& self, Modulation const& modulation)
         {
             self.modulation_ = modulation;
             return self;

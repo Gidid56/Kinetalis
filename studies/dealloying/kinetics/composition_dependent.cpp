@@ -87,8 +87,8 @@ CompositionDependent::CompositionDependent()
         composition_dependent::zero_bond_energy(Element::Ag) };
     parameters.reference_potential +=
         (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
-    set_electrochemical_parameters(parameters);
-    set_potential(parameters.reference_potential);
+    set(parameters);
+    set(parameters.reference_potential);
 }
 
 CompositionDependent::Descriptor CompositionDependent::classify(

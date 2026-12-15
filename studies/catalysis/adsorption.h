@@ -26,7 +26,7 @@ namespace studies::catalysis
             physics::quantity::Area area = physics::constant::square(350_pm))
             : pressure_{ pressure }, delta_g_{ delta_g }, area_{ area }
         {
-            set_temperature(temperature);
+            set(temperature);
             pressure_.validate<physics::Domain::non_negative>();
             delta_g_.validate();
             area_.validate<physics::Domain::positive>();

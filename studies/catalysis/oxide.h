@@ -85,7 +85,7 @@ namespace studies::catalysis
         explicit OxideKinetics(OxideConditions conditions = {})
             : conditions_{ conditions }
         {
-            set_temperature(conditions.temperature);
+            set(conditions.temperature);
             conditions_.co_pressure.validate<physics::Domain::non_negative>();
             conditions_.oxygen_pressure.validate<physics::Domain::non_negative>();
             for (auto rate : conditions_.co2_dissociation)
