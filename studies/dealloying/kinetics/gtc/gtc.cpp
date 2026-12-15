@@ -1,7 +1,7 @@
 #include "pch.h"
 #include "gtc.h"
 #include "dealloying/kinetics/power_law_binding.h"
-#include "dealloying/kinetics/rate_law.h"
+#include "dealloying/kinetics/parameters.h"
 #include "path_cache.h"
 #include <memory>
 

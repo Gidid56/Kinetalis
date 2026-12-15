@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "dealloying/kinetics/rate_law.h"
+#include "dealloying/kinetics/parameters.h"
 
 #include "linear_bond_breaking.h"
 

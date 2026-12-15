@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "dealloying/kinetics/rate_law.h"
+#include "dealloying/kinetics/parameters.h"
 #include "campaigns.h"
 #include "setups.h"
 #include "profiles.h"

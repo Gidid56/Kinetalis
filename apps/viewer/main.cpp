@@ -5,7 +5,7 @@
 #include "dealloying/viewer.h"
 #include "magnetism/analysis/plans.h"
 #include "magnetism/hamiltonian/classical.h"
-#include "magnetism/energy_parameter.h"
+#include "magnetism/parameters.h"
 #include "magnetism/setups/setups.h"
 #include "magnetism/viewer.h"
 #include "catalysis/analysis/plans.h"

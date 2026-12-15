@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "dealloying/kinetics/rate_law.h"
+#include "dealloying/kinetics/parameters.h"
 #include "composition_dependent.h"
 #include "physics/constants.h"
 

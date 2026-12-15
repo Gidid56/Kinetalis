@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "dealloying/kinetics/rate_law.h"
+#include "dealloying/kinetics/parameters.h"
 #include "electrochemical_interface.h"
 #include "chemistry/atom.h"
 #include "physics/equations/kinetics.h"

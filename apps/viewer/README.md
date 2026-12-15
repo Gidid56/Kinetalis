@@ -32,7 +32,7 @@ For magnetic simulations, use the same entry point with study-provided setup and
 
 ~~~cpp
 #include "magnetism/viewer.h"
-#include "magnetism/energy_parameter.h"
+#include "magnetism/parameters.h"
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 

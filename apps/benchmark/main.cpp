@@ -2,7 +2,7 @@
 #include "dealloying/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 #include "magnetism/hamiltonian/classical.h"
-#include "magnetism/energy_parameter.h"
+#include "magnetism/parameters.h"
 #include "magnetism/setups/setups.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/setups/setups.h"

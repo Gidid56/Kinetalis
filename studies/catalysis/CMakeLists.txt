@@ -1,4 +1,4 @@
-add_library(kinetalis_catalysis STATIC rate_law.cpp schematics/schematics.cpp)
+add_library(kinetalis_catalysis STATIC parameters.cpp schematics/schematics.cpp)
 add_library(Kinetalis::catalysis ALIAS kinetalis_catalysis)
 
 target_include_directories(kinetalis_catalysis PUBLIC

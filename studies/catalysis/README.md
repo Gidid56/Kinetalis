@@ -24,7 +24,7 @@ site roles. The coverage observer derives population changes from the
 same transition definitions. The KMC engine uses the ordinary statically
 typed process interface.
 
-Configurable rate-law aggregates are nested in their owning kinetics classes (`Kinetics::Parameters`, `AdsorptionKinetics::Parameters`, `LateralKinetics::Parameters`, and `OxideKinetics<pdo>::Parameters`). Named values in [`rate_law.h`](rate_law.h) hold reference and benchmark configurations; the aggregates themselves do not contain calibrated defaults. Default-constructed kinetics retain their reference configurations. The reactive preset extends oxidation; lateral parameters extend adsorption parameters. ZGB constructs its rates directly from `rate_law::zgb(y)`. Temperatures in parameter aggregates are initialization inputs; `kmc::Kinetics` owns the only runtime temperature.
+Configurable rate-law aggregates are nested in their owning kinetics classes (`Kinetics::Parameters`, `AdsorptionKinetics::Parameters`, `LateralKinetics::Parameters`, and `OxideKinetics<pdo>::Parameters`). Named values in [`parameters.h`](parameters.h) hold reference and benchmark configurations; the aggregates themselves do not contain calibrated defaults. Default-constructed kinetics retain their reference configurations. The reactive preset extends oxidation; lateral parameters extend adsorption parameters. ZGB constructs its rates directly from `rate_law::zgb(y)`. Temperatures in parameter aggregates are initialization inputs; `kmc::Kinetics` owns the only runtime temperature.
 
 ## ZGB
 

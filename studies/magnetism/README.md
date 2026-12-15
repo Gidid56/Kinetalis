@@ -4,7 +4,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 
 ~~~cpp
 #include "magnetism/setups/setups.h"
-#include "magnetism/energy_parameter.h"
+#include "magnetism/parameters.h"
 #include "magnetism/analysis/plans.h"
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
@@ -39,7 +39,7 @@ The model owns the external field alongside temperature. `MagneticField` specifi
 
 ~~~cpp
 #include "magnetism/hamiltonian/classical.h"
-#include "magnetism/energy_parameter.h"
+#include "magnetism/parameters.h"
 #include "magnetism/model.h"
 
 using namespace study::magnetism;

@@ -1,5 +1,5 @@
 #include "catalysis/setups/setups.h"
-#include "catalysis/rate_law.h"
+#include "catalysis/parameters.h"
 #include "catalysis/analysis/plans.h"
 #include "catalysis/schematics/schematics.h"
 #include "simulation/limit.h"
