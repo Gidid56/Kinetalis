@@ -6,7 +6,7 @@
 #include <concepts>
 #include <type_traits>
 
-namespace physics::equations::kinetics
+namespace physics::equation::kinetics
 {
     using quantity::AbsoluteTemperature;
     using quantity::Energy;
@@ -15,9 +15,9 @@ namespace physics::equations::kinetics
     using quantity::MolarEnergy;
     using quantity::MolarEntropy;
 
-    using constant::symbols::h;
-    using constant::symbols::k_B;
-    using constant::symbols::N_A;
+    using constant::symbol::h;
+    using constant::symbol::k_B;
+    using constant::symbol::N_A;
 
     constexpr auto thermal_energy(AbsoluteTemperature temperature)
     {

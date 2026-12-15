@@ -20,7 +20,7 @@ namespace
 {
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     template <class T_>
     concept IsSquareRootable = requires(T_ value) { physics::sqrt(value); };
@@ -38,11 +38,11 @@ namespace
     concept IsAtan2Defined = requires(A_ a, B_ b) { physics::atan2(a, b); };
 
     template <typename T_>
-    concept IsSphereVolumeDefined = requires(T_ value) { physics::equations::sphere::volume(value); };
+    concept IsSphereVolumeDefined = requires(T_ value) { physics::equation::sphere::volume(value); };
 
     template <typename E_, typename S_>
     concept IsActivationEntropyValid = requires(E_ energy, S_ entropy) {
-        physics::equations::kinetics::tst_rate(energy, entropy, 300_K);
+        physics::equation::kinetics::tst_rate(energy, entropy, 300_K);
     };
 
     static_assert(IsAtan2Defined<Length, Length>);
@@ -62,8 +62,8 @@ namespace
 
     template <class E_>
     concept IsTstRateDefined = requires(E_ energy) {
-        physics::equations::kinetics::tst_rate(energy, 300_K);
-        physics::equations::kinetics::tst_rate(Fraction{ 0.5 }, energy, 300_K);
+        physics::equation::kinetics::tst_rate(energy, 300_K);
+        physics::equation::kinetics::tst_rate(Fraction{ 0.5 }, energy, 300_K);
     };
 
     static_assert(IsTstRateDefined<Energy>);
@@ -112,7 +112,7 @@ namespace
     static_assert(std::abs(physics::atan2(1_m - 0_m, -1_m - 0_m).value()
         - 3 * std::numbers::pi / 4) < 1E-12);
 
-    namespace geometry = physics::equations;
+    namespace geometry = physics::equation;
     static_assert(std::abs(geometry::sphere::radius(geometry::sphere::volume(2_m)).value()
         - 2.0) < 1E-12);
     static_assert(std::abs(geometry::sphere::radius(geometry::sphere::area(2_m)).value()
@@ -120,7 +120,7 @@ namespace
     static_assert(std::abs(geometry::circle::radius(geometry::circle::area(2_m)).value()
         - 2.0) < 1E-12);
 
-    namespace kinetics = physics::equations::kinetics;
+    namespace kinetics = physics::equation::kinetics;
     constexpr auto thermal = kinetics::thermal_energy(300_K);
     constexpr auto boltzmann = kinetics::boltzmann_factor(Energy{ thermal }, 300_K);
     constexpr auto rate = kinetics::tst_rate(Energy{ 0.5_eV }, 300_K);
@@ -148,7 +148,7 @@ namespace
     static_assert(std::abs(kinetics::boltzmann_factor(
         MolarEnergy{ constant::N_A * thermal }, 300_K).value() - boltzmann.value()) < 1E-12);
 
-    namespace mechanics = physics::equations::mechanics;
+    namespace mechanics = physics::equation::mechanics;
     static_assert(mechanics::average_velocity(Displacement{6.0}, Duration{2.0}) == Velocity{3.0});
     static_assert(mechanics::average_acceleration(Velocity{4.0} - Velocity{1.0}, Duration{2.0}) == Acceleration{1.5});
     static_assert(mechanics::momentum(2_kg, Velocity{3.0}) == Momentum{6.0});

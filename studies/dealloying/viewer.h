@@ -3,7 +3,7 @@
 #include "viewer/viewer.h"
 #include "viewer/kmc/atomic.h"
 
-namespace studies::dealloying
+namespace study::dealloying
 {
     using Viewer = ::viewer::Application<Simulation>;
 }

@@ -14,7 +14,7 @@ using namespace boost::ut::literals;
 namespace
 {
     using namespace physics::quantity;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     ut::suite<"utility.sequence"> sequence_tests = [] {
         "linear sequences accept coordinate endpoints and independent increments"_test = [] {

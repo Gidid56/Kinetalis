@@ -130,7 +130,7 @@ namespace lattice
         inline constexpr Coordinate hcp{ 1. / 3., 2. / 3., .5 };
     }
 
-    namespace vectors
+    namespace vector
     {
         namespace conventional
         {
@@ -205,7 +205,7 @@ namespace lattice
         }
     }
 
-    namespace parameters
+    namespace parameter
     {
         constexpr double smallest(Centering centering)
         {

@@ -8,7 +8,7 @@
 #include "microstate/element/elements.h"
 #include "utility/file.h"
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class Surface : public kmc::Observer<Simulation_>

@@ -9,9 +9,9 @@
 
 #include <array>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
-namespace studies::dealloying::projects::nanoparticle
+namespace study::dealloying::project::nanoparticle
 {
     Campaign size_scan()
     {
@@ -25,9 +25,9 @@ namespace studies::dealloying::projects::nanoparticle
         campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
         campaign.replicate_count = 1;
         campaign.analysis_plan = [](std::filesystem::path const& path) {
-            auto plan = analysis::plans::basic(path);
-            plan.add<kmc::observers::Time>(path);
-            plan.add<kmc::observers::Surface>(path);
+            auto plan = analysis::plan::basic(path);
+            plan.add<kmc::observer::Time>(path);
+            plan.add<kmc::observer::Surface>(path);
             plan.add<simulation::limit::Runtime>().set_limit(1_min);
             return plan;
         };
@@ -35,7 +35,7 @@ namespace studies::dealloying::projects::nanoparticle
         for (auto x0 : compositions)
             for (auto radius : radii)
                 campaign.setups.emplace_back(
-                    setups::nanoparticle(x0, 0.98_V, 300_K, radius * atom_diameter));
+                    setup::nanoparticle(x0, 0.98_V, 300_K, radius * atom_diameter));
 
         return campaign;
     }

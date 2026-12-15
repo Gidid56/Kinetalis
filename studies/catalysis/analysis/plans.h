@@ -11,14 +11,14 @@
 
 #include <filesystem>
 
-namespace studies::catalysis::analysis::plans
+namespace study::catalysis::analysis::plan
 {
     template <class Simulation_>
     inline simulation::AnalysisPlan<Simulation_> statistics(std::filesystem::path const& path)
     {
         simulation::AnalysisPlan<Simulation_> plan;
-        plan.template add<kmc::observers::Settings>(path);
-        plan.template add<kmc::observers::Time>(path);
+        plan.template add<kmc::observer::Settings>(path);
+        plan.template add<kmc::observer::Time>(path);
         plan.template add<simulation::Performance>(path);
         plan.template add<Coverage>(path);
         plan.set({ 100, 1.05 });

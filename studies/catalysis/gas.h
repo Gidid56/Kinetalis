@@ -3,9 +3,9 @@
 #include "physics/literals.h"
 #include <cmath>
 
-namespace studies::catalysis
+namespace study::catalysis
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     inline constexpr physics::quantity::Mass co_mass{
         physics::PositiveRatio{28.0101} * physics::constant::atomic_mass};
@@ -23,7 +23,7 @@ namespace studies::catalysis
     inline GasReference ideal_gas_reference(physics::quantity::AbsoluteTemperature temperature)
     {
         temperature.validate<physics::Domain::positive>();
-        using namespace physics::equations::kinetics;
+        using namespace physics::equation::kinetics;
         const auto thermal{thermal_energy(temperature)};
         const auto mu = [&](physics::quantity::Mass mass,
             physics::quantity::AbsoluteTemperature rotation,

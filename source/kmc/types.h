@@ -11,7 +11,7 @@
 
 namespace kmc
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     using Temperature = physics::quantity::AbsoluteTemperature;
 
@@ -47,7 +47,7 @@ namespace kmc
     struct Snapshot;
     template <class Simulation_> class Observer;
 
-    namespace observers
+    namespace observer
     {
         // Specialized by physical models to describe their kinetic classes.
         template <class Descriptor_> struct DescriptorFormat;

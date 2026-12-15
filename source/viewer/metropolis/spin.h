@@ -6,7 +6,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace viewer::adapters
+namespace viewer::adapter
 {
     template <class Model_>
     concept IsSingleSpinModel = requires(typename Model_::Microstate const& state,
@@ -44,18 +44,18 @@ namespace viewer::adapters
 namespace viewer
 {
     template <class Model_>
-    requires adapters::IsSingleSpinModel<Model_>
+    requires adapter::IsSingleSpinModel<Model_>
     struct SimulationVisualization<::metropolis::Simulation<Model_>>
     {
         using Simulation = ::metropolis::Simulation<Model_>;
-        using Options = adapters::SpinOptions;
+        using Options = adapter::SpinOptions;
 
         static std::unique_ptr<PhysicalView> connect(Simulation const& sim,
             typename Simulation::AnalysisPlan& plan, Options options)
         {
             if (not options.physical) return {};
             auto view = std::make_unique<spin::View>(sim.microstate());
-            plan.template add<adapters::SpinObserver>(*view);
+            plan.template add<adapter::SpinObserver>(*view);
             return view;
         }
     };

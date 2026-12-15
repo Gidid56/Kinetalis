@@ -11,16 +11,16 @@
 #include "dealloying/model.h"
 #include "kmc/observers/kinetic_statistics.h"
 
-namespace studies::dealloying::analysis::plans
+namespace study::dealloying::analysis::plan
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     AnalysisPlan basic(std::filesystem::path const& path)
     {
         AnalysisPlan plan;
 
-        plan.add<kmc::observers::Settings>(path);
-        plan.add<kmc::observers::RateClasses>(path);
+        plan.add<kmc::observer::Settings>(path);
+        plan.add<kmc::observer::RateClasses>(path);
         plan.add<simulation::Performance>(path);
 
         return plan;
@@ -32,10 +32,10 @@ namespace studies::dealloying::analysis::plans
 
         plan.add<Phases>(path);
         plan.add<EventFlux>(path);
-        plan.add<kmc::observers::Surface>(path);
-        plan.add<kmc::observers::KineticStatistics>(path).set(
+        plan.add<kmc::observer::Surface>(path);
+        plan.add<kmc::observer::KineticStatistics>(path).set(
             { .min_snapshot_step = 1000, .snapshot_scale_factor = 1.2 });
-        plan.add<kmc::observers::Composition>(path).set_elements(
+        plan.add<kmc::observer::Composition>(path).set_elements(
             { chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

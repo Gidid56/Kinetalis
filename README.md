@@ -27,7 +27,7 @@ For example, estimate how an additional activation barrier suppresses an atomic 
 
 using namespace physics;
 using namespace physics::quantity;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 constexpr AbsoluteTemperature temperature = 25_degC;
 constexpr Energy activation_energy = 0.60_eV;
@@ -36,7 +36,7 @@ constexpr Energy additional_barrier = 150_meV;
 constexpr auto thermal_energy = constant::k_B * temperature;
 const auto reference_rate = thermal_energy / constant::h *
     physics::exp(-activation_energy / thermal_energy);
-const auto reduced_rate = equations::kinetics::tst_rate(
+const auto reduced_rate = equation::kinetics::tst_rate(
     activation_energy + additional_barrier, temperature);
 
 std::println("Thermal energy: {:meV;.2f}", thermal_energy);
@@ -62,7 +62,7 @@ The generic [math library](source/math/README.md) extends this approach to vecto
 #include <print>
 
 using namespace physics::quantity;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 using Vector = math::Vector<3, Displacement>;
 
 constexpr Length lattice_constant = 408_pm;
@@ -103,7 +103,7 @@ To resolve a (111)-oriented FCC crystal atom by atom, construct its unit cell, o
 #include "lattice/geometry.h"
 
 using namespace lattice;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
 const MillerIndices orientation{ 1, 1, 1 };
@@ -140,19 +140,19 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "kmc/observers/surface.h"
 #include "kmc/observers/composition_profile.h"
 
-using namespace physics::unit::literals;
-namespace dealloying = studies::dealloying;
+using namespace physics::unit::literal;
+namespace dealloying = study::dealloying;
 using Model = dealloying::Model;
 
-auto setup = dealloying::setups::thin_film(
+auto setup = dealloying::setup::thin_film(
     0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
 
 kmc::Simulation<Model> simulation{ setup };
 dealloying::AnalysisPlan plan;
 
-plan.add<kmc::observers::Time>("results");
-plan.add<kmc::observers::Surface>("results");
-plan.add<kmc::observers::CompositionProfile>("results").set_axis(math::Axis::z)
+plan.add<kmc::observer::Time>("results");
+plan.add<kmc::observer::Surface>("results");
+plan.add<kmc::observer::CompositionProfile>("results").set_axis(math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<simulation::limit::Steps>().set_limit(10000);
 
@@ -230,13 +230,13 @@ For example, a small internal-cavity dealloying simulation:
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
 
-using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace physics::unit::literal;
+using namespace study::dealloying;
 
-auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
+auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
 kmc::Simulation<Model> simulation{setup};
 
-auto plan = analysis::plans::statistics("results");
+auto plan = analysis::plan::statistics("results");
 plan.add<simulation::limit::Steps>().set_limit(1000);
 simulation.run(plan);
 ~~~

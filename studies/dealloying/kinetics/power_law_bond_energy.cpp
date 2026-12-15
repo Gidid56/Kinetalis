@@ -6,15 +6,15 @@
 #include <cmath>
 #include <iterator>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
 using chemistry::Element;
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 
-namespace studies::dealloying::kinetics::power_law_bond_energy
+namespace study::dealloying::kinetics::power_law_bond_energy
 {
     using enum chemistry::Element;
 
@@ -63,7 +63,7 @@ PowerLawBondEnergy::PowerLawBondEnergy()
 {
     // Preserve the v0.6.1 Ag9 dissolution rate at the same potential and
     // temperature. The diffusion transition state does not enter this calibration.
-    using physics::constant::symbols::e;
+    using physics::constant::symbol::e;
     constexpr Coordination reference_coordination{ 9 };
 
     auto parameters{ electrochemical_parameters() };

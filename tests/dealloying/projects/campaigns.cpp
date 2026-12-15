@@ -19,11 +19,11 @@ using Elements = microstate::Elements<>;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    using namespace studies::dealloying::projects;
+    using namespace study::dealloying::project;
     using enum chemistry::Element;
 
     std::size_t count(Elements const& lattice, chemistry::Element element)
@@ -34,7 +34,7 @@ namespace
 
     ut::suite<"dealloying.project_campaigns"> campaign_tests = [] {
         "internal cavity initialization supports topology-only geometry"_test = [] {
-            auto setup{ studies::dealloying::setups::internal_cavity(0.10, 5_nm) };
+            auto setup{ study::dealloying::setup::internal_cavity(0.10, 5_nm) };
             simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
             simulation::RNG rng{ seed };
             setup.prepare_geometry(lattice::geometry::Storage::positions);
@@ -72,7 +72,7 @@ namespace
             }
             auto plan{ campaign.analysis_plan({}) };
             ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
-            ut::expect(plan.find<studies::dealloying::analysis::Regime>() != nullptr);
+            ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
         };
 
         "publication and rod campaign matrices are defined"_test = [] {
@@ -80,7 +80,7 @@ namespace
             ut::expect(uniform.setups.size() == 1u);
             ut::expect(uniform.replicate_count == 100u);
             auto plan{uniform.analysis_plan({})};
-            ut::expect(plan.find<kmc::observers::CompositionProfile>() != nullptr);
+            ut::expect(plan.find<kmc::observer::CompositionProfile>() != nullptr);
             ut::expect(film_detachment::pillar().setups.size() == 1u);
             ut::expect(film_detachment::composition_profiles().setups.size() == 4u);
             ut::expect(film_detachment::decay_length_scan().setups.size() == 5u);
@@ -103,12 +103,12 @@ namespace
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;
                 before.reserve(crystal.sites().size());
-                const auto spacing{ studies::dealloying::setups::monolayer_spacing(orientation) };
+                const auto spacing{ study::dealloying::setup::monolayer_spacing(orientation) };
                 std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
                     before.push_back(site.element());
-                    if (studies::dealloying::setups::is_monolayer_site(site, spacing))
+                    if (study::dealloying::setup::is_monolayer_site(site, spacing))
                         mobile_gold += site.element() == Au;
                 }
                 ut::expect(mobile_gold > 0u);
@@ -122,7 +122,7 @@ namespace
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);
                 for (auto const& site : crystal.sites())
-                    if (not studies::dealloying::setups::is_monolayer_site(site, spacing))
+                    if (not study::dealloying::setup::is_monolayer_site(site, spacing))
                         ut::expect(site.element() == before[site.index()]);
             }
         };

@@ -21,7 +21,7 @@
 #include <utility>
 #include <vector>
 
-namespace studies::dealloying::projects::mechanism::postprocess
+namespace study::dealloying::project::mechanism::postprocess
 {
     namespace
     {

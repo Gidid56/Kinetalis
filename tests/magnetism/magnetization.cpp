@@ -13,11 +13,11 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    namespace magnetic = studies::magnetism;
+    namespace magnetic = study::magnetism;
     namespace spin = microstate::spin;
     using Step = simulation::Step;
 

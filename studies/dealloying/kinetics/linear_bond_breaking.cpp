@@ -6,10 +6,10 @@ using physics::Ratio;
 using physics::quantity::Energy;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
 using chemistry::Element;
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 
 LinearBondBreaking::Descriptor LinearBondBreaking::descriptor(RateClassKey key) const
 {

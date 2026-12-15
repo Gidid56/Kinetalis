@@ -14,7 +14,7 @@ using enum file::Type;
 
 using namespace lattice;
 
-using namespace studies::dealloying::analysis;
+using namespace study::dealloying::analysis;
 
 bool Phases::is_phase(Microstate::Site const& site, Phase phase) const
 {

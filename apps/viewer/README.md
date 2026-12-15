@@ -24,7 +24,7 @@ Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying vi
 ~~~cpp
 #include "dealloying/viewer.h"
 // Given a configured dealloying setup and analysis-plan factory:
-studies::dealloying::Viewer window{setup, factory};
+study::dealloying::Viewer window{setup, factory};
 return window.run().exec();
 ~~~
 
@@ -35,13 +35,13 @@ For magnetic simulations, use the same entry point with study-provided setup and
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 
-using namespace physics::unit::literals;
-using namespace studies::magnetism;
+using namespace physics::unit::literal;
+using namespace study::magnetism;
 using SpinModel = model::Heisenberg;
 SpinModel model{300_K};
 model.hamiltonian().set(energy_parameter::ferromagnetic);
-auto setup = setups::random(model);
-Viewer window{setup, analysis::plans::statistics<SpinModel>};
+auto setup = setup::random(model);
+Viewer window{setup, analysis::plan::statistics<SpinModel>};
 return window.run().exec();
 ~~~
 

@@ -4,9 +4,9 @@
 #include "simulation/rng.h"
 #include <stdexcept>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
-namespace studies::dealloying::schematics
+namespace study::dealloying::schematic
 {
     microstate::Elements<> passivation(int dissolved_layers, int total_layers, int noble_factor)
     {
@@ -18,7 +18,7 @@ namespace studies::dealloying::schematics
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
         microstate::Elements<> crystal{ lattice::Specification{
-            .unit_cell = setups::fcc_unit_cell(),
+            .unit_cell = setup::fcc_unit_cell(),
             .scale = Parameters::all(1.5_nm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         } };

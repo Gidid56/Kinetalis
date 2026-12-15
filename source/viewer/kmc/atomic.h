@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace viewer::adapters
+namespace viewer::adapter
 {
     struct AtomicOptions
     {
@@ -67,7 +67,7 @@ namespace viewer::adapters
             std::span<lattice::Index const> highlighted,
             std::vector<rendering::Sphere>& points,
             std::vector<rendering::Line>& lines) {
-            using namespace physics::unit::literals;
+            using namespace physics::unit::literal;
             auto const& geometry{state.geometry()};
             for (auto index : highlighted)
             {
@@ -131,12 +131,12 @@ namespace viewer
     struct SimulationVisualization<::kmc::Simulation<Model_>>
     {
         using Simulation = ::kmc::Simulation<Model_>;
-        using Options = adapters::AtomicOptions;
+        using Options = adapter::AtomicOptions;
 
         static std::unique_ptr<PhysicalView> connect(Simulation const& sim,
             typename Simulation::AnalysisPlan& plan, Options options)
         {
-            return adapters::connect_atomic(sim, plan, std::move(options));
+            return adapter::connect_atomic(sim, plan, std::move(options));
         }
     };
 }

@@ -12,7 +12,7 @@
 // The mean over eight opposite directions is the mean of four half-widths.
 // Snapshot only: all currently vacant sites contribute, including detached vacancies.
 // Once a vacancy enters the boundary margin, subsequent measurements remain invalid.
-class studies::dealloying::analysis::PoreExtent : public kmc::Observer<Simulation>
+class study::dealloying::analysis::PoreExtent : public kmc::Observer<Simulation>
 {
 public:
 

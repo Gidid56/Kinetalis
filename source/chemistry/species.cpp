@@ -8,7 +8,7 @@
 #include <utility>
 
 using namespace chemistry;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 Species::Species(Atom atom)
     : Species{ std::string{ element::name(atom.element) }, {{ atom, {} }} }

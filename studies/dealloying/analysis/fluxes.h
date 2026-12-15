@@ -6,7 +6,7 @@
 #include <array>
 #include <optional>
 
-namespace studies::dealloying::analysis
+namespace study::dealloying::analysis
 {
     struct Flux
     {
@@ -37,7 +37,7 @@ namespace studies::dealloying::analysis
     class Fluxes
     {
     public:
-        using Data = enums::array<Event, Flux>;
+        using Data = enumeration::array<Event, Flux>;
 
         auto const& data() const { return data_; }
         Flux const& operator[](Event event) const { return data_[event]; }

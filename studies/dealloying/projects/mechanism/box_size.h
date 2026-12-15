@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <cmath>
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     enum class BoxSizePreset
     {

@@ -11,7 +11,7 @@ These observers extend the [KMC observer infrastructure](../../../source/kmc/obs
 ~~~cpp
 #include "dealloying/analysis/plans.h"
 
-auto plan = studies::dealloying::analysis::plans::statistics("results");
+auto plan = study::dealloying::analysis::plan::statistics("results");
 ~~~
 
 The basic plan records microstate, rate classes, composition and performance. The statistics plan adds time, phase fractions and characteristic lengths, surface statistics, event flux and kinetic statistics.
@@ -23,7 +23,7 @@ The basic plan records microstate, rate classes, composition and performance. Th
 ~~~cpp
 #include "dealloying/analysis/regime.h"
 
-using Regime = studies::dealloying::analysis::Regime;
+using Regime = study::dealloying::analysis::Regime;
 using enum Regime::Condition;
 
 plan.add<Regime>("results")
@@ -42,7 +42,7 @@ Bifurcation is detected from the volume-equivalent radius divided by a nearest-n
 ~~~cpp
 #include "dealloying/analysis/pore_extent.h"
 
-auto& extent = plan.add<studies::dealloying::analysis::PoreExtent>("results");
+auto& extent = plan.add<study::dealloying::analysis::PoreExtent>("results");
 extent.set({100, 1.05});
 ~~~
 
@@ -55,7 +55,7 @@ Eight support distances along signed FCC {111} normals track a pore initialized 
 ~~~cpp
 #include "dealloying/analysis/electrochemistry.h"
 
-plan.add<studies::dealloying::analysis::Electrochemistry>("results");
+plan.add<study::dealloying::analysis::Electrochemistry>("results");
 ~~~
 
 The observer counts accepted charge-transfer events and measures interval currents from charge increments divided by elapsed physical time. Current output tracks monovalent dissolution. This measures realized charge transfers; EventFlux measures expected candidate intensity. Divide by the appropriate physical area for current density.
@@ -64,7 +64,7 @@ The observer counts accepted charge-transfer events and measures interval curren
 
 ### 5. Kinetic descriptor presentation
 
-Study-owned `kmc::observers::DescriptorFormat` specializations provide CSV keys, rows and labels for linear, composition-dependent and GTC kinetic descriptors through the observer's descriptor-format interface.
+Study-owned `kmc::observer::DescriptorFormat` specializations provide CSV keys, rows and labels for linear, composition-dependent and GTC kinetic descriptors through the observer's descriptor-format interface.
 
 **Explore:** [descriptor formatting](descriptor_format.h).
 

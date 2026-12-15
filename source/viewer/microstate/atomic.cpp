@@ -13,7 +13,7 @@
 
 using namespace viewer;
 using namespace viewer::atomic;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace utility::color
 {

@@ -1,7 +1,7 @@
 #pragma once
 #include "adsorption.h"
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     // Nearest-neighbor pair energy changes CO desorption, as in the kmos
     // lateral-interaction example. Positive interaction energy is repulsive.
@@ -68,7 +68,7 @@ namespace studies::catalysis
             if (pressure() == 0_Pa)
                 return {};
             const auto energy{ delta_g() + interaction_ * descriptor.neighbors };
-            return adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-energy, temperature());
+            return adsorption_rate() * physics::equation::kinetics::boltzmann_factor(-energy, temperature());
         }
 
 

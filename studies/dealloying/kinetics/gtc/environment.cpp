@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <vector>
 
-using studies::dealloying::kinetics::gtc::FccEnvironment;
+using study::dealloying::kinetics::gtc::FccEnvironment;
 
 namespace
 {

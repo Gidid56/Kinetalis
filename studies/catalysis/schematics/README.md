@@ -7,7 +7,7 @@ Directly populated molecular microstates, independent of simulation.
 #include "viewer/microstate/molecular.h"
 #include "viewer/viewer.h"
 
-auto state = studies::catalysis::schematics::species();
+auto state = study::catalysis::schematic::species();
 viewer::Viewer window;
 window.load(state);
 return window.exec();

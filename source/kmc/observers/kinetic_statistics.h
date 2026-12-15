@@ -17,7 +17,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class KineticStatistics : public kmc::Observer<Simulation_>
@@ -33,14 +33,14 @@ namespace kmc::observers
         using Outcomes = std::initializer_list<Outcome>;
         using Descriptor = typename Model::Kinetics::Descriptor;
         using CountMap = std::map<Descriptor, std::size_t>;
-        using Counts = enums::array<Outcome, CountMap>;
+        using Counts = enumeration::array<Outcome, CountMap>;
 
         auto& set_outcomes(Outcomes outcomes)
         {
             if (model_)
                 throw std::logic_error{ "Cannot change kinetic statistics outcomes after capture has started." };
 
-            enums::array<Outcome, bool> enabled{};
+            enumeration::array<Outcome, bool> enabled{};
             for (auto outcome : outcomes)
             {
                 if (not magic_enum::enum_contains(outcome))
@@ -193,8 +193,8 @@ namespace kmc::observers
         }
 
         Model const* model_{};
-        enums::array<Outcome, bool> enabled_{};
-        enums::array<Outcome, std::vector<std::size_t>> counts_{};
+        enumeration::array<Outcome, bool> enabled_{};
+        enumeration::array<Outcome, std::vector<std::size_t>> counts_{};
         std::filesystem::path root_;
     };
 }

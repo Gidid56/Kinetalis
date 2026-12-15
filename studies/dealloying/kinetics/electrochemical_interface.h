@@ -10,10 +10,10 @@
 #include <optional>
 #include <span>
 
-namespace studies::dealloying::kinetics
+namespace study::dealloying::kinetics
 {
     using namespace kmc;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     class ElectrochemicalInterface : public kmc::Kinetics
     {
@@ -30,7 +30,7 @@ namespace studies::dealloying::kinetics
             bool clamp_activation_energy{ true };
 
             // An unspecified prefactor uses the TST attempt frequency k_B T / h.
-            enums::array<Event, std::optional<Rate>> prefactors{};
+            enumeration::array<Event, std::optional<Rate>> prefactors{};
         };
 
         static void validate(Parameters const&);

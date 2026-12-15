@@ -1,7 +1,7 @@
 #pragma once
 #include "model.h"
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     using ZGBProcesses = kmc::Processes<process::COAdsorption, process::OxygenAdsorption,
         process::Oxidation, process::CODesorption, process::OxygenDesorption>;

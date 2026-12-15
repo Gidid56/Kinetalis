@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <type_traits>
 
-namespace studies::magnetism::hamiltonian
+namespace study::magnetism::hamiltonian
 {
     namespace detail
     {

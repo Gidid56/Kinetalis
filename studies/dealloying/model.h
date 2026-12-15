@@ -6,7 +6,7 @@
 #include "simulation/setup.h"
 #include "batch/campaign.h"
 
-namespace studies::dealloying
+namespace study::dealloying
 {
     using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
     using BaseModel = kmc::Model<kinetics::LinearBondBreaking::Microstate,

@@ -13,10 +13,10 @@ using physics::Ratio;
 using physics::quantity::Energy;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
 using chemistry::Element;
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 
 void ElectrochemicalInterface::validate(Parameters const& parameters)
 {
@@ -71,7 +71,7 @@ Fraction ElectrochemicalInterface::transmission_coefficient(Event type, Element 
 
 Energy ElectrochemicalInterface::activation_gibbs_energy(Event type, Energy lattice_barrier) const
 {
-    using physics::constant::symbols::e;
+    using physics::constant::symbol::e;
     const auto alpha{ electrochemical_parameters_.charge_transfer_coefficient };
     const auto E_0{ electrochemical_parameters_.reference_potential };
     const auto E{ potential_ };
@@ -89,7 +89,7 @@ Energy ElectrochemicalInterface::activation_gibbs_energy(Event type, Energy latt
 Rate ElectrochemicalInterface::rate(Event type, Element element, Energy barrier,
                                      Ratio modulation) const
 {
-    using namespace physics::equations::kinetics;
+    using namespace physics::equation::kinetics;
 
     auto activation_energy{ activation_gibbs_energy(type, barrier) };
     if (electrochemical_parameters_.clamp_activation_energy)

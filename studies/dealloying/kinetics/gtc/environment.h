@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     // Crystallographic bit indices are independent of neighbor storage order.
     class FccEnvironment

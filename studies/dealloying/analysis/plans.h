@@ -3,7 +3,7 @@
 #include "dealloying/model.h"
 #include <filesystem>
 
-namespace studies::dealloying::analysis::plans
+namespace study::dealloying::analysis::plan
 {
     AnalysisPlan basic(std::filesystem::path const& path);
     AnalysisPlan statistics(std::filesystem::path const& path);

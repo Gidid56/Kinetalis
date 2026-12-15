@@ -8,9 +8,9 @@
 #include <format>
 #include <stdexcept>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     Setup supported_pillar(
         lattice::Radius radius,
@@ -31,7 +31,7 @@ namespace studies::dealloying::projects::film_detachment
         Setup setup;
         using enum chemistry::Element;
         setup.geometry.emplace(lattice::Specification{
-            .unit_cell = setups::fcc_unit_cell(),
+            .unit_cell = setup::fcc_unit_cell(),
             .orientation = { 1, 1, 1 },
             .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
             .periodic_boundaries = math::Axis::x | math::Axis::y

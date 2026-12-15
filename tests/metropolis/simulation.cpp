@@ -14,7 +14,7 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
@@ -331,7 +331,7 @@ namespace
             const Temperature temperature{300_K};
             Simulation sim{setup(delta, temperature)};
             simulation::RNG reference{seed};
-            const double probability{physics::equations::kinetics::boltzmann_factor(delta, temperature).value()};
+            const double probability{physics::equation::kinetics::boltzmann_factor(delta, temperature).value()};
             Step accepted{};
             for (Step i{}; i < 100; ++i)
                 if (reference.probability().value() < probability) ++accepted;
@@ -345,13 +345,13 @@ namespace
 
         "uphill acceptance handles an unrepresentable reciprocal thermal energy"_test = [] {
             const Temperature temperature{1.e-290};
-            const Energy delta{physics::equations::kinetics::thermal_energy(temperature)};
+            const Energy delta{physics::equation::kinetics::thermal_energy(temperature)};
             ut::expect(delta > Energy{});
             if (delta == Energy{}) return;
             ut::expect(not std::isfinite(1.0 / delta.value()));
             Simulation sim{setup(delta, temperature)};
             simulation::RNG reference{seed};
-            const auto probability{physics::equations::kinetics::boltzmann_factor(delta, temperature)};
+            const auto probability{physics::equation::kinetics::boltzmann_factor(delta, temperature)};
             Step accepted{};
             for (Step i{}; i < 100; ++i)
                 if (reference.probability() < probability) ++accepted;

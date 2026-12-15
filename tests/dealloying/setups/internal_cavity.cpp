@@ -7,13 +7,13 @@ using physics::Fraction;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
     ut::suite<"dealloying.internal_cavity"> cavity_tests = [] {
         "invalid internal-cavity concentration and dimensions are rejected"_test = [] {
-            using studies::dealloying::setups::internal_cavity;
+            using study::dealloying::setup::internal_cavity;
             ut::expect(ut::throws<std::domain_error>([] {
                 (void)internal_cavity(Fraction{1.01}, 4_nm);
             }));

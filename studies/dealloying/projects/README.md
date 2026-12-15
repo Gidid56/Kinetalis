@@ -20,7 +20,7 @@ Projects define scientific campaigns, calibrations, measurement protocols and po
 #include "dealloying/projects/mechanism/campaigns.h"
 
 batch::Runner runner{"results", 8};
-runner.run<studies::dealloying::Simulation>(studies::dealloying::projects::mechanism::pore_growth);
+runner.run<study::dealloying::Simulation>(study::dealloying::project::mechanism::pore_growth);
 ~~~
 
 Select the factory in the [batch entry point](../../../apps/batch/main.cpp) and rebuild. The monolayer project requires its own model type. Each project documents its rate convention, calibration, geometry and validation scope. See [batch usage](../../../apps/batch/README.md).

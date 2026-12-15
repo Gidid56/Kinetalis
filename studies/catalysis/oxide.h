@@ -12,7 +12,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     namespace process
     {
@@ -205,7 +205,7 @@ namespace studies::catalysis
         kmc::Rate rate(Descriptor d) const
         {
             using enum process::Category;
-            using namespace physics::equations::kinetics;
+            using namespace physics::equation::kinetics;
             const auto t{ temperature() };
             const auto area{pdo ? physics::quantity::Area{ 624_pm * 312_pm }
                 : physics::quantity::Area{ 643_pm * 312_pm }};

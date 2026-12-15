@@ -8,7 +8,7 @@
 #include <ranges>
 
 
-namespace enums
+namespace enumeration
 {
     template <class Enum_, class T_>
     using array = magic_enum::containers::array<Enum_, T_>;

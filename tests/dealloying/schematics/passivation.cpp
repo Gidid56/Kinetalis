@@ -9,8 +9,8 @@ namespace
 {
     ut::suite<"dealloying.schematics"> schematic_tests = [] {
         "passivation returns a populated reproducible illustration"_test = [] {
-            auto first{ studies::dealloying::schematics::passivation(2) };
-            auto second{ studies::dealloying::schematics::passivation(2) };
+            auto first{ study::dealloying::schematic::passivation(2) };
+            auto second{ study::dealloying::schematic::passivation(2) };
             ut::expect(first.number_atoms() > 0u);
             ut::expect(first.number_atoms() < first.sites().size());
             ut::expect(first.sites().size() == second.sites().size());
@@ -22,10 +22,10 @@ namespace
 
         "invalid schematic layer counts are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)studies::dealloying::schematics::passivation(-1);
+                (void)study::dealloying::schematic::passivation(-1);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)studies::dealloying::schematics::passivation(5);
+                (void)study::dealloying::schematic::passivation(5);
             }));
         };
     };

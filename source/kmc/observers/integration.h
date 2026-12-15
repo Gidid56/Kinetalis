@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 
-namespace kmc::observers::detail
+namespace kmc::observer::detail
 {
     // Prefix differences represent intervals between changes. Rebase before
     // a small increment is lost in a much larger prefix, or a sum overflows.

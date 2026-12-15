@@ -11,9 +11,9 @@
 #include <utility>
 #include <vector>
 
-namespace studies::catalysis::setups
+namespace study::catalysis::setup
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     inline lattice::Specification square(physics::quantity::Length side = 12_nm,
         physics::quantity::Length spacing = 400_pm)

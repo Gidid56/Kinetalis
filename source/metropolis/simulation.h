@@ -33,7 +33,7 @@ namespace metropolis
         {
             const auto t{ temperature() };
             t.template validate<physics::Domain::non_negative>();
-            thermal_energy_ = physics::equations::kinetics::thermal_energy(t);
+            thermal_energy_ = physics::equation::kinetics::thermal_energy(t);
             if (thermal_energy_ > physics::quantity::Energy{})
             {
                 const auto inverse{ 1.0 / thermal_energy_ };
@@ -67,7 +67,7 @@ namespace metropolis
             // energies whose reciprocal is not representable.
             if (inverse_thermal_energy_ == decltype(inverse_thermal_energy_){})
                 return rng_.probability() <
-                    physics::equations::kinetics::boltzmann_factor(delta, thermal_energy_);
+                    physics::equation::kinetics::boltzmann_factor(delta, thermal_energy_);
             return rng_.probability() < physics::exp(-delta * inverse_thermal_energy_);
         }
 

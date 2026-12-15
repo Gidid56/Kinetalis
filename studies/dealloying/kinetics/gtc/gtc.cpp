@@ -6,10 +6,10 @@
 using physics::quantity::Energy;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
-using namespace studies::dealloying::kinetics;
-using namespace studies::dealloying::kinetics::gtc;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
+using namespace study::dealloying::kinetics;
+using namespace study::dealloying::kinetics::gtc;
 
 GTC::Descriptor GTC::classify(
     Event type, event::Location const& location, Microstate const& crystal) const

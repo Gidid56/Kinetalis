@@ -16,21 +16,21 @@ using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
     using namespace kmc;
-    namespace kinetics = studies::dealloying::kinetics;
+    namespace kinetics = study::dealloying::kinetics;
     using chemistry::Element;
     using enum chemistry::Element;
 
     using Descriptor = kinetics::CompositionDependent::Descriptor;
 
-    Descriptor make_descriptor(studies::dealloying::Event type, Element element,
-                               studies::dealloying::Coordination ag, studies::dealloying::Coordination au)
+    Descriptor make_descriptor(study::dealloying::Event type, Element element,
+                               study::dealloying::Coordination ag, study::dealloying::Coordination au)
     {
-        Descriptor result{ type, element, static_cast<studies::dealloying::Coordination>(ag + au), {} };
+        Descriptor result{ type, element, static_cast<study::dealloying::Coordination>(ag + au), {} };
         result.element_neighbors[0] = ag;
         result.element_neighbors[1] = au;
         return result;
@@ -61,22 +61,22 @@ namespace
             model.set_temperature(300_K);
             model.set_potential(model.electrochemical_parameters().reference_potential);
 
-            using physics::equations::kinetics::tst_rate;
-            auto const ag6{ make_descriptor(studies::dealloying::Event::diffusion, Ag, 6, 0) };
-            auto const au6{ make_descriptor(studies::dealloying::Event::diffusion, Au, 0, 6) };
-            auto const mixed{ make_descriptor(studies::dealloying::Event::diffusion, Ag, 5, 1) };
+            using physics::equation::kinetics::tst_rate;
+            auto const ag6{ make_descriptor(study::dealloying::Event::diffusion, Ag, 6, 0) };
+            auto const au6{ make_descriptor(study::dealloying::Event::diffusion, Au, 0, 6) };
+            auto const mixed{ make_descriptor(study::dealloying::Event::diffusion, Ag, 5, 1) };
 
             expect_rate(model.rate(ag6), tst_rate(Energy{ 0.72_eV }, 300_K));
             expect_rate(model.rate(au6), tst_rate(Energy{ 0.90_eV }, 300_K));
             expect_rate(model.rate(mixed), tst_rate(Energy{ 0.751_eV }, 300_K));
 
-            auto const ag6_dissolution{ make_descriptor(studies::dealloying::Event::dissolution, Ag, 6, 0) };
-            auto const au6_dissolution{ make_descriptor(studies::dealloying::Event::dissolution, Au, 0, 6) };
-            auto const mixed_dissolution{ make_descriptor(studies::dealloying::Event::dissolution, Ag, 5, 1) };
+            auto const ag6_dissolution{ make_descriptor(study::dealloying::Event::dissolution, Ag, 6, 0) };
+            auto const au6_dissolution{ make_descriptor(study::dealloying::Event::dissolution, Au, 0, 6) };
+            auto const mixed_dissolution{ make_descriptor(study::dealloying::Event::dissolution, Ag, 5, 1) };
             expect_rate(model.rate(ag6_dissolution), tst_rate(Energy{ 2.46_eV }, 300_K));
             expect_rate(model.rate(au6_dissolution), tst_rate(Energy{ 3.21_eV }, 300_K));
             expect_rate(model.rate(mixed_dissolution), tst_rate(Energy{ 2.491_eV }, 300_K));
-            expect_rate(model.rate(make_descriptor(studies::dealloying::Event::dissolution, Ag, 0, 0)),
+            expect_rate(model.rate(make_descriptor(study::dealloying::Event::dissolution, Ag, 0, 0)),
                 tst_rate(Energy{ 1.74_eV }, 300_K));
         };
 
@@ -88,9 +88,9 @@ namespace
                     (-0.934262136009015_V).as<ElectricPotential>()) / 1_V).value()
             ) < 1e-12);
 
-            auto const ag9{ make_descriptor(studies::dealloying::Event::dissolution, Ag, 9, 0) };
+            auto const ag9{ make_descriptor(study::dealloying::Event::dissolution, Ag, 9, 0) };
             kinetics::LinearBondBreaking::Descriptor old_ag9{
-                studies::dealloying::Event::dissolution, Ag, 9
+                study::dealloying::Event::dissolution, Ag, 9
             };
 
             for (auto temperature : { 250_K, 300_K, 350_K })
@@ -124,9 +124,9 @@ namespace
             kinetics::CompositionDependent composition;
             kinetics::LinearBondBreaking linear;
             auto const first_composition{ composition.classify(
-                studies::dealloying::Event::diffusion, location, lattice) };
+                study::dealloying::Event::diffusion, location, lattice) };
             auto const first_linear{ linear.classify(
-                studies::dealloying::Event::diffusion, ordinary.site(source.index())) };
+                study::dealloying::Event::diffusion, ordinary.site(source.index())) };
             auto const original_coordination{ source.coordination() };
 
             // The cached element counts distinguish environments with equal total coordination.
@@ -139,21 +139,21 @@ namespace
             ut::expect(source.coordination() == original_coordination);
 
             auto const second_composition{ composition.classify(
-                studies::dealloying::Event::diffusion, location, lattice) };
+                study::dealloying::Event::diffusion, location, lattice) };
             auto const second_linear{ linear.classify(
-                studies::dealloying::Event::diffusion, ordinary.site(source.index())) };
+                study::dealloying::Event::diffusion, ordinary.site(source.index())) };
 
             ut::expect(second_composition.element_neighbors[0] == 1);
             ut::expect(second_composition.element_neighbors[1] ==
                 original_coordination - 1);
             ut::expect(first_composition != second_composition)
                 << "composition descriptor distinguishes changed neighbor chemistry";
-            ut::expect(first_composition.event == studies::dealloying::Event::diffusion);
-            ut::expect(kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(first_composition) !=
-                kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(second_composition))
+            ut::expect(first_composition.event == study::dealloying::Event::diffusion);
+            ut::expect(kmc::observer::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(first_composition) !=
+                kmc::observer::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::label(second_composition))
                 << "model-owned class labels distinguish neighbor chemistry";
-            ut::expect(kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(first_composition) !=
-                kmc::observers::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(second_composition))
+            ut::expect(kmc::observer::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(first_composition) !=
+                kmc::observer::DescriptorFormat<kinetics::CompositionDependent::Descriptor>::row(second_composition))
                 << "CSV metadata preserves model-specific descriptors";
             ut::expect(first_linear == second_linear)
                 << "coordination descriptor ignores irrelevant neighbor chemistry";

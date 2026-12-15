@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace studies::dealloying::analysis::descriptor_format
+namespace study::dealloying::analysis::descriptor_format
 {
     inline constexpr std::string_view csv_header{
         "key:event,key:element,key:coordination,key:details"
@@ -33,29 +33,29 @@ namespace studies::dealloying::analysis::descriptor_format
     }
 }
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <>
-    struct DescriptorFormat<studies::dealloying::kinetics::gtc::GTC::Descriptor>
+    struct DescriptorFormat<study::dealloying::kinetics::gtc::GTC::Descriptor>
     {
-        using Descriptor = studies::dealloying::kinetics::gtc::GTC::Descriptor;
+        using Descriptor = study::dealloying::kinetics::gtc::GTC::Descriptor;
 
         static constexpr std::string_view header()
         {
-            return studies::dealloying::analysis::descriptor_format::csv_header;
+            return study::dealloying::analysis::descriptor_format::csv_header;
         }
 
         static std::string details(Descriptor const& descriptor)
         {
-            if (descriptor.event != studies::dealloying::Event::diffusion)
+            if (descriptor.event != study::dealloying::Event::diffusion)
                 return {};
             // The occupancy mask is part of the kinetic class. Without it,
             // different GTC classes produce indistinguishable CSV rows/labels.
             const double saddle{descriptor.transition_state_coordination
                 ? std::min(*descriptor.transition_state_coordination,
-                    static_cast<double>(studies::dealloying::kinetics::gtc::final_coordination(
+                    static_cast<double>(study::dealloying::kinetics::gtc::final_coordination(
                         descriptor.environment)))
-                : studies::dealloying::kinetics::gtc::saddle_coordination(
+                : study::dealloying::kinetics::gtc::saddle_coordination(
                     descriptor.environment)};
             return std::format("mask=0x{:05X};nTS={:.6g}{}",
                 descriptor.environment, saddle,
@@ -64,7 +64,7 @@ namespace kmc::observers
 
         static std::string label(Descriptor const& descriptor)
         {
-            auto result{ studies::dealloying::analysis::descriptor_format::base_label(descriptor) };
+            auto result{ study::dealloying::analysis::descriptor_format::base_label(descriptor) };
             if (auto const info{ details(descriptor) }; not info.empty())
                 result += "_" + info;
             return result;
@@ -72,41 +72,41 @@ namespace kmc::observers
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::analysis::descriptor_format::base_row(
+            return study::dealloying::analysis::descriptor_format::base_row(
                 descriptor, details(descriptor));
         }
     };
 
     template <>
-    struct DescriptorFormat<studies::dealloying::kinetics::LinearBondBreaking::Descriptor>
+    struct DescriptorFormat<study::dealloying::kinetics::LinearBondBreaking::Descriptor>
     {
-        using Descriptor = studies::dealloying::kinetics::LinearBondBreaking::Descriptor;
+        using Descriptor = study::dealloying::kinetics::LinearBondBreaking::Descriptor;
 
-        static constexpr std::string_view header() { return studies::dealloying::analysis::descriptor_format::csv_header; }
+        static constexpr std::string_view header() { return study::dealloying::analysis::descriptor_format::csv_header; }
 
         static std::string label(Descriptor const& descriptor)
         {
-            return studies::dealloying::analysis::descriptor_format::base_label(descriptor);
+            return study::dealloying::analysis::descriptor_format::base_label(descriptor);
         }
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::analysis::descriptor_format::base_row(descriptor, {});
+            return study::dealloying::analysis::descriptor_format::base_row(descriptor, {});
         }
     };
 
     template <>
-    struct DescriptorFormat<studies::dealloying::kinetics::CompositionDependent::Descriptor>
+    struct DescriptorFormat<study::dealloying::kinetics::CompositionDependent::Descriptor>
     {
-        using Descriptor = studies::dealloying::kinetics::CompositionDependent::Descriptor;
+        using Descriptor = study::dealloying::kinetics::CompositionDependent::Descriptor;
 
-        static constexpr std::string_view header() { return studies::dealloying::analysis::descriptor_format::csv_header; }
+        static constexpr std::string_view header() { return study::dealloying::analysis::descriptor_format::csv_header; }
 
         static std::string details(Descriptor const& descriptor)
         {
             std::string details;
             for (auto&& [element, count] : std::views::zip(
-                studies::dealloying::kinetics::CompositionDependent::elements, descriptor.element_neighbors))
+                study::dealloying::kinetics::CompositionDependent::elements, descriptor.element_neighbors))
                 if (count)
                     std::format_to(std::back_inserter(details), "{}x{};",
                         static_cast<unsigned>(count), element);
@@ -115,7 +115,7 @@ namespace kmc::observers
 
         static std::string label(Descriptor const& descriptor)
         {
-            auto text{ studies::dealloying::analysis::descriptor_format::base_label(descriptor) };
+            auto text{ study::dealloying::analysis::descriptor_format::base_label(descriptor) };
             if (auto const suffix{ details(descriptor) }; not suffix.empty())
                 text += "_" + suffix;
             return text;
@@ -123,7 +123,7 @@ namespace kmc::observers
 
         static std::string row(Descriptor const& descriptor)
         {
-            return studies::dealloying::analysis::descriptor_format::base_row(descriptor, details(descriptor));
+            return study::dealloying::analysis::descriptor_format::base_row(descriptor, details(descriptor));
         }
     };
 }

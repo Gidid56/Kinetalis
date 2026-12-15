@@ -3,9 +3,9 @@
 #include "reference_critical_potential.h"
 #include "dealloying/setups/setups.h"
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     // Translate the investigation's calibrated overpotential and sizing
     // conventions into a reusable setup with an absolute model potential.
@@ -16,14 +16,14 @@ namespace studies::dealloying::projects::mechanism
         kmc::Temperature temperature,
         std::optional<kinetics::LinearBondBreaking::Modulation> modulation)
     {
-        return dealloying::setups::internal_cavity(
+        return dealloying::setup::internal_cavity(
             x0, reference_critical_potential(x0, temperature) + overpotential,
             temperature, box_size(x0, box_size_preset), modulation);
     }
 
     Setup spherical_geometry(lattice::Radius radius, bool inverted)
     {
-        auto setup{ setups::nanoparticle(
+        auto setup{ setup::nanoparticle(
             chemistry::Composition{ chemistry::Element::Au }, radius, 0.5_nm, inverted, true) };
         setup.name = std::format("nano{};r = {:nm}", inverted ? "void" : "particle", radius);
 

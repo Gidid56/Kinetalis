@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace physics::inline literals
+namespace physics::inline literal
 {
     namespace literal_detail
     {
@@ -102,7 +102,7 @@ namespace physics
         (not unit::has_affine_scale(unit) or reference == Reference::zero or reference == Reference::none))
     constexpr auto quantity_cast(math::IsArithmetic auto value)
     {
-        using Dimension = decltype(unit::dimensions::get<unit>());
+        using Dimension = decltype(unit::dimension::get<unit>());
 
         const auto linear_value{ static_cast<Value_>(
             value * prefix::factor(prefix) * unit::factor(unit)) };
@@ -121,12 +121,12 @@ namespace physics
     }
 }
 
-namespace physics::unit::inline literals::detail
+namespace physics::unit::inline literal::detail
 {
     template <Unit unit, Prefix prefix>
     class Wrapper
     {
-        using Dimension = decltype(unit::dimensions::get<unit>());
+        using Dimension = decltype(unit::dimension::get<unit>());
 
         static constexpr auto reference{ default_reference(unit) };
         static constexpr auto domain{ default_domain(unit) };
@@ -186,7 +186,7 @@ namespace physics::unit::inline literals::detail
     }
 }
 
-namespace physics::unit::inline literals
+namespace physics::unit::inline literal
 {
 #include "literals.generated.h"
 }

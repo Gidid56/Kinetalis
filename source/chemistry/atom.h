@@ -11,7 +11,7 @@
 
 namespace chemistry::atom
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
     using Radius = physics::quantity::Length;
     using physics::quantity::Volume;
 

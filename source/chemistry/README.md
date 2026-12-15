@@ -16,7 +16,7 @@ using chemistry::Composition;
 using chemistry::Element;
 using chemistry::Species;
 using enum chemistry::Element;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 ~~~
 
 ## Key features

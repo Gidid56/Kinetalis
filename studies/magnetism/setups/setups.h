@@ -4,9 +4,9 @@
 #include <optional>
 #include <utility>
 
-namespace studies::magnetism::setups
+namespace study::magnetism::setup
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     // Periodic cubic FCC lattice, also usable with other initial states.
     inline lattice::Specification fcc(physics::quantity::Length side = 8_nm,

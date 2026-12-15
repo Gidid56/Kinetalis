@@ -14,9 +14,9 @@ using namespace boost::ut::literals;
 namespace
 {
     using namespace physics;
-    using namespace physics::constant::symbols;
+    using namespace physics::constant::symbol;
     using namespace physics::quantity;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     template <class T_>
     using RemoveCVRef = std::remove_cvref_t<T_>;
@@ -97,12 +97,12 @@ namespace
         };
 
         "Zeeman energy converts magnetic moment and tesla to energy"_test = [] {
-            constexpr auto energy = equations::magnetism::zeeman_energy(mu_B, 1_T);
+            constexpr auto energy = equation::magnetism::zeeman_energy(mu_B, 1_T);
             static_assert(std::same_as<std::remove_cvref_t<decltype(energy)>, Energy>);
             const auto in_meV = (energy / Energy{1_meV}).value();
             ut::expect(std::abs(in_meV - 0.057883818) < 1.e-9);
-            ut::expect(equations::magnetism::zeeman_energy(mu_B, -1_T) == -energy);
-            ut::expect(equations::magnetism::zeeman_energy(mu_B, 0_T) == Energy{});
+            ut::expect(equation::magnetism::zeeman_energy(mu_B, -1_T) == -energy);
+            ut::expect(equation::magnetism::zeeman_energy(mu_B, 0_T) == Energy{});
         };
 
         "constants work directly in calculations"_test = [] {

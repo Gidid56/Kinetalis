@@ -11,11 +11,11 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    using namespace studies::catalysis;
+    using namespace study::catalysis;
 
     static_assert(ZGBModel::geometry_storage == lattice::geometry::Storage::none);
     static_assert(RuO2Model::geometry_storage == lattice::geometry::Storage::basis_indices);
@@ -179,9 +179,9 @@ namespace
 
     ut::suite<"catalysis.model"> tests = [] {
         "partial neighbor updates preserve full-record trajectories"_test = [] {
-            check_partial_updates(setups::zgb(.45, 12));
-            check_partial_updates(setups::ruo2({}, 8));
-            check_partial_updates(setups::pdo({}, 8));
+            check_partial_updates(setup::zgb(.45, 12));
+            check_partial_updates(setup::ruo2({}, 8));
+            check_partial_updates(setup::pdo({}, 8));
         };
 
         "ZGB normalized impingement and finite-rate benchmark"_test = [] {
@@ -191,7 +191,7 @@ namespace
             ut::expect(std::abs(kinetics.rate(oxygen_adsorption).value() - .275) < 1e-14);
             ut::expect(kinetics.rate(oxidation) == 1.e15_Hz);
             ut::expect(kinetics.rate(co_desorption) == 1.e-13_Hz);
-            check_benchmark<ZGBSimulation>(setups::zgb(.45, 12), 4, 144);
+            check_benchmark<ZGBSimulation>(setup::zgb(.45, 12), 4, 144);
         };
 
         "RuO2 and PdO basis-dependent rates and topology"_test = [] {
@@ -205,8 +205,8 @@ namespace
             const auto d{pd.descriptor(pd.key({oxygen_diffusion, 1, 0, -28}))};
             ut::expect(d.category == oxygen_diffusion);
             ut::expect(d.first == 1u and d.second == 0u and d.correction == -28);
-            check_benchmark<RuO2Simulation>(setups::ruo2({}, 8), 4, 128);
-            check_benchmark<PdOSimulation>(setups::pdo({}, 8), 6, 128);
+            check_benchmark<RuO2Simulation>(setup::ruo2({}, 8), 4, 128);
+            check_benchmark<PdOSimulation>(setup::pdo({}, 8), 6, 128);
         };
 
         "PdO interaction table preserves ordered pair energies"_test = [] {
@@ -229,7 +229,7 @@ namespace
 
         "PdO correction catalogue includes highly occupied oxygen pairs"_test = [] {
             using enum process::Category;
-            const auto setup{setups::pdo({}, 8)};
+            const auto setup{setup::pdo({}, 8)};
             simulation::RNG rng{simulation::Seed{1,2,3,4,5,6,7,8}};
             auto state{setup.create_microstate(rng)};
             auto const& geometry{state.geometry()};
@@ -287,7 +287,7 @@ namespace
         };
 
         "reversible CO occupation and event-count coverage"_test = [] {
-            auto setup{setups::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}, 8)};
+            auto setup{setup::adsorption(AdsorptionKinetics{600_K, 1_bar, 0_eV}, 8)};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             AdsorptionSimulation sim{setup};
             auto const& state{sim.microstate()};
@@ -323,7 +323,7 @@ namespace
 
         "lateral interaction classes and local rate updates"_test = [] {
             using enum process::Category;
-            auto setup{setups::lateral(LateralKinetics{AdsorptionKinetics{600_K, 1_bar, -0.3_eV}, 0.1_eV}, 8)};
+            auto setup{setup::lateral(LateralKinetics{AdsorptionKinetics{600_K, 1_bar, -0.3_eV}, 0.1_eV}, 8)};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             LateralSimulation sim{setup};
             auto const& kinetics{sim.kinetics()};
@@ -363,11 +363,11 @@ namespace
 
         "reversible oxidation and diffusion conserve species balance"_test = [] {
             using enum process::Category;
-            auto setup{setups::reactive(Kinetics{ReactionRates{
+            auto setup{setup::reactive(Kinetics{ReactionRates{
                 .co_adsorption = 1_Hz, .oxygen_adsorption = 1_Hz, .oxidation = 10_Hz,
                 .co_desorption = 1_Hz, .oxygen_desorption = 1_Hz,
                 .co_diffusion = 5_Hz, .oxygen_diffusion = 5_Hz}},
-                setups::square(2400_pm, 400_pm))};
+                setup::square(2400_pm, 400_pm))};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
             ReactiveSimulation sim{setup};
             ReactivePlan plan;
@@ -413,7 +413,7 @@ namespace
         };
 
         "square surface and vacant pair rates"_test = [] {
-            auto setup{setups::oxidation(Kinetics{2_Hz, 3_Hz, 10_Hz}, setups::square(2400_pm, 400_pm))};
+            auto setup{setup::oxidation(Kinetics{2_Hz, 3_Hz, 10_Hz}, setup::square(2400_pm, 400_pm))};
             Simulation simulation{setup};
             auto const& state{simulation.microstate()};
             ut::expect(state.size() == std::size_t{36});
@@ -421,7 +421,7 @@ namespace
                 ut::expect(site.max_neighbors() == std::size_t{4});
             // One CO slot per site and two undirected O2 pairs per site.
             ut::expect(simulation.rate_tree().rate_sum() == state.size() * 8_Hz);
-            auto plan{analysis::plans::basic({})};
+            auto plan{analysis::plan::basic({})};
             plan.add<simulation::limit::Steps>().set_limit(100);
             simulation.run(plan);
             ut::expect(simulation.step() > 0u);
@@ -430,7 +430,7 @@ namespace
         };
 
         "elementary events change the intended sites"_test = [] {
-            auto setup{setups::oxidation()};
+            auto setup{setup::oxidation()};
             simulation::RNG rng;
             auto state{setup.create_microstate(rng)};
             auto const source{state.site(0)};
@@ -455,7 +455,7 @@ namespace
         };
 
         "schematic contains all predefined species without a simulation"_test = [] {
-            auto const state{schematics::species()};
+            auto const state{schematic::species()};
             ut::expect(state.species_table().size() == std::size_t{10});
             for (SpeciesId id{1}; id <= state.species_table().size(); ++id)
                 ut::expect(state.count(id) > std::size_t{0});
@@ -466,7 +466,7 @@ namespace
 
 namespace
 {
-    using namespace studies::catalysis;
+    using namespace study::catalysis;
     static_assert(process::OxygenAdsorption::symmetric);
     static_assert(not process::CO2Adsorption::symmetric);
     static_assert(process::OxygenAdsorption::population_change(oxygen) == 2);

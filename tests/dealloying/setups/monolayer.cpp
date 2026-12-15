@@ -12,11 +12,11 @@ using physics::quantity::Length;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    namespace setups = studies::dealloying::setups;
+    namespace setup = study::dealloying::setup;
 
     ut::suite<"dealloying.monolayer"> monolayer_tests = [] {
         "minimal slab retains a complete mobile neighbor shell"_test = [] {
@@ -31,11 +31,11 @@ namespace
             {
                 auto const orientation{ orientations[i] };
                 simulation::RNG rng{ simulation::Seed{1,2,3,4,5,6,7,8} };
-                auto full{ setups::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create_microstate(rng) };
-                auto empty{ setups::monolayer(chemistry::Composition{none}, 4_nm, orientation).create_microstate(rng) };
+                auto full{ setup::monolayer(chemistry::Composition{Au}, 4_nm, orientation).create_microstate(rng) };
+                auto empty{ setup::monolayer(chemistry::Composition{none}, 4_nm, orientation).create_microstate(rng) };
                 ut::expect(full.geometry().periodic_boundaries() == (math::Axis::x | math::Axis::y));
                 ut::expect(full.geometry().orientation() == orientation);
-                const auto spacing{setups::monolayer_spacing(orientation)};
+                const auto spacing{setup::monolayer_spacing(orientation)};
                 static_assert(std::same_as<std::remove_cvref_t<decltype(spacing)>, Length>);
                 const auto height{(2*supporting_planes[i]+1)*spacing};
                 ut::expect(physics::is_close(full.geometry().shape().parameters().z(), height, 1_fm, 0.0));
@@ -48,7 +48,7 @@ namespace
                 for (std::size_t j{}; j < full.sites().size(); ++j)
                 {
                     auto const& site{full.site(static_cast<lattice::Index>(j))};
-                    const bool mobile_site{setups::is_monolayer_site(site, spacing)};
+                    const bool mobile_site{setup::is_monolayer_site(site, spacing)};
                     const auto z{ site.position().z() };
                     if (mobile_site)
                     {
@@ -92,16 +92,16 @@ namespace
             };
             const TestSite lower{ box.position({ 0.5, 0.5, 0. }) };
             const TestSite upper{ box.position({ 0.5, 0.5, 1. }) };
-            ut::expect(setups::is_monolayer_site(lower, spacing));
-            ut::expect(not setups::is_monolayer_site(upper, spacing));
+            ut::expect(setup::is_monolayer_site(lower, spacing));
+            ut::expect(not setup::is_monolayer_site(upper, spacing));
         };
 
         "invalid monolayer parameters are rejected"_test = [] {
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)setups::monolayer(chemistry::Composition{}, 0_nm);
+                (void)setup::monolayer(chemistry::Composition{}, 0_nm);
             }));
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::monolayer(chemistry::Composition{chemistry::Element::Au},
+                (void)setup::monolayer(chemistry::Composition{chemistry::Element::Au},
                     4_nm, {0,0,0});
             }));
         };

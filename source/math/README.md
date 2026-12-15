@@ -51,7 +51,7 @@ The math library is deliberately independent of the physics library. Nevertheles
 using math::Vector;
 using math::Matrix;
 using namespace physics::quantity;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 constexpr Vector<3, Length> a{ 3_nm, 4_nm, 0_nm };
 constexpr auto distance = a.norm();         // Length: 5 nm

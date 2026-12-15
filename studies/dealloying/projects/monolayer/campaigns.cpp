@@ -11,10 +11,10 @@
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 using microstate::format::XYZ;
 
-namespace studies::dealloying::projects::monolayer
+namespace study::dealloying::project::monolayer
 {
     namespace
     {
@@ -29,13 +29,13 @@ namespace studies::dealloying::projects::monolayer
             const auto composition = gas
                 ? chemistry::Composition{ { Au, x0 } }
                 : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-            auto initial{ setups::monolayer(composition, side, surface_orientation) };
+            auto initial{ setup::monolayer(composition, side, surface_orientation) };
             setup.geometry.emplace(*initial.geometry);
             setup.initialize = std::move(initial.initialize);
             setup.initializer_geometry_storage = initial.initializer_geometry_storage;
             setup.model.kinetics().set(kinetics::rate_law::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
-            const auto spacing{ setups::monolayer_spacing(surface_orientation) };
+            const auto spacing{ setup::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };
             dissolution.max_coordination = 9;
             dissolution.spacing = spacing;
@@ -53,9 +53,9 @@ namespace studies::dealloying::projects::monolayer
             campaign.replicate_count = 1;
             campaign.analysis_plan = [](std::filesystem::path const& path) {
                 AnalysisPlan plan;
-                plan.add<kmc::observers::Settings>(path);
-                plan.add<kmc::observers::RateClasses>(path);
-                plan.add<kmc::observers::Time>(path);
+                plan.add<kmc::observer::Settings>(path);
+                plan.add<kmc::observer::RateClasses>(path);
+                plan.add<kmc::observer::Time>(path);
                 plan.add<simulation::Performance>(path);
                 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
                 plan.set({1000,1.5});

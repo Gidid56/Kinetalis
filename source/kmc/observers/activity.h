@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     // Integrate class intensities against the common attempt and residence-time
     // factors. Constant intensities are integrated lazily between changes.

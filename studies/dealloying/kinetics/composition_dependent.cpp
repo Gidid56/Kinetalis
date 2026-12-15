@@ -4,15 +4,15 @@
 
 #include <algorithm>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
 using chemistry::Element;
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 
-namespace studies::dealloying::kinetics::composition_dependent
+namespace study::dealloying::kinetics::composition_dependent
 {
     using enum chemistry::Element;
 
@@ -79,7 +79,7 @@ CompositionDependent::CompositionDependent()
     // Calibrate the all-Ag, ninefold coordinated dissolution rate to the
     // LinearBondBreaking v0.6.1 reference (0.15 eV per bond, alpha = 1).
     // The z=0 offset only changes the dissolution reference, not diffusion.
-    using physics::constant::symbols::e;
+    using physics::constant::symbol::e;
     constexpr int coordination{ 9 };
     auto parameters{ electrochemical_parameters() };
     const auto old_barrier{ coordination * 0.15_eV };

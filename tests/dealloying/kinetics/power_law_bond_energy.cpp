@@ -12,12 +12,12 @@ using physics::quantity::Energy;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
     using namespace kmc;
-    namespace kinetics = studies::dealloying::kinetics;
+    namespace kinetics = study::dealloying::kinetics;
     using enum chemistry::Element;
 
     using Descriptor = kinetics::PowerLawBondEnergy::Descriptor;
@@ -38,40 +38,40 @@ namespace
             static_assert(kinetics::PowerLawBondEnergy::diffusion_transition_state_coordination == 2.0);
 
             for (auto element : { Ag, Au, Cu })
-                for (auto n : { studies::dealloying::Coordination{0}, studies::dealloying::Coordination{1}, studies::dealloying::Coordination{2} })
+                for (auto n : { study::dealloying::Coordination{0}, study::dealloying::Coordination{1}, study::dealloying::Coordination{2} })
                     expect_energy(model.lattice_energy_barrier(
-                        { studies::dealloying::Event::diffusion, element, n }), Energy{ 0_eV });
+                        { study::dealloying::Event::diffusion, element, n }), Energy{ 0_eV });
 
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
+                { study::dealloying::Event::diffusion, Ag, 6 }), Energy{ 0.7362505481644082_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
+                { study::dealloying::Event::diffusion, Ag, 9 }), Energy{ 1.0803778230589547_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
+                { study::dealloying::Event::diffusion, Au, 6 }), Energy{ 0.6795864568475839_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
+                { study::dealloying::Event::diffusion, Au, 9 }), Energy{ 0.9814613961596104_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
+                { study::dealloying::Event::diffusion, Cu, 6 }), Energy{ 0.6895234201021916_eV });
         };
 
         "dissolution retains the full lattice binding energy"_test = [] {
             kinetics::PowerLawBondEnergy model;
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::dissolution, Ag, 0 }), Energy{ 0_eV });
+                { study::dealloying::Event::dissolution, Ag, 0 }), Energy{ 0_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
+                { study::dealloying::Event::dissolution, Ag, 9 }), Energy{ 2.8280405915212112_eV });
             expect_energy(model.lattice_energy_barrier(
-                { studies::dealloying::Event::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
+                { study::dealloying::Event::dissolution, Au, 9 }), Energy{ 3.13154786008453_eV });
         };
 
         "diffusion rates use the nTS=2 barrier"_test = [] {
             kinetics::PowerLawBondEnergy model;
             model.set_temperature(300_K).set_potential(0.85_V);
 
-            expect_rate(model.rate({ studies::dealloying::Event::diffusion, Au, 6 }),
-                physics::equations::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
-            expect_rate(model.rate({ studies::dealloying::Event::diffusion, Ag, 1 }),
-                physics::equations::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
+            expect_rate(model.rate({ study::dealloying::Event::diffusion, Au, 6 }),
+                physics::equation::kinetics::tst_rate(Energy{ 0.6795864568475839_eV }, 300_K));
+            expect_rate(model.rate({ study::dealloying::Event::diffusion, Ag, 1 }),
+                physics::equation::kinetics::tst_rate(Energy{ 0_eV }, 300_K));
         };
 
         "electrochemical parameters are independent of bond parameters"_test = [] {
@@ -109,8 +109,8 @@ namespace
                 {
                     old_model.set_temperature(temperature).set_potential(potential);
                     new_model.set_temperature(temperature).set_potential(potential);
-                    expect_rate(new_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }),
-                        old_model.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
+                    expect_rate(new_model.rate({ study::dealloying::Event::dissolution, Ag, 9 }),
+                        old_model.rate({ study::dealloying::Event::dissolution, Ag, 9 }));
                 }
 
             ut::expect(new_model.settings().find("Diffusion TS coordination = 2") !=

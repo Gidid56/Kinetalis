@@ -8,14 +8,14 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
 
-using namespace physics::unit::literals;
-using namespace studies::magnetism;
+using namespace physics::unit::literal;
+using namespace study::magnetism;
 using SpinModel = model::Ising;
 
-auto setup = setups::random(SpinModel{300_K,
+auto setup = setup::random(SpinModel{300_K,
     hamiltonian::Exchange{energy_parameter::ferromagnetic}});
 Simulation<SpinModel> sim{setup};
-auto plan = analysis::plans::statistics<SpinModel>("results");
+auto plan = analysis::plan::statistics<SpinModel>("results");
 plan.add<simulation::limit::Attempts>().set_limit(100000);
 plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
     .set_resolution({1000, 1.0});
@@ -40,8 +40,8 @@ The model owns the external field alongside temperature. `MagneticField` specifi
 #include "magnetism/hamiltonian/classical.h"
 #include "magnetism/model.h"
 
-using namespace studies::magnetism;
-using namespace physics::unit::literals;
+using namespace study::magnetism;
+using namespace physics::unit::literal;
 using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
 SpinModel model{300_K};
@@ -53,7 +53,7 @@ Ising spins are embedded along z (DMI vanishes); XY spins are embedded in the xy
 
 ## Setups and analysis plans
 
-The study exposes `model::Ising`, `model::XY` and `model::Heisenberg` aliases for the default exchange Hamiltonian, along with model-typed `Setup`, `Simulation`, `AnalysisPlan` and `Campaign` aliases. The [setup factories](setups/setups.h) provide random and aligned initial states for arbitrary lattice specifications; `setups::fcc()` supplies a periodic cubic FCC default. Aligned states may specify a spin direction or use the microstate's default orientation.
+The study exposes `model::Ising`, `model::XY` and `model::Heisenberg` aliases for the default exchange Hamiltonian, along with model-typed `Setup`, `Simulation`, `AnalysisPlan` and `Campaign` aliases. The [setup factories](setups/setups.h) provide random and aligned initial states for arbitrary lattice specifications; `setup::fcc()` supplies a periodic cubic FCC default. Aligned states may specify a spin direction or use the microstate's default orientation.
 
 The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance, energy, acceptance) and `statistics<Model>(path)` (also magnetization). They do not impose a stopping criterion or record full configurations unless the caller adds those observers.
 
@@ -61,4 +61,4 @@ The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance
 
 Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses a 20 nm periodic FCC system with randomized spins at 50 K, the named chiral parameter set (10 meV exchange, 1 meV anisotropy, 2 meV DMI) and a 1 T field along +z.
 
-For a custom study, include `magnetism/viewer.h` and construct `studies::magnetism::Viewer<Model>`. The model type can be deduced from the plan factory, so `Viewer window{setup, analysis::plans::statistics<SpinModel>};` suffices. Its `(setup, plan_factory, options)` constructor is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.
+For a custom study, include `magnetism/viewer.h` and construct `study::magnetism::Viewer<Model>`. The model type can be deduced from the plan factory, so `Viewer window{setup, analysis::plan::statistics<SpinModel>};` suffices. Its `(setup, plan_factory, options)` constructor is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.

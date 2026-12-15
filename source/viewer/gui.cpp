@@ -17,7 +17,7 @@
 #include "utility/enums.h"
 
 using namespace viewer;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 using namespace lattice;
 using namespace Magnum::GL;
 

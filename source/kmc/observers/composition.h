@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class Composition : public kmc::Observer<Simulation_>
@@ -92,7 +92,7 @@ namespace kmc::observers
 
         Microstate const* crystal_{};
         std::vector<Element> elements_;
-        enums::array<Element, std::size_t> counts_{};
+        enumeration::array<Element, std::size_t> counts_{};
         std::filesystem::path root_;
     };
 }

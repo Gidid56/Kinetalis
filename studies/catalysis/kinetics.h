@@ -7,9 +7,9 @@
 #include <stdexcept>
 #include <utility>
 
-namespace studies::catalysis
+namespace study::catalysis
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     struct ReactionRates
     {
@@ -104,6 +104,6 @@ namespace studies::catalysis
         }
 
     private:
-        enums::array<Descriptor, kmc::Rate> rates_{};
+        enumeration::array<Descriptor, kmc::Rate> rates_{};
     };
 }

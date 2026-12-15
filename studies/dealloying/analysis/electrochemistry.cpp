@@ -8,7 +8,7 @@
 using namespace utility::file;
 using enum utility::file::Type;
 
-using namespace studies::dealloying::analysis;
+using namespace study::dealloying::analysis;
 
 void Electrochemistry::observe_processed(kmc::event::Record const& record)
 {

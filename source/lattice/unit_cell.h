@@ -22,7 +22,7 @@ private:
 
     constexpr UnitCell as_primitive() const
     {
-        return {bravais_, vectors::primitive_transform(centering(bravais_)).dot(vectors())};
+        return {bravais_, vector::primitive_transform(centering(bravais_)).dot(vectors())};
     }
 
 public:
@@ -40,7 +40,7 @@ public:
     static constexpr UnitCell conventional(Parameters const& parameters, Angles const& angles)
     {
         return { bravais,
-            vectors::conventional::triclinic(angles) * parameters,
+            vector::conventional::triclinic(angles) * parameters,
             sites(centering(bravais)) };
     }
 
@@ -49,7 +49,7 @@ public:
     static constexpr UnitCell conventional(Parameters const& parameters, Angle angle)
     {
         return { bravais,
-            vectors::conventional::monoclinic(angle) * parameters,
+            vector::conventional::monoclinic(angle) * parameters,
             sites(centering(bravais)) };
     }
 
@@ -95,7 +95,7 @@ public:
     static constexpr UnitCell conventional(Parameter parameter, Angle angle)
     {
         return { bravais,
-            vectors::conventional::rhombohedral(angle) * parameter,
+            vector::conventional::rhombohedral(angle) * parameter,
             sites(centering(bravais)) };
     }
 
@@ -104,7 +104,7 @@ public:
     static constexpr UnitCell conventional(math::Vector<2, Parameter> const& parameters)
     {
         return { bravais,
-            vectors::conventional::hexagonal * Parameters{ parameters.x(), parameters.x(), parameters.y() },
+            vector::conventional::hexagonal * Parameters{ parameters.x(), parameters.x(), parameters.y() },
             sites(centering(bravais)) };
     }
 
@@ -125,7 +125,7 @@ public:
     static constexpr UnitCell hcp(Parameter parameter)
     {
         return { Bravais::hP,
-            vectors::conventional::hexagonal * parameters::hcp * parameter,
+            vector::conventional::hexagonal * lattice::parameter::hcp * parameter,
             Sites{ site::origin, site::hcp } };
     }
 

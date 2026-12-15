@@ -1,9 +1,9 @@
 #pragma once
 #include "physics/literals.h"
 
-namespace studies::magnetism
+namespace study::magnetism
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     struct EnergyParameter
     {

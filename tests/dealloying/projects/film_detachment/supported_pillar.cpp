@@ -6,11 +6,11 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    namespace thin_film = studies::dealloying::projects::film_detachment;
+    namespace thin_film = study::dealloying::project::film_detachment;
 
     ut::suite<"dealloying.thin_film.supported_pillar"> pillar_tests = [] {
         "supported pillar has an Au base, finite shaft, cap and vacuum"_test = [] {

@@ -17,7 +17,7 @@ The union of endpoint nearest-neighbor shells has 18 spectator sites. A canonica
 ~~~cpp
 #include "dealloying/kinetics/gtc/path_cache.h"
 
-using namespace studies::dealloying::kinetics::gtc;
+using namespace study::dealloying::kinetics::gtc;
 
 std::uint32_t mask = 0; // illustrative empty environment
 auto final_neighbors = final_coordination(mask);
@@ -35,9 +35,9 @@ A shared lazy cache stores geometric saddle coordination for encountered pattern
 #include "dealloying/kinetics/gtc/gtc.h"
 
 using GtcModel = kmc::Model<
-    studies::dealloying::kinetics::gtc::GTC::Microstate,
-    studies::dealloying::kinetics::gtc::GTC,
-    studies::dealloying::Processes>;
+    study::dealloying::kinetics::gtc::GTC::Microstate,
+    study::dealloying::kinetics::gtc::GTC,
+    study::dealloying::Processes>;
 
 simulation::Setup<GtcModel> setup;
 ~~~

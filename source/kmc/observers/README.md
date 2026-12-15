@@ -21,10 +21,10 @@ The KMC observers bind measurements to continuous-time event selection and accep
 #include "kmc/observers/surface.h"
 #include "kmc/observers/kinetic_statistics.h"
 
-using Simulation = studies::dealloying::Simulation;
+using Simulation = study::dealloying::Simulation;
 simulation::AnalysisPlan<Simulation> plan;
-plan.add<kmc::observers::Surface>("results");
-plan.add<kmc::observers::KineticStatistics>("results");
+plan.add<kmc::observer::Surface>("results");
+plan.add<kmc::observer::KineticStatistics>("results");
 ~~~
 
 Structural observers initialize their atomic measurement state once and update affected sites before and after accepted events. The observer owns its measurement state and update algorithm directly. Surface and site-population updates retain the single-occupied-site transition assumption. Physical residence-time accumulation belongs to KMC.

@@ -11,7 +11,7 @@
 
 #include <concepts>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class RateClasses : public kmc::Observer<Simulation_>

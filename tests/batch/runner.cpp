@@ -14,7 +14,7 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
@@ -65,8 +65,8 @@ namespace
                 ut::expect(base.setup_name(0) == "setup, 0");
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-                    plan.add<kmc::observers::Settings>(path);
-                    plan.add<kmc::observers::Time>(path);
+                    plan.add<kmc::observer::Settings>(path);
+                    plan.add<kmc::observer::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
                 };
@@ -141,7 +141,7 @@ namespace
                 }
                 campaign.analysis_plan = [](std::filesystem::path const& path) {
                     simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-                    plan.add<kmc::observers::Time>(path);
+                    plan.add<kmc::observer::Time>(path);
                     plan.add<StopWithoutStepping>(false);
                     return plan;
                 };

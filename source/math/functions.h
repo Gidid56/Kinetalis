@@ -118,7 +118,7 @@ namespace math
         }
     }
 
-    inline namespace functions
+    inline namespace function
     {
         template <std::floating_point Left_, std::floating_point Right_ = Left_>
         constexpr auto default_relative_tolerance()

@@ -4,16 +4,16 @@
 #include "dealloying/model.h"
 #include "dealloying/setups/setups.h"
 
-namespace studies::dealloying::projects::monolayer
+namespace study::dealloying::project::monolayer
 {
     struct Dissolution : process::Dissolution
     {
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
-        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return setups::is_monolayer_site(site, spacing) and
+            return setup::is_monolayer_site(site, spacing) and
                 process::Dissolution::is_candidate(site);
         }
 
@@ -26,17 +26,17 @@ namespace studies::dealloying::projects::monolayer
     struct Diffusion : process::Diffusion
     {
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
-        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
+        Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return setups::is_monolayer_site(site, spacing) and
+            return setup::is_monolayer_site(site, spacing) and
                 process::Diffusion::is_candidate(site);
         }
 
         bool is_candidate(kmc::event::Location const& location, microstate::IsElementMicrostate auto const& crystal) const
         {
-            return setups::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
+            return setup::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
                 process::Diffusion::is_candidate(location, crystal);
         }
 

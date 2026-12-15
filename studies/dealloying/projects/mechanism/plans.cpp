@@ -13,13 +13,13 @@
 #include "kmc/observers/grouped_kinetic_activity.h"
 #include "kmc/observers/site_population.h"
 
-namespace studies::dealloying::projects::mechanism::plans
+namespace study::dealloying::project::mechanism::plan
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     AnalysisPlan regime_outcome(std::filesystem::path const& path)
     {
-        AnalysisPlan plan = analysis::plans::basic(path);
+        AnalysisPlan plan = analysis::plan::basic(path);
 
         plan.add<simulation::limit::Runtime>().set_limit(24_h).set_poll_interval(1024);
 
@@ -60,7 +60,7 @@ namespace studies::dealloying::projects::mechanism::plans
         auto& extent{ plan.add<analysis::PoreExtent>(path) };
 
         using enum kmc::event::Outcome;
-        plan.add<kmc::observers::KineticStatistics>(path)
+        plan.add<kmc::observer::KineticStatistics>(path)
             .set_outcomes({ active, accepted })
             .set(extent.resolution());
 
@@ -76,12 +76,12 @@ namespace studies::dealloying::projects::mechanism::plans
 
         // Detailed morphology histories are explicitly selected for this study.
         plan.add<analysis::Phases>(path).set(regime.resolution());
-        plan.add<kmc::observers::Surface>(path).set(regime.resolution());
+        plan.add<kmc::observer::Surface>(path).set(regime.resolution());
         plan.add<analysis::EventFlux>(path).set(regime.resolution());
 
         // Group kinetic-class activity without scanning all environments at each event.
-        plan.add<kmc::observers::GroupedKineticActivity>(path);
-        plan.add<kmc::observers::SitePopulation>(path)
+        plan.add<kmc::observer::GroupedKineticActivity>(path);
+        plan.add<kmc::observer::SitePopulation>(path)
             .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

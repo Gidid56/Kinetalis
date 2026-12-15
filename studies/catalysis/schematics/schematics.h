@@ -1,7 +1,7 @@
 #pragma once
 #include "microstate/molecule/molecules.h"
 
-namespace studies::catalysis::schematics
+namespace study::catalysis::schematic
 {
     microstate::Molecules species();
 }

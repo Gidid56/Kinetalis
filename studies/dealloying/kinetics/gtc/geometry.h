@@ -2,7 +2,7 @@
 #include "lattice/types.h"
 #include <span>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     inline constexpr double default_distance_width{1.0 / 6.0};
 

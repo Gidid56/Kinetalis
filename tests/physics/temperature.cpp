@@ -13,7 +13,7 @@ namespace
 {
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     template <class Left_, class Right_>
     concept IsAddable = requires(Left_ left, Right_ right) { left + right; };

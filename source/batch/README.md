@@ -12,13 +12,13 @@ The [dealloying study](../../studies/dealloying/) supplies ready-to-run campaign
 #include "batch/runner.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 
-namespace dealloying = studies::dealloying;
+namespace dealloying = study::dealloying;
 
 // Inside a function:
 batch::Runner runner{ "results", 8 };
 
 bool successful = runner.run<dealloying::Simulation>(
-    dealloying::projects::mechanism::critical_potential_vs_composition);
+    dealloying::project::mechanism::critical_potential_vs_composition);
 ~~~
 
 Predefined research campaigns may contain many long-running simulations. The [batch application](../../apps/batch/README.md) provides a command-line entry point and instructions for execution on workstations and HPC systems.
@@ -34,18 +34,18 @@ A campaign combines physical setups with a common analysis-plan factory, replica
 #include "dealloying/analysis/plans.h"
 #include "simulation/limit.h"
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 auto make_campaign = [] {
     dealloying::Campaign campaign;
     campaign.name = "composition-scan";
     campaign.replicate_count = 4;
     campaign.setups = {
-        dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm),
-        dealloying::setups::internal_cavity(0.20, 0.85_V, 300_K, 5_nm),
+        dealloying::setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm),
+        dealloying::setup::internal_cavity(0.20, 0.85_V, 300_K, 5_nm),
     };
     campaign.analysis_plan = [](std::filesystem::path const& path) {
-        auto plan = dealloying::analysis::plans::basic(path);
+        auto plan = dealloying::analysis::plan::basic(path);
         plan.add<simulation::limit::Steps>().set_limit(1000);
         return plan;
     };

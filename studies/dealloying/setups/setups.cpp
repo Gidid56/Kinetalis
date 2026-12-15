@@ -7,9 +7,9 @@
 #include <numeric>
 #include <stdexcept>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
-namespace studies::dealloying::setups
+namespace study::dealloying::setup
 {
     using namespace lattice;
 

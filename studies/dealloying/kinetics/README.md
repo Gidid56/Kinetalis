@@ -15,8 +15,8 @@ Dissolution lowers the lattice barrier by $\alpha e(E-E_0)$; diffusion is potent
 ~~~cpp
 #include "dealloying/kinetics/linear_bond_breaking.h"
 
-using namespace studies::dealloying::kinetics;
-using namespace physics::unit::literals;
+using namespace study::dealloying::kinetics;
+using namespace physics::unit::literal;
 
 LinearBondBreaking law;
 law.set_temperature(300_K)
@@ -47,7 +47,7 @@ The default ideal-alloy baseline uses $B=nb$ with $b=0.15$ eV. Evaluate individu
 
 ~~~cpp
 LinearBondBreaking::Descriptor descriptor{
-    studies::dealloying::Event::dissolution,
+    study::dealloying::Event::dissolution,
     chemistry::Element::Ag,
     9
 };
@@ -76,9 +76,9 @@ This multiplies the selected linear-model rate class by two, providing a control
 #include "dealloying/kinetics/power_law_bond_energy.h"
 
 using AlternativeModel = kmc::Model<
-    studies::dealloying::kinetics::PowerLawBondEnergy::Microstate,
-    studies::dealloying::kinetics::PowerLawBondEnergy,
-    studies::dealloying::Processes>;
+    study::dealloying::kinetics::PowerLawBondEnergy::Microstate,
+    study::dealloying::kinetics::PowerLawBondEnergy,
+    study::dealloying::Processes>;
 ~~~
 
 Construct a matching setup with a geometry specification, physical initializer and model parameters. The default setup factories use LinearBondBreaking; select the calibration and observers appropriate to the chosen model.

@@ -10,16 +10,16 @@
 #include "simulation/limit.h"
 #include <utility>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     namespace
     {
-        inline std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> modulation_descriptors()
+        inline std::vector<study::dealloying::kinetics::LinearBondBreaking::Descriptor> modulation_descriptors()
         {
-            std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
+            std::vector<study::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
 
             for (Coordination coordination{ 7 }; coordination <= 10; ++coordination)
                 descriptors.emplace_back(Event::dissolution, chemistry::Element::Ag, coordination);
@@ -90,7 +90,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.replicate_count = 1;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
         campaign.setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, { 0.10 });
-        campaign.analysis_plan = plans::geometry;
+        campaign.analysis_plan = plan::geometry;
 
         return campaign;
     }
@@ -107,7 +107,7 @@ namespace studies::dealloying::projects::mechanism
             { -40_mV, 0_mV, 40_mV },
             { 0.10, 0.15, 0.20 },
             { 300_K });
-        campaign.analysis_plan = plans::pore_growth;
+        campaign.analysis_plan = plan::pore_growth;
 
         return campaign;
     }
@@ -123,7 +123,7 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::passivation,
             { -40_mV, -20_mV, -10_mV },
             { 0.07, 0.10, 0.15, 0.20, 0.30 });
-        campaign.analysis_plan = plans::amplitude_profiles;
+        campaign.analysis_plan = plan::amplitude_profiles;
 
         return campaign;
     }
@@ -139,7 +139,7 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::passivation,
             subcritical_overpotentials,
             full_composition_range);
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }
@@ -158,7 +158,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
         campaign.setups = std::move(setups);
         campaign.analysis_plan = [](std::filesystem::path const& path) {
-            auto plan{ plans::regime_outcome(path) };
+            auto plan{ plan::regime_outcome(path) };
             plan.get<simulation::limit::Runtime>().set_limit(8_h);
             return plan;
         };
@@ -177,7 +177,7 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::bifurcation,
             critical_overpotential_range,
             full_composition_range);
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }
@@ -194,7 +194,7 @@ namespace studies::dealloying::projects::mechanism
             critical_overpotential_range,
             { 0.10 },
             temperature_range);
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }
@@ -208,7 +208,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.postprocessor = dealloying::postprocess::summarize_surface_excess;
         campaign.setups =
             internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 0.07 });
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }
@@ -271,7 +271,7 @@ namespace studies::dealloying::projects::mechanism
         campaign.replicate_count = 20;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
         campaign.setups = modulation_scan();
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }
@@ -287,7 +287,7 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::passivation,
             { 5_mV },
             { 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 });
-        campaign.analysis_plan = plans::regime_outcome;
+        campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
     }

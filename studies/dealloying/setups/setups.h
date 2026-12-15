@@ -7,7 +7,7 @@
 #include <numbers>
 #include <optional>
 
-namespace studies::dealloying::setups
+namespace study::dealloying::setup
 {
     using Elements = microstate::Elements<>;
     using FillFunction = std::function<void(Elements&, simulation::RNG&)>;

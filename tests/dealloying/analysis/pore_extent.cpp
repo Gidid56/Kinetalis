@@ -12,7 +12,7 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
@@ -21,8 +21,8 @@ namespace
 
     ut::suite<"dealloying.pore_extent"> tests = [] {
         "pore extent measures directional support and permanently invalidates at a periodic face"_test = [] {
-            using studies::dealloying::analysis::PoreExtent;
-            using Model = studies::dealloying::Model;
+            using study::dealloying::analysis::PoreExtent;
+            using Model = study::dealloying::Model;
             simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
             setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
@@ -40,7 +40,7 @@ namespace
             PoreExtent extent;
             // Invoke the observer hooks without stepping the simulation.
             // The manually modified lattice is never used for KMC event selection.
-            kmc::Observer<studies::dealloying::Simulation>& observer{ extent };
+            kmc::Observer<study::dealloying::Simulation>& observer{ extent };
             observer.initialize(simulation);
             observer.snapshot(simulation);
             ut::expect(extent.last_data().valid);

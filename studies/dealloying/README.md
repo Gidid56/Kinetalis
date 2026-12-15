@@ -14,13 +14,13 @@ The default model represents Ag–Au alloys on a fixed FCC lattice. Ag dissolves
 #include "kmc/simulation.h"
 #include "simulation/limit.h"
 
-using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace physics::unit::literal;
+using namespace study::dealloying;
 
-auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
+auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
 kmc::Simulation<Model> simulation{ setup };
 
-auto plan = analysis::plans::statistics("results");
+auto plan = analysis::plan::statistics("results");
 plan.add<simulation::limit::Steps>().set_limit(1000);
 simulation.run(plan);
 ~~~
@@ -53,9 +53,9 @@ The default linear bond-breaking model can be complemented by composition-depend
 ## 2. Reusable geometries and configurations
 
 ~~~cpp
-auto cavity = setups::internal_cavity(0.10, 0.85_V);
-auto film = setups::thin_film(0.25, 0.90_V);
-auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 8_nm);
+auto cavity = setup::internal_cavity(0.10, 0.85_V);
+auto film = setup::thin_film(0.25, 0.90_V);
+auto particle = setup::nanoparticle(0.25, 0.98_V, 300_K, 8_nm);
 ~~~
 
 Geometry, physical initialization and kinetics are separate. The setup factories bundle a geometry specification, a seeded physical initializer and a model. Microstate factories return setups whose physical state can also be realized independently of a simulation with `create_microstate(rng)`. The cavity and particle factories use the Erlebacher rate convention; the general film factory uses TST. Compare potentials within their respective conventions and calibrations.
@@ -85,10 +85,10 @@ The study focuses on atomistic dissolution and surface diffusion. Internal-pore 
 
 ## Code organization
 
-Study namespaces follow the directory structure under `studies::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics and postprocess. The root `viewer.h` supplies the typed viewer alias, and `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
+Study namespaces follow the directory structure under `study::dealloying`: setups, kinetics (including GTC), analysis (including plans), projects, schematics and postprocess. The root `viewer.h` supplies the typed viewer alias, and `model.h` defines the model aliases, `process.h` defines the processes, and descriptor-format specializations are defined in `kmc::observers`, the namespace of their primary template. Non-template factories, analysis plans and postprocessors are implemented in source files with public declarations and defaults in their headers. Alternative kinetic models must be included explicitly by their consumers. Investigation-specific calibration and sizing functions remain local to their projects.
 
 For geometry and initialization details, see [setups](setups/README.md); for model-dependent criteria and their limitations, see [analysis](analysis/README.md).
 
 ## Interactive visualization
 
-Include `dealloying/viewer.h` to use the typed `studies::dealloying::Viewer` alias. Construct it with the setup and analysis-plan factory, optionally supplying visualization options as a third argument. The viewer uses the generic atomic KMC adapter. Highlight atoms while paused to inspect eligible process locations and transition paths; set `.physical = false` for scientific observables only or `.trajectory_limit = 0` to disable replay. See the [viewer guide](../../source/viewer/README.md).
+Include `dealloying/viewer.h` to use the typed `study::dealloying::Viewer` alias. Construct it with the setup and analysis-plan factory, optionally supplying visualization options as a third argument. The viewer uses the generic atomic KMC adapter. Highlight atoms while paused to inspect eligible process locations and transition paths; set `.physical = false` for scientific observables only or `.trajectory_limit = 0` to disable replay. See the [viewer guide](../../source/viewer/README.md).

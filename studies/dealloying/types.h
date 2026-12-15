@@ -4,7 +4,7 @@
 #include "physics/quantities.h"
 #include "physics/literals.h"
 
-namespace studies::dealloying
+namespace study::dealloying
 {
     namespace analysis
     {
@@ -25,6 +25,6 @@ namespace studies::dealloying
     using physics::Fraction;
     using physics::Ratio;
     using physics::Factor;
-    using namespace physics::unit::literals;
-    using namespace physics::literals;
+    using namespace physics::unit::literal;
+    using namespace physics::literal;
 }

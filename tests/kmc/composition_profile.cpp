@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include "physics/physics.h"
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -15,11 +15,11 @@ namespace
 {
     using namespace test::simulation_fixture;
 
-    void check_profile(kmc::observers::CompositionProfile<TestSimulation> const& profile,
+    void check_profile(kmc::observer::CompositionProfile<TestSimulation> const& profile,
         TestSimulation const& simulation, math::Axis axis)
     {
         using Element = chemistry::Element;
-        static_assert(std::same_as<decltype(kmc::observers::CompositionProfile<TestSimulation>::Layer::position), physics::quantity::Position>);
+        static_assert(std::same_as<decltype(kmc::observer::CompositionProfile<TestSimulation>::Layer::position), physics::quantity::Position>);
         std::size_t total{};
         for (auto const& layer : profile.layers())
         {
@@ -46,9 +46,9 @@ namespace
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             auto setup{make_setup()};
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            auto& x{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
-            auto& y{ plan.add<kmc::observers::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
-            auto& z{ plan.add<kmc::observers::CompositionProfile>() };
+            auto& x{ plan.add<kmc::observer::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
+            auto& y{ plan.add<kmc::observer::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
+            auto& z{ plan.add<kmc::observer::CompositionProfile>() };
             plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             setup.prepare_geometry(plan);
@@ -79,7 +79,7 @@ namespace
             setup.model.processes().get<ClusterRule>().min_target_coordination = 0;
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            auto& profile{ plan.add<kmc::observers::CompositionProfile>() };
+            auto& profile{ plan.add<kmc::observer::CompositionProfile>() };
             plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             setup.prepare_geometry(plan);
@@ -93,7 +93,7 @@ namespace
 
         "non-Cartesian profile directions are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                kmc::observers::CompositionProfile<TestSimulation> profile;
+                kmc::observer::CompositionProfile<TestSimulation> profile;
                 profile.set_axis(math::Axis::x | math::Axis::y);
             }));
         };

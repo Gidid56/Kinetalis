@@ -10,10 +10,10 @@
 #include "microstate/recorder.h"
 #include <cmath>
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 using microstate::format::XYZ;
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     namespace
     {
@@ -22,8 +22,8 @@ namespace studies::dealloying::projects::film_detachment
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             // Bounds use the rounded cell dimensions, not nominal dimensions.
-            auto setup{ setups::thin_film(0.25, side, height, base, {1,1,1},
-                [=](setups::Elements& lattice, simulation::RNG& rng) {
+            auto setup{ setup::thin_film(0.25, side, height, base, {1,1,1},
+                [=](setup::Elements& lattice, simulation::RNG& rng) {
                     const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                     const auto substrate{ base };
                     const auto bottom{ substrate - half_height };
@@ -62,8 +62,8 @@ namespace studies::dealloying::projects::film_detachment
             campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
             campaign.replicate_count = replicates;
             campaign.analysis_plan = [=](std::filesystem::path const& path) {
-                auto plan{ analysis::plans::basic(path) };
-                plan.add<kmc::observers::CompositionProfile>(path).set_axis(math::Axis::z)
+                auto plan{ analysis::plan::basic(path) };
+                plan.add<kmc::observer::CompositionProfile>(path).set_axis(math::Axis::z)
                      .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
                 plan.add<analysis::Electrochemistry>(path);
                 plan.add<simulation::limit::Steps>().set_limit(steps);

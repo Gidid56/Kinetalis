@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/model.h"
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     Campaign uniform_film();
     Campaign pillar();

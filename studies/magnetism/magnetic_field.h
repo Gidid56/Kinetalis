@@ -3,7 +3,7 @@
 #include "math/vector.h"
 #include <stdexcept>
 
-namespace studies::magnetism
+namespace study::magnetism
 {
     // Preserve the model's invalid-argument contract for invalid directions.
     inline auto normalized_direction(math::Vector<3, physics::Factor> const& direction)

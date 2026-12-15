@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <optional>
 
-namespace studies::dealloying::kinetics
+namespace study::dealloying::kinetics
 {
     class LinearBondBreaking : public ElectrochemicalInterface
     {

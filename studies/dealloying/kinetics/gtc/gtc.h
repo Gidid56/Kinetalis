@@ -10,7 +10,7 @@
 #include <optional>
 #include <vector>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     // Power-law binding energies with a geometry-dependent diffusion saddle.
     // FCC paths and Gaussian weights are precomputed and cached by the canonical

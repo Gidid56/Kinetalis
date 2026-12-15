@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <limits>
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     constexpr ElectricPotential reference_critical_potential(
         physics::Fraction x0,

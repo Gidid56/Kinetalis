@@ -6,7 +6,7 @@
 #include "viewer/viewer.h"
 #include "viewer/kmc/molecular.h"
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     using ZGBViewer = ::viewer::Application<ZGBSimulation>;
     using RuO2Viewer = ::viewer::Application<RuO2Simulation>;

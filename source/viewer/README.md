@@ -20,18 +20,18 @@ A typed [session](session.h) owns the simulation and its analysis plan. The view
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 
-using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace physics::unit::literal;
+using namespace study::dealloying;
 
-auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-viewer::Application window{setup, analysis::plans::statistics};
+auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K);
+viewer::Application window{setup, analysis::plan::statistics};
 return window.run().exec();
 ~~~
 
 The typed application constructs its simulation and analysis plan at initialization, using the default visualization adapter. Supply adapter options as the third constructor argument to customize visualization:
 
 ~~~cpp
-viewer::Application<Simulation> window{setup, analysis::plans::statistics,
+viewer::Application<Simulation> window{setup, analysis::plan::statistics,
     { .trajectory_limit = 500'000 }};
 ~~~
 

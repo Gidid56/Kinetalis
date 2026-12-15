@@ -46,8 +46,8 @@ for display. Neither the source benchmark input nor its specific y value
 was recovered.
 
 ~~~cpp
-ZGBSimulation sim{setups::zgb(.45, 200)};
-auto plan = analysis::plans::zgb({});
+ZGBSimulation sim{setup::zgb(.45, 200)};
+auto plan = analysis::plan::zgb({});
 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
 sim.run(plan);
 ~~~
@@ -72,10 +72,10 @@ This follows the source script's omission of CO2 readsorption, and is
 not a complete reproduction of the 2014 benchmark's input file.
 
 ~~~cpp
-RuO2Simulation sim{setups::ruo2(
+RuO2Simulation sim{setup::ruo2(
     OxideConditions{.temperature = 600_K, .co_pressure = 20_bar,
         .oxygen_pressure = 1_bar}, 32)};
-auto plan = analysis::plans::ruo2({});
+auto plan = analysis::plan::ruo2({});
 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
 sim.run(plan);
 ~~~
@@ -107,8 +107,8 @@ initial surface. These conditions are a chosen reference case, not the
 unspecified operating point used for Fig. 8 of the kmos publication.
 
 ~~~cpp
-PdOSimulation sim{setups::pdo({}, 32)};
-auto plan = analysis::plans::pdo({});
+PdOSimulation sim{setup::pdo({}, 32)};
+auto plan = analysis::plan::pdo({});
 plan.add<simulation::limit::Steps>().set_limit(1'000'000);
 sim.run(plan);
 ~~~

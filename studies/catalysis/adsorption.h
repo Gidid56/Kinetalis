@@ -7,7 +7,7 @@
 #include "physics/constants.h"
 #include "physics/equations/kinetics.h"
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     // kmos first-model tutorial: independent adsorption sites on Pd(100).
     // delta_g is the adjustable effective free energy in the tutorial.
@@ -40,7 +40,7 @@ namespace studies::catalysis
 
         kmc::Rate adsorption_rate() const
         {
-            return physics::equations::kinetics::impingement_rate(
+            return physics::equation::kinetics::impingement_rate(
                 pressure_, area_, molecular_mass, temperature());
         }
 
@@ -48,12 +48,12 @@ namespace studies::catalysis
         {
             if (pressure_ == 0_Pa)
                 return {};
-            return kmc::Rate{ adsorption_rate() * physics::equations::kinetics::boltzmann_factor(-delta_g_, temperature()) };
+            return kmc::Rate{ adsorption_rate() * physics::equation::kinetics::boltzmann_factor(-delta_g_, temperature()) };
         }
 
         physics::Fraction equilibrium_coverage() const
         {
-            return physics::equations::kinetics::equilibrium_occupation(delta_g_, temperature());
+            return physics::equation::kinetics::equilibrium_occupation(delta_g_, temperature());
         }
 
         kmc::Rate rate(Descriptor descriptor) const

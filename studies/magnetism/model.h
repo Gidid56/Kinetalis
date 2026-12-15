@@ -14,7 +14,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace studies::magnetism
+namespace study::magnetism
 {
     template <class Hamiltonian_, class State_>
     concept IsFieldHamiltonianFor = microstate::IsSpinMicrostate<State_> and

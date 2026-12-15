@@ -13,7 +13,7 @@ Developed as part of Kinetalis, the library is independent of KMC and dealloying
 
 using namespace physics;
 using namespace physics::quantity;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 ~~~
 
 The following examples use these declarations. Include individual equation headers as needed.
@@ -155,11 +155,11 @@ The equation library provides reusable, named and dimensionally checked implemen
 #include "physics/equations/mechanics.h"
 #include "physics/equations/kinetics.h"
 
-constexpr auto volume = equations::sphere::volume(5_nm);
-constexpr auto energy = equations::mechanics::kinetic_energy(
+constexpr auto volume = equation::sphere::volume(5_nm);
+constexpr auto energy = equation::mechanics::kinetic_energy(
     2_kg, 3_m / 1_s);
 
-const auto rate = equations::kinetics::tst_rate(
+const auto rate = equation::kinetics::tst_rate(
     0.85_eV, 300_K);
 ~~~
 

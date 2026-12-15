@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     namespace
     {

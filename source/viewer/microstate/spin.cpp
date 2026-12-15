@@ -14,7 +14,7 @@
 
 using namespace viewer;
 using namespace viewer::spin;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {

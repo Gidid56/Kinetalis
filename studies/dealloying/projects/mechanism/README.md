@@ -29,8 +29,8 @@ The [campaign definitions](campaigns.cpp) specify scans, seeds and replicate cou
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
 #include "dealloying/projects/mechanism/setups.h"
 
-using namespace physics::unit::literals;
-namespace mechanism = studies::dealloying::projects::mechanism;
+using namespace physics::unit::literal;
+namespace mechanism = study::dealloying::project::mechanism;
 
 auto reference = mechanism::reference_critical_potential(0.10, 300_K);
 auto setup = mechanism::internal_cavity(
@@ -66,7 +66,7 @@ The pore-growth plan measures eight directional support distances and synchroniz
 #include "dealloying/projects/mechanism/campaigns.h"
 
 // Given the batch application's configured runner:
-runner.run<studies::dealloying::Simulation>(studies::dealloying::projects::mechanism::pore_growth);
+runner.run<study::dealloying::Simulation>(study::dealloying::project::mechanism::pore_growth);
 ~~~
 
 See [batch usage](../../../../apps/batch/README.md). The spherical geometry scan covers positive radii from 0.5 to 29.5 nm in 0.5 nm increments for particles and cavities. For reproducible studies, record the source revision and associated calibration.

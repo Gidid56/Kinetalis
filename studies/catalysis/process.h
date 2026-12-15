@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     using Microstate = microstate::Molecules;
     using SpeciesId = Microstate::SpeciesId;

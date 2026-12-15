@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     // Effective coordination at the highest-energy point, including the
     // final lattice site. Choose the arc with the largest bottleneck

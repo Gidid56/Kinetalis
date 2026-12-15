@@ -4,7 +4,7 @@
 #include "physics/functions.h"
 #include "physics/quantities.h"
 
-namespace physics::equations
+namespace physics::equation
 {
     using quantity::Area;
     using quantity::Length;

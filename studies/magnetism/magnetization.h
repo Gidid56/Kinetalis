@@ -10,7 +10,7 @@
 #include <format>
 #include <string_view>
 
-namespace studies::magnetism
+namespace study::magnetism
 {
     // Total dimensionless spin, accumulated in double precision.
     // A full scan initializes the analysis session; accepted moves update it locally.

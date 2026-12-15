@@ -21,8 +21,8 @@ The physical setup factories return a `dealloying::Setup` with its geometry and 
 #include "dealloying/setups/setups.h"
 #include "simulation/rng.h"
 
-using namespace studies::dealloying::setups;
-using namespace physics::unit::literals;
+using namespace study::dealloying::setup;
+using namespace physics::unit::literal;
 using enum chemistry::Element;
 
 auto cavity = internal_cavity(0.10, 10_nm);
@@ -54,13 +54,13 @@ The FCC parameter is based on the Au display radius. The geometry defines ideali
 ~~~cpp
 #include "dealloying/setups/setups.h"
 
-using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace physics::unit::literal;
+using namespace study::dealloying;
 
-auto cavity = setups::internal_cavity(0.10, 0.85_V, 300_K, 10_nm);
-auto film = setups::thin_film(0.25, 0.90_V, 300_K,
+auto cavity = setup::internal_cavity(0.10, 0.85_V, 300_K, 10_nm);
+auto film = setup::thin_film(0.25, 0.90_V, 300_K,
     40_nm, 60_nm, 5_nm, {1, 1, 1});
-auto particle = setups::nanoparticle(0.25, 0.98_V, 300_K, 5_nm, 1_nm);
+auto particle = setup::nanoparticle(0.25, 0.98_V, 300_K, 5_nm, 1_nm);
 ~~~
 
 ### Default rate conventions

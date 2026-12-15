@@ -11,7 +11,7 @@
 
 namespace physics::constant
 {
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     inline constexpr quantity::Frequency hyperfine_transition_Cs{ 9'192'631'770_Hz };
     inline constexpr auto light_speed{ 299'792'458_m / 1_s };
@@ -33,11 +33,11 @@ namespace physics::constant
     inline constexpr quantity::Mass neutron_mass{ 1.674'927'500'56E-27_kg };
     inline constexpr quantity::Mass atomic_mass{ 1.660'539'068'92E-27_kg };
 
-    inline namespace symbols
+    inline namespace symbol
     {
-        using math::functions::cube;
-        using math::functions::power;
-        using math::functions::square;
+        using math::function::cube;
+        using math::function::power;
+        using math::function::square;
 
         // Mathematical ratio of a circle's circumference to its diameter
         inline constexpr Ratio pi{ std::numbers::pi };

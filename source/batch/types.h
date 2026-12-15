@@ -29,7 +29,7 @@ namespace batch
             failed,
         };
 
-        using Counts = enums::array<State, std::size_t>;
+        using Counts = enumeration::array<State, std::size_t>;
     }
 
     namespace statistics

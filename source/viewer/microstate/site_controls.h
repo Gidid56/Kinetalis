@@ -13,7 +13,7 @@ namespace viewer::ui
     public:
         explicit SiteControls(Geometry const& geometry)
         {
-            using namespace physics::unit::literals;
+            using namespace physics::unit::literal;
             spacing_ = static_cast<float>((geometry.unit_cell().nearest_neighbor_distance() / 1_nm).value());
             if (not std::isfinite(spacing_) or spacing_ <= 0.f)
                 spacing_ = .3f;

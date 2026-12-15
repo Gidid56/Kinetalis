@@ -8,7 +8,7 @@ The passivation schematic constructs a static lattice illustrating selective dis
 #include "dealloying/schematics/schematics.h"
 #include "viewer/viewer.h"
 
-auto crystal = studies::dealloying::schematics::passivation(2);
+auto crystal = study::dealloying::schematic::passivation(2);
 viewer::Viewer window;
 window.load(crystal);
 return window.exec();

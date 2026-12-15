@@ -4,7 +4,7 @@
 #include "kmc/simulation.h"
 #include "simulation/setup.h"
 
-namespace studies::catalysis
+namespace study::catalysis
 {
     using Processes = kmc::Processes<process::COAdsorption, process::OxygenAdsorption, process::Oxidation>;
     using Model = kmc::Model<Microstate, Kinetics, Processes>;

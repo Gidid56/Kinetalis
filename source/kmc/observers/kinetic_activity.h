@@ -17,7 +17,7 @@
 #include <vector>
 #include <stdexcept>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class KineticActivity : public kmc::Observer<Simulation_>

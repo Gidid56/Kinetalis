@@ -9,7 +9,7 @@
 #include "dealloying/model.h"
 #include "fluxes.h"
 
-class studies::dealloying::analysis::EventFlux : public kmc::Observer<Simulation>
+class study::dealloying::analysis::EventFlux : public kmc::Observer<Simulation>
 {
 public:
 

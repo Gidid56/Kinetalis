@@ -26,7 +26,7 @@ namespace
     ut::suite<"utility.enums"> enum_tests = [] {
         "selected flags include high bits and exclude zero"_test = [] {
             using enum TestFlags;
-            auto flags{ enums::selected_flags(low | high) };
+            auto flags{ enumeration::selected_flags(low | high) };
             auto it{ flags.begin() };
             ut::expect(it != flags.end());
             if (it == flags.end()) return;
@@ -37,7 +37,7 @@ namespace
             ut::expect(*it == high);
             ++it;
             ut::expect(it == flags.end());
-            auto empty{ enums::selected_flags(none) };
+            auto empty{ enumeration::selected_flags(none) };
             ut::expect(empty.begin() == empty.end());
         };
 
@@ -49,7 +49,7 @@ namespace
         };
 
         "named zero and composite values remain indexable"_test = [] {
-            enums::array<IndexFlags, int> values{};
+            enumeration::array<IndexFlags, int> values{};
             values[IndexFlags::all] = 2;
             ut::expect(values.at(IndexFlags::all) == 2);
             ut::expect(std::format("{}", IndexFlags::none) == "none");

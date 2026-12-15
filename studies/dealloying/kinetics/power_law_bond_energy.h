@@ -2,7 +2,7 @@
 #include <span>
 #include <string>
 #include "linear_bond_breaking.h"
-namespace studies::dealloying::kinetics
+namespace study::dealloying::kinetics
 {
     class PowerLawBondEnergy : public LinearBondBreaking
     {

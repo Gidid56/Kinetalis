@@ -13,9 +13,9 @@ using physics::Fraction;
 using namespace utility::file;
 using enum utility::file::Type;
 
-using namespace studies::dealloying;
-using namespace studies::dealloying::analysis;
-using namespace physics::equations;
+using namespace study::dealloying;
+using namespace study::dealloying::analysis;
+using namespace physics::equation;
 using enum Phases::Phase;
 
 std::string Regime::settings() const

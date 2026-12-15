@@ -14,7 +14,7 @@ using physics::quantity::Volume;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
@@ -23,9 +23,9 @@ namespace
     using enum chemistry::Element;
 
     // Evaluate the existing geometry with runtime-independent inputs.
-    constexpr auto monoclinic_basis = vectors::conventional::monoclinic(110_deg);
-    constexpr auto rhombohedral_basis = vectors::conventional::rhombohedral(60_deg);
-    constexpr auto triclinic_basis = vectors::conventional::triclinic(Angles{ 80_deg, 100_deg, 110_deg });
+    constexpr auto monoclinic_basis = vector::conventional::monoclinic(110_deg);
+    constexpr auto rhombohedral_basis = vector::conventional::rhombohedral(60_deg);
+    constexpr auto triclinic_basis = vector::conventional::triclinic(Angles{ 80_deg, 100_deg, 110_deg });
     static_assert(std::abs(monoclinic_basis[0].dot(monoclinic_basis[2]) - cos(110_deg).value()) < 1E-12);
     static_assert(std::abs(rhombohedral_basis[0].dot(rhombohedral_basis[1]) - 0.5) < 1E-12);
     static_assert(std::abs(triclinic_basis[1].dot(triclinic_basis[2]) - cos(80_deg).value()) < 1E-12);
@@ -136,7 +136,7 @@ namespace
             const auto conventional{UnitCell::conventional<Bravais::mS>(parameters, 110_deg)};
             const auto primitive{UnitCell::primitive<Bravais::mS>(parameters, 110_deg)};
             ut::expect(primitive.vectors() ==
-                vectors::primitive_transform(Centering::base).dot(conventional.vectors()));
+                vector::primitive_transform(Centering::base).dot(conventional.vectors()));
             ut::expect(physics::is_close(primitive.volume(), conventional.volume() / 2u));
         };
 

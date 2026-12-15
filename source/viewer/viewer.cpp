@@ -9,7 +9,7 @@
 #include "scene/camera.h"
 #include "scene/frame.h"
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 int viewer::Viewer::argc{ 0 };
 char** viewer::Viewer::argv{ nullptr };

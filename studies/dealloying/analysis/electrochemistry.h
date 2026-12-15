@@ -12,7 +12,7 @@
 #include <optional>
 #include "utility/enums.h"
 
-class studies::dealloying::analysis::Electrochemistry : public kmc::Observer<Simulation>
+class study::dealloying::analysis::Electrochemistry : public kmc::Observer<Simulation>
 {
 public:
 
@@ -31,9 +31,9 @@ public:
         using ElectricCurrent = physics::quantity::ElectricCurrent;
 
         // Commulative charge transfers per event
-        enums::array<Event, ChargeTransfer> charge_transfers{};
+        enumeration::array<Event, ChargeTransfer> charge_transfers{};
         // Mean currents since previous snapshot
-        enums::array<Event, ElectricCurrent> currents{};
+        enumeration::array<Event, ElectricCurrent> currents{};
 
         auto net_charge_transfer() const
         {
@@ -79,7 +79,7 @@ private:
     Electrochemistry::Data last_data_{};
 
     // Commulative charge transfer per event
-    enums::array<Event, ChargeTransfer> charge_transfers_{};
+    enumeration::array<Event, ChargeTransfer> charge_transfers_{};
     std::optional<kmc::Time> last_time_;
     std::filesystem::path root_;
 };

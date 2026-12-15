@@ -15,7 +15,7 @@ namespace
 {
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
 
     template <class Function_>
     std::string format_error_message(Function_&& function)

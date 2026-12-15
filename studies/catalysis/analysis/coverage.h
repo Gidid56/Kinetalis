@@ -17,7 +17,7 @@
 #include <string>
 #include <utility>
 
-namespace studies::catalysis::analysis
+namespace study::catalysis::analysis
 {
     // Counts are initialized once and updated by the accepted reaction class.
     template <class Simulation_>
@@ -192,7 +192,7 @@ namespace studies::catalysis::analysis
 
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        enums::array<process::Category, simulation::Step> counts_{};
+        enumeration::array<process::Category, simulation::Step> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{ 1. };

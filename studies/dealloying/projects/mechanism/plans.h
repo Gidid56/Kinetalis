@@ -3,7 +3,7 @@
 #include "dealloying/model.h"
 #include <filesystem>
 
-namespace studies::dealloying::projects::mechanism::plans
+namespace study::dealloying::project::mechanism::plan
 {
     AnalysisPlan regime_outcome(std::filesystem::path const& path);
     AnalysisPlan amplitude_profiles(std::filesystem::path const& path);

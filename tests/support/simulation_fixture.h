@@ -23,7 +23,7 @@ namespace test::simulation_fixture
 {
     namespace ut = boost::ut;
     using namespace kmc;
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
     using chemistry::Element;
     using Elements = microstate::Elements<>;
     using Site = Elements::Site;
@@ -184,7 +184,7 @@ namespace test::simulation_fixture
         {
             const auto base{ kinetic_class.event == Category::dissolution ? 0.24_eV : 0.30_eV };
             const auto barrier{ base + 0.005_eV * static_cast<double>(kinetic_class.coordination) };
-            return physics::equations::kinetics::tst_rate(Fraction{ 1 }, Energy{ barrier }, temperature());
+            return physics::equation::kinetics::tst_rate(Fraction{ 1 }, Energy{ barrier }, temperature());
         }
 
         void refresh_rates() {}

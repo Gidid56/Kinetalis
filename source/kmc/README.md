@@ -17,17 +17,17 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "simulation/limit.h"
 #include "kmc/observers/time.h"
 
-using namespace physics::unit::literals;
-namespace dealloying = studies::dealloying;
+using namespace physics::unit::literal;
+namespace dealloying = study::dealloying;
 
 // Inside a function:
-auto setup = dealloying::setups::internal_cavity(
+auto setup = dealloying::setup::internal_cavity(
     0.10, 0.85_V, 300_K, 5_nm);
 
 kmc::Simulation<dealloying::Model> simulation{ setup };
 
 dealloying::AnalysisPlan plan;
-plan.add<kmc::observers::Time>("results");
+plan.add<kmc::observer::Time>("results");
 plan.add<simulation::limit::Steps>().set_limit(100);
 
 auto status = simulation.run(plan);
@@ -89,7 +89,7 @@ For example, a simple descriptor may contain event type, chemical element and lo
 ~~~cpp
 #include "dealloying/kinetics/linear_bond_breaking.h"
 
-using Kinetics = studies::dealloying::kinetics::LinearBondBreaking;
+using Kinetics = study::dealloying::kinetics::LinearBondBreaking;
 
 Kinetics kinetics;
 kinetics.set_temperature(300_K);
@@ -107,7 +107,7 @@ A kinetic model provides classification, key and descriptor mappings, rate evalu
 A concrete model combines a physical microstate type, a kinetic law and a compile-time collection of processes. For example, the dealloying model combines:
 
 ~~~cpp
-using namespace studies::dealloying;
+using namespace study::dealloying;
 
 using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
 using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
@@ -119,7 +119,7 @@ Site-rate caching is selected at compile time, independently of the physical mod
 A setup bundles the model, geometry specification (`geometry`), physical initializer (`initialize`), name and optional random seed. Configure physical parameters before constructing the simulation. `create_microstate(rng, cache)` realizes the initial state with the supplied RNG, optionally sharing immutable geometry through a cache.
 
 ~~~cpp
-auto setup = dealloying::setups::internal_cavity(
+auto setup = dealloying::setup::internal_cavity(
     0.10, 0.85_V, 300_K, 5_nm);
 
 setup.model.kinetics().set_temperature(350_K);
@@ -154,7 +154,7 @@ An analysis plan composes observers independently of the kinetic model. It may r
 
 simulation::AnalysisPlan<kmc::Simulation<dealloying::Model>> plan;
 
-plan.add<kmc::observers::Surface>("results")
+plan.add<kmc::observer::Surface>("results")
     .set({ 100, 1.2 });
 
 plan.add<dealloying::analysis::EventFlux>("results");

@@ -3,7 +3,7 @@
 #include "dealloying/model.h"
 #include <optional>
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     Setup internal_cavity(
         BoxSizePreset box_size_preset,

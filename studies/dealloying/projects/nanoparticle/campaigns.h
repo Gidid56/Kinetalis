@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/model.h"
 
-namespace studies::dealloying::projects::nanoparticle
+namespace study::dealloying::project::nanoparticle
 {
     Campaign size_scan();
 }

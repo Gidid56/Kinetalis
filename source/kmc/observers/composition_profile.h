@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class CompositionProfile : public kmc::Observer<Simulation_>
@@ -24,7 +24,7 @@ namespace kmc::observers
         static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
         void describe(simulation::Observables& out) const override
         {
-            using namespace physics::unit::literals;
+            using namespace physics::unit::literal;
             auto& plot = out.profile("Composition profile", "Site fraction", "", magic_enum::enum_flags_name(axis_), "nm");
             auto add = [&](Element element, std::string label) {
                 simulation::observable::Curve curve{std::move(label), {}, {}};
@@ -49,7 +49,7 @@ namespace kmc::observers
         {
             Position position{};
             std::size_t site_count{};
-            enums::array<Element, std::size_t> populations{};
+            enumeration::array<Element, std::size_t> populations{};
 
             std::size_t count(Element element) const { return populations[element]; }
             double fraction(Element element) const
@@ -191,7 +191,7 @@ namespace kmc::observers
             }
 
             // Assign against the final plane positions, not the order of discovery.
-            enums::array<Element, bool> encountered{};
+            enumeration::array<Element, bool> encountered{};
             for (auto const& site : crystal_->sites())
             {
                 auto& layer{ layers_[layer_index(site.position()[axis_])] };

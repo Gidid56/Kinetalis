@@ -7,7 +7,7 @@
 #include "utility/enums.h"
 #include <format>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     template <class Simulation_>
     class Settings : public kmc::Observer<Simulation_>

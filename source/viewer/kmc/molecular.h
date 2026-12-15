@@ -7,7 +7,7 @@
 #include <memory>
 #include <string_view>
 
-namespace viewer::adapters
+namespace viewer::adapter
 {
     struct MolecularOptions { bool physical{true}; };
 
@@ -42,14 +42,14 @@ namespace viewer
     struct SimulationVisualization<::kmc::Simulation<Model_>>
     {
         using Simulation = ::kmc::Simulation<Model_>;
-        using Options = adapters::MolecularOptions;
+        using Options = adapter::MolecularOptions;
 
         static std::unique_ptr<PhysicalView> connect(Simulation const& sim,
             typename Simulation::AnalysisPlan& plan, Options options)
         {
             if (not options.physical) return {};
             auto view = std::make_unique<molecular::View>(sim.microstate());
-            plan.template add<adapters::MolecularKMCObserver>(*view, sim.microstate());
+            plan.template add<adapter::MolecularKMCObserver>(*view, sim.microstate());
             return view;
         }
     };

@@ -8,8 +8,8 @@
 using namespace utility;
 using enum file::Type;
 
-using namespace studies::dealloying::analysis;
-using studies::dealloying::Event;
+using namespace study::dealloying::analysis;
+using study::dealloying::Event;
 
 void EventFlux::initialize(Simulation const& simulation)
 {

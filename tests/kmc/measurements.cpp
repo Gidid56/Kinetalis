@@ -21,11 +21,11 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 // Test descriptors have their own CSV presentation contract; production
 // descriptor formats are covered by the dealloying kinetic-model tests.
-namespace kmc::observers
+namespace kmc::observer
 {
     template <>
     struct DescriptorFormat<test::simulation_fixture::Descriptor>
@@ -50,7 +50,7 @@ namespace
 
     ut::suite<"kmc.measurements"> tests = [] {
         "activity integration separates attempt and residence-time weights"_test = [] {
-            kmc::observers::Activity activity;
+            kmc::observer::Activity activity;
             activity.reset(kmc::Time{}, 3);
             activity.set(1, 1.0);
             activity.set(2, 3.0);
@@ -59,7 +59,7 @@ namespace
             activity.set(2, 1.0);
             activity.sample(kmc::Time{ 6.0 }, kmc::Rate{ 4.0 });
 
-            kmc::observers::Activity::Data data;
+            kmc::observer::Activity::Data data;
             activity.snapshot(data);
             ut::expect(data.samples == 2u);
             ut::expect(data.residence_time.value() == 6.0);
@@ -207,7 +207,7 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            plan.add<kmc::observers::KineticActivity>(root);
+            plan.add<kmc::observer::KineticActivity>(root);
             ut::expect(simulation.run(plan) == simulation::Status::exhausted);
 
             auto const activity{ utility::csv::Table{}.read(root / "kinetic_activity/activity") };
@@ -220,7 +220,7 @@ namespace
             {
                 auto const descriptor{ simulation.model().kinetics().descriptor(
                     static_cast<RateClassKey>(key)) };
-                auto const label{ kmc::observers::DescriptorFormat<Descriptor>::label(descriptor) };
+                auto const label{ kmc::observer::DescriptorFormat<Descriptor>::label(descriptor) };
                 ut::expect(activity.front()[key + 1] == label);
                 ut::expect(weighted.front()[key + 1] == label);
                 ut::expect(not simulation.kinetics().kinetic_classes()[key].is_initialized());
@@ -228,7 +228,7 @@ namespace
         };
 
         "kinetic statistics request only the necessary observer services"_test = [] {
-            using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
+            using Statistics = kmc::observer::KineticStatistics<TestSimulation>;
             using Outcome = event::Outcome;
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> accepted;
@@ -250,9 +250,9 @@ namespace
         "occupation-based measurements agree with full scans after every event"_test = [] {
             struct Verify final : kmc::Observer<TestSimulation>
             {
-                Verify(TestSimulation const& sim, kmc::observers::Surface<TestSimulation> const& surface,
-                    kmc::observers::SitePopulation<TestSimulation> const& populations,
-                    kmc::observers::Composition<TestSimulation> const& composition)
+                Verify(TestSimulation const& sim, kmc::observer::Surface<TestSimulation> const& surface,
+                    kmc::observer::SitePopulation<TestSimulation> const& populations,
+                    kmc::observer::Composition<TestSimulation> const& composition)
                     : sim_{ sim }, surface_{ surface }, populations_{ populations }, composition_{ composition } {}
                 std::string_view name() const override { return "verify_local_measurements"; }
                 bool observes_snapshots() const override { return false; }
@@ -263,7 +263,7 @@ namespace
                     ut::expect(ut::eq(surface_.sites(), crystal.surface_atoms()));
                     ut::expect(ut::eq(surface_.bonds(), crystal.broken_bonds()));
 
-                    kmc::observers::SitePopulation<TestSimulation>::Counts expected;
+                    kmc::observer::SitePopulation<TestSimulation>::Counts expected;
                     for (auto site : crystal.sites())
                         if (site.is_occupied() and site.is_surface())
                             ++expected[{ site.element(), site.coordination() }];
@@ -272,7 +272,7 @@ namespace
                         ut::expect(ut::eq(populations_.counts().at(key), count));
                     for (auto const& [key, count] : populations_.counts())
                         ut::expect(ut::eq(count, expected[key]));
-                    enums::array<chemistry::Element, std::size_t> species{};
+                    enumeration::array<chemistry::Element, std::size_t> species{};
                     for (auto site : crystal.sites())
                         ++species[site.element()];
                     for (auto element : magic_enum::enum_values<chemistry::Element>())
@@ -280,9 +280,9 @@ namespace
                     ++events;
                 }
                 TestSimulation const& sim_;
-                kmc::observers::Surface<TestSimulation> const& surface_;
-                kmc::observers::SitePopulation<TestSimulation> const& populations_;
-                kmc::observers::Composition<TestSimulation> const& composition_;
+                kmc::observer::Surface<TestSimulation> const& surface_;
+                kmc::observer::SitePopulation<TestSimulation> const& populations_;
+                kmc::observer::Composition<TestSimulation> const& composition_;
                 std::size_t events{};
             };
 
@@ -310,9 +310,9 @@ namespace
 
                 TestSimulation simulation{ setup };
                 simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-                auto& surface{ plan.add<kmc::observers::Surface>() };
-                auto& populations{ plan.add<kmc::observers::SitePopulation>() };
-                auto& composition{ plan.add<kmc::observers::Composition>() };
+                auto& surface{ plan.add<kmc::observer::Surface>() };
+                auto& populations{ plan.add<kmc::observer::SitePopulation>() };
+                auto& composition{ plan.add<kmc::observer::Composition>() };
                 auto& verify{ plan.add<Verify>(simulation, surface, populations, composition) };
                 plan.add<simulation::limit::Steps>().set_limit(8);
                 plan.add<simulation::limit::Rejections>().set_limit(4096);
@@ -335,9 +335,9 @@ namespace
             auto check = []<class Kinetics_>() {
                 using Model = kmc::Model<Elements, Kinetics_, TestProcesses>;
                 using Sim = kmc::Simulation<Model>;
-                using Population = kmc::observers::SitePopulation<Sim>;
-                using Activity = kmc::observers::KineticActivity<Sim>;
-                using Grouped = kmc::observers::GroupedKineticActivity<Sim>;
+                using Population = kmc::observer::SitePopulation<Sim>;
+                using Activity = kmc::observer::KineticActivity<Sim>;
+                using Grouped = kmc::observer::GroupedKineticActivity<Sim>;
 
                 struct Direct : kmc::Observer<Sim>
                 {
@@ -533,18 +533,18 @@ namespace
             } cleanup{ root };
 
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            plan.add<kmc::observers::Composition>(root)
+            plan.add<kmc::observer::Composition>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<kmc::observers::Time>(root)
+            plan.add<kmc::observer::Time>(root)
                 .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            plan.add<kmc::observers::KineticActivity>(root)
+            plan.add<kmc::observer::KineticActivity>(root)
                 .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 });
-            using Statistics = kmc::observers::KineticStatistics<TestSimulation>;
+            using Statistics = kmc::observer::KineticStatistics<TestSimulation>;
             auto& statistics{ plan.add<Statistics>(root)
                 .set_outcomes({ event::Outcome::active, event::Outcome::accepted })
                 .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
-            auto& site_population{ plan.add<kmc::observers::SitePopulation>(root)
+            auto& site_population{ plan.add<kmc::observer::SitePopulation>(root)
                 .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
                 .set({ .min_snapshot_step = 1, .snapshot_scale_factor = 1.0 }) };
 
@@ -563,7 +563,7 @@ namespace
             ut::expect(not std::filesystem::exists(statistics_root / "rejected"));
             ut::expect(not std::filesystem::exists(statistics_root / "transitions"));
 
-            std::map<kmc::observers::SitePopulation<TestSimulation>::SiteKey, std::size_t> expected_sites;
+            std::map<kmc::observer::SitePopulation<TestSimulation>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];
@@ -611,7 +611,7 @@ namespace
             ut::expect(weighted_table.rows_match_header());
             for (std::size_t key{ 1 }; key < classes.size(); ++key)
             {
-                auto const label{ kmc::observers::DescriptorFormat<Descriptor>::label(
+                auto const label{ kmc::observer::DescriptorFormat<Descriptor>::label(
                     simulation.model().kinetics().descriptor(static_cast<RateClassKey>(key))) };
                 ut::expect(activity_table.front()[key + 1] == label)
                     << "class key has a stable label, including uninitialized classes " << key;

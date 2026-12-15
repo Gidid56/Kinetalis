@@ -4,7 +4,7 @@
 
 using namespace lattice;
 
-double studies::dealloying::kinetics::gtc::distance_weight(Distance separation, Distance d_nn, double width)
+double study::dealloying::kinetics::gtc::distance_weight(Distance separation, Distance d_nn, double width)
 {
     physics::validate<physics::Domain::positive>(width);
     d_nn.validate<physics::Domain::positive>();
@@ -12,7 +12,7 @@ double studies::dealloying::kinetics::gtc::distance_weight(Distance separation, 
     return std::exp(-scaled * scaled);
 }
 
-double studies::dealloying::kinetics::gtc::effective_coordination(Position const& position,
+double study::dealloying::kinetics::gtc::effective_coordination(Position const& position,
     std::span<Position const> supports, Distance d_nn, double width)
 {
     double result{};

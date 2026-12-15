@@ -15,7 +15,7 @@ namespace lattice
     using CellOffset = math::Vector<3, std::ptrdiff_t>;
     using MillerIndices = math::Vector<3, int>;
 
-    using namespace physics::unit::literals;
+    using namespace physics::unit::literal;
     using physics::Factor;
     using physics::Ratio;
     using physics::quantity::Length;

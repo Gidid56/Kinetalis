@@ -12,36 +12,36 @@
 #include "catalysis/viewer.h"
 #include "catalysis/schematics/schematics.h"
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 int run_dealloying()
 {
-    using namespace studies::dealloying;
+    using namespace study::dealloying;
 
-    Viewer viewer{ setups::internal_cavity(0.10, 0.88_V, 300_K, 40_nm),
-        projects::mechanism::plans::regime_outcome };
+    Viewer viewer{ setup::internal_cavity(0.10, 0.88_V, 300_K, 40_nm),
+        project::mechanism::plan::regime_outcome };
     return viewer.run().exec();
 }
 
 int run_magnetism()
 {
-    using namespace studies::magnetism;
+    using namespace study::magnetism;
     using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
     SpinModel model{ 20_K };
     model.hamiltonian().set(energy_parameter::chiral);
     model.set_magnetic_field(1_T);
 
-    Viewer viewer{ setups::random(model, setups::fcc(10_nm)),
-        analysis::plans::statistics<SpinModel> };
+    Viewer viewer{ setup::random(model, setup::fcc(10_nm)),
+        analysis::plan::statistics<SpinModel> };
     return viewer.run().exec();
 }
 
 int run_catalysis()
 {
-    using namespace studies::catalysis;
+    using namespace study::catalysis;
 
-    ZGBViewer viewer{ setups::zgb(.45, 200), analysis::plans::zgb };
+    ZGBViewer viewer{ setup::zgb(.45, 200), analysis::plan::zgb };
     return viewer.run().exec();
 }
 

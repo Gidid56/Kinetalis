@@ -5,7 +5,7 @@
 #include "options.h"
 #include "utility/process.h"
 
-using namespace studies;
+using namespace study;
 
 int batch::run(Options const& options)
 {
@@ -15,7 +15,7 @@ int batch::run(Options const& options)
     std::println("Results directory = {}", options.results_directory.string());
 
     Runner runner{ options.results_directory, options.concurrency_count };
-    const auto successful{ runner.run<dealloying::Simulation>(dealloying::projects::mechanism::critical_potential_validation) };
+    const auto successful{ runner.run<dealloying::Simulation>(dealloying::project::mechanism::critical_potential_validation) };
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }

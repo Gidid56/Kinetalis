@@ -11,7 +11,7 @@
 #include <format>
 #include <string_view>
 
-namespace physics::inline constraints
+namespace physics::inline constraint
 {
     enum class Reference : std::uint8_t
     {

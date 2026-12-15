@@ -37,7 +37,7 @@ batch::Runner runner{
 };
 
 const auto successful = runner.run<dealloying::Simulation>(
-    dealloying::projects::mechanism::critical_potential_vs_composition);
+    dealloying::project::mechanism::critical_potential_vs_composition);
 ~~~
 
 The model and campaign are selected in C++. Rebuild the executable after configuring the entry point.
@@ -77,7 +77,7 @@ Set `HOME` when supplying `--results-dir`. Explicit relative paths are resolved 
 Research campaigns can contain many long-running simulations. For a smoke test, replace the factory passed to `runner.run<dealloying::Simulation>()` with a small, bounded workload. Include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `simulation/limit.h`:
 
 ~~~cpp
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 const auto successful = runner.run<dealloying::Simulation>([] {
     return dealloying::Campaign{
@@ -86,10 +86,10 @@ const auto successful = runner.run<dealloying::Simulation>([] {
             .replicate_count = 2,
         },
         .setups = {
-            dealloying::setups::internal_cavity(0.10, 0.85_V, 300_K, 5_nm)
+            dealloying::setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm)
         },
         .analysis_plan = [](std::filesystem::path const& path) {
-            auto plan = dealloying::analysis::plans::basic(path);
+            auto plan = dealloying::analysis::plan::basic(path);
             plan.add<simulation::limit::Steps>().set_limit(1000);
             return plan;
         }

@@ -7,11 +7,11 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
-    namespace mechanism = studies::dealloying::projects::mechanism;
+    namespace mechanism = study::dealloying::project::mechanism;
 
     ut::suite<"dealloying.mechanism.calibration"> calibration_tests = [] {
         "calibrated reference potentials retain their values and interpolation"_test = [] {

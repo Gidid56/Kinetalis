@@ -6,7 +6,7 @@
 #include "simulation/performance.h"
 #include <filesystem>
 
-namespace studies::magnetism::analysis::plans
+namespace study::magnetism::analysis::plan
 {
     template <class Model_>
     AnalysisPlan<Model_> basic(std::filesystem::path const& path)

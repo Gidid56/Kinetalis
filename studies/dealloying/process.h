@@ -9,7 +9,7 @@
 
 #include <format>
 
-namespace studies::dealloying::process
+namespace study::dealloying::process
 {
     struct Dissolution
     {

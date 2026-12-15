@@ -10,7 +10,7 @@
 #include "electrochemical_interface.h"
 #include <map>
 
-namespace studies::dealloying::kinetics
+namespace study::dealloying::kinetics
 {
     class CompositionDependent : public ElectrochemicalInterface
     {

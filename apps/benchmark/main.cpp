@@ -27,7 +27,7 @@
 #include <malloc.h>
 #endif
 
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
@@ -39,7 +39,7 @@ namespace
     using physics::quantity::Frequency;
     using utility::Byte;
 
-    constexpr enums::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
+    constexpr enumeration::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -196,7 +196,7 @@ namespace
             else
                 return std::array{ Mode::minimal, Mode::analysis };
         }();
-        enums::array<Mode, Samples> samples{};
+        enumeration::array<Mode, Samples> samples{};
         for (std::size_t run{}; run < measured_runs; ++run)
         {
             // Alternate order to reduce systematic thermal/frequency bias.
@@ -229,26 +229,26 @@ int main()
             "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
         std::println("{}", std::string(104, '-'));
 
-        namespace dealloying = studies::dealloying;
+        namespace dealloying = study::dealloying;
         for (auto cells : { 25., 50., 100. })
         {
-            auto setup{ dealloying::setups::internal_cavity(.10, .86_V, 300_K) };
+            auto setup{ dealloying::setup::internal_cavity(.10, .86_V, 300_K) };
             setup.geometry->scale = math::Vector<3>::all(cells);
-            benchmark("dealloying", "internal_cavity", setup, dealloying::analysis::plans::statistics);
+            benchmark("dealloying", "internal_cavity", setup, dealloying::analysis::plan::statistics);
         }
 
-        namespace magnetism = studies::magnetism;
+        namespace magnetism = study::magnetism;
         using Model = magnetism::Model<microstate::spin::Heisenberg, magnetism::hamiltonian::Classical>;
         Model model{ 50_K };
         model.hamiltonian().set(magnetism::energy_parameter::chiral);
         model.set_magnetic_field(1_T);
-        benchmark("magnetism", "heisenberg", magnetism::setups::random(model, magnetism::setups::fcc(20_nm)),
-            magnetism::analysis::plans::statistics<Model>);
+        benchmark("magnetism", "heisenberg", magnetism::setup::random(model, magnetism::setup::fcc(20_nm)),
+            magnetism::analysis::plan::statistics<Model>);
 
-        namespace catalysis = studies::catalysis;
-        benchmark("catalysis", "zgb", catalysis::setups::zgb(.45, 200), catalysis::analysis::plans::zgb);
-        benchmark("catalysis", "ruo2", catalysis::setups::ruo2(), catalysis::analysis::plans::ruo2);
-        benchmark("catalysis", "pdo", catalysis::setups::pdo(), catalysis::analysis::plans::pdo);
+        namespace catalysis = study::catalysis;
+        benchmark("catalysis", "zgb", catalysis::setup::zgb(.45, 200), catalysis::analysis::plan::zgb);
+        benchmark("catalysis", "ruo2", catalysis::setup::ruo2(), catalysis::analysis::plan::ruo2);
+        benchmark("catalysis", "pdo", catalysis::setup::pdo(), catalysis::analysis::plan::pdo);
         return 0;
     }
     catch (std::exception const& error)

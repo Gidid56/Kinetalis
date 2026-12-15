@@ -6,7 +6,7 @@
 #include <concepts>
 #include <stdexcept>
 
-namespace studies::magnetism::hamiltonian
+namespace study::magnetism::hamiltonian
 {
     // H = -J sum_<ij> s_i.s_j - K sum_i (s_i.n)^2
     //     - D sum_<ij> r_hat_ij.(s_i x s_j) - mu B sum_i s_i.b.
@@ -59,7 +59,7 @@ namespace studies::magnetism::hamiltonian
 
         Energy zeeman_energy(MagneticField const& field) const
         {
-            const auto energy = physics::equations::magnetism::zeeman_energy(moment_, field.strength());
+            const auto energy = physics::equation::magnetism::zeeman_energy(moment_, field.strength());
             if (not physics::isfinite(energy))
                 throw std::invalid_argument{"Zeeman energy must be finite."};
             return energy;

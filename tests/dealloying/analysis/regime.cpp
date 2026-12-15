@@ -16,36 +16,36 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
     using namespace kmc;
-    namespace dealloying = studies::dealloying;
+    namespace dealloying = study::dealloying;
     using Model = dealloying::Model;
     using TestSimulation = kmc::Simulation<Model>;
 
     auto make_setup()
     {
-        auto setup{ dealloying::setups::internal_cavity(0.25, 1.1_V, 300_K, 4_nm) };
+        auto setup{ dealloying::setup::internal_cavity(0.25, 1.1_V, 300_K, 4_nm) };
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
         return setup;
     }
 
-    using Condition = studies::dealloying::analysis::Regime::Condition;
+    using Condition = study::dealloying::analysis::Regime::Condition;
     static_assert(magic_enum::enum_contains(Condition::none));
-    static_assert(enums::array<Condition, int>{}.size() == 6);
+    static_assert(enumeration::array<Condition, int>{}.size() == 6);
 
     ut::suite<"dealloying.regime"> tests = [] {
         "named zero regime condition remains indexable"_test = [] {
-            enums::array<Condition, int> conditions{};
+            enumeration::array<Condition, int> conditions{};
             conditions[Condition::none] = 1;
             ut::expect(conditions.at(Condition::none) == 1);
             ut::expect(std::format("{}", Condition::none) == "none");
         };
 
         "passivation uses the realized initial site fraction including vacancies"_test = [] {
-            using Regime = studies::dealloying::analysis::Regime;
+            using Regime = study::dealloying::analysis::Regime;
             using enum chemistry::Element;
             auto setup{ make_setup() };
             setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
@@ -102,7 +102,7 @@ namespace
                     TestSimulation sim{setup}, minimal{setup}, selective{setup};
                     TestSimulation::AnalysisPlan plan, reference_plan, selective_plan;
                     auto& phases{plan.add<Phases>().set({7, 1.0})};
-                    auto& surface{plan.add<kmc::observers::Surface>().set({7, 1.0})};
+                    auto& surface{plan.add<kmc::observer::Surface>().set({7, 1.0})};
                     auto& flux{plan.add<EventFlux>().set({7, 1.0})};
                     auto& regime{plan.add<Regime>().set({7, 1.0})};
                     auto configure = [passivation](Regime& observer) {
@@ -126,7 +126,7 @@ namespace
 
                     const auto x0{sim.microstate().fraction(chemistry::Element::Au).value()};
                     double maximum_excess{std::numeric_limits<double>::lowest()};
-                    enums::array<Condition, std::optional<Phases::Data>> expected{};
+                    enumeration::array<Condition, std::optional<Phases::Data>> expected{};
                     auto same_data = [](Phases::Data const& actual, Phases::Data const& reference) {
                         ut::expect(actual.step == reference.step);
                         ut::expect(actual.time == reference.time);
@@ -155,7 +155,7 @@ namespace
                         ut::expect(regime.relative_dissolution_flux() == relative);
 
                         const auto volume{simulation.microstate().geometry().shape().volume() * phases.fraction(pore)};
-                        const auto ratio{physics::equations::sphere::radius(volume) / phases.correlation_length(pore)};
+                        const auto ratio{physics::equation::sphere::radius(volume) / phases.correlation_length(pore)};
                         const auto excess{ratio * 4. / 3. - 1.0};
                         if (excess > maximum_excess) maximum_excess = excess.value();
                         ut::expect(regime.maximum_surface_excess() == maximum_excess);
@@ -290,7 +290,7 @@ namespace
                 simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
                 auto& phases{ plan.add<Phases>() };
                 auto& history{ plan.add<ReferenceHistory>() };
-                auto& surface{plan.add<kmc::observers::Surface>()};
+                auto& surface{plan.add<kmc::observer::Surface>()};
                 phases.set({1, 1.0});
                 plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
                     if (&observer != &phases) return;
@@ -375,8 +375,8 @@ namespace
                 TestSimulation const* sim{};
                 kmc::Time previous{};
                 physics::quantity::TimeDifference elapsed{};
-                enums::array<Event, physics::SignedNumber> integral{};
-                enums::array<Event, kmc::Rate> value{}, maximum{};
+                enumeration::array<Event, physics::SignedNumber> integral{};
+                enumeration::array<Event, kmc::Rate> value{}, maximum{};
                 std::string_view name() const override { return "direct_flux"; }
                 bool observes_selected() const override { return true; }
                 bool requires_class_counts(kmc::ProcessId) const override { return true; }
@@ -444,7 +444,7 @@ namespace
         };
 
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
-            using Regime = studies::dealloying::analysis::Regime;
+            using Regime = study::dealloying::analysis::Regime;
 
             simulation::AnalysisPlan<kmc::Simulation<Model>> plain;
             auto& plain_regime{ plain.add<Regime>() };

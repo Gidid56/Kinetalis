@@ -11,12 +11,12 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literals;
+using namespace physics::unit::literal;
 
 namespace
 {
     namespace spin = microstate::spin;
-    namespace magnetic = studies::magnetism;
+    namespace magnetic = study::magnetism;
     using Energy = physics::quantity::Energy;
     using Index = lattice::Index;
     using Exchange = magnetic::hamiltonian::Exchange;
@@ -133,8 +133,8 @@ namespace
         using Sim = magnetic::Simulation<Model_>;
         using Value = typename Model_::Value;
         const Model_ model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
-        auto aligned = magnetic::setups::aligned(model, magnetic::setups::fcc(1200_pm));
-        auto random = magnetic::setups::random(model, magnetic::setups::fcc(1200_pm));
+        auto aligned = magnetic::setup::aligned(model, magnetic::setup::fcc(1200_pm));
+        auto random = magnetic::setup::random(model, magnetic::setup::fcc(1200_pm));
         random.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         Sim ordered{aligned}, disordered{random}, reference{random};
         ut::expect(ordered.microstate().size() > 0u);
@@ -151,9 +151,9 @@ namespace
             ut::expect(disordered.microstate().spins()[i] == reference.microstate().spins()[i]);
         }
 
-        auto basic = magnetic::analysis::plans::basic<Model_>({});
+        auto basic = magnetic::analysis::plan::basic<Model_>({});
         ut::expect(basic.size() == std::size_t{3});
-        auto statistics = magnetic::analysis::plans::statistics<Model_>({});
+        auto statistics = magnetic::analysis::plan::statistics<Model_>({});
         ut::expect(statistics.size() == std::size_t{4});
         ut::expect(statistics.template find<metropolis::Energy>() != nullptr);
         ut::expect(statistics.template find<metropolis::Acceptance>() != nullptr);
@@ -195,12 +195,12 @@ namespace
         Model model{300_K};
         model.hamiltonian().set(magnetic::EnergyParameter{.exchange = 10_meV, .anisotropy = 2_meV, .dmi = 1_meV});
         model.set_magnetic_field(1_T);
-        auto setup = magnetic::setups::random(model, specification());
+        auto setup = magnetic::setup::random(model, specification());
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         magnetic::Simulation<Model> sim{setup};
         ut::expect(not sim.microstate().geometry().has_positions());
         ut::expect(sim.microstate().geometry().has_bond_directions());
-        auto plan = magnetic::analysis::plans::statistics<Model>({});
+        auto plan = magnetic::analysis::plan::statistics<Model>({});
         plan.template add<simulation::limit::Attempts>().set_limit(100);
         ut::expect(sim.run(plan) == simulation::Status::analysed);
         auto const* observer = plan.template find<metropolis::Energy>();
@@ -217,9 +217,9 @@ namespace
             static_assert(magnetic::Model<spin::Heisenberg, Classical>::geometry_storage ==
                 lattice::geometry::Storage::bond_directions);
             const Model model{300_K, Exchange{magnetic::energy_parameter::ferromagnetic}};
-            auto setup{magnetic::setups::random(model, specification())};
+            auto setup{magnetic::setup::random(model, specification())};
             setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-            auto plan{magnetic::analysis::plans::statistics<Model>({})};
+            auto plan{magnetic::analysis::plan::statistics<Model>({})};
             plan.add<simulation::limit::Attempts>().set_limit(100);
             ut::expect(plan.geometry_storage() == lattice::geometry::Storage::none);
             setup.prepare_geometry(plan);
@@ -287,7 +287,7 @@ namespace
                 .exchange = Energy{}, .anisotropy = 2_meV},
                 Classical::Direction::unit_z()};
             const magnetic::MagneticField external{2_T};
-            const auto field{physics::equations::magnetism::zeeman_energy(
+            const auto field{physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T)};
             microstate::Spins<spin::Heisenberg> state{specification()};
             const auto before{h.energy(state, external)};
@@ -405,7 +405,7 @@ namespace
             model.hamiltonian().set_magnetic_moment(2. * physics::constant::bohr_magneton);
             model.set_magnetic_field(1_T);
             Model::Microstate state{specification()};
-            const auto coefficient = physics::equations::magnetism::zeeman_energy(
+            const auto coefficient = physics::equation::magnetism::zeeman_energy(
                 physics::constant::bohr_magneton, 2_T);
             ut::expect(model.hamiltonian().energy(state) == Energy{});
             const auto expected = -coefficient * static_cast<double>(state.size());
@@ -468,7 +468,7 @@ namespace
             ut::expect(ut::throws<std::domain_error>([] {
                 using Model = magnetic::Model<spin::Ising>;
                 Model model{physics::quantity::AbsoluteTemperature{-1.}, Exchange{magnetic::energy_parameter::ferromagnetic}};
-                magnetic::Simulation<Model> simulation{magnetic::setups::aligned(model, specification())};
+                magnetic::Simulation<Model> simulation{magnetic::setup::aligned(model, specification())};
             }));
         };
         "aligned exchange energy counts each graph bond once"_test = [] {

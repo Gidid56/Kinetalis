@@ -176,7 +176,7 @@ struct std::formatter<physics::Quantity<Dimension_, reference, domain, Value_>>
 
             Exponent exponent{};
 
-            const auto unit_dimensions{ unit::dimensions::representation(unit) };
+            const auto unit_dimensions{ unit::dimension::representation(unit) };
 
             if (unit_dimensions == Dimensionless::representation())
             {
@@ -185,7 +185,7 @@ struct std::formatter<physics::Quantity<Dimension_, reference, domain, Value_>>
             }
             else
             {
-                while (unit::dimensions::contains(remaining_dimensions, unit))
+                while (unit::dimension::contains(remaining_dimensions, unit))
                 {
                     consume(remaining_dimensions, unit_dimensions, 1);
                     ++exponent;
@@ -193,7 +193,7 @@ struct std::formatter<physics::Quantity<Dimension_, reference, domain, Value_>>
 
                 if (exponent == 0)
                 {
-                    while (unit::dimensions::contains(negate(remaining_dimensions), unit))
+                    while (unit::dimension::contains(negate(remaining_dimensions), unit))
                     {
                         consume(remaining_dimensions, unit_dimensions, -1);
                         --exponent;

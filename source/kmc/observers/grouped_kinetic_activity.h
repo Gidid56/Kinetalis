@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace kmc::observers
+namespace kmc::observer
 {
     // Integrate individual nonnegative class intensities, then group at snapshots.
     template <class Simulation_>
