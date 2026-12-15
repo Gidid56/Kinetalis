@@ -12,7 +12,7 @@
 #include "catalysis/viewer.h"
 #include "catalysis/schematics/schematics.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 int run_dealloying()
 {

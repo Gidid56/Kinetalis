@@ -10,7 +10,7 @@
 #include "microstate/recorder.h"
 #include <cmath>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using microstate::format::XYZ;
 
 namespace study::dealloying::project::film_detachment

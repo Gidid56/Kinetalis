@@ -27,7 +27,7 @@ For example, estimate how an additional activation barrier suppresses an atomic 
 
 using namespace physics;
 using namespace physics::quantity;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 constexpr AbsoluteTemperature temperature = 25_degC;
 constexpr Energy activation_energy = 0.60_eV;
@@ -62,7 +62,7 @@ The generic [math library](source/math/README.md) extends this approach to vecto
 #include <print>
 
 using namespace physics::quantity;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using Vector = math::Vector<3, Displacement>;
 
 constexpr Length lattice_constant = 408_pm;
@@ -103,7 +103,7 @@ To resolve a (111)-oriented FCC crystal atom by atom, construct its unit cell, o
 #include "lattice/geometry.h"
 
 using namespace lattice;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 auto cell = UnitCell::conventional<Bravais::cF>(408_pm);
 const MillerIndices orientation{ 1, 1, 1 };
@@ -140,7 +140,7 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 #include "kmc/observers/surface.h"
 #include "kmc/observers/composition_profile.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 namespace dealloying = study::dealloying;
 using Model = dealloying::Model;
 
@@ -230,7 +230,7 @@ For example, a small internal-cavity dealloying simulation:
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);

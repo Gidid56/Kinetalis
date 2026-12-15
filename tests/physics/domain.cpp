@@ -15,7 +15,7 @@ namespace
 {
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     template <typename T_, Domain expected>
     constexpr bool HasDomain = std::remove_cvref_t<T_>::domain_value == expected;

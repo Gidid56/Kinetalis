@@ -157,7 +157,7 @@ private:
 
     Condition stop_conditions_{}, marker_conditions_{}, reached_conditions_{};
 
-    enumeration::array<Condition, std::optional<Phases::Data>> snapshots_{};
+    enums::array<Condition, std::optional<Phases::Data>> snapshots_{};
 
     struct HistoryEntry
     {
@@ -165,8 +165,8 @@ private:
         Length solid_length{};
     };
     std::deque<HistoryEntry> history_;
-    enumeration::array<Condition, std::optional<double>> thresholds_{};
-    enumeration::array<Condition, std::optional<Fraction>> lookback_periods_{};
+    enums::array<Condition, std::optional<double>> thresholds_{};
+    enums::array<Condition, std::optional<Fraction>> lookback_periods_{};
 
     bool save_lattice_{}, save_pore_history_{};
     std::filesystem::path root_;

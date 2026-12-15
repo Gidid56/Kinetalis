@@ -16,7 +16,7 @@ namespace
     using namespace physics;
     using namespace physics::constant::symbol;
     using namespace physics::quantity;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     template <class T_>
     using RemoveCVRef = std::remove_cvref_t<T_>;

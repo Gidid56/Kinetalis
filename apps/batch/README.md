@@ -77,7 +77,7 @@ Set `HOME` when supplying `--results-dir`. Explicit relative paths are resolved 
 Research campaigns can contain many long-running simulations. For a smoke test, replace the factory passed to `runner.run<dealloying::Simulation>()` with a small, bounded workload. Include `dealloying/setups/setups.h`, `dealloying/analysis/plans.h` and `simulation/limit.h`:
 
 ~~~cpp
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 const auto successful = runner.run<dealloying::Simulation>([] {
     return dealloying::Campaign{

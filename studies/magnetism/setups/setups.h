@@ -6,7 +6,7 @@
 
 namespace study::magnetism::setup
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     // Periodic cubic FCC lattice, also usable with other initial states.
     inline lattice::Specification fcc(physics::quantity::Length side = 8_nm,

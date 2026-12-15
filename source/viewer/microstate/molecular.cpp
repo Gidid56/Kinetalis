@@ -16,7 +16,7 @@
 
 using namespace viewer;
 using namespace viewer::molecular;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace
 {

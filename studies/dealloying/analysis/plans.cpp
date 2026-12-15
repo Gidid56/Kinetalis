@@ -13,7 +13,7 @@
 
 namespace study::dealloying::analysis::plan
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     AnalysisPlan basic(std::filesystem::path const& path)
     {

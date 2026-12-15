@@ -46,7 +46,7 @@ namespace microstate
 
     std::string Molecules::to_xyz_file(std::size_t precision) const
     {
-        using namespace physics::unit::literal;
+        using namespace physics::unit::literals;
         constexpr auto unit{ 0.1_nm };
         auto const& positions{ geometry().positions() };
 

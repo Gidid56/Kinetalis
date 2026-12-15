@@ -4,7 +4,7 @@
 #include "simulation/rng.h"
 #include <stdexcept>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace study::dealloying::schematic
 {

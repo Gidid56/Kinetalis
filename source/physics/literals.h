@@ -7,7 +7,7 @@
 
 #include <cmath>
 
-namespace physics::inline literal
+namespace physics::inline literals
 {
     namespace literal_detail
     {
@@ -121,7 +121,7 @@ namespace physics
     }
 }
 
-namespace physics::unit::inline literal::detail
+namespace physics::unit::inline literals::detail
 {
     template <Unit unit, Prefix prefix>
     class Wrapper
@@ -186,7 +186,7 @@ namespace physics::unit::inline literal::detail
     }
 }
 
-namespace physics::unit::inline literal
+namespace physics::unit::inline literals
 {
 #include "literals.generated.h"
 }

@@ -11,7 +11,7 @@
 
 namespace physics::constant
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     inline constexpr quantity::Frequency hyperfine_transition_Cs{ 9'192'631'770_Hz };
     inline constexpr auto light_speed{ 299'792'458_m / 1_s };

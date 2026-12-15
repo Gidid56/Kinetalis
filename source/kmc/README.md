@@ -17,7 +17,7 @@ The [dealloying study](../../studies/dealloying/) provides a complete working mo
 #include "simulation/limit.h"
 #include "kmc/observers/time.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 namespace dealloying = study::dealloying;
 
 // Inside a function:

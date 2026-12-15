@@ -5,7 +5,7 @@
 
 namespace study::catalysis
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     inline constexpr physics::quantity::Mass co_mass{
         physics::PositiveRatio{28.0101} * physics::constant::atomic_mass};

@@ -16,7 +16,7 @@ using namespace boost::ut::literals;
 namespace
 {
     using namespace physics;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     void expect_prefixed_unit(
         std::string_view text,
@@ -43,7 +43,7 @@ namespace
     static_assert(quantity_cast<Unit::degree_celsius>(0.0).value() == 273.15);
     template <unsigned long long Value>
     concept ValidFractionLiteral = requires {
-        typename std::bool_constant<(physics::literal::operator""_fraction(Value).value() >= 0)>;
+        typename std::bool_constant<(physics::literals::operator""_fraction(Value).value() >= 0)>;
     };
     static_assert(ValidFractionLiteral<0>);
     static_assert(ValidFractionLiteral<1>);

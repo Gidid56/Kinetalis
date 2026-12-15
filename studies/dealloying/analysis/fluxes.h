@@ -37,7 +37,7 @@ namespace study::dealloying::analysis
     class Fluxes
     {
     public:
-        using Data = enumeration::array<Event, Flux>;
+        using Data = enums::array<Event, Flux>;
 
         auto const& data() const { return data_; }
         Flux const& operator[](Event event) const { return data_[event]; }

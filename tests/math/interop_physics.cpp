@@ -18,7 +18,7 @@ namespace
     using namespace math;
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     template <class T_>
     concept IsRuntimePowerable = requires(T_ value) {

@@ -27,7 +27,7 @@
 #include <malloc.h>
 #endif
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace
 {
@@ -39,7 +39,7 @@ namespace
     using physics::quantity::Frequency;
     using utility::Byte;
 
-    constexpr enumeration::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
+    constexpr enums::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
     constexpr std::size_t measured_runs{ 3 };
     constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
 
@@ -196,7 +196,7 @@ namespace
             else
                 return std::array{ Mode::minimal, Mode::analysis };
         }();
-        enumeration::array<Mode, Samples> samples{};
+        enums::array<Mode, Samples> samples{};
         for (std::size_t run{}; run < measured_runs; ++run)
         {
             // Alternate order to reduce systematic thermal/frequency bias.

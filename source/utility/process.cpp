@@ -30,7 +30,7 @@
 
 namespace utility::process
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     Hardware hardware()
     {

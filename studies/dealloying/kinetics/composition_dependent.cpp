@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 using namespace kmc;
 using study::dealloying::Event;

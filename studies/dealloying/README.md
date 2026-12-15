@@ -14,7 +14,7 @@ The default model represents Ag–Au alloys on a fixed FCC lattice. Ag dissolves
 #include "kmc/simulation.h"
 #include "simulation/limit.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);

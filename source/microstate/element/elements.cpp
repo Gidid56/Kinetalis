@@ -5,7 +5,7 @@
 std::string microstate::element::to_xyz(lattice::Geometry const& geometry,
     std::string_view label, bool bulk, std::size_t precision, ReadSite const& read)
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
     constexpr auto unit{ 0.1_nm };
     auto include = [&](lattice::Index index, chemistry::Element element, Count coordination) {
         return element != chemistry::Element::none and

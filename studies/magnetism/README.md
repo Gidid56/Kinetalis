@@ -8,7 +8,7 @@ The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry
 #include "simulation/limit.h"
 #include "microstate/recorder.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::magnetism;
 using SpinModel = model::Ising;
 
@@ -41,7 +41,7 @@ The model owns the external field alongside temperature. `MagneticField` specifi
 #include "magnetism/model.h"
 
 using namespace study::magnetism;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
 SpinModel model{300_K};

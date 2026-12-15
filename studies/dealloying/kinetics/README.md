@@ -16,7 +16,7 @@ Dissolution lowers the lattice barrier by $\alpha e(E-E_0)$; diffusion is potent
 #include "dealloying/kinetics/linear_bond_breaking.h"
 
 using namespace study::dealloying::kinetics;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 LinearBondBreaking law;
 law.set_temperature(300_K)

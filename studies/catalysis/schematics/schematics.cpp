@@ -6,7 +6,7 @@ namespace study::catalysis::schematic
 {
     microstate::Molecules species()
     {
-        using namespace physics::unit::literal;
+        using namespace physics::unit::literals;
         using namespace lattice;
         using namespace microstate;
         namespace library = chemistry::species;

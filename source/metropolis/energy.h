@@ -46,7 +46,7 @@ namespace metropolis
 
         static double electron_volts(Quantity energy)
         {
-            using namespace physics::unit::literal;
+            using namespace physics::unit::literals;
             return (energy / Quantity{ 1_eV }).value();
         }
 

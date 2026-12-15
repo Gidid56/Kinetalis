@@ -9,7 +9,7 @@ namespace physics::equation::magnetism
     constexpr quantity::Energy zeeman_energy(quantity::MagneticMoment moment,
         quantity::MagneticFluxDensity field)
     {
-        using namespace physics::unit::literal;
+        using namespace physics::unit::literals;
         return moment * field * 1_rad;
     }
 }

@@ -92,7 +92,7 @@ namespace kmc::observer
 
         Microstate const* crystal_{};
         std::vector<Element> elements_;
-        enumeration::array<Element, std::size_t> counts_{};
+        enums::array<Element, std::size_t> counts_{};
         std::filesystem::path root_;
     };
 }

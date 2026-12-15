@@ -29,7 +29,7 @@ The [campaign definitions](campaigns.cpp) specify scans, seeds and replicate cou
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
 #include "dealloying/projects/mechanism/setups.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 namespace mechanism = study::dealloying::project::mechanism;
 
 auto reference = mechanism::reference_critical_potential(0.10, 300_K);

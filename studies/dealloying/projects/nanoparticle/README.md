@@ -28,7 +28,7 @@ The radii correspond to nominal particle diameters of approximately 4.6, 6.3, 10
 #include "dealloying/analysis/plans.h"
 #include "viewer/viewer.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 viewer::Viewer window;

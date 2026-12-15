@@ -9,7 +9,7 @@
 
 #include <array>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace study::dealloying::project::nanoparticle
 {

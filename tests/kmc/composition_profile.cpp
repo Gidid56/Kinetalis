@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include "physics/physics.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;

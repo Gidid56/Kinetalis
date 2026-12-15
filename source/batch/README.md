@@ -34,7 +34,7 @@ A campaign combines physical setups with a common analysis-plan factory, replica
 #include "dealloying/analysis/plans.h"
 #include "simulation/limit.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 auto make_campaign = [] {
     dealloying::Campaign campaign;

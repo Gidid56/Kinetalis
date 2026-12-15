@@ -11,7 +11,7 @@
 
 namespace kmc
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     using Temperature = physics::quantity::AbsoluteTemperature;
 

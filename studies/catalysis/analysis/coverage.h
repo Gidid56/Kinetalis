@@ -192,7 +192,7 @@ namespace study::catalysis::analysis
 
         std::size_t sites_{}, n_co_{}, n_o_{};
         bool has_oxygen_{};
-        enumeration::array<process::Category, simulation::Step> counts_{};
+        enums::array<process::Category, simulation::Step> counts_{};
         kmc::Time start_{};
         physics::quantity::Duration elapsed_{};
         physics::quantity::CatalyticActivity activity_scale_{ 1. };

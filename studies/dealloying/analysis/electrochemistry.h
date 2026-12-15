@@ -31,9 +31,9 @@ public:
         using ElectricCurrent = physics::quantity::ElectricCurrent;
 
         // Commulative charge transfers per event
-        enumeration::array<Event, ChargeTransfer> charge_transfers{};
+        enums::array<Event, ChargeTransfer> charge_transfers{};
         // Mean currents since previous snapshot
-        enumeration::array<Event, ElectricCurrent> currents{};
+        enums::array<Event, ElectricCurrent> currents{};
 
         auto net_charge_transfer() const
         {
@@ -79,7 +79,7 @@ private:
     Electrochemistry::Data last_data_{};
 
     // Commulative charge transfer per event
-    enumeration::array<Event, ChargeTransfer> charge_transfers_{};
+    enums::array<Event, ChargeTransfer> charge_transfers_{};
     std::optional<kmc::Time> last_time_;
     std::filesystem::path root_;
 };

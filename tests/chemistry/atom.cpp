@@ -8,7 +8,7 @@ using namespace boost::ut::literals;
 namespace
 {
     using namespace chemistry;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
     using enum Element;
 
     ut::suite<"chemistry.atom"> atom_tests = [] {

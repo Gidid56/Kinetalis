@@ -63,7 +63,7 @@ The RNG also provides reusable sampling operations for atomic and geometric conf
 #include "lattice/shape.h"
 
 using enum chemistry::Element;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 chemistry::Composition alloy{{ Ag, 0.75 }, { Au, 0.25 }};
 

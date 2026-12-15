@@ -23,7 +23,7 @@ namespace test::simulation_fixture
 {
     namespace ut = boost::ut;
     using namespace kmc;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
     using chemistry::Element;
     using Elements = microstate::Elements<>;
     using Site = Elements::Site;

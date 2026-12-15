@@ -20,7 +20,7 @@ A typed [session](session.h) owns the simulation and its analysis plan. The view
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K);

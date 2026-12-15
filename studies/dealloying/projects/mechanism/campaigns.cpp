@@ -10,7 +10,7 @@
 #include "simulation/limit.h"
 #include <utility>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 
 namespace study::dealloying::project::mechanism

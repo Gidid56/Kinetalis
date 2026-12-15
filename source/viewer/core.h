@@ -86,7 +86,7 @@ namespace viewer
     constexpr Magnum::Vector3 to_magnum(
         math::Vector<3, physics::Quantity<physics::dimension::Length, reference, domain, Value_>> const& length)
     {
-        using namespace physics::unit::literal;
+        using namespace physics::unit::literals;
 
         auto vector{ (length / 1_nm).values().template to<float>() };
 

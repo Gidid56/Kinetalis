@@ -13,7 +13,7 @@ Developed as part of Kinetalis, the library is independent of KMC and dealloying
 
 using namespace physics;
 using namespace physics::quantity;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 ~~~
 
 The following examples use these declarations. Include individual equation headers as needed.

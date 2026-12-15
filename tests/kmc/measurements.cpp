@@ -21,7 +21,7 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 // Test descriptors have their own CSV presentation contract; production
 // descriptor formats are covered by the dealloying kinetic-model tests.
@@ -272,7 +272,7 @@ namespace
                         ut::expect(ut::eq(populations_.counts().at(key), count));
                     for (auto const& [key, count] : populations_.counts())
                         ut::expect(ut::eq(count, expected[key]));
-                    enumeration::array<chemistry::Element, std::size_t> species{};
+                    enums::array<chemistry::Element, std::size_t> species{};
                     for (auto site : crystal.sites())
                         ++species[site.element()];
                     for (auto element : magic_enum::enum_values<chemistry::Element>())

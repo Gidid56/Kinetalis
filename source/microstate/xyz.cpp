@@ -14,7 +14,7 @@ namespace microstate::xyz
         if (precision < 1 or precision > std::numeric_limits<double>::max_digits10)
             throw std::invalid_argument{"Invalid XYZ precision."};
 
-        using namespace physics::unit::literal;
+        using namespace physics::unit::literals;
         constexpr auto unit{0.1_nm};
         auto const& vectors{geometry.shape().vectors()};
         auto const origin{geometry.shape().center() - vectors.sum_columns() / 2};

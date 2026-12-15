@@ -37,8 +37,8 @@ public:
 
     struct Data : public kmc::Snapshot
     {
-        enumeration::array<Phase, physics::Fraction> fractions{};
-        enumeration::array<Phase, physics::quantity::Length> correlation_lengths{};
+        enums::array<Phase, physics::Fraction> fractions{};
+        enums::array<Phase, physics::quantity::Length> correlation_lengths{};
     };
 
     static constexpr Coordination max_coordination{ 12 };
@@ -91,7 +91,7 @@ private:
     Microstate const* crystal_{};
     std::vector<bool> pristine_;
 
-    enumeration::array<Phase, Count> counts_{}, correlation_{};
+    enums::array<Phase, Count> counts_{}, correlation_{};
 
     lattice::Distance neighbor_cutoff_{};
     std::size_t site_count_{};

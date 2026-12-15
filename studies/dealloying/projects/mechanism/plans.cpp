@@ -15,7 +15,7 @@
 
 namespace study::dealloying::project::mechanism::plan
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     AnalysisPlan regime_outcome(std::filesystem::path const& path)
     {

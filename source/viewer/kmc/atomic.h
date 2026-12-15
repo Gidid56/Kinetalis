@@ -67,7 +67,7 @@ namespace viewer::adapter
             std::span<lattice::Index const> highlighted,
             std::vector<rendering::Sphere>& points,
             std::vector<rendering::Line>& lines) {
-            using namespace physics::unit::literal;
+            using namespace physics::unit::literals;
             auto const& geometry{state.geometry()};
             for (auto index : highlighted)
             {

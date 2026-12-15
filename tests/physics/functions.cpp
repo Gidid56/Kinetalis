@@ -20,7 +20,7 @@ namespace
 {
     using namespace physics;
     using namespace physics::quantity;
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     template <class T_>
     concept IsSquareRootable = requires(T_ value) { physics::sqrt(value); };

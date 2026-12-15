@@ -25,6 +25,6 @@ namespace study::dealloying
     using physics::Fraction;
     using physics::Ratio;
     using physics::Factor;
-    using namespace physics::unit::literal;
-    using namespace physics::literal;
+    using namespace physics::unit::literals;
+    using namespace physics::literals;
 }

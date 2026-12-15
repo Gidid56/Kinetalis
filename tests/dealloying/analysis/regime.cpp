@@ -16,7 +16,7 @@
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace
 {
@@ -34,11 +34,11 @@ namespace
 
     using Condition = study::dealloying::analysis::Regime::Condition;
     static_assert(magic_enum::enum_contains(Condition::none));
-    static_assert(enumeration::array<Condition, int>{}.size() == 6);
+    static_assert(enums::array<Condition, int>{}.size() == 6);
 
     ut::suite<"dealloying.regime"> tests = [] {
         "named zero regime condition remains indexable"_test = [] {
-            enumeration::array<Condition, int> conditions{};
+            enums::array<Condition, int> conditions{};
             conditions[Condition::none] = 1;
             ut::expect(conditions.at(Condition::none) == 1);
             ut::expect(std::format("{}", Condition::none) == "none");
@@ -126,7 +126,7 @@ namespace
 
                     const auto x0{sim.microstate().fraction(chemistry::Element::Au).value()};
                     double maximum_excess{std::numeric_limits<double>::lowest()};
-                    enumeration::array<Condition, std::optional<Phases::Data>> expected{};
+                    enums::array<Condition, std::optional<Phases::Data>> expected{};
                     auto same_data = [](Phases::Data const& actual, Phases::Data const& reference) {
                         ut::expect(actual.step == reference.step);
                         ut::expect(actual.time == reference.time);
@@ -375,8 +375,8 @@ namespace
                 TestSimulation const* sim{};
                 kmc::Time previous{};
                 physics::quantity::TimeDifference elapsed{};
-                enumeration::array<Event, physics::SignedNumber> integral{};
-                enumeration::array<Event, kmc::Rate> value{}, maximum{};
+                enums::array<Event, physics::SignedNumber> integral{};
+                enums::array<Event, kmc::Rate> value{}, maximum{};
                 std::string_view name() const override { return "direct_flux"; }
                 bool observes_selected() const override { return true; }
                 bool requires_class_counts(kmc::ProcessId) const override { return true; }

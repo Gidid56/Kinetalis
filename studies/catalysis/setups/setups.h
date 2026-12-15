@@ -13,7 +13,7 @@
 
 namespace study::catalysis::setup
 {
-    using namespace physics::unit::literal;
+    using namespace physics::unit::literals;
 
     inline lattice::Specification square(physics::quantity::Length side = 12_nm,
         physics::quantity::Length spacing = 400_pm)

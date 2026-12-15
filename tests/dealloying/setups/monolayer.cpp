@@ -12,7 +12,7 @@ using physics::quantity::Length;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 namespace
 {

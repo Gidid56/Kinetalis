@@ -13,7 +13,7 @@
 #include <Magnum/Primitives/UVSphere.h>
 
 using namespace viewer;
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 
 using namespace viewer::scene;
 using namespace lattice::shape;

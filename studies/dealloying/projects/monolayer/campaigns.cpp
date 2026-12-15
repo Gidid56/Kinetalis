@@ -11,7 +11,7 @@
 #include "kmc/observers/rate_classes.h"
 #include <stdexcept>
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using microstate::format::XYZ;
 
 namespace study::dealloying::project::monolayer

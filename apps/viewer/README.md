@@ -35,7 +35,7 @@ For magnetic simulations, use the same entry point with study-provided setup and
 #include "magnetism/setups/setups.h"
 #include "magnetism/analysis/plans.h"
 
-using namespace physics::unit::literal;
+using namespace physics::unit::literals;
 using namespace study::magnetism;
 using SpinModel = model::Heisenberg;
 SpinModel model{300_K};
