@@ -266,9 +266,12 @@ namespace
                 ut::expect(ut::throws<std::domain_error>([&] { (void)tree->index(invalid); }));
             for (double draw : {0.0, std::nextafter(1.0, 0.0), 1.0})
             {
-                Rate residual{draw};
-                ut::expect(tree->index(residual) == 0u);
+                Rate residual{draw}, validated_residual{draw};
+                const auto selected{ tree->index(residual) };
+                ut::expect(selected == 0u);
                 ut::expect(residual < Rate{1.0});
+                ut::expect(tree->index_unchecked(validated_residual, tree->rate_sum()) == selected);
+                ut::expect(validated_residual == residual);
             }
             tree->update_rate(0, Rate{});
             tree->update_rate(4096, Rate{1e-200});

@@ -75,14 +75,22 @@ namespace kmc
     void Simulation<Model_, policy_>::execute_event(Process_ const& process, event::Record const& record,
         lattice::Neighborhood const& source)
     {
-        // The source is already resolved; acquire remaining accepted endpoints.
-        std::array<lattice::Neighborhood, event::Location::capacity> neighborhoods{ source };
-        const auto sites{ record.sites() };
-        for (std::size_t endpoint{ 1 }; endpoint < sites.size(); ++endpoint)
-            neighborhoods[endpoint] = microstate_.geometry().neighbors(sites[endpoint]);
-        const auto resolved{ std::span{ neighborhoods }.first(sites.size()) };
-        process.execute(resolved, microstate_);
-        update_affected_rates(resolved);
+        // The selected process fixes the endpoint count at compile time.
+        const auto neighborhoods = [&] {
+            if constexpr (Process_::slot_layout == SlotLayout::site)
+            {
+                assert(record.sites().size() == 1);
+                return std::array{ source };
+            }
+            else
+            {
+                static_assert(Process_::slot_layout == SlotLayout::neighbor);
+                assert(record.sites().size() == 2);
+                return std::array{ source, microstate_.geometry().neighbors(record.sites()[1]) };
+            }
+        }();
+        process.execute(neighborhoods, microstate_);
+        update_affected_rates(neighborhoods);
     }
 
     template <class Model_, simulation::Policy policy_>
@@ -90,7 +98,8 @@ namespace kmc
     Simulation<Model_, policy_>::select_event_slot(Rate total_rate)
     {
         Rate selected_rate{ total_rate * rng_.fraction() };
-        const auto block{ rate_tree_->index(selected_rate) };
+        // iterate() has validated the positive total; the RNG supplies a fraction in [0, 1).
+        const auto block{ rate_tree_->index_unchecked(selected_rate, total_rate) };
         constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         assert(block < source_eligible_.size());
         const auto count{ std::min(block_size, source_eligible_.size() - block) };

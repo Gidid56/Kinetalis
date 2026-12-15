@@ -197,7 +197,17 @@ namespace kmc::rate_tree
         virtual Rate block_rate(Index) const = 0;
         virtual void update_rate(Index, Rate) = 0;
         virtual void update_rates(std::span<const BlockUpdate>) = 0;
-        virtual Index index(Rate&) const = 0;
+        // Checked entry point for callers supplying an arbitrary residual.
+        Index index(Rate& selected_rate) const
+        {
+            const auto total{ rate_sum() };
+            total.template validate<physics::Domain::positive>();
+            selected_rate.validate();
+            return index_unchecked(selected_rate, total);
+        }
+
+        // The caller has validated the current total and a nonnegative finite residual.
+        virtual Index index_unchecked(Rate& selected_rate, Rate total) const = 0;
     };
 
     template <std::size_t level>
@@ -219,11 +229,9 @@ namespace kmc::rate_tree
             branch.update_rates(updates);
         }
 
-        Index index(Rate& selected_rate) const override
+        Index index_unchecked(Rate& selected_rate, Rate total) const override
         {
-            const auto total{ branch.rate_sum() };
-            total.template validate<physics::Domain::positive>();
-            selected_rate.validate();
+            assert(total == branch.rate_sum());
             bound_residual(selected_rate, total);
             return branch.index(selected_rate);
         }
