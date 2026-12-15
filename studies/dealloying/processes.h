@@ -43,11 +43,30 @@ namespace study::dealloying::process
         }
     };
 
-    template <chemistry::Element first, chemistry::Element... rest>
-    requires kmc::transition::IsSpeciesSet<first, rest...>
-    struct Diffusion : kmc::transition::Diffusion<first, rest...>
+    namespace detail
     {
-        using Transition = kmc::transition::Diffusion<first, rest...>;
+        template <chemistry::Element... species>
+        struct DiffusionTransition;
+
+        template <chemistry::Element first, chemistry::Element... rest>
+        struct DiffusionTransition<first, rest...>
+        {
+            using Type = kmc::transition::Diffusion<first, rest...>;
+        };
+
+        template <>
+        struct DiffusionTransition<>
+        {
+            using Type = kmc::transition::AnyDiffusion<chemistry::Element>;
+        };
+    }
+
+    // An empty species selection permits diffusion of every occupied element.
+    template <chemistry::Element... species>
+    requires (microstate::IsSpecies<species> and ...)
+    struct Diffusion : detail::DiffusionTransition<species...>::Type
+    {
+        using Transition = typename detail::DiffusionTransition<species...>::Type;
         using Transition::is_candidate;
         static constexpr auto category = Event::diffusion;
         static constexpr std::string_view name{ "diffusion" };
@@ -83,8 +102,11 @@ namespace study::dealloying::process
 
         std::string settings() const
         {
-            std::string elements{ std::format("{}", first) };
-            ((elements += std::format(", {}", rest)), ...);
+            std::string elements;
+            if constexpr (sizeof...(species) == 0)
+                elements = "any nonvacant element";
+            else
+                ((elements += (elements.empty() ? "" : ", ") + std::format("{}", species)), ...);
             return std::format(
                 "elements = {}\n"
                 "allow_isolated_atom_diffusion = {}\n"

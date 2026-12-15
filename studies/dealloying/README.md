@@ -46,7 +46,7 @@ The model is defined by combining the physical microstate, process collection an
 ~~~cpp
 using Processes = kmc::Processes<
     process::Dissolution<chemistry::Element::Ag>,
-    process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>>;
+    process::Diffusion<>>;
 using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 ~~~
 

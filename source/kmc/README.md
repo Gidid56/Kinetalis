@@ -109,7 +109,7 @@ using namespace study::dealloying;
 
 using Processes = kmc::Processes<
     process::Dissolution<chemistry::Element::Ag>,
-    process::Diffusion<chemistry::Element::Ag, chemistry::Element::Au>>;
+    process::Diffusion<>>;
 using Model = kmc::Model<microstate::Elements<>, kinetics::LinearBondBreaking, Processes>;
 using Setup = simulation::Setup<Model>;
 ~~~
