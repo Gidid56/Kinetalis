@@ -37,20 +37,20 @@ namespace
                 std::remove_cvref_t<decltype(temperature)>::reference_value == Reference::undefined,
                 "Kelvin literals do not select a temperature reference");
 
-            constexpr AbsoluteTemperature absolute = 300_K;
+            constexpr Temperature absolute = 300_K;
             constexpr TemperatureDifference difference = 300_K;
             static_assert(absolute.value() == 300.0 and difference.value() == 300.0);
             ut::expect(ut::eq(300.0, temperature.value()));
         };
 
         "Celsius literals convert to canonical Kelvin storage"_test = [] {
-            const AbsoluteTemperature freezing{ 0_degC };
-            const AbsoluteTemperature room{ 20_degC };
-            const AbsoluteTemperature below_zero{ -20_degC };
+            const Temperature freezing{ 0_degC };
+            const Temperature room{ 20_degC };
+            const Temperature below_zero{ -20_degC };
             auto deferred = -20_degC;
             const TemperatureDifference negative_change = deferred;
             ut::expect(ut::eq(negative_change.value(), -20.0));
-            ut::expect(ut::throws<std::domain_error>([] { const AbsoluteTemperature invalid = -300_degC; (void)invalid; }));
+            ut::expect(ut::throws<std::domain_error>([] { const Temperature invalid = -300_degC; (void)invalid; }));
 
             ut::expect(ut::that % std::abs(freezing.value() - 273.15) < 1E-12)
                 << "0 degC: expected 273.15 K, actual " << freezing.value();
@@ -68,8 +68,8 @@ namespace
         };
 
         "subtracting absolute temperatures produces a difference"_test = [] {
-            const AbsoluteTemperature freezing{ 0_degC };
-            const AbsoluteTemperature boiling{ 100_degC };
+            const Temperature freezing{ 0_degC };
+            const Temperature boiling{ 100_degC };
             const auto difference{ boiling - freezing };
 
             static_assert(
@@ -85,7 +85,7 @@ namespace
         };
 
         "temperature differences translate absolute temperatures"_test = [] {
-            const AbsoluteTemperature room{ 20_degC };
+            const Temperature room{ 20_degC };
             const TemperatureDifference change{ kelvin_difference(5.0) };
 
             const auto warmer{ room + change };
@@ -108,31 +108,31 @@ namespace
                 "Celsius literals apply the offset only in an absolute context");
             constexpr TemperatureDifference change = -20_degC;
             static_assert(change.value() == -20.0);
-            static_assert(not std::convertible_to<AbsoluteTemperature, TemperatureDifference>);
-            static_assert(not std::convertible_to<TemperatureDifference, AbsoluteTemperature>);
-            static_assert(not IsAssignable<TemperatureDifference, AbsoluteTemperature>);
-            static_assert(not IsAssignable<AbsoluteTemperature, TemperatureDifference>);
+            static_assert(not std::convertible_to<Temperature, TemperatureDifference>);
+            static_assert(not std::convertible_to<TemperatureDifference, Temperature>);
+            static_assert(not IsAssignable<TemperatureDifference, Temperature>);
+            static_assert(not IsAssignable<Temperature, TemperatureDifference>);
         };
 
         "ambiguous affine arithmetic is rejected"_test = [] {
             static_assert(
-                IsAddable<AbsoluteTemperature, AbsoluteTemperature>,
+                IsAddable<Temperature, Temperature>,
                 "adding two absolute temperatures should be allowed");
             static_assert(
-                not IsSubtractable<TemperatureDifference, AbsoluteTemperature>,
+                not IsSubtractable<TemperatureDifference, Temperature>,
                 "difference - absolute temperature should be rejected");
             static_assert(
-                IsSubtractable<AbsoluteTemperature, AbsoluteTemperature>,
+                IsSubtractable<Temperature, Temperature>,
                 "absolute - absolute should be allowed");
         };
 
         "scalar scaling preserves absolute reference but resets the value domain"_test = [] {
-            const AbsoluteTemperature room{ 20_degC };
+            const Temperature room{ 20_degC };
             const auto doubled{ 2 * room };
             const auto dimensional_product{ room * 2_m };
 
             static_assert(
-                IsLike<decltype(doubled), AbsoluteTemperature>,
+                IsLike<decltype(doubled), Temperature>,
                 "scalar scaling should preserve the absolute temperature reference");
             static_assert(
                 std::remove_cvref_t<decltype(doubled)>::domain_value == Domain::unrestricted,

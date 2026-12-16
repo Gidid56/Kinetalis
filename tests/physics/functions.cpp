@@ -136,7 +136,7 @@ namespace
     constexpr auto molar_rate = kinetics::tst_rate(MolarEnergy{ constant::N_A * Energy{ 0.5_eV } }, 300_K);
     static_assert(std::abs(molar_rate.value() / rate.value() - 1.0) < 1E-12);
     constexpr Entropy activation_entropy{ 1E-23 };
-    constexpr Energy activation_enthalpy{ Energy{ 0.5_eV } + AbsoluteTemperature{ 300_K } * activation_entropy };
+    constexpr Energy activation_enthalpy{ Energy{ 0.5_eV } + Temperature{ 300_K } * activation_entropy };
     static_assert(std::abs(kinetics::tst_rate(activation_enthalpy, activation_entropy, 300_K).value() /
         rate.value() - 1.0) < 1E-12);
     static_assert(std::abs(kinetics::tst_rate(MolarEnergy{ constant::N_A * activation_enthalpy },
@@ -264,7 +264,7 @@ namespace
                 isfinite(Length{ std::numeric_limits<double>::infinity() }) ==
                 false);
 
-            const AbsoluteTemperature temperature{ 20_degC };
+            const Temperature temperature{ 20_degC };
             const auto logarithmic{ +20_dB };
 
             ut::expect(ut::that % isfinite(temperature) == true);

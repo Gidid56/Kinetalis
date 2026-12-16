@@ -34,11 +34,12 @@ namespace study::magnetism
     public:
         using Microstate = microstate::Spins<Spin_>;
         using Hamiltonian = Hamiltonian_;
-        static constexpr auto geometry_storage{ lattice::geometry::storage_of<Hamiltonian> };
         using Value = typename Microstate::Value;
         using Energy = physics::quantity::Energy;
-        using Temperature = physics::quantity::AbsoluteTemperature;
+        using Temperature = physics::quantity::Temperature;
         using Index = lattice::Index;
+
+        static constexpr auto geometry_storage{ lattice::geometry::storage_of<Hamiltonian> };
 
         struct Proposal
         {
@@ -48,7 +49,9 @@ namespace study::magnetism
 
         explicit Model(Temperature temperature = 300_K, Hamiltonian hamiltonian = Hamiltonian{})
             : hamiltonian_{ std::move(hamiltonian) }, temperature_{ temperature }
-        {}
+        {
+            temperature_.validate();
+        }
 
         auto& hamiltonian(this auto& self) noexcept { return self.hamiltonian_; }
         Temperature temperature() const noexcept { return temperature_; }

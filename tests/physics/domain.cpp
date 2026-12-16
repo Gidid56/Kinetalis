@@ -103,7 +103,7 @@ namespace
     static_assert(not std::is_convertible_v<double, Length>);
     static_assert(not std::is_convertible_v<double, Energy>);
     static_assert(not std::is_convertible_v<double, PlaneAngle>);
-    static_assert(not std::is_convertible_v<double, AbsoluteTemperature>);
+    static_assert(not std::is_convertible_v<double, Temperature>);
     static_assert(not std::is_assignable_v<Length&, double>);
 
     static_assert([] {
@@ -147,8 +147,8 @@ namespace
     static_assert(std::is_convertible_v<decltype(Length{}.as<Reference::none>()), Length>);
     template <typename L_, typename R_>
     concept IsSubtractAssignable = requires(L_ lhs, R_ rhs) { lhs -= rhs; };
-    static_assert(not IsSubtractAssignable<AbsoluteTemperature, AbsoluteTemperature>);
-    static_assert(not IsSubtractAssignable<AbsoluteTemperature, TemperatureDifference>);
+    static_assert(not IsSubtractAssignable<Temperature, Temperature>);
+    static_assert(not IsSubtractAssignable<Temperature, TemperatureDifference>);
     static_assert(IsSubtractAssignable<Quantity<dimension::Temperature>, TemperatureDifference>);
 
     template <typename L_, typename R_>
@@ -235,8 +235,8 @@ namespace
     static_assert(std::same_as<decltype(Ratio{2} * Time{}), Time>);
     static_assert(std::same_as<decltype(Time{} / Ratio{2}), Time>);
     static_assert(std::same_as<decltype(Ratio{2} * ElectricPotential{}), ElectricPotential>);
-    static_assert(std::same_as<decltype(AbsoluteTemperature{} * 2u), AbsoluteTemperature>);
-    static_assert(std::same_as<decltype(AbsoluteTemperature{} / Ratio{2}), AbsoluteTemperature>);
+    static_assert(std::same_as<decltype(Temperature{} * 2u), Temperature>);
+    static_assert(std::same_as<decltype(Temperature{} / Ratio{2}), Temperature>);
     static_assert(std::same_as<decltype(1u / Frequency{}), Duration>);
     static_assert(std::same_as<decltype(Length{} * Length{}), Area>);
     static_assert(std::same_as<decltype(Length{} / Duration{}), Speed>);

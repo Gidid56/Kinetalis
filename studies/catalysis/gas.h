@@ -20,14 +20,14 @@ namespace study::catalysis
         physics::quantity::Energy co{}, oxygen{};
     };
 
-    inline GasReference ideal_gas_reference(physics::quantity::AbsoluteTemperature temperature)
+    inline GasReference ideal_gas_reference(physics::quantity::Temperature temperature)
     {
         temperature.validate<physics::Domain::positive>();
         using namespace physics::equation::kinetics;
         const auto thermal{thermal_energy(temperature)};
         const auto mu = [&](physics::quantity::Mass mass,
-            physics::quantity::AbsoluteTemperature rotation,
-            physics::quantity::AbsoluteTemperature vibration, double symmetry, double degeneracy) {
+            physics::quantity::Temperature rotation,
+            physics::quantity::Temperature vibration, double symmetry, double degeneracy) {
             const auto lambda{thermal_wavelength(mass, temperature)};
             const auto rotational{(temperature / rotation).value()};
             const auto vibrational{(vibration / temperature).value()};

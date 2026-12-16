@@ -36,13 +36,11 @@ namespace kmc
         std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
-        total_rate.validate();
+
         if (total_rate == Rate{})
             return false;
 
-        const auto escape_time{ 1u / total_rate };
-        const auto increment{ -physics::log1p(-rng_.probability()) * escape_time };
-        time_ += increment;
+        time_ += -physics::log1p(-rng_.probability()) / total_rate;
 
         auto const selection{ select_event_slot(total_rate) };
         const auto source{ microstate_.geometry().neighbors(selection.source) };

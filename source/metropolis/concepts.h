@@ -16,6 +16,6 @@ namespace metropolis
         { model.propose(state, rng) } -> std::same_as<typename Model_::Proposal>;
         { model.energy_change(state, proposal) } -> std::same_as<physics::quantity::Energy>;
         { model.execute(mutable_state, proposal) } -> std::same_as<void>;
-        { model.temperature() } -> std::same_as<physics::quantity::AbsoluteTemperature>;
+        { model.temperature() } -> std::same_as<physics::quantity::Temperature>;
     };
 }

@@ -50,7 +50,7 @@ namespace
     static_assert(not ValidFractionLiteral<2>);
     static_assert((0.5_fraction).value() == 0.5);
     static_assert((-0.5_fraction).value() == -0.5);
-    static_assert(std::abs(physics::quantity::AbsoluteTemperature{-20_degC}.value() - 253.15) < 1E-12);
+    static_assert(std::abs(physics::quantity::Temperature{-20_degC}.value() - 253.15) < 1E-12);
     static_assert((1_ms).value() == 1E-3);
     static_assert((1_nm).value() == 1E-9);
     static_assert(prefix::factor(Prefix::quetta) == 1E30L);

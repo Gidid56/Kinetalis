@@ -8,19 +8,16 @@
 
 namespace study::dealloying
 {
+    inline constexpr auto policy{ simulation::Policy::performance };
+
     using Processes = kmc::Processes<
         process::Dissolution<chemistry::Element::Ag>,
         process::Diffusion<>>;
-    using BaseModel = kmc::Model<kinetics::LinearBondBreaking::Microstate,
+
+    using Model = kmc::Model<kinetics::LinearBondBreaking::Microstate,
         kinetics::LinearBondBreaking, Processes>;
 
-    struct Model : BaseModel
-    {
-        using BaseModel::BaseModel;
-    };
-
     using Setup = simulation::Setup<Model>;
-    inline constexpr auto policy{ simulation::Policy::performance };
     using Simulation = kmc::Simulation<Model, policy>;
     using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
     using Campaign = batch::Campaign<Simulation>;

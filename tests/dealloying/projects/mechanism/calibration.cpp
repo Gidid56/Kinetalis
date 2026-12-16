@@ -68,7 +68,7 @@ namespace
                 (void)reference_critical_potential(0.1, 351_K);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)reference_critical_potential(0.1, physics::quantity::AbsoluteTemperature{
+                (void)reference_critical_potential(0.1, physics::quantity::Temperature{
                     std::numeric_limits<double>::quiet_NaN() });
             }));
             ut::expect(ut::throws<std::domain_error>([] {

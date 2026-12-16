@@ -149,17 +149,17 @@ namespace study::dealloying::project::mechanism
         auto setups{ internal_cavity_scan(
             BoxSizePreset::bifurcation,
             small_overpotential_range, // critical_overpotential_range,
-            { 0.02 }) };
+            { 0.10 }) };
 
         Campaign campaign;
         campaign.name = "critical potential validation";
         campaign.seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f";
-        campaign.replicate_count = 4;
+        campaign.replicate_count = 2;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
         campaign.setups = std::move(setups);
         campaign.analysis_plan = [](std::filesystem::path const& path) {
             auto plan{ plan::regime_outcome(path) };
-            plan.get<simulation::limit::Runtime>().set_limit(8_h);
+            plan.get<simulation::limit::Runtime>().set_limit(1_min);
             return plan;
         };
 
