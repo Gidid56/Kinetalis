@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <optional>
 
 namespace study::dealloying::analysis
@@ -67,6 +68,20 @@ namespace study::dealloying::analysis
 
         void update()
         {
+            switch (selected_)
+            {
+                case Event::none: update<Event::none>(); break;
+                case Event::diffusion: update<Event::diffusion>(); break;
+                case Event::dissolution: update<Event::dissolution>(); break;
+                case Event::deposition: update<Event::deposition>(); break;
+            }
+        }
+
+        // Dispatch once, not for each changed kinetic class.
+        template <Event selected>
+        void update()
+        {
+            assert(selected == selected_);
             const auto time{ simulation_->time() };
             auto const& counts{ simulation_->class_counts() };
             for (auto key : simulation_->changed_class_keys())
@@ -77,7 +92,7 @@ namespace study::dealloying::analysis
                 if (population.count == counts[key])
                     continue;
 
-                integrate(key, time);
+                integrate<selected>(key, time);
                 population.count = counts[key];
             }
         }
@@ -114,13 +129,15 @@ namespace study::dealloying::analysis
             Event event{ Event::none };
         };
 
+        template <Event selected = Event::none>
         void integrate(kmc::RateClassKey key, kmc::Time time)
         {
             auto& population{ populations_[key] };
             if (population.count != 0)
             {
                 auto const& kinetic_class{ simulation_->kinetics().kinetic_classes()[key] };
-                data_[population.event].integral += population.count * kinetic_class.rate * (time - population.last_change);
+                const auto event{ selected == Event::none ? population.event : selected };
+                data_[event].integral += population.count * kinetic_class.rate * (time - population.last_change);
             }
             population.last_change = time;
         }

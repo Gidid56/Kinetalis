@@ -79,8 +79,10 @@ public:
 
     void finish_initialization();
 
+    template <bool track_pristine, bool track_silver>
     void remove(Site const& site, Count coordination, Count vacancies)
     {
+        assert(track_pristine == incremental_pristine_ and track_silver == incremental_silver_);
         assert(site.is_occupied());
         using enum Phase;
         // Every same-phase bond contributes two directed pairs.
@@ -89,8 +91,8 @@ public:
         correlation_[solid] -= 2 * coordination;
 
         const bool was_pristine{ pristine_[site.index()] };
-        const bool count_pristine{ incremental_pristine_ and was_pristine };
-        const bool count_silver{ incremental_silver_ and site.element() == chemistry::Element::Ag };
+        const bool count_pristine{ track_pristine and was_pristine };
+        const bool count_silver{ track_silver and site.element() == chemistry::Element::Ag };
         if (count_pristine or count_silver)
             remove_correlations(site, count_pristine, count_silver);
         if (was_pristine)
@@ -100,8 +102,21 @@ public:
         }
     }
 
+    void remove(Site const& site, Count coordination, Count vacancies)
+    {
+        if (incremental_pristine_)
+        {
+            if (incremental_silver_) remove<true, true>(site, coordination, vacancies);
+            else remove<true, false>(site, coordination, vacancies);
+        }
+        else if (incremental_silver_) remove<false, true>(site, coordination, vacancies);
+        else remove<false, false>(site, coordination, vacancies);
+    }
+
+    template <bool track_silver>
     void insert(Site const& site, Count coordination, Count vacancies)
     {
+        assert(track_silver == incremental_silver_);
         assert(site.is_occupied());
         using enum Phase;
         --counts_[pore];
@@ -109,8 +124,14 @@ public:
         correlation_[solid] += 2 * coordination;
 
         // An inserted atom never restores pristine membership.
-        if (incremental_silver_ and site.element() == chemistry::Element::Ag)
+        if (track_silver and site.element() == chemistry::Element::Ag)
             add_silver(site, 2);
+    }
+
+    void insert(Site const& site, Count coordination, Count vacancies)
+    {
+        if (incremental_silver_) insert<true>(site, coordination, vacancies);
+        else insert<false>(site, coordination, vacancies);
     }
 
     Count count(Phase) const;
@@ -121,7 +142,7 @@ public:
 
     // Complete data, reconstructing deferred correlations in one traversal.
     Data capture(Simulation const&) const;
-    // Last complete scheduled capture; compact histories do not populate it.
+    // Last scheduled capture; compact histories cache the pore and solid lengths only.
     auto const& last_data() const { return last_data_; }
 
     void describe(simulation::Observables&) const override;

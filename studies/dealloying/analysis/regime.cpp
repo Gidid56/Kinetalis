@@ -122,7 +122,10 @@ void Regime::observe_selected(kmc::event::Record const& record)
     {
         const auto coordination{ site.coordination() };
         const auto vacancies{ site.max_neighbors() - coordination };
-        phases_.remove(site, coordination, vacancies);
+        if (save_detailed_history_)
+            phases_.remove<true, true>(site, coordination, vacancies);
+        else
+            phases_.remove<false, false>(site, coordination, vacancies);
         surface_.remove(site, coordination, vacancies);
     }
 }
@@ -134,12 +137,17 @@ void Regime::observe_processed(kmc::event::Record const& record)
         const auto site{ simulation_->microstate().site(record.sites()[1]) };
         const auto coordination{ site.coordination() };
         const auto vacancies{ site.max_neighbors() - coordination };
-        phases_.insert(site, coordination, vacancies);
+        if (save_detailed_history_)
+            phases_.insert<true>(site, coordination, vacancies);
+        else
+            phases_.insert<false>(site, coordination, vacancies);
         surface_.insert(site, coordination, vacancies);
     }
 
-    if (measures_flux())
-        event_flux_.observe_processed(record);
+    if (save_detailed_history_)
+        event_flux_.update<Event::none>();
+    else if (detects_arrest())
+        event_flux_.update<Event::dissolution>();
 }
 
 std::optional<double> Regime::relative_dissolution_flux() const
@@ -149,8 +157,8 @@ std::optional<double> Regime::relative_dissolution_flux() const
 
 Fraction Regime::pore_fraction() const { return phases_.fraction(pore); }
 Fraction Regime::pristine_fraction() const { return phases_.fraction(pristine); }
-Length Regime::pore_length() const { return phases_.correlation_length(pore); }
-Length Regime::solid_length() const { return phases_.correlation_length(solid); }
+Length Regime::pore_length() const { return phases_.last_data().correlation_lengths[pore]; }
+Length Regime::solid_length() const { return phases_.last_data().correlation_lengths[solid]; }
 
 void Regime::describe(simulation::Observables& out) const
 {
@@ -219,7 +227,7 @@ void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
             not has_reached(condition) and meets(condition, radius_to_length))
         {
             if (not data)
-                data = phases_.capture(kmc);
+                data = save_detailed_history_ ? phases_.last_data() : phases_.capture(kmc);
             record(condition, *data);
         }
 }

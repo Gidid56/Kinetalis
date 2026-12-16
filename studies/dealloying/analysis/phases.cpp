@@ -217,12 +217,18 @@ void Phases::snapshot(Simulation const& simulation)
 {
     if (history_ == History::full)
         last_data_ = capture(simulation);
+    else
+    {
+        last_data_ = { kmc::Snapshot::capture(simulation) };
+        last_data_.correlation_lengths[pore] = correlation_length(pore);
+        last_data_.correlation_lengths[solid] = correlation_length(solid);
+    }
 
     if (root_.empty() or history_ == History::none)
         return;
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
     if (history_ == History::pore)
-        std::format_to(std::back_inserter(text), ",{},{:v:nm}", fraction(pore), correlation_length(pore));
+        std::format_to(std::back_inserter(text), ",{},{:v:nm}", fraction(pore), last_data_.correlation_lengths[pore]);
     else
         for (auto phase : active_phases)
             std::format_to(std::back_inserter(text), ",{},{:v:nm}",
@@ -246,8 +252,8 @@ void Phases::describe(simulation::Observables& out) const
         if (history_ == History::full or
             ((phase != pristine or incremental_pristine_) and (phase != silver or incremental_silver_)))
             lengths.curves.push_back({ std::string{ magic_enum::enum_name(phase) }, {},
-                { (history_ == History::full ? last_data_.correlation_lengths[phase] :
-                    correlation_length(phase)).value() / 1e-9 } });
+                { (history_ == History::full or phase == pore or phase == solid ?
+                    last_data_.correlation_lengths[phase] : correlation_length(phase)).value() / 1e-9 } });
 }
 
 std::string Phases::settings() const

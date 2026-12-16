@@ -32,6 +32,9 @@ public:
 
     void observe_processed(kmc::event::Record const&) override;
 
+    template <Event selected>
+    void update() { fluxes_.update<selected>(); }
+
     void initialize(Simulation const&) override;
     void snapshot(Simulation const&) override;
 

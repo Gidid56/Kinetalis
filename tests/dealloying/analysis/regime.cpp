@@ -143,6 +143,9 @@ namespace
                         ut::expect(regime.pristine_sites() == phases.count(pristine));
                         ut::expect(regime.pore_length() == phases.correlation_length(pore));
                         ut::expect(regime.solid_length() == phases.correlation_length(solid));
+                        ut::expect(regime.phases().last_data().step == simulation.step());
+                        ut::expect(regime.phases().last_data().correlation_lengths[pore] == regime.pore_length());
+                        ut::expect(regime.phases().last_data().correlation_lengths[solid] == regime.solid_length());
                         ut::expect(regime.broken_bonds() == surface.bonds());
                         ut::expect(regime.surface_sites().has_value() == passivation);
                         if (passivation)
@@ -421,9 +424,9 @@ namespace
         };
 
         "lazy event flux matches direct residence-time integration"_test = [] {
+            using dealloying::Event;
             struct DirectFlux : kmc::Observer<TestSimulation>
             {
-                using Event = dealloying::Event;
                 TestSimulation const* sim{};
                 kmc::Time previous{};
                 physics::quantity::TimeDifference elapsed{};
@@ -466,25 +469,32 @@ namespace
             TestSimulation::AnalysisPlan plan, reference_plan;
             auto& direct{plan.add<DirectFlux>().set({7, 1.0})};
             auto& flux{plan.add<dealloying::analysis::EventFlux>().set({7, 1.0})};
-            auto& selective_flux{plan.add<dealloying::analysis::EventFlux>()
-                .set(dealloying::Event::dissolution).set({7, 1.0})};
-            for (kmc::ProcessId id{1}; id <= Model::Processes::process_count; ++id)
-                ut::expect(selective_flux.requires_class_counts(id) ==
-                    (Model::Processes::categories()[id - 1] == dealloying::Event::dissolution));
+            enums::array<Event, dealloying::analysis::EventFlux*> selective_fluxes{};
+            for (auto event : magic_enum::enum_values<Event>())
+            {
+                if (event == Event::none) continue;
+                auto& selective_flux{plan.add<dealloying::analysis::EventFlux>().set(event).set({7, 1.0})};
+                selective_fluxes[event] = &selective_flux;
+                for (kmc::ProcessId id{1}; id <= Model::Processes::process_count; ++id)
+                    ut::expect(selective_flux.requires_class_counts(id) ==
+                        (Model::Processes::categories()[id - 1] == event));
+            }
             plan.add<simulation::limit::Steps>().set_limit(100);
             reference_plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
             std::stop_source stop;
             plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
-                if (&observer == &selective_flux)
-                {
-                    const auto& data{selective_flux.last_data()};
-                    const auto event{dealloying::Event::dissolution};
-                    ut::expect(data[event].value == flux.last_data()[event].value);
-                    ut::expect(data[event].maximum == flux.last_data()[event].maximum);
-                    ut::expect(not data[dealloying::Event::diffusion].value.has_value());
-                }
+                for (auto event : magic_enum::enum_values<Event>())
+                    if (event != Event::none and &observer == selective_fluxes[event])
+                    {
+                        const auto& data{selective_fluxes[event]->last_data()};
+                        ut::expect(data[event].value == flux.last_data()[event].value);
+                        ut::expect(data[event].maximum == flux.last_data()[event].maximum);
+                        for (auto other : magic_enum::enum_values<Event>())
+                            if (other != event)
+                                ut::expect(not data[other].value.has_value());
+                    }
                 if (&observer != &flux or sim.step() == 0) return;
                 for (auto event : magic_enum::enum_values<dealloying::Event>())
                 {
