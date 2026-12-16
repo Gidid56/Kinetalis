@@ -33,7 +33,6 @@ namespace batch
 
             virtual std::size_t setup_count() const = 0;
             virtual std::string_view setup_name(std::size_t index) const = 0;
-            virtual simulation::Policy policy() const = 0;
             virtual ObserverSettings
                 observer_settings(std::filesystem::path const& path) const = 0;
             virtual lattice::SharedGeometry create_geometry(std::size_t index,
@@ -61,8 +60,6 @@ namespace batch
         {
             return setups[index].name;
         }
-
-        simulation::Policy policy() const override { return Simulation_::policy; }
 
         campaign::ObserverSettings
             observer_settings(std::filesystem::path const& path) const override

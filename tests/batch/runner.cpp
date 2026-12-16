@@ -86,11 +86,12 @@ namespace
             const auto descriptions{ utility::csv::Table{}.read(root / "seeds" / "setups") };
             ut::expect(descriptions.size() == 4u);
             if (descriptions.size() == 4u)
+            {
+                ut::expect(descriptions.front() == utility::csv::Table::Row{ "setup", "description" });
                 for (std::size_t i{}; i < 3; ++i)
-                {
-                    ut::expect(descriptions[i + 1][1] == ("setup, " + std::to_string(i)));
-                    ut::expect(descriptions[i + 1][2] == "performance");
-                }
+                    ut::expect(descriptions[i + 1] == utility::csv::Table::Row{
+                        std::to_string(i), "setup, " + std::to_string(i) });
+            }
             const auto table{ utility::csv::Table{}.read(root / "seeds" / "samples") };
             ut::expect(table.size() == 13u);
             if (table.size() != 13u)

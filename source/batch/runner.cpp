@@ -1,4 +1,3 @@
-#include "utility/enums.h"
 #include "batch/runner.h"
 #include <cstddef>
 #include <filesystem>
@@ -142,15 +141,14 @@ namespace batch
 
     void Runner::write_setups(campaign::Base const& campaign) const
     {
-        std::string text{ "setup,description,policy\n" };
+        std::string text{ "setup,description\n" };
 
         for (std::size_t index{}; index < campaign.setup_count(); ++index)
             std::format_to(
                 std::back_inserter(text),
-                "{},{},{}\n",
+                "{},{}\n",
                 index,
-                csv::Table::encode_field(campaign.setup_name(index)),
-                magic_enum::enum_name(campaign.policy()));
+                csv::Table::encode_field(campaign.setup_name(index)));
 
         file::write<file::Type::csv>(campaign_path_ / "setups", text);
     }
