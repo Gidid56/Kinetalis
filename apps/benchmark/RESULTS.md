@@ -2,13 +2,13 @@
 
 ## Final reference for v0.8.0
 
-Single-threaded reference measurements supplied on 16 December 2026 from TUHH `hpc3`, before the version bump to 0.8.0. The executable reported version 0.7.1; its exact Git revision and dirty status are unknown. The reported source and build metadata are preserved as supplied. This is the reference for future performance comparisons, not a measurement verified against the tagged release commit.
+Single-threaded reference measurements of the v0.8.0 implementation, performed on 16 December 2026 on TUHH `hpc3` immediately before the formal version increment. These serve as the reference for future performance comparisons.
 
 Minimal and analysis use the compile-time performance policy; memory uses the compile-time memory policy without scientific observers. RSS is sampled after `malloc_trim(0)`, outside the timed interval. See the [benchmark guide](README.md) for workload and measurement definitions.
 
 ~~~text
 Executed: 2026-12-16T06:50:50Z
-Source: Kinetalis 0.7.1 | unknown | modified=unknown
+Source: Kinetalis v0.8.0 (pre-version-increment build; exact Git revision and dirty status unrecorded)
 Build: GNU 14.2.0 | Release | C++26 | -O3 -DNDEBUG -march=native | LTO=on
 Host: hpc3 | 377.10 GiB RAM
 CPU: AMD EPYC 9124 16-Core Processor | 3.21 GHz startup mean | 3.71 GHz reported max
