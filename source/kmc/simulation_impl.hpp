@@ -32,8 +32,7 @@ namespace kmc
     }
 
     template <class Model_, simulation::Policy policy_>
-    bool Simulation<Model_, policy_>::iterate(std::span<EventObserver* const> accepted,
-        std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed)
+    bool Simulation<Model_, policy_>::iterate()
     {
         const auto total_rate{ rate_tree_->rate_sum() };
         total_rate.validate();
@@ -48,18 +47,18 @@ namespace kmc
             const auto record{ kmc::make_record(process, slot, id, source, microstate_, selection.class_key) };
             if (record.outcome == event::Outcome::accepted)
             {
-                for (auto* observer : accepted)
+                for (auto* observer : accepted_observers_)
                     observer->observe_selected(record);
                 record_attempt(true);
 
                 execute_event(process, record, source);
 
-                for (auto* observer : processed)
+                for (auto* observer : processed_observers_)
                     observer->observe_processed(record);
             }
             else if (record.outcome == event::Outcome::rejected)
             {
-                for (auto* observer : rejected)
+                for (auto* observer : rejected_observers_)
                     observer->observe_selected(record);
                 record_attempt(false);
             }

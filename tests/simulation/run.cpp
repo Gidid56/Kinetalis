@@ -21,7 +21,7 @@ namespace
 
     private:
         friend class simulation::Base;
-        bool iterate(simulation::AnalysisPlan<TestSimulation>&)
+        bool iterate()
         {
             if (attempts() == 10)
                 return false;
@@ -40,7 +40,7 @@ namespace
 
     private:
         friend class simulation::Base;
-        bool iterate(simulation::AnalysisPlan<RejectingSimulation>&)
+        bool iterate()
         {
             record_attempt(false);
             if (pause_after_attempt)
@@ -64,7 +64,7 @@ namespace
         }
     private:
         friend class simulation::Base;
-        bool iterate(simulation::AnalysisPlan<ClockSimulation>&)
+        bool iterate()
         {
             record_attempt(false);
             if (pause and attempts() == 2) pause->request_stop();

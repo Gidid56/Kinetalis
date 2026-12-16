@@ -83,36 +83,41 @@ public:
 
 private:
     friend class simulation::Base;
+    friend class simulation::RunGuard<Simulation>;
     using Populations = ClassPopulations<Model::Processes::process_count>;
     using ClassCountSelection = typename Populations::Selection;
 
-    auto prepare_iteration(AnalysisPlan& plan)
+    void prepare_run(AnalysisPlan& plan)
     {
-        std::vector<EventObserver*> accepted, rejected, processed;
+        accepted_observers_.clear();
+        rejected_observers_.clear();
+        processed_observers_.clear();
         ClassCountSelection count_classes{};
         for (auto const& observer : plan)
             if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
             {
                 if (events->observes_accepted_selection())
-                    accepted.push_back(events);
+                    accepted_observers_.push_back(events);
                 if constexpr (supports_rejection)
                     if (events->observes_rejected_selection())
-                        rejected.push_back(events);
+                        rejected_observers_.push_back(events);
                 if (events->observes_processed())
-                    processed.push_back(events);
+                    processed_observers_.push_back(events);
                 for (ProcessId id{ 1 }; id < count_classes.size(); ++id)
                     count_classes[id] |= events->requires_class_counts(id);
             }
         configure_class_counts(count_classes);
-        // Observer pointers are retained only for this invocation of run().
-        return [this, accepted = std::move(accepted), rejected = std::move(rejected),
-            processed = std::move(processed)] {
-            return iterate(accepted, rejected, processed);
-        };
     }
 
-    bool iterate(std::span<EventObserver* const> accepted,
-        std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed);
+    void finish_run() noexcept
+    {
+        // Observer pointers are retained only for a single invocation of run().
+        accepted_observers_.clear();
+        rejected_observers_.clear();
+        processed_observers_.clear();
+    }
+
+    bool iterate();
 
     struct Selection
     {
@@ -181,6 +186,9 @@ private:
     AffectedSites affected_sites_;
     AffectedBlocks affected_blocks_;
     std::vector<bool> source_eligible_;
+    std::vector<EventObserver*> accepted_observers_;
+    std::vector<EventObserver*> rejected_observers_;
+    std::vector<EventObserver*> processed_observers_;
 };
 
 #include "simulation_impl.hpp"

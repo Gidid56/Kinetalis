@@ -32,7 +32,7 @@ namespace
         using Microstate = ScalarState;
         ScalarSimulation() : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
         ScalarState const& microstate() const { return state; }
-        bool iterate(simulation::AnalysisPlan<ScalarSimulation>&) { return false; }
+        bool iterate() { return false; }
         ScalarState state;
     };
     struct TextFormat

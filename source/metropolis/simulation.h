@@ -6,7 +6,6 @@
 #include "simulation/base.h"
 #include "simulation/setup.h"
 
-#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -57,6 +56,7 @@ namespace metropolis
 
     private:
         friend class simulation::Base;
+        friend class simulation::RunGuard<Simulation>;
 
         bool evaluate(physics::quantity::Energy delta)
         {
@@ -68,25 +68,28 @@ namespace metropolis
             return rng_.probability() < physics::exp(-delta * thermodynamic_beta_);
         }
 
-        auto prepare_iteration(AnalysisPlan& plan)
+        void prepare_run(AnalysisPlan& plan)
         {
-            std::vector<EventObserver*> observers;
+            observers_.clear();
             for (auto const& observer : plan)
                 if (auto* events = dynamic_cast<EventObserver*>(observer.get()))
-                    observers.push_back(events);
-            return [this, observers = std::move(observers)] {
-                return iterate(observers);
-            };
+                    observers_.push_back(events);
         }
 
-        bool iterate(std::span<EventObserver* const> observers)
+        void finish_run() noexcept
+        {
+            // Observer pointers are retained only for a single invocation of run().
+            observers_.clear();
+        }
+
+        bool iterate()
         {
             const auto proposal{ model_.propose(microstate_, rng_) };
             const auto energy_change{ model_.energy_change(microstate_, proposal) };
             const bool accepted{ evaluate(energy_change) };
             if (accepted)
             {
-                for (auto* observer : observers)
+                for (auto* observer : observers_)
                     observer->observe_accepted(microstate_, proposal, energy_change);
                 model_.execute(microstate_, proposal);
             }
@@ -96,6 +99,7 @@ namespace metropolis
 
         Microstate microstate_;
         Model model_;
+        std::vector<EventObserver*> observers_;
 
         physics::quantity::Temperature temperature_{};
         physics::quantity::InverseEnergy thermodynamic_beta_{};

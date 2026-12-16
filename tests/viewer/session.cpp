@@ -22,7 +22,7 @@ namespace
         explicit TestSimulation(Setup const&) : Base{simulation::Seed{1,2,3,4,5,6,7,8}} {}
     private:
         friend class simulation::Base;
-        bool iterate(simulation::AnalysisPlan<TestSimulation>&)
+        bool iterate()
         {
             record_attempt(attempts() % 2 != 0);
             return true;
@@ -38,7 +38,7 @@ namespace
         simulation::Step sampling_step() const noexcept { return attempts(); }
     private:
         friend class simulation::Base;
-        bool iterate(simulation::AnalysisPlan<AttemptSimulation>&)
+        bool iterate()
         {
             record_attempt(false);
             return true;

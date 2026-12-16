@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <optional>
 #include "types.h"
+#include "run_guard.h"
 #include "rng.h"
 #include "physics/functions.h"
 
@@ -45,7 +46,7 @@ public:
     {
         plan.validate_session(self);
         plan.refresh_subscriptions();
-        auto iterate{ self.prepare_iteration(plan) };
+        RunGuard<Self_> run_guard{ self, plan };
 
         plan.observe_started(self);
         utility::TimerGuard guard{ self.timer_ };
@@ -60,7 +61,7 @@ public:
             }
 
             // False indicates exhaustion, without a new attempted transition.
-            if (not iterate())
+            if (not self.iterate())
             {
                 self.timer_.stop();
                 plan.observe_completed(self);
@@ -83,12 +84,13 @@ protected:
 
     simulation::RNG rng_;
 
-    // Algorithms without run-local state inherit this default preparation.
+    // Algorithms without run-local state inherit these defaults.
+    template <class> friend class RunGuard;
+
     template <class Self_>
-    auto prepare_iteration(this Self_& self, AnalysisPlan<Self_>& plan)
-    {
-        return [&self, &plan] { return self.iterate(plan); };
-    }
+    void prepare_run(this Self_&, AnalysisPlan<Self_>&) noexcept {}
+
+    void finish_run() noexcept {}
 
     void record_attempt(bool accepted) noexcept
     {

@@ -39,6 +39,7 @@ namespace simulation
     };
 
     class Base;
+    template <class Simulation_> class RunGuard;
     template <class Simulation_> class Observer;
     template <class Simulation_> class AnalysisPlan;
     template <class Simulation_>
