@@ -10,7 +10,18 @@ Explore individual systems on a desktop computer or conduct large-scale simulati
 
 Kinetalis separates physical models from simulation algorithms, allowing new materials, interactions and elementary processes to be introduced within a common framework. Its reusable libraries for mathematics, physics, chemistry and crystallography provide a foundation for scientific computing beyond Monte Carlo simulations.
 
-[Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
+[Physical systems](#physical-systems) · [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
+
+## Physical systems
+
+The three studies share the same lattice, simulation and analysis infrastructure while defining their own physical models.
+
+| [Dealloying](studies/dealloying/README.md) | [Catalysis](studies/catalysis/README.md) | [Magnetism](studies/magnetism/README.md) |
+| --- | --- | --- |
+| [![Ag–Au dealloying with regime observables](resources/screenshots/dealloying.webp)](resources/screenshots/dealloying.webp) | [![ZGB catalysis with coverage and activity plots](resources/screenshots/catalysis.webp)](resources/screenshots/catalysis.webp) | [![Heisenberg spins with magnetization plot](resources/screenshots/magnetism.webp)](resources/screenshots/magnetism.webp) |
+| Selective dissolution, atomic surface diffusion and porous morphology. | Adsorption, desorption and surface reactions (ZGB, RuO₂ and PdO). | Ising, XY and Heisenberg models, magnetic order, anisotropy and chiral interactions. |
+
+*Screenshots from the interactive viewer, including live or recorded scientific observables. Select an image to view it at full resolution.*
 
 ## Highlights
 
@@ -125,9 +136,9 @@ auto neighbors = geometry.neighbors(center.index());
 
 The lattice generator constructs the sites and their neighbor topology, including periodic connections. Geometry remains independent of physical occupation. The [chemistry library](source/chemistry/README.md) provides all 118 elements, atomic and ionic identities, tabulated radii, and continuous multicomponent site fractions including vacancies for assigning physical states to lattice sites.
 
-### Extensible, efficient KMC
+### Kinetic Monte Carlo
 
-The [KMC engine](source/kmc/README.md) samples elementary processes in continuous physical time. A model combines a physical microstate, a kinetic law and a collection of allowed processes. For example, the dealloying study combines selective dissolution and surface diffusion with a linear bond-breaking rate law.
+The [KMC engine](source/kmc/README.md) samples elementary processes in continuous time. A model combines a physical microstate, a kinetic law and allowed processes. Dealloying models combine selective dissolution and surface diffusion; catalysis models describe adsorption, reaction and desorption on a lattice. Time has physical meaning when the rates are physically calibrated.
 
 To investigate how a (111)-oriented Ag–Au film evolves during dealloying, configure the initial system and select the measurements of interest. Here the simulation records physical time, surface-site populations and the layer-resolved redistribution of silver and gold:
 
@@ -160,16 +171,49 @@ simulation.run(plan);
 
 This is an illustrative configuration with a nominal gold fraction of 25%, a lateral size of 10 nm and a 3 nm gold substrate. The setup factory constructs the geometry and the initial atomic occupation; the model determines which transitions can occur and their rates. The measurements are independent of those rate definitions and can be reused with other compatible models.
 
-Hierarchical rate-sum trees, cached kinetic equivalence classes, compact neighbor storage and local rate updates support efficient simulation of large lattice systems. Physical models reuse the scheduler, analysis framework and batch infrastructure; event abstractions support one- and two-site occupancy changes on fixed lattice graphs.
+### Metropolis Monte Carlo
 
-### Equilibrium spin simulations
+The [Metropolis engine](source/metropolis/README.md) samples equilibrium configurations using symmetric proposals and local energy differences. In the magnetism study, exchange, anisotropy, chiral interactions and external magnetic fields determine the energy of interacting spins.
 
-The [Metropolis engine](source/metropolis/README.md) samples equilibrium configurations using symmetric proposals and local energy differences. The [magnetism study](studies/magnetism/README.md) includes Ising, XY and Heisenberg spins, with exchange, anisotropy, chiral interactions and external magnetic fields. Equilibrium sampling uses attempted moves, including rejections, rather than accepted moves or physical time.
+For example, sample a classical Heisenberg model with chiral interactions and record its energy and magnetization:
+
+~~~cpp
+#include "magnetism/setups/setups.h"
+#include "magnetism/parameters.h"
+#include "magnetism/analysis/plans.h"
+#include "simulation/limits.h"
+
+using namespace physics::unit::literals;
+namespace magnetism = study::magnetism;
+using SpinModel = magnetism::Model<microstate::spin::Heisenberg,
+    magnetism::hamiltonian::Classical>;
+
+SpinModel model{ 20_K };
+model.hamiltonian().set(magnetism::hamiltonian::chiral);
+model.hamiltonian().set_magnetic_field(1_T);
+auto setup = magnetism::setup::random(model, magnetism::setup::fcc(10_nm));
+auto plan = magnetism::analysis::plan::statistics<SpinModel>("results");
+plan.add<simulation::limit::Attempts>().set_limit(1000000);
+
+setup.prepare_geometry(plan);
+magnetism::Simulation<SpinModel> simulation{ setup };
+simulation.run(plan);
+~~~
+
+This setup starts from random spin orientations. Sampling uses attempted moves, including rejections, rather than accepted moves or physical time. Equilibration and production sampling should be separated when measuring equilibrium properties.
+
+### Efficient simulation architecture
+
+- **Shared geometry:** independent samples reuse immutable lattice geometry and compact neighbor-offset stencils; positions, basis indices and bond directions are retained only when required.
+- **Compact microstates:** elemental and molecular occupations and spin configurations store only the state specific to each system.
+- **Local updates:** KMC updates affected event rates and uses hierarchical rate-sum trees; Metropolis evaluates energy changes locally.
+- **Memory–performance trade-offs:** KMC selects at compile time whether to cache site rates or reconstruct them on demand, independently of physical models and geometry retention.
+- **Composable analysis:** scientific observers subscribe to the relevant simulation events and collect measurements without coupling the simulation engine to a particular study.
 
 ### From individual events to reproducible ensembles
 
-- **[Interactive visualization](source/viewer/README.md):** inspect atomic environments, switch between elemental and coordination views, follow live observables and replay recorded trajectories in both directions.
-- **[Scientific measurements](source/kmc/observers/README.md):** compose structural, chemical and kinetic observers independently of the physical model, with configurable sampling schedules and output.
+- **[Interactive visualization](source/viewer/README.md):** inspect atomic, molecular and spin configurations, follow live observables, and replay recorded atomic trajectories in both directions.
+- **[Scientific measurements](source/simulation/README.md):** combine structural, chemical, kinetic and magnetic observables with configurable sampling schedules and output.
 - **[Parallel campaigns](source/batch/README.md):** define parameter scans and independent replicates, distribute samples across workers, preserve raw results and aggregate statistical measurements automatically.
 - **[Reproducibility](source/simulation/README.md):** instance-owned RNGs, hierarchical seed derivation, recorded sample seeds and build provenance.
 
@@ -222,26 +266,9 @@ The applications can be enabled independently. For custom compilers, build optio
 
 A simulation is defined by a **setup** (model and geometry), an **analysis plan** (measurements and stopping criteria), and optionally a **campaign** (multiple setups and replicates).
 
-For example, a small internal-cavity dealloying simulation:
+Start with either the [KMC example](#kinetic-monte-carlo) or the [Metropolis example](#metropolis-monte-carlo). For more model definitions and scientific analysis plans, see the [dealloying](studies/dealloying/README.md), [catalysis](studies/catalysis/README.md) and [magnetism](studies/magnetism/README.md) studies.
 
-~~~cpp
-#include "dealloying/setups/setups.h"
-#include "dealloying/analysis/plans.h"
-#include "kmc/simulation.h"
-#include "simulation/limits.h"
-
-using namespace physics::unit::literals;
-using namespace study::dealloying;
-
-auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
-auto plan = analysis::plan::statistics("results");
-plan.add<simulation::limit::Steps>().set_limit(1000);
-setup.prepare_geometry(plan);
-Simulation simulation{setup};
-simulation.run(plan);
-~~~
-
-The same setup can be used with the viewer or combined with other setups in a batch campaign. See the [dealloying study](studies/dealloying/README.md) for available configurations and models.
+The same setup can be used with the viewer or combined with other setups in a batch campaign.
 
 To run a predefined batch campaign, select its factory in [apps/batch/main.cpp](apps/batch/main.cpp), rebuild, and run:
 
@@ -321,9 +348,9 @@ Every module has its own feature-oriented README with examples, implementation d
 | --- | --- |
 | [Math](source/math/README.md) | Generic, fixed-size vectors, matrices and numerical utilities |
 | [Physics](source/physics/README.md) | Physical quantities, unit conversion, formatting, constants and equations |
-| [Chemistry](source/chemistry/README.md) | Elements, atomic data and multicomponent compositions |
+| [Chemistry](source/chemistry/README.md) | Elements, atomic data, molecular species and multicomponent compositions |
 | [Lattice](source/lattice/README.md) | Crystallography, geometric regions and immutable neighbor topology |
-| [Microstate](source/microstate/README.md) | Elemental occupations, spin configurations and local environments |
+| [Microstate](source/microstate/README.md) | Elemental and molecular occupations, spin configurations and local environments |
 | [Simulation](source/simulation/README.md) | Random sampling, seed management and shared simulation state |
 | [KMC](source/kmc/README.md) | Process composition, kinetic models and continuous-time event selection |
 | [Metropolis](source/metropolis/README.md) | Equilibrium sampling with symmetric proposals and local energy changes |
@@ -333,7 +360,7 @@ Every module has its own feature-oriented README with examples, implementation d
 
 ### Extend the framework
 
-Define local processes and kinetic laws, combine them into a model, supply a lattice generator, and compose an analysis plan. The [KMC guide](source/kmc/README.md), [Metropolis guide](source/metropolis/README.md) and [studies overview](studies/README.md) describe the relevant contracts. The [dealloying](studies/dealloying/README.md) and [magnetism](studies/magnetism/README.md) studies provide concrete implementations.
+Define local processes and kinetic laws or a Hamiltonian and proposal model, combine them with a microstate and lattice specification, and compose an analysis plan. The [KMC guide](source/kmc/README.md), [Metropolis guide](source/metropolis/README.md) and [studies overview](studies/README.md) describe the relevant contracts. The [dealloying](studies/dealloying/README.md), [catalysis](studies/catalysis/README.md) and [magnetism](studies/magnetism/README.md) studies provide concrete implementations.
 
 ### Repository guide
 
@@ -349,7 +376,7 @@ Define local processes and kinetic laws, combine them into a model, supply a lat
 
 ## Research
 
-The [electrochemical dealloying study](studies/dealloying/README.md) investigates the interplay of selective dissolution and atomic surface transport during the formation and evolution of nanoporous metals. It includes four kinetic model families, reusable crystal geometries and dedicated scientific observables.
+The original research focus of Kinetalis is [electrochemical dealloying](studies/dealloying/README.md), which investigates the interplay of selective dissolution and atomic surface transport during the formation and evolution of nanoporous metals. It includes four kinetic model families, reusable crystal geometries and dedicated scientific observables.
 
 | Project | Research focus |
 | --- | --- |
@@ -360,7 +387,7 @@ The [electrochemical dealloying study](studies/dealloying/README.md) investigate
 | [Monolayer](studies/dealloying/projects/monolayer/README.md) | Lateral dealloying and lattice-gas coarsening |
 | [Ternary](studies/dealloying/projects/ternary/README.md) | Planned Ag–Cu–Au extension |
 
-The project guides describe scientific objectives, simulation protocols, parameter provenance and the applicable validation scope.
+The project guides describe scientific objectives, simulation protocols, parameter provenance and the applicable validation scope. The catalysis and magnetism studies include reference models for extending and verifying the framework in other physical systems.
 
 ## Citation
 
