@@ -189,9 +189,8 @@ bool csv::Table::rows_match_header() const
     });
 }
 
-csv::Reader::Reader(std::filesystem::path path) : path_{ std::move(path) }
+csv::Reader::Reader(std::filesystem::path path) : path_{ file::with_extension(std::move(path), file::Type::csv) }
 {
-    path_.replace_extension(".csv");
     file_ = file::wait_for_read(path_);
 }
 

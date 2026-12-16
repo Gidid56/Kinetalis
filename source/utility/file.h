@@ -14,6 +14,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace utility::file
@@ -78,10 +79,19 @@ namespace utility::file
         return wait_for_open<std::ifstream>(path, std::ios_base::in);
     }
 
+    // Preserve dotted basenames and accept paths already carrying the requested extension.
+    inline std::filesystem::path with_extension(std::filesystem::path path, Type type)
+    {
+        const auto extension{ std::format(".{}", type) };
+        if (path.extension() != extension)
+            path += extension;
+        return path;
+    }
+
     template <Type type>
     void save(std::filesystem::path path, std::ios_base::openmode mode, std::string_view output)
     {
-        path.replace_extension(magic_enum::enum_name(type));
+        path = with_extension(std::move(path), type);
 
         auto file{ wait_for_open<std::ofstream>(path, mode) };
         file << output;

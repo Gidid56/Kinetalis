@@ -41,6 +41,7 @@ namespace Magnum
         current_position_ = target_position_;
         current_zooming_ = target_zooming_;
         current_q_rotation_ = target_q_rotation_;
+        update_internal_transformations();
     }
 
     void
@@ -60,8 +61,6 @@ namespace Magnum
         position_t0_ = target_position_;
         zooming_t0_ = target_zooming_;
         q_rotation_t0_ = target_q_rotation_;
-
-        update_internal_transformations();
     }
 
     void ArcBall::reset()

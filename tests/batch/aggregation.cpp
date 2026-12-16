@@ -26,6 +26,51 @@ namespace
     };
 
     ut::suite<"batch.aggregation"> aggregation_tests = [] {
+        "merge preserves dotted keys and summary counts"_test = [] {
+            TemporaryCampaign campaign;
+            using utility::file::write;
+            using enum utility::file::Type;
+            write<csv>(campaign.path / "dotted.name", "header\n");
+            utility::file::append<csv>(campaign.path / "dotted.name.csv", "value\n");
+            ut::expect(utility::csv::Reader(campaign.path / "dotted.name").read()[1][0] == "value");
+            write<csv>(campaign.path / "setups", "setup,description\n0,first\n");
+            write<csv>(campaign.path / "setups" / "0" / "test",
+                "key:condition,samples\n0.5,2\n0.7,3\nsample,4\nsample.csv,5\n");
+
+            batch::campaign::merge(campaign.path, "test");
+            auto const root{ campaign.path / "test" };
+            ut::expect(utility::file::recursive_files(root, csv).size() == 4u);
+            for (auto const& [key, count] : std::initializer_list<std::pair<std::string, std::string>>{
+                    {"0.5", "2"}, {"0.7", "3"}, {"sample", "4"}, {"sample.csv", "5"}})
+            {
+                auto const table{ utility::csv::Reader(root / (key + ".csv")).read() };
+                ut::expect(table[1][2] == count);
+            }
+            ut::expect(utility::csv::Reader(root / "0.5").read()[1][2] == "2");
+            batch::campaign::summarize(campaign.path, "test");
+            auto const summary{ utility::csv::Reader(root).read() };
+            ut::expect(summary.front() == utility::csv::Table::Row{
+                "key:setup_index", "description", "0.5", "0.7", "sample", "sample.csv" });
+            ut::expect(summary[1] == utility::csv::Table::Row{ "0", "first", "2", "3", "4", "5" });
+        };
+
+        "summary rejects malformed tables"_test = [] {
+            TemporaryCampaign campaign;
+            using utility::file::write;
+            using enum utility::file::Type;
+            write<csv>(campaign.path / "setups", "setup,description\n0,first\n");
+            for (auto text : { "", "description,samples\nfirst,1\n", "key:setup_index\n0\n",
+                    "key:setup_index,samples\n0\n", "key:setup_index,samples\na,1\n",
+                    "key:setup_index,samples\n1,1\n", "key:setup_index,samples\n0,invalid\n",
+                    "key:setup_index,samples\n0,1\n0,2\n" })
+            {
+                write<csv>(campaign.path / "test" / "bad", text);
+                ut::expect(ut::throws<std::runtime_error>([&] {
+                    batch::campaign::summarize(campaign.path, "test");
+                }));
+            }
+        };
+
         "undefined measurements propagate without affecting other columns"_test = [] {
             TemporaryCampaign campaign;
             auto const setup{ campaign.path / "setups" / "0" };

@@ -25,20 +25,31 @@ void campaign::summarize(std::filesystem::path const& campaign_path, std::string
         csv::Reader reader{ path };
         auto const table{ reader.read() };
 
+        if (table.empty())
+            reader.fail("CSV table is empty");
+        if (not table.rows_match_header())
+            reader.fail("CSV row sizes do not match the header");
+
         auto const& header{ table.front() };
+        auto const setup_field{ std::ranges::find(header, "key:setup_index") };
+        auto const samples_field{ std::ranges::find(header, "samples") };
+        if (setup_field == header.end() or samples_field == header.end())
+            reader.fail("Expected columns 'key:setup_index' and 'samples'");
 
-        auto const setup_column{ static_cast<std::size_t>(
-            std::ranges::find(header, "key:setup_index") - header.begin()) };
+        auto const setup_column{ static_cast<std::size_t>(setup_field - header.begin()) };
+        auto const samples_column{ static_cast<std::size_t>(samples_field - header.begin()) };
 
-        auto const samples_column{ static_cast<std::size_t>(
-            std::ranges::find(header, "samples") - header.begin()) };
-
-        for (auto const& row : table | std::views::drop(1))
+        for (std::size_t row_index{ 1 }; row_index < table.size(); ++row_index)
         {
-            auto const setup{ csv::parse<std::size_t>(row[setup_column]).value() };
-            auto const samples{ csv::parse<std::size_t>(row[samples_column]).value() };
-
-            counts[condition][setup] = samples;
+            auto const& row{ table[row_index] };
+            auto const setup{ csv::parse<std::size_t>(row[setup_column]) };
+            auto const samples{ csv::parse<std::size_t>(row[samples_column]) };
+            if (not setup or *setup >= descriptions.size())
+                reader.fail(std::format("Invalid setup index '{}' in row {}", row[setup_column], row_index + 1));
+            if (not samples)
+                reader.fail(std::format("Invalid sample count '{}' in row {}", row[samples_column], row_index + 1));
+            if (not counts[condition].emplace(*setup, *samples).second)
+                reader.fail(std::format("Duplicate setup index {} in row {}", *setup, row_index + 1));
         }
     }
 
@@ -226,6 +237,6 @@ void Merger::write()
         data.reserve(rows.size() + 1);
         data.push_back(output_header_);
         std::ranges::move(rows, std::back_inserter(data));
-        csv::Table{ std::move(data) }.write(output_path / key);
+        csv::Table{ std::move(data) }.write(output_path / (key + ".csv"));
     }
 }

@@ -1,6 +1,7 @@
 #include "../support/simulation_fixture.h"
 #include "kmc/observers/composition_profile.h"
 #include "simulation/limits.h"
+#include "utility/csv.h"
 #include <boost/ut.hpp>
 #include <cmath>
 #include <stdexcept>
@@ -45,10 +46,20 @@ namespace
     ut::suite<"kmc.composition_profile"> profile_tests = [] {
         "incremental Cartesian profiles agree with full lattice scans"_test = [] {
             auto setup{make_setup()};
+            struct TemporaryOutput
+            {
+                std::filesystem::path path{ utility::file::create_unique_directory(
+                    std::filesystem::temp_directory_path(), "kinetalis_profile_test") };
+                ~TemporaryOutput()
+                {
+                    std::error_code error;
+                    std::filesystem::remove_all(path, error);
+                }
+            } output;
             simulation::AnalysisPlan<kmc::Simulation<TestModel>> plan;
-            auto& x{ plan.add<kmc::observer::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
-            auto& y{ plan.add<kmc::observer::CompositionProfile>(std::filesystem::path{}).set_axis(math::Axis::y) };
-            auto& z{ plan.add<kmc::observer::CompositionProfile>() };
+            auto& x{ plan.add<kmc::observer::CompositionProfile>(output.path / "x").set_axis(math::Axis::x).set_elements({ chemistry::Element::Ag, chemistry::Element::Au }) };
+            auto& y{ plan.add<kmc::observer::CompositionProfile>(output.path / "y").set_axis(math::Axis::y) };
+            auto& z{ plan.add<kmc::observer::CompositionProfile>(output.path / "z") };
             plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             setup.prepare_geometry(plan);
@@ -60,6 +71,11 @@ namespace
             check_profile(x, simulation, math::Axis::x);
             check_profile(y, simulation, math::Axis::y);
             check_profile(z, simulation, math::Axis::z);
+            for (auto axis : {"x", "y", "z"})
+            {
+                auto const table{ utility::csv::Reader(output.path / axis / "composition_profile").read() };
+                ut::expect(table.front()[2] == std::format("{}/nm", axis));
+            }
         };
 
         "irregular plane spacing uses nearest-plane indexing"_test = [] {

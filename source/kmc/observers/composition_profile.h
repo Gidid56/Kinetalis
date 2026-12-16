@@ -87,7 +87,8 @@ namespace kmc::observer
             initialize_layers();
 
             if (root_.empty()) return;
-            std::string header{ "key:step,key:layer,z/nm,time/s,vacancy_fraction" };
+            auto header{ std::format("key:step,key:layer,{}/nm,time/s,vacancy_fraction",
+                magic_enum::enum_flags_name(axis_)) };
             for (auto element : elements_)
                 std::format_to(std::back_inserter(header), ",{}_fraction", element);
             utility::file::write<utility::file::Type::csv>((root_ / name()), header += '\n');
