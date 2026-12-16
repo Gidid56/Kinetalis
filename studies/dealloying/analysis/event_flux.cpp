@@ -20,7 +20,7 @@ void EventFlux::initialize(Simulation const& simulation)
     std::string header{ "key:step,time/s" };
 
     for (auto event : magic_enum::enum_values<Event>())
-        if (event != Event::none)
+        if (fluxes_.tracks(event))
             std::format_to(
                 std::back_inserter(header),
                 ",{0}_flux/Hz,{0}_relative_flux", event);
@@ -41,14 +41,14 @@ void EventFlux::snapshot(Simulation const& simulation)
 
     if (root_.empty())
         return;
-    if (not fluxes_[Event::diffusion].value)
+    if (std::ranges::none_of(fluxes_.data(), [](auto const& flux) { return flux.value.has_value(); }))
         return;
 
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
 
     for (auto event : magic_enum::enum_values<Event>())
     {
-        if (event == Event::none)
+        if (not fluxes_.tracks(event))
             continue;
 
         auto const& flux{ fluxes_[event] };

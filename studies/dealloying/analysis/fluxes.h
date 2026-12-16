@@ -33,11 +33,18 @@ namespace study::dealloying::analysis
     // Time-average the expected event count, integrating each constant
     // class population only at changes and snapshots. Rates are immutable.
     // Event::none selects all physical categories.
-    template <Event selected = Event::none>
     class Fluxes
     {
     public:
         using Data = enums::array<Event, Flux>;
+
+        void set(Event event) { selected_ = event; }
+        Event selected() const noexcept { return selected_; }
+
+        bool tracks(Event event) const noexcept
+        {
+            return event != Event::none and (selected_ == Event::none or selected_ == event);
+        }
 
         auto const& data() const { return data_; }
         Flux const& operator[](Event event) const { return data_[event]; }
@@ -52,11 +59,9 @@ namespace study::dealloying::analysis
             auto const& counts{ simulation.class_counts() };
             for (std::size_t key{ 1 }; key < populations_.size(); ++key)
             {
-                if constexpr (selected != Event::none)
-                    if (simulation.kinetics().descriptor(static_cast<kmc::RateClassKey>(key)).event != selected)
-                        continue;
-
-                populations_[key] = { counts[key], interval_start_, true };
+                const auto event{ simulation.kinetics().descriptor(static_cast<kmc::RateClassKey>(key)).event };
+                if (tracks(event))
+                    populations_[key] = { counts[key], interval_start_, event };
             }
         }
 
@@ -67,9 +72,8 @@ namespace study::dealloying::analysis
             for (auto key : simulation_->changed_class_keys())
             {
                 auto& population{ populations_[key] };
-                if constexpr (selected != Event::none)
-                    if (not population.enabled)
-                        continue;
+                if (population.event == Event::none)
+                    continue;
                 if (population.count == counts[key])
                     continue;
 
@@ -90,20 +94,14 @@ namespace study::dealloying::analysis
 
             for (std::size_t key{ 1 }; key < populations_.size(); ++key)
             {
-                if constexpr (selected != Event::none)
-                    if (not populations_[key].enabled)
-                        continue;
+                if (populations_[key].event == Event::none)
+                    continue;
                 integrate(static_cast<kmc::RateClassKey>(key), time);
             }
 
-            if constexpr (selected == Event::none)
-            {
-                for (auto event : magic_enum::enum_values<Event>())
-                    if (event != Event::none)
-                        data_[event].average(interval);
-            }
-            else
-                data_[selected].average(interval);
+            for (auto event : magic_enum::enum_values<Event>())
+                if (tracks(event))
+                    data_[event].average(interval);
 
             interval_start_ = time;
         }
@@ -113,7 +111,7 @@ namespace study::dealloying::analysis
         {
             std::size_t count{};
             kmc::Time last_change{};
-            bool enabled{};
+            Event event{ Event::none };
         };
 
         void integrate(kmc::RateClassKey key, kmc::Time time)
@@ -122,13 +120,12 @@ namespace study::dealloying::analysis
             if (population.count != 0)
             {
                 auto const& kinetic_class{ simulation_->kinetics().kinetic_classes()[key] };
-                const auto event{ selected == Event::none ?
-                    Model::Processes::categories()[kinetic_class.process - 1] : selected };
-                data_[event].integral += population.count * kinetic_class.rate * (time - population.last_change);
+                data_[population.event].integral += population.count * kinetic_class.rate * (time - population.last_change);
             }
             population.last_change = time;
         }
 
+        Event selected_{ Event::none };
         Simulation const* simulation_{};
         std::array<Population, Model::Kinetics::number_keys()> populations_{};
         kmc::Time interval_start_{};

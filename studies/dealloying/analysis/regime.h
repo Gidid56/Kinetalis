@@ -6,11 +6,11 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
-#include <vector>
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "phases.h"
-#include "fluxes.h"
+#include "event_flux.h"
+#include "kmc/observers/surface.h"
 #include "utility/enums.h"
 
 #include <optional>
@@ -33,9 +33,9 @@ public:
 
     MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Condition);
 
-    explicit Regime(std::filesystem::path const& root = {})
-        : root_{ root }
-    {}
+    explicit Regime(std::filesystem::path const& root = {});
+
+    Regime& set_save_detailed_history(bool);
 
     auto& set_save_lattice(bool enabled)
     {
@@ -77,6 +77,10 @@ public:
     auto reached_conditions() const { return reached_conditions_; }
     auto& snapshots() const { return snapshots_; }
 
+    auto const& phases() const { return phases_; }
+    auto const& surface() const { return surface_; }
+    auto const& event_flux() const { return event_flux_; }
+
     bool has_reached(Condition conditions) const
     {
         return (reached_conditions_ & conditions) != Condition::none;
@@ -88,16 +92,21 @@ public:
     bool observes_processed() const override { return true; }
     bool observes_stopping() const override { return stop_conditions_ != Condition::none; }
 
-    Count pore_sites() const noexcept { return pore_sites_; }
-    Count pristine_sites() const noexcept { return pristine_sites_; }
-    Count broken_bonds() const noexcept { return broken_bonds_; }
-    std::optional<Count> surface_sites() const noexcept { return surface_sites_; }
+    Count pore_sites() const noexcept { return phases_.count(Phases::Phase::pore); }
+    Count pristine_sites() const noexcept { return phases_.count(Phases::Phase::pristine); }
+    Count broken_bonds() const noexcept { return surface_.bonds(); }
+    std::optional<Count> surface_sites() const noexcept
+    {
+        if (surface_.counts_sites())
+            return surface_.sites();
+        return std::nullopt;
+    }
     Fraction pore_fraction() const;
     Fraction pristine_fraction() const;
     Length pore_length() const;
     Length solid_length() const;
-    auto dissolution_flux() const noexcept { return fluxes_[Event::dissolution].value; }
-    auto maximum_dissolution_flux() const noexcept { return fluxes_[Event::dissolution].maximum; }
+    auto dissolution_flux() const noexcept { return event_flux_.last_data()[Event::dissolution].value; }
+    auto maximum_dissolution_flux() const noexcept { return event_flux_.last_data()[Event::dissolution].maximum; }
     std::optional<double> relative_dissolution_flux() const;
     double maximum_surface_excess() const noexcept { return max_surface_excess_; }
 
@@ -110,9 +119,10 @@ private:
     {
         return (marker_conditions_ & Condition::arrested) != Condition::none;
     }
+    bool measures_flux() const { return save_detailed_history_ or detects_arrest(); }
     bool requires_class_counts(kmc::ProcessId id) const override
     {
-        return detects_arrest() and Model::Processes::categories()[id - 1] == Event::dissolution;
+        return measures_flux() and event_flux_.requires_class_counts(id);
     }
     std::string settings() const override;
 
@@ -129,10 +139,6 @@ private:
     void update_conditions(Simulation const&, double radius_to_length);
     void update_history();
 
-    Length correlation_length(Count population, Count correlation) const;
-    Phases::Data capture_phases(Simulation const&) const;
-    void update_occupation(lattice::Index, int change);
-
     bool meets(Condition, double radius_to_length) const;
     bool is_porous() const;
     bool is_coarsening() const;
@@ -145,15 +151,10 @@ private:
     double max_surface_excess_{};
 
     Simulation const* simulation_{};
-    std::vector<bool> pristine_;
-    Count site_count_{}, pore_sites_{}, pristine_sites_{}, broken_bonds_{};
-    Count pore_pairs_{}, solid_pairs_{};
-    std::optional<Count> surface_sites_;
-    lattice::Distance neighbor_cutoff_{};
+    Phases phases_;
+    kmc::observer::Surface<Simulation> surface_;
+    EventFlux event_flux_;
     kmc::Snapshot last_snapshot_{};
-    Length pore_length_{}, solid_length_{};
-
-    Fluxes<Event::dissolution> fluxes_;
 
     Condition stop_conditions_{}, marker_conditions_{}, reached_conditions_{};
 
@@ -168,6 +169,6 @@ private:
     enums::array<Condition, std::optional<double>> thresholds_{};
     enums::array<Condition, std::optional<Fraction>> lookback_periods_{};
 
-    bool save_lattice_{}, save_pore_history_{};
+    bool save_lattice_{}, save_pore_history_{}, save_detailed_history_{};
     std::filesystem::path root_;
 };

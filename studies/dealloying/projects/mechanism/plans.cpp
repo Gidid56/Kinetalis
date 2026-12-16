@@ -2,9 +2,6 @@
 #include "plans.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/regime.h"
-#include "dealloying/analysis/phases.h"
-#include "dealloying/analysis/event_flux.h"
-#include "kmc/observers/surface.h"
 #include "dealloying/analysis/pore_extent.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
@@ -75,9 +72,7 @@ namespace study::dealloying::project::mechanism::plan
         regime.set_stop_conditions(analysis::Regime::Condition::none);
 
         // Detailed morphology histories are explicitly selected for this study.
-        plan.add<analysis::Phases>(path).set(regime.resolution());
-        plan.add<kmc::observer::Surface>(path).set(regime.resolution());
-        plan.add<analysis::EventFlux>(path).set(regime.resolution());
+        regime.set_save_detailed_history(true);
 
         // Group kinetic-class activity without scanning all environments at each event.
         plan.add<kmc::observer::GroupedKineticActivity>(path);

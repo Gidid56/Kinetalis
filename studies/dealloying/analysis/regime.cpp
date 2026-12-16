@@ -18,6 +18,22 @@ using namespace study::dealloying::analysis;
 using namespace physics::equation;
 using enum Phases::Phase;
 
+Regime::Regime(std::filesystem::path const& root)
+    : phases_{ root }, root_{ root }
+{
+    surface_.set_count_sites(false);
+    event_flux_.set(Event::dissolution);
+}
+
+Regime& Regime::set_save_detailed_history(bool enabled)
+{
+    save_detailed_history_ = enabled;
+    surface_.set_root_path(enabled ? root_ : std::filesystem::path{});
+    event_flux_.set_root_path(enabled ? root_ : std::filesystem::path{});
+    event_flux_.set(enabled ? Event::none : Event::dissolution);
+    return *this;
+}
+
 std::string Regime::settings() const
 {
     auto text{ std::format(
@@ -38,7 +54,8 @@ std::string Regime::settings() const
 
     append_parameters("thresholds", thresholds_);
     append_parameters("lookback_periods", lookback_periods_);
-    text += std::format("save_lattice = {}\nsave_pore_history = {}\n", save_lattice_, save_pore_history_);
+    text += std::format("save_lattice = {}\nsave_pore_history = {}\nsave_detailed_history = {}\n",
+        save_lattice_, save_pore_history_, save_detailed_history_);
 
     return text;
 }
@@ -51,161 +68,89 @@ void Regime::initialize(Simulation const& kmc)
     snapshots_ = {};
     history_.clear();
 
-    site_count_ = static_cast<Count>(crystal.size());
-    neighbor_cutoff_ = crystal.geometry().neighbor_cutoff();
+    using History = Phases::History;
+    if (save_detailed_history_)
+    {
+        phases_.set_incremental_correlations({ pore, solid, pristine, silver });
+        phases_.set(History::full);
+    }
+    else
+    {
+        phases_.set_incremental_correlations({ pore, solid });
+        phases_.set(save_pore_history_ ? History::pore : History::none);
+    }
+    surface_.set_count_sites(save_detailed_history_ or
+        ((marker_conditions_ | stop_conditions_) & Condition::passivated) != Condition::none);
+
     lattice_volume_ = crystal.geometry().shape().volume();
-    pristine_.assign(site_count_, false);
-    pore_sites_ = pristine_sites_ = 0;
-    pore_pairs_ = solid_pairs_ = broken_bonds_ = 0;
-    surface_sites_.reset();
-    if (((marker_conditions_ | stop_conditions_) & Condition::passivated) != Condition::none)
-        surface_sites_ = 0;
+    phases_.reset(kmc);
+    surface_.reset(kmc);
+
     Count gold{};
     for (auto site : crystal.sites())
     {
-        const auto vacancies{ site.vacant_neighbors() };
-        if (site.is_vacant())
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        phases_.accumulate(site, coordination, vacancies);
+        if (site.is_occupied())
         {
-            ++pore_sites_;
-            pore_pairs_ += vacancies;
-            continue;
+            gold += site.element() == chemistry::Element::Au;
+            surface_.accumulate(vacancies);
         }
-        pristine_[site.index()] = true;
-        ++pristine_sites_;
-        gold += site.element() == chemistry::Element::Au;
-        solid_pairs_ += site.coordination();
-        broken_bonds_ += vacancies;
-        if (surface_sites_)
-            *surface_sites_ += vacancies != 0;
     }
+    phases_.finish_initialization();
+    surface_.finish_initialization();
 
-    const double x0{ site_count_ == 0 ? 0.0 : static_cast<double>(gold) / site_count_ };
+    const double x0{ crystal.size() == 0 ? 0.0 : static_cast<double>(gold) / crystal.size() };
     passivation_factor_.reset();
     if (x0 < 1.0)
         passivation_factor_ = x0 / (1.0 - x0);
     max_surface_excess_ = std::numeric_limits<double>::lowest();
     last_snapshot_ = kmc::Snapshot::capture(kmc);
-    pore_length_ = solid_length_ = {};
 
-    fluxes_ = {};
-    if (detects_arrest())
-        fluxes_.initialize(kmc);
-
-    if (save_pore_history_ and not root_.empty())
-        write<csv>(root_ / "phases",
-            "key:step,time/s,pore_fraction,pore_correlation_length/nm\n");
-}
-
-void Regime::update_occupation(lattice::Index index, int change)
-{
-    auto const& crystal{ simulation_->microstate() };
-    const auto site{ crystal.site(index) };
-    assert(site.is_occupied());
-    const Count coordination{ site.coordination() };
-    const auto vacancies{ static_cast<Count>(site.vacant_neighbors()) };
-
-    // Each same-phase bond contributes two ordered pairs.
-    pore_sites_ -= change;
-    pore_pairs_ -= 2 * change * vacancies;
-    solid_pairs_ += 2 * change * coordination;
-    broken_bonds_ += change * (vacancies - coordination);
-
-    if (change < 0 and pristine_[index])
-    {
-        pristine_[index] = false;
-        --pristine_sites_;
-    }
-
-    if (surface_sites_)
-    {
-        Count bulk_neighbors{};
-        if (coordination != 0)
-            for (auto neighbor : crystal.neighbors(site))
-                bulk_neighbors += neighbor.is_occupied() and neighbor.is_bulk();
-
-        *surface_sites_ += change * ((vacancies != 0) - bulk_neighbors);
-    }
+    if (measures_flux())
+        event_flux_.initialize(kmc);
 }
 
 void Regime::observe_selected(kmc::event::Record const& record)
 {
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
-    const auto source{ record.location().source() };
-    if (simulation_->microstate().site(source).is_occupied())
-        update_occupation(source, -1);
+
+    const auto site{ simulation_->microstate().site(record.location().source()) };
+    if (site.is_occupied())
+    {
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        phases_.remove(site, coordination, vacancies);
+        surface_.remove(site, coordination, vacancies);
+    }
 }
 
 void Regime::observe_processed(kmc::event::Record const& record)
 {
     if (record.sites().size() == 2)
-        update_occupation(record.sites()[1], +1);
+    {
+        const auto site{ simulation_->microstate().site(record.sites()[1]) };
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        phases_.insert(site, coordination, vacancies);
+        surface_.insert(site, coordination, vacancies);
+    }
 
-    if (detects_arrest())
-        fluxes_.update();
+    if (measures_flux())
+        event_flux_.observe_processed(record);
 }
 
 std::optional<double> Regime::relative_dissolution_flux() const
 {
-    return fluxes_[Event::dissolution].relative();
+    return event_flux_.relative_flux(Event::dissolution);
 }
 
-Fraction Regime::pore_fraction() const
-{
-    return site_count_ == 0 ? Fraction{} : Fraction{ static_cast<double>(pore_sites_) / site_count_ };
-}
-
-Fraction Regime::pristine_fraction() const
-{
-    return site_count_ == 0 ? Fraction{} : Fraction{ static_cast<double>(pristine_sites_) / site_count_ };
-}
-
-Length Regime::correlation_length(Count population, Count correlation) const
-{
-    if (population == 0)
-        return {};
-    // The correlation length uses nominal coordination, including at open boundaries.
-    const Fraction autocorrelation{static_cast<double>(correlation) /
-        (Phases::max_coordination * population)};
-    return neighbor_cutoff_ / physics::complement(autocorrelation);
-}
-
-Length Regime::pore_length() const { return pore_length_; }
-Length Regime::solid_length() const { return solid_length_; }
-
-Phases::Data Regime::capture_phases(Simulation const& kmc) const
-{
-    // Silver and pristine pair correlations are needed only in regime rows.
-    // Their reconstruction does not require maintaining hot-path counters.
-    Count silver_sites{}, silver_pairs{}, pristine_pairs{};
-    auto const& crystal{ kmc.microstate() };
-    for (auto site : crystal.sites())
-    {
-        const bool silver_site{ site.element() == chemistry::Element::Ag };
-        const bool pristine_site{ pristine_[site.index()] };
-        silver_sites += silver_site;
-        if (not silver_site and not pristine_site)
-            continue;
-        for (auto neighbor : crystal.geometry().neighbors(site.index()))
-        {
-            if (silver_site)
-                silver_pairs += crystal.element(neighbor) == chemistry::Element::Ag;
-            if (pristine_site)
-                pristine_pairs += pristine_[neighbor];
-        }
-    }
-
-    Phases::Data data{ kmc::Snapshot::capture(kmc) };
-    data.fractions[pore] = pore_fraction();
-    data.fractions[solid] = Fraction{ static_cast<double>(site_count_ - pore_sites_) / site_count_ };
-    data.fractions[pristine] = pristine_fraction();
-    data.fractions[silver] = Fraction{ static_cast<double>(silver_sites) / site_count_ };
-    data.correlation_lengths[pore] = pore_length_;
-    data.correlation_lengths[solid] = solid_length_;
-    data.correlation_lengths[pristine] = correlation_length(pristine_sites_, pristine_pairs);
-    data.correlation_lengths[silver] = correlation_length(silver_sites, silver_pairs);
-    return data;
-}
+Fraction Regime::pore_fraction() const { return phases_.fraction(pore); }
+Fraction Regime::pristine_fraction() const { return phases_.fraction(pristine); }
+Length Regime::pore_length() const { return phases_.correlation_length(pore); }
+Length Regime::solid_length() const { return phases_.correlation_length(solid); }
 
 void Regime::describe(simulation::Observables& out) const
 {
@@ -215,14 +160,19 @@ void Regime::describe(simulation::Observables& out) const
     fractions.curves.push_back({"Pore", {}, {pore_fraction().value()}});
     fractions.curves.push_back({"Pristine", {}, {pristine_fraction().value()}});
     auto& lengths{out.history("Regime correlation lengths", "Correlation length", "nm")};
-    lengths.curves.push_back({"Pore", {}, {pore_length_.value() / 1e-9}});
-    lengths.curves.push_back({"Solid", {}, {solid_length_.value() / 1e-9}});
-    out.series("Broken bonds", "", static_cast<double>(broken_bonds_));
-    if (surface_sites_) out.series("Surface sites", "", static_cast<double>(*surface_sites_));
+    lengths.curves.push_back({"Pore", {}, {pore_length().value() / 1e-9}});
+    lengths.curves.push_back({"Solid", {}, {solid_length().value() / 1e-9}});
+    out.series("Broken bonds", "", static_cast<double>(broken_bonds()));
+    if (auto sites{ surface_sites() }) out.series("Surface sites", "", static_cast<double>(*sites));
     if (auto flux{ dissolution_flux() })
         out.series("Dissolution flux", "Hz", flux->value());
     if (const auto relative{ relative_dissolution_flux() })
         out.series("Relative dissolution flux", "", *relative);
+    if (save_detailed_history_)
+    {
+        phases_.describe(out);
+        event_flux_.describe(out);
+    }
 }
 
 auto Regime::lookback_start_step(Condition condition) const
@@ -247,17 +197,13 @@ auto Regime::lookback(Condition condition) const
 void Regime::snapshot(Simulation const& kmc)
 {
     last_snapshot_ = kmc::Snapshot::capture(kmc);
-    pore_length_ = correlation_length(pore_sites_, pore_pairs_);
-    solid_length_ = correlation_length(site_count_ - pore_sites_, solid_pairs_);
-    if (detects_arrest())
-        fluxes_.snapshot();
-
-    if (save_pore_history_ and not root_.empty())
-        append<csv>(root_ / "phases", std::format("{},{:v:},{},{:v:nm}\n",
-            kmc.step(), kmc.time(), pore_fraction(), pore_length_));
+    phases_.snapshot(kmc);
+    surface_.snapshot(kmc);
+    if (measures_flux())
+        event_flux_.snapshot(kmc);
 
     auto const pore_volume{ lattice_volume_ * pore_fraction() };
-    const auto radius_to_length{ sphere::radius(pore_volume) / pore_length_ };
+    const auto radius_to_length{ sphere::radius(pore_volume) / pore_length() };
     const auto surface_excess{ radius_to_length * 4. / 3. - 1.0 };
     max_surface_excess_ = std::max(max_surface_excess_, surface_excess.value());
 
@@ -273,7 +219,7 @@ void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
             not has_reached(condition) and meets(condition, radius_to_length))
         {
             if (not data)
-                data = capture_phases(kmc);
+                data = phases_.capture(kmc);
             record(condition, *data);
         }
 }
@@ -285,7 +231,7 @@ void Regime::update_history()
     if (not max_lookback)
         return;
 
-    history_.push_back({ last_snapshot_.step, solid_length_ });
+    history_.push_back({ last_snapshot_.step, solid_length() });
 
     while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
@@ -293,9 +239,14 @@ void Regime::update_history()
 
 void Regime::finalize(Simulation const& kmc)
 {
+    phases_.finalize(kmc);
+    surface_.finalize(kmc);
+    if (measures_flux())
+        event_flux_.finalize(kmc);
+
     // Rejected selections may advance the clock after the last snapshot.
     if (not has_reached(stop_conditions_) and not snapshots_[Condition::none])
-        snapshots_[Condition::none] = capture_phases(kmc);
+        snapshots_[Condition::none] = phases_.capture(kmc);
 
     if (root_.empty())
         return;
@@ -359,7 +310,7 @@ bool Regime::is_coarsening() const
     if (not has_reached(Condition::porous) or not has_lookback(Condition::coarsening))
         return false;
 
-    auto const current_length{ solid_length_ };
+    auto const current_length{ solid_length() };
 
     return std::ranges::all_of(
         lookback(Condition::coarsening),
@@ -370,11 +321,12 @@ bool Regime::is_coarsening() const
 
 bool Regime::is_passivated() const
 {
-    if (not passivation_factor_ or not surface_sites_ or *surface_sites_ == 0)
+    const auto sites{ surface_sites() };
+    if (not passivation_factor_ or not sites or *sites == 0)
         return false;
 
     auto const passivation_fraction{ *passivation_factor_ *
-        static_cast<double>(pore_sites_) / static_cast<double>(*surface_sites_) };
+        static_cast<double>(pore_sites()) / static_cast<double>(*sites) };
 
     return passivation_fraction >= thresholds_.at(Condition::passivated).value();
 }

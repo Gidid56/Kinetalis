@@ -1,6 +1,6 @@
 #pragma once
 #include "lattice/types.h"
-#include <algorithm>
+#include <cassert>
 #include <span>
 #include <stdexcept>
 #include "kmc/observer.h"
@@ -14,30 +14,62 @@ namespace kmc::observer
     class Surface : public kmc::Observer<Simulation_>
     {
     public:
-        void describe(simulation::Observables& out) const override
-        {
-            out.series("Surface sites", "", static_cast<double>(sites_));
-            out.series("Broken bonds", "", static_cast<double>(bonds_));
-        }
-        explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
         using Microstate = typename Simulation_::Microstate;
+        using Site = typename Microstate::Site;
         static_assert(microstate::IsElementMicrostate<Microstate>);
 
-        void initialize(Simulation_ const& simulation) override
+        explicit Surface(std::filesystem::path const& root = {}) : root_{ root } {}
+
+        auto& set_count_sites(bool enabled)
+        {
+            count_sites_ = enabled;
+            return *this;
+        }
+
+        auto& set_root_path(std::filesystem::path const& root)
+        {
+            root_ = root;
+            return *this;
+        }
+
+        bool counts_sites() const noexcept { return count_sites_; }
+
+        void describe(simulation::Observables& out) const override
+        {
+            if (count_sites_)
+                out.series("Surface sites", "", static_cast<double>(sites_));
+            out.series("Broken bonds", "", static_cast<double>(bonds_));
+        }
+
+        void reset(Simulation_ const& simulation)
         {
             crystal_ = &simulation.microstate();
             sites_ = bonds_ = 0;
+        }
+
+        // Accumulate an occupied site during initialization.
+        void accumulate(std::size_t vacancies)
+        {
+            if (count_sites_)
+                sites_ += vacancies != 0;
+            bonds_ += vacancies;
+        }
+
+        void finish_initialization()
+        {
+            if (root_.empty()) return;
+            utility::file::write<utility::file::Type::csv>(root_ / name(),
+                std::string{ "key:step,time/s" } +
+                (count_sites_ ? ",surface_sites,broken_bonds\n" : ",broken_bonds\n"));
+        }
+
+        void initialize(Simulation_ const& simulation) override
+        {
+            reset(simulation);
             for (auto site : crystal_->sites())
                 if (site.is_occupied())
-                {
-                    const auto vacancies{site.vacant_neighbors()};
-                    sites_ += vacancies != 0;
-                    bonds_ += vacancies;
-                }
-
-            if (root_.empty()) return;
-            utility::file::write<utility::file::Type::csv>((root_ / name()),
-                std::string{ "key:step,time/s" } + ",surface_sites,broken_bonds\n");
+                    accumulate(site.vacant_neighbors());
+            finish_initialization();
         }
 
         bool observes_selected() const override { return true; }
@@ -55,41 +87,69 @@ namespace kmc::observer
             update<true>(record.sites());
         }
 
+        void remove(Site const& site, std::size_t coordination, std::size_t vacancies)
+        {
+            assert(site.is_occupied());
+            bonds_ += coordination;
+            bonds_ -= vacancies;
+            if (count_sites_)
+                update_sites<false>(site, coordination, vacancies);
+        }
+
+        void insert(Site const& site, std::size_t coordination, std::size_t vacancies)
+        {
+            assert(site.is_occupied());
+            bonds_ += vacancies;
+            bonds_ -= coordination;
+            if (count_sites_)
+                update_sites<true>(site, coordination, vacancies);
+        }
+
         void snapshot(Simulation_ const& simulation) override
         {
             if (root_.empty()) return;
-            utility::file::append<utility::file::Type::csv>((root_ / name()),
-                std::format("{},{:v:},{},{}\n", simulation.step(), simulation.time(), sites(), bonds()));
+            auto text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+            if (count_sites_)
+                std::format_to(std::back_inserter(text), ",{}", sites_);
+            std::format_to(std::back_inserter(text), ",{}\n", bonds_);
+            utility::file::append<utility::file::Type::csv>(root_ / name(), text);
         }
 
+        // Surface-site counts are available only when counts_sites() is true.
         auto sites() const { return sites_; }
         auto bonds() const { return bonds_; }
 
     private:
         std::string_view name() const override { return "surface"; }
+        std::string settings() const override { return std::format("count_sites = {}\n", count_sites_); }
 
-        Microstate const* crystal_{};
-        // Account for removal from the initial state and insertion into the
-        // final state separately. Both use an empty event location as reference.
+        // Standalone observers additionally validate the event endpoints.
         template <bool add>
         void update(std::span<lattice::Index const> locations)
         {
-            // Validate and identify the occupied endpoint in a single pass.
-            auto occupied{locations.end()};
-            for (auto it{locations.begin()}; it != locations.end(); ++it)
+            auto occupied{ locations.end() };
+            for (auto it{ locations.begin() }; it != locations.end(); ++it)
                 if (crystal_->site(*it).is_occupied())
                 {
                     if (occupied != locations.end())
-                        throw std::logic_error{"Surface requires at most one occupied event site."};
+                        throw std::logic_error{ "Surface requires at most one occupied event site." };
                     occupied = it;
                 }
             if (occupied == locations.end()) return;
 
-            const auto site{crystal_->site(*occupied)};
-            const auto coordination{site.coordination()};
-            const auto vacancies{site.max_neighbors() - coordination};
-            const bool surface{vacancies != 0};
+            const auto site{ crystal_->site(*occupied) };
+            const auto coordination{ site.coordination() };
+            const auto vacancies{ site.max_neighbors() - coordination };
+            if constexpr (add)
+                insert(site, coordination, vacancies);
+            else
+                remove(site, coordination, vacancies);
+        }
 
+        // Only surface-site counts require a neighborhood traversal.
+        template <bool add>
+        void update_sites(Site const& site, std::size_t coordination, std::size_t vacancies)
+        {
             std::size_t bulk_neighbors{};
             if (coordination != 0)
                 for (auto neighbor : crystal_->neighbors(site))
@@ -97,21 +157,19 @@ namespace kmc::observer
 
             if constexpr (add)
             {
-                sites_ += surface;
+                sites_ += vacancies != 0;
                 sites_ -= bulk_neighbors;
-                bonds_ += vacancies;
-                bonds_ -= coordination;
             }
             else
             {
                 sites_ += bulk_neighbors;
-                sites_ -= surface;
-                bonds_ += coordination;
-                bonds_ -= vacancies;
+                sites_ -= vacancies != 0;
             }
         }
 
+        Microstate const* crystal_{};
         std::size_t sites_{}, bonds_{};
+        bool count_sites_{ true };
         std::filesystem::path root_;
     };
 }

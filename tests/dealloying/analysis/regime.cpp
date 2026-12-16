@@ -218,21 +218,24 @@ namespace
                 std::filesystem::path path;
                 ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
             } cleanup{root};
-            for (bool history : {false, true})
+            using History = dealloying::analysis::Phases::History;
+            for (auto mode : {History::none, History::pore, History::full})
             {
-                const auto destination{root / (history ? "history" : "outcome")};
+                const bool history{ mode != History::none };
+                const bool detailed{ mode == History::full };
+                const auto destination{root / (detailed ? "detailed" : history ? "history" : "outcome")};
                 TestSimulation sim{make_setup()};
                 TestSimulation::AnalysisPlan plan;
                 auto& regime{plan.add<Regime>(destination).set({2, 1.0})};
-                regime.set_save_pore_history(history);
+                regime.set_save_pore_history(history).set_save_detailed_history(detailed);
                 plan.add<simulation::limit::Steps>().set_limit(4);
                 plan.add<simulation::limit::Rejections>().set_limit(4096);
-                ut::expect(not kmc::requires_class_counts(plan));
+                ut::expect(kmc::requires_class_counts(plan) == detailed);
                 ut::expect(sim.run(plan) == simulation::Status::analysed);
-                ut::expect(not regime.surface_sites().has_value());
+                ut::expect(regime.surface_sites().has_value() == detailed);
                 ut::expect(std::filesystem::exists(destination / "phases.csv") == history);
-                ut::expect(not std::filesystem::exists(destination / "surface.csv"));
-                ut::expect(not std::filesystem::exists(destination / "event_flux.csv"));
+                ut::expect(std::filesystem::exists(destination / "surface.csv") == detailed);
+                ut::expect(std::filesystem::exists(destination / "event_flux.csv") == detailed);
                 const auto summary{utility::csv::Reader(destination / "regimes.csv").read()};
                 ut::expect(summary.rows_match_header());
                 ut::expect(summary.size() == 2u);
@@ -245,6 +248,18 @@ namespace
                     ut::expect(data.size() == 4u);
                     ut::expect(data.front()[2] == "pore_fraction");
                     ut::expect(data.front()[3] == "pore_correlation_length/nm");
+                    ut::expect(data.front().size() == (detailed ? 10u : 4u));
+                }
+                if (detailed)
+                {
+                    const auto surface{utility::csv::Reader(destination / "surface.csv").read()};
+                    const auto flux{utility::csv::Reader(destination / "event_flux.csv").read()};
+                    ut::expect(surface.rows_match_header());
+                    ut::expect(surface.front().size() == 4u);
+                    ut::expect(flux.rows_match_header());
+                    ut::expect(flux.size() > 1u);
+                    for (kmc::ProcessId id{1}; id <= Model::Processes::process_count; ++id)
+                        ut::expect(sim.class_counts_enabled(id));
                 }
             }
         };
@@ -288,11 +303,32 @@ namespace
                 setup.geometry->periodic_boundaries = periodic;
                 TestSimulation simulation{setup};
                 simulation::AnalysisPlan<kmc::Simulation<Model>> plan;
+                using enum Phases::Phase;
                 auto& phases{ plan.add<Phases>() };
+                auto& deferred{ plan.add<Phases>() };
+                deferred.set_incremental_correlations({pore, solid}).set(Phases::History::none);
+                auto& partial{ plan.add<Phases>() };
+                partial.set_incremental_correlations({pore, solid, silver}).set(Phases::History::none);
+                auto& partial_pristine{ plan.add<Phases>() };
+                partial_pristine.set_incremental_correlations({pore, solid, pristine}).set(Phases::History::none);
                 auto& history{ plan.add<ReferenceHistory>() };
                 auto& surface{plan.add<kmc::observer::Surface>()};
+                auto& bonds_only{plan.add<kmc::observer::Surface>().set_count_sites(false)};
                 phases.set({1, 1.0});
+                auto& detailed{plan.add<dealloying::analysis::Regime>()
+                    .set_save_detailed_history(true).set({1, 1.0})};
                 plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
+                    if (&observer == &detailed)
+                    {
+                        const auto& data{ detailed.phases().last_data() };
+                        for (auto phase : Phases::active_phases)
+                        {
+                            ut::expect(data.fractions[phase] == phases.last_data().fractions[phase]);
+                            ut::expect(data.correlation_lengths[phase] == phases.last_data().correlation_lengths[phase]);
+                        }
+                        ut::expect(detailed.surface_sites().value_or(0) == surface.sites());
+                        ut::expect(detailed.broken_bonds() == surface.bonds());
+                    }
                     if (&observer != &phases) return;
                     const auto& crystal{sim.microstate()};
                     for (auto phase : Phases::active_phases)
@@ -311,9 +347,25 @@ namespace
                             }
                         ut::expect(phases.count(phase) == population);
                         ut::expect(phases.correlation_count(phase) == bonds);
+                        for (auto const* observer : {&deferred, &partial, &partial_pristine})
+                        {
+                            ut::expect(observer->count(phase) == population);
+                            ut::expect(observer->correlation_count(phase) == bonds);
+                        }
+                    }
+                    for (auto const* observer : {&deferred, &partial, &partial_pristine})
+                    {
+                        const auto data{ observer->capture(sim) };
+                        for (auto phase : Phases::active_phases)
+                        {
+                            ut::expect(data.fractions[phase] == phases.last_data().fractions[phase]);
+                            ut::expect(data.correlation_lengths[phase] == phases.last_data().correlation_lengths[phase]);
+                        }
                     }
                     ut::expect(surface.sites() == crystal.surface_atoms());
                     ut::expect(surface.bonds() == crystal.broken_bonds());
+                    ut::expect(not bonds_only.counts_sites());
+                    ut::expect(bonds_only.bonds() == crystal.broken_bonds());
                 });
                 plan.add<simulation::limit::Steps>().set_limit(40);
                 plan.add<simulation::limit::Rejections>().set_limit(4096);
@@ -414,12 +466,25 @@ namespace
             TestSimulation::AnalysisPlan plan, reference_plan;
             auto& direct{plan.add<DirectFlux>().set({7, 1.0})};
             auto& flux{plan.add<dealloying::analysis::EventFlux>().set({7, 1.0})};
+            auto& selective_flux{plan.add<dealloying::analysis::EventFlux>()
+                .set(dealloying::Event::dissolution).set({7, 1.0})};
+            for (kmc::ProcessId id{1}; id <= Model::Processes::process_count; ++id)
+                ut::expect(selective_flux.requires_class_counts(id) ==
+                    (Model::Processes::categories()[id - 1] == dealloying::Event::dissolution));
             plan.add<simulation::limit::Steps>().set_limit(100);
             reference_plan.add<simulation::limit::Steps>().set_limit(100);
             plan.add<simulation::limit::Rejections>().set_limit(4096);
             reference_plan.add<simulation::limit::Rejections>().set_limit(4096);
             std::stop_source stop;
             plan.set_snapshot_consumer([&](auto const& observer, TestSimulation const& sim) {
+                if (&observer == &selective_flux)
+                {
+                    const auto& data{selective_flux.last_data()};
+                    const auto event{dealloying::Event::dissolution};
+                    ut::expect(data[event].value == flux.last_data()[event].value);
+                    ut::expect(data[event].maximum == flux.last_data()[event].maximum);
+                    ut::expect(not data[dealloying::Event::diffusion].value.has_value());
+                }
                 if (&observer != &flux or sim.step() == 0) return;
                 for (auto event : magic_enum::enum_values<dealloying::Event>())
                 {

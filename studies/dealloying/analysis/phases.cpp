@@ -2,209 +2,256 @@
 
 #include "phases.h"
 #include <cassert>
+#include <stdexcept>
 
-#include "kmc/simulation.h"
 #include "utility/file.h"
-
-using physics::Fraction;
-using physics::quantity::Length;
 
 using namespace utility;
 using enum file::Type;
-
-using namespace lattice;
-
 using namespace study::dealloying::analysis;
+using enum Phases::Phase;
 
-bool Phases::is_phase(Microstate::Site const& site, Phase phase) const
+Phases& Phases::set_incremental_correlations(std::initializer_list<Phase> phases)
+{
+    if (std::ranges::find(phases, pore) == phases.end() or
+        std::ranges::find(phases, solid) == phases.end())
+        throw std::invalid_argument{ "Pore and solid correlations are always incremental." };
+    incremental_pristine_ = std::ranges::find(phases, pristine) != phases.end();
+    incremental_silver_ = std::ranges::find(phases, silver) != phases.end();
+    return *this;
+}
+
+bool Phases::is_phase(Site const& site, Phase phase) const
 {
     switch (phase)
     {
-        case Phase::pore: return site.is_vacant();
-        case Phase::solid: return site.is_occupied();
-        case Phase::pristine: return pristine_[site.index()];
-        case Phase::silver: return site.element() == chemistry::Element::Ag;
+        case pore: return site.is_vacant();
+        case solid: return site.is_occupied();
+        case pristine: return pristine_[site.index()];
+        case silver: return site.element() == chemistry::Element::Ag;
     }
     return false;
 }
 
-void Phases::initialize(Simulation const& kmc)
+void Phases::reset(Simulation const& simulation)
 {
-    last_data_ = {};
-
-    crystal_ = &kmc.microstate();
+    crystal_ = &simulation.microstate();
     neighbor_cutoff_ = crystal_->geometry().neighbor_cutoff();
-    site_count_ = crystal_->sites().size();
+    site_count_ = crystal_->size();
     pristine_.assign(site_count_, false);
-
-    counts_.fill(0);
-    correlation_.fill(0);
-
-    using enum Phase;
-    for (auto site : crystal_->sites())
-    {
-        if (site.is_vacant())
-        {
-            ++counts_[pore];
-            correlation_[pore] += site.vacant_neighbors();
-        }
-        else
-        {
-            pristine_[site.index()] = true;
-            ++counts_[solid];
-            correlation_[solid] += site.coordination();
-            if (site.element() == chemistry::Element::Ag)
-            {
-                ++counts_[silver];
-                correlation_[silver] += crystal_->coordination(site.index(), chemistry::Element::Ag);
-            }
-        }
-    }
-    // Initially every occupied site is pristine.
-    counts_[pristine] = counts_[solid];
-    correlation_[pristine] = correlation_[solid];
-
-    if (root_.empty())
-        return;
-    std::string header{ "key:step,time/s" };
-
-    for (auto phase : active_phases)
-        std::format_to(
-            std::back_inserter(header),
-            ",{0}_fraction,{0}_correlation_length/nm",
-            phase);
-
-    file::write<csv>((root_ / name()), header += '\n');
+    counts_ = {};
+    correlation_ = {};
+    last_data_ = {};
 }
 
-void Phases::snapshot(Simulation const& kmc)
+void Phases::finish_initialization()
 {
-    last_data_ = { kmc.step(), kmc.time() };
+    // All initially occupied sites are pristine.
+    if (incremental_pristine_)
+        correlation_[pristine] = correlation_[solid];
 
-    for (auto phase : active_phases)
-    {
-        last_data_.fractions[phase] = Fraction{ static_cast<double>(counts_[phase]) / site_count_ };
-        last_data_.correlation_lengths[phase] = calculate_correlation_length(phase);
-    }
-
-    if (root_.empty())
+    if (root_.empty() or history_ == History::none)
         return;
-    std::string text{ std::format("{},{:v:}", kmc.step(), kmc.time()) };
 
+    std::string header{ "key:step,time/s" };
     for (auto phase : active_phases)
-        std::format_to(
-            std::back_inserter(text),
-            ",{},{:v:nm}",
-            fraction(phase),
-            correlation_length(phase));
+        if (history_ == History::full or phase == pore)
+            std::format_to(std::back_inserter(header),
+                ",{0}_fraction,{0}_correlation_length/nm", phase);
 
-    file::append<csv>((root_ / name()), text += '\n');
+    file::write<csv>(root_ / name(), header += '\n');
+}
+
+void Phases::initialize(Simulation const& simulation)
+{
+    reset(simulation);
+    for (auto site : crystal_->sites())
+    {
+        const auto coordination{ site.coordination() };
+        accumulate(site, coordination, site.max_neighbors() - coordination);
+    }
+    finish_initialization();
+}
+
+void Phases::remove_correlations(Site const& site, bool count_pristine, bool count_silver)
+{
+    if (count_pristine)
+    {
+        Count pristine_neighbors{}, silver_neighbors{};
+        for (auto neighbor : site.neighbors())
+        {
+            pristine_neighbors += pristine_[neighbor];
+            if (count_silver)
+                silver_neighbors += crystal_->element(neighbor) == chemistry::Element::Ag;
+        }
+        correlation_[pristine] -= 2 * pristine_neighbors;
+        if (count_silver)
+            correlation_[silver] -= 2 * silver_neighbors;
+    }
+    else if (count_silver)
+        correlation_[silver] -= 2 * site.coordination(chemistry::Element::Ag);
+
+    if (count_silver)
+        --counts_[silver];
+}
+
+void Phases::add_silver(Site const& site, Count pair_factor)
+{
+    ++counts_[silver];
+    correlation_[silver] += pair_factor * site.coordination(chemistry::Element::Ag);
 }
 
 void Phases::observe_selected(kmc::event::Record const& record)
 {
     if (record.outcome != kmc::event::Outcome::accepted)
         return;
-
-    using enum Phase;
-    const auto sites{ record.sites() };
-    const auto source{ crystal_->site(sites[0]) };
-    const bool diffusion{ sites.size() == 2 };
-
-    // Dissolution removes one occupation; diffusion exchanges an atom and
-    // a vacancy. Remove their old directed bond contributions.
-    if (diffusion)
+    const auto site{ crystal_->site(record.location().source()) };
+    if (site.is_occupied())
     {
-        const auto target{ crystal_->site(sites[1]) };
-        assert(source.is_occupied() and target.is_vacant());
-        correlation_[pore] -= 2 * target.vacant_neighbors();
+        const auto coordination{ site.coordination() };
+        remove(site, coordination, site.max_neighbors() - coordination);
     }
-    else if (source.is_vacant())
-    {
-        // A no-op vacancy removal (if configured) changes no populations.
-        correlation_[pore] -= 2 * source.vacant_neighbors();
-        return;
-    }
-    else
-    {
-        ++counts_[pore];
-        --counts_[solid];
-        if (source.element() == chemistry::Element::Ag)
-            --counts_[silver];
-    }
-
-    correlation_[solid] -= 2 * source.coordination();
-
-    const bool was_pristine{ pristine_[source.index()] };
-    const bool was_silver{ source.element() == chemistry::Element::Ag };
-    if (was_pristine)
-        --counts_[pristine];
-    if (was_pristine and was_silver)
-    {
-        Count pristine_neighbors{}, silver_neighbors{};
-        for (auto neighbor : crystal_->geometry().neighbors(source.index()))
-        {
-            pristine_neighbors += pristine_[neighbor];
-            silver_neighbors += crystal_->element(neighbor) == chemistry::Element::Ag;
-        }
-        correlation_[pristine] -= 2 * pristine_neighbors;
-        correlation_[silver] -= 2 * silver_neighbors;
-    }
-    else if (was_pristine)
-    {
-        Count neighbors{};
-        for (auto neighbor : crystal_->geometry().neighbors(source.index()))
-            neighbors += pristine_[neighbor];
-        correlation_[pristine] -= 2 * neighbors;
-    }
-    else if (was_silver)
-        correlation_[silver] -= 2 * crystal_->coordination(source.index(), chemistry::Element::Ag);
 }
 
 void Phases::observe_processed(kmc::event::Record const& record)
 {
-    using enum Phase;
-    const auto sites{ record.sites() };
-    const auto source{ crystal_->site(sites[0]) };
-    assert(source.is_vacant());
-    pristine_[sites[0]] = false;
-    correlation_[pore] += 2 * source.vacant_neighbors();
-
-    if (sites.size() == 2)
+    if (record.sites().size() == 2)
     {
-        const auto target{ crystal_->site(sites[1]) };
-        assert(target.is_occupied());
-        pristine_[sites[1]] = false;
-        correlation_[solid] += 2 * target.coordination();
-        if (target.element() == chemistry::Element::Ag)
-            correlation_[silver] += 2 * crystal_->coordination(target.index(), chemistry::Element::Ag);
+        const auto site{ crystal_->site(record.sites()[1]) };
+        const auto coordination{ site.coordination() };
+        insert(site, coordination, site.max_neighbors() - coordination);
     }
-    // Pristine membership can only be lost. Diffusion preserves the other
-    // phase populations, so no population or pristine updates are needed here.
+}
+
+void Phases::reconstruct(Counts& counts, Counts& correlations) const
+{
+    if (incremental_pristine_ and incremental_silver_)
+        return;
+
+    // Evaluate only the missing measurements, resolving each required
+    // neighborhood at most once. No hot-path counters are needed for them.
+    for (auto site : crystal_->sites())
+    {
+        const bool silver_site{ not incremental_silver_ and
+            site.element() == chemistry::Element::Ag };
+        const bool pristine_site{ not incremental_pristine_ and pristine_[site.index()] };
+        counts[silver] += silver_site;
+        if (not silver_site and not pristine_site)
+            continue;
+        for (auto neighbor : site.neighbors())
+        {
+            if (silver_site)
+                correlations[silver] += crystal_->element(neighbor) == chemistry::Element::Ag;
+            if (pristine_site)
+                correlations[pristine] += pristine_[neighbor];
+        }
+    }
+}
+
+Phases::Count Phases::count(Phase phase) const
+{
+    if (phase == solid)
+        return site_count_ - counts_[pore];
+    if (phase == silver and not incremental_silver_)
+        return std::ranges::count(crystal_->sites(), chemistry::Element::Ag, &Site::element);
+    return counts_[phase];
+}
+
+Phases::Count Phases::correlation_count(Phase phase) const
+{
+    if ((phase == pristine and not incremental_pristine_) or
+        (phase == silver and not incremental_silver_))
+    {
+        auto counts{ counts_ }, correlations{ correlation_ };
+        reconstruct(counts, correlations);
+        return correlations[phase];
+    }
+    return correlation_[phase];
+}
+
+auto Phases::fraction(Count population) const -> Fraction
+{
+    return site_count_ == 0 ? Fraction{} : Fraction{ static_cast<double>(population) / site_count_ };
+}
+
+auto Phases::fraction(Phase phase) const -> Fraction { return fraction(count(phase)); }
+
+auto Phases::correlation_length(Count population, Count correlation) const -> Length
+{
+    if (population == 0)
+        return {};
+    // Nominal coordination also applies at open boundaries.
+    const Fraction autocorrelation{ static_cast<double>(correlation) /
+        (max_coordination * population) };
+    return neighbor_cutoff_ / physics::complement(autocorrelation);
+}
+
+auto Phases::correlation_length(Phase phase) const -> Length
+{
+    if ((phase == pristine and not incremental_pristine_) or
+        (phase == silver and not incremental_silver_))
+    {
+        auto counts{ counts_ }, correlations{ correlation_ };
+        reconstruct(counts, correlations);
+        return correlation_length(counts[phase], correlations[phase]);
+    }
+    return correlation_length(count(phase), correlation_count(phase));
+}
+
+Phases::Data Phases::capture(Simulation const& simulation) const
+{
+    auto counts{ counts_ }, correlations{ correlation_ };
+    counts[solid] = site_count_ - counts[pore];
+    reconstruct(counts, correlations);
+
+    Data data{ kmc::Snapshot::capture(simulation) };
+    for (auto phase : active_phases)
+    {
+        data.fractions[phase] = fraction(counts[phase]);
+        data.correlation_lengths[phase] = correlation_length(counts[phase], correlations[phase]);
+    }
+    return data;
+}
+
+void Phases::snapshot(Simulation const& simulation)
+{
+    if (history_ == History::full)
+        last_data_ = capture(simulation);
+
+    if (root_.empty() or history_ == History::none)
+        return;
+    std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+    if (history_ == History::pore)
+        std::format_to(std::back_inserter(text), ",{},{:v:nm}", fraction(pore), correlation_length(pore));
+    else
+        for (auto phase : active_phases)
+            std::format_to(std::back_inserter(text), ",{},{:v:nm}",
+                last_data_.fractions[phase], last_data_.correlation_lengths[phase]);
+    file::append<csv>(root_ / name(), text += '\n');
+}
+
+void Phases::describe(simulation::Observables& out) const
+{
+    // A compact snapshot must not trigger full reconstruction for display.
+    auto& fractions{ out.history("Phase fractions", "Fraction") };
+    for (auto phase : active_phases)
+        if (history_ == History::full or phase != silver or incremental_silver_)
+            fractions.curves.push_back({ std::string{ magic_enum::enum_name(phase) }, {},
+                { (history_ == History::full ? last_data_.fractions[phase] : fraction(phase)).value() } });
+
+    auto& lengths{ out.history("Phase correlation lengths", "Correlation length", "nm") };
+    lengths.log_x = true;
+    lengths.log_y = true;
+    for (auto phase : active_phases)
+        if (history_ == History::full or
+            ((phase != pristine or incremental_pristine_) and (phase != silver or incremental_silver_)))
+            lengths.curves.push_back({ std::string{ magic_enum::enum_name(phase) }, {},
+                { (history_ == History::full ? last_data_.correlation_lengths[phase] :
+                    correlation_length(phase)).value() / 1e-9 } });
 }
 
 std::string Phases::settings() const
 {
-    std::string text{ "active_phases = [" };
-    bool first{ true };
-    for (auto phase : active_phases)
-    {
-        if (not first)
-            text += ", ";
-        first = false;
-        std::format_to(std::back_inserter(text), "{}", phase);
-    }
-    std::format_to(std::back_inserter(text), "]\nmax_coordination = {}\n", max_coordination);
-    return text;
+    return std::format("max_coordination = {}\nincremental_pristine = {}\nincremental_silver = {}\nhistory = {}\n",
+        max_coordination, incremental_pristine_, incremental_silver_, magic_enum::enum_name(history_));
 }
-
-Length Phases::calculate_correlation_length(Phase phase)
-{
-    if (counts_[phase] == 0)
-        return Length{};
-
-    const Fraction auto_correlation{ static_cast<double>(correlation_[phase]) /
-                                         (max_coordination * counts_[phase]) };
-    return neighbor_cutoff_ / physics::complement(auto_correlation);
-}
-

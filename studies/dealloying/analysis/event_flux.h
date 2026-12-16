@@ -15,9 +15,18 @@ public:
 
     using Model = dealloying::Model;
     using FluxData = Flux;
-    using Data = Fluxes<>::Data;
+    using Data = Fluxes::Data;
 
     explicit EventFlux(std::filesystem::path const& root = {}) : root_{ root } {}
+
+    using kmc::Observer<Simulation>::set;
+    auto& set(Event event) { fluxes_.set(event); return *this; }
+    auto& set_root_path(std::filesystem::path const& root) { root_ = root; return *this; }
+
+    bool requires_class_counts(kmc::ProcessId id) const override
+    {
+        return fluxes_.tracks(Model::Processes::categories()[id - 1]);
+    }
 
     bool observes_processed() const override { return true; }
 
@@ -36,16 +45,20 @@ public:
         plot.log_x = true;
         plot.log_y = true;
         for (auto event : magic_enum::enum_values<Event>())
-            plot.curves.push_back({std::string{ magic_enum::enum_name(event) }, {},
+            if (fluxes_.tracks(event))
+                plot.curves.push_back({std::string{ magic_enum::enum_name(event) }, {},
                 { fluxes_[event].value ? fluxes_[event].value->value() : std::numeric_limits<double>::quiet_NaN() }});
     }
 
 
 private:
-    bool requires_class_counts(kmc::ProcessId) const override { return true; }
-
     std::string_view name() const override { return "event_flux"; }
+    std::string settings() const override
+    {
+        const auto event{ fluxes_.selected() };
+        return std::format("event = {}\n", event == Event::none ? "all" : magic_enum::enum_name(event));
+    }
 
-    Fluxes<> fluxes_;
+    Fluxes fluxes_;
     std::filesystem::path root_;
 };

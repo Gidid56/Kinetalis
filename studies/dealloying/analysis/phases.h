@@ -1,12 +1,14 @@
 #pragma once
 #include <array>
+#include <cassert>
 #include <cstddef>
+#include <filesystem>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
 #include "kmc/event.h"
 #include "kmc/observer.h"
-#include <filesystem>
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "lattice/types.h"
@@ -15,37 +17,35 @@
 class study::dealloying::analysis::Phases : public kmc::Observer<Simulation>
 {
 public:
-
-    using Model = dealloying::Model;
-    using Microstate = Model::Microstate;
-    enum class Phase
-    {
-        pore,
-        solid,
-        pristine,
-        silver,
-    };
-
+    using Microstate = dealloying::Model::Microstate;
+    using Site = Microstate::Site;
     using Count = std::size_t;
 
+    enum class Phase { pore, solid, pristine, silver };
+    enum class History { none, pore, full };
+
     static constexpr std::array active_phases{
-        Phase::pore,
-        Phase::solid,
-        Phase::pristine,
-        Phase::silver,
+        Phase::pore, Phase::solid, Phase::pristine, Phase::silver
     };
 
     struct Data : public kmc::Snapshot
     {
-        enums::array<Phase, physics::Fraction> fractions{};
-        enums::array<Phase, physics::quantity::Length> correlation_lengths{};
+        enums::array<Phase, Fraction> fractions{};
+        enums::array<Phase, Length> correlation_lengths{};
     };
 
     static constexpr Coordination max_coordination{ 12 };
 
     explicit Phases(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    bool is_phase(Microstate::Site const&, Phase) const;
+    using kmc::Observer<Simulation>::set;
+    auto& set(History history) { history_ = history; return *this; }
+
+    // Pore and solid correlations are always inexpensive incremental
+    // measurements. Pristine and silver correlations may be deferred.
+    Phases& set_incremental_correlations(std::initializer_list<Phase>);
+
+    bool is_phase(Site const&, Phase) const;
 
     void initialize(Simulation const&) override;
     void snapshot(Simulation const&) override;
@@ -57,43 +57,94 @@ public:
     void observe_selected(kmc::event::Record const&) override;
     void observe_processed(kmc::event::Record const&) override;
 
-    auto count(Phase const phase) const { return counts_.at(phase); }
-    auto correlation_count(Phase phase) const { return correlation_.at(phase); }
-    auto fraction(Phase phase) const { return last_data_.fractions.at(phase); }
-    auto correlation_length(Phase phase) const { return last_data_.correlation_lengths.at(phase); }
-    auto& microstate() const { return *crystal_; }
-
-    auto& last_data() const { return last_data_; }
-
-    void describe(simulation::Observables& out) const override
+    // The same initialization and occupied-site updates are available to
+    // composite observers supplying already evaluated coordination data.
+    void reset(Simulation const&);
+    void accumulate(Site const& site, Count coordination, Count vacancies)
     {
-        auto& fractions = out.history("Phase fractions", "Fraction");
-        for (auto phase : active_phases)
-            fractions.curves.push_back({ std::string{ magic_enum::enum_name(phase) }, {}, { fraction(phase).value() }});
-        auto& lengths = out.history("Phase correlation lengths", "Correlation length", "nm");
-        lengths.log_x = true;
-        lengths.log_y = true;
-        for (auto phase : active_phases)
-            lengths.curves.push_back({std::string{ magic_enum::enum_name(phase) }, {},
-                { correlation_length(phase).value() / 1e-9 }});
+        using enum Phase;
+        if (site.is_vacant())
+        {
+            ++counts_[pore];
+            correlation_[pore] += vacancies;
+            return;
+        }
+
+        pristine_[site.index()] = true;
+        ++counts_[pristine];
+        correlation_[solid] += coordination;
+        if (incremental_silver_ and site.element() == chemistry::Element::Ag)
+            add_silver(site, 1);
     }
 
+    void finish_initialization();
 
-protected:
-    Phases::Data last_data_{};
+    void remove(Site const& site, Count coordination, Count vacancies)
+    {
+        assert(site.is_occupied());
+        using enum Phase;
+        // Every same-phase bond contributes two directed pairs.
+        ++counts_[pore];
+        correlation_[pore] += 2 * vacancies;
+        correlation_[solid] -= 2 * coordination;
+
+        const bool was_pristine{ pristine_[site.index()] };
+        const bool count_pristine{ incremental_pristine_ and was_pristine };
+        const bool count_silver{ incremental_silver_ and site.element() == chemistry::Element::Ag };
+        if (count_pristine or count_silver)
+            remove_correlations(site, count_pristine, count_silver);
+        if (was_pristine)
+        {
+            pristine_[site.index()] = false;
+            --counts_[pristine];
+        }
+    }
+
+    void insert(Site const& site, Count coordination, Count vacancies)
+    {
+        assert(site.is_occupied());
+        using enum Phase;
+        --counts_[pore];
+        correlation_[pore] -= 2 * vacancies;
+        correlation_[solid] += 2 * coordination;
+
+        // An inserted atom never restores pristine membership.
+        if (incremental_silver_ and site.element() == chemistry::Element::Ag)
+            add_silver(site, 2);
+    }
+
+    Count count(Phase) const;
+    Count correlation_count(Phase) const;
+    Fraction fraction(Phase) const;
+    Length correlation_length(Phase) const;
+    auto& microstate() const { return *crystal_; }
+
+    // Complete data, reconstructing deferred correlations in one traversal.
+    Data capture(Simulation const&) const;
+    // Last complete scheduled capture; compact histories do not populate it.
+    auto const& last_data() const { return last_data_; }
+
+    void describe(simulation::Observables&) const override;
 
 private:
     std::string_view name() const override { return "phases"; }
     std::string settings() const override;
 
-    physics::quantity::Length calculate_correlation_length(Phase phase);
+    using Counts = enums::array<Phase, Count>;
+    void remove_correlations(Site const&, bool pristine, bool silver);
+    void add_silver(Site const&, Count pair_factor);
+    void reconstruct(Counts&, Counts&) const;
+    Fraction fraction(Count) const;
+    Length correlation_length(Count population, Count correlation) const;
 
     Microstate const* crystal_{};
     std::vector<bool> pristine_;
-
-    enums::array<Phase, Count> counts_{}, correlation_{};
+    Counts counts_{}, correlation_{};
+    bool incremental_pristine_{ true }, incremental_silver_{ true };
 
     lattice::Distance neighbor_cutoff_{};
-    std::size_t site_count_{};
+    Count site_count_{};
+    History history_{ History::full };
+    Data last_data_{};
     std::filesystem::path root_;
 };

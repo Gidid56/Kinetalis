@@ -33,7 +33,7 @@ plan.add<Regime>("results")
     .set_stop_conditions(passivated);
 ~~~
 
-Bifurcation is detected from the volume-equivalent radius divided by a nearest-neighbor length proxy; passivation is detected from the released noble inventory relative to the number of surface sites. These operational indicators quantify pore shape and the noble inventory available for surface coverage. Porous, arrested and coarsening conditions are also represented in the interface. Regime tracks its local structural counters and candidate dissolution flux. It shares [Fluxes](fluxes.h) with EventFlux, selecting only dissolution classes for arrest detection; neither observer owns another observer. It reconstructs the full phase data at recorded conditions and finalization, preserving the regime-summary schema. Surface-site counts are maintained only when passivation is a requested condition. Use `set_save_pore_history(true)` for the compact `phases.csv` pore history, or add standalone Phases, Surface and EventFlux observers for detailed histories (do not enable both pore-history writers at the same destination).
+Bifurcation is detected from the volume-equivalent radius divided by a nearest-neighbor length proxy; passivation is detected from the released noble inventory relative to the number of surface sites. These operational indicators quantify pore shape and the noble inventory available for surface coverage. Porous, arrested and coarsening conditions are also represented in the interface. Regime composes Phases, Surface and EventFlux, sharing a single initialization traversal and evaluating the occupied event endpoint and coordination once. In the compact configuration, pore and solid correlations and pristine population are maintained incrementally; silver and pristine correlations are reconstructed only at recorded conditions and finalization. Surface-site counts are maintained only when passivation is requested, and only dissolution-class populations are tracked for arrest detection. Use `set_save_pore_history(true)` for the compact `phases.csv` pore history, or `set_save_detailed_history(true)` for complete phase, surface and event-flux histories at the same snapshot resolution. Detailed output takes precedence over compact output. Standalone observers remain available for independent analyses.
 
 **Explore:** [regime observer](regime.h) · [physical definitions](#regime-detection) · [mechanism plans](../projects/mechanism/plans.cpp).
 
@@ -72,7 +72,7 @@ Study-owned `kmc::observer::DescriptorFormat` specializations provide CSV keys, 
 
 ### Phase length proxy
 
-Phases counts lattice sites and directed same-phase nearest-neighbor pairs. With $N_p$ sites in phase $p$, $C_p$ directed same-phase pairs, nominal coordination $z$ and neighbor cutoff $d$, its reported length is
+Phases counts lattice sites and directed same-phase nearest-neighbor pairs. By default all correlations are maintained incrementally; `set_incremental_correlations({Phase::pore, Phase::solid})` defers the expensive pristine and silver correlations to complete captures. Pore and solid correlations always remain incremental. The `Phases::History` setting selects full, pore-only or no scheduled history; `capture(simulation)` always returns complete phase data. With $N_p$ sites in phase $p$, $C_p$ directed same-phase pairs, nominal coordination $z$ and neighbor cutoff $d$, its reported length is
 
 $$c_p=\frac{C_p}{zN_p},\qquad \ell_p=\frac{d}{1-c_p}.$$
 
@@ -96,7 +96,7 @@ PoreExtent measures eight support distances along the positive and negative {111
 
 ### Event flux
 
-EventFlux calculates the residence-time average $\sum_k\Gamma_j^{(k)}\Delta t_k/\sum_k\Delta t_k$ (summed by event type). This quantifies expected candidate-selection intensity; the accepted-event count per elapsed time defines realized flux. Relative flux is normalized by its historical maximum snapshot average. Here $\Gamma_j=N_jr_j$ is the candidate selection intensity of kinetic class $j$. See [kinetic measurements](../../../source/kmc/observers/README.md#kinetic-measurement-conventions) for the generic activity observers.
+EventFlux tracks all physical event categories by default, or a single category selected with `set(Event)`. It requests only the corresponding kinetic-class populations. EventFlux calculates the residence-time average $\sum_k\Gamma_j^{(k)}\Delta t_k/\sum_k\Delta t_k$ (summed by event type). This quantifies expected candidate-selection intensity; the accepted-event count per elapsed time defines realized flux. Relative flux is normalized by its historical maximum snapshot average. Here $\Gamma_j=N_jr_j$ is the candidate selection intensity of kinetic class $j$. See [kinetic measurements](../../../source/kmc/observers/README.md#kinetic-measurement-conventions) for the generic activity observers.
 
 ## Scope
 
