@@ -36,7 +36,7 @@ namespace kmc
         std::span<EventObserver* const> rejected, std::span<EventObserver* const> processed)
     {
         const auto total_rate{ rate_tree_->rate_sum() };
-
+        total_rate.validate();
         if (total_rate == Rate{})
             return false;
 
