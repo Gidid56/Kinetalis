@@ -11,11 +11,11 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [x] Introduce generic viewer sessions, physical and scientific visualization, snapshot publication, state synchronization and bounded replay.
 - [x] Implement spin microstates, classical magnetic Hamiltonians and Metropolis Monte Carlo, including attempt-based equilibrium sampling and spin visualization.
 - [x] Implement molecular species, adsorption-site microstates and representative catalysis models (adsorption, lateral interactions, ZGB, RuO2 and PdO).
-- [x] Implement implicit lattice geometry using precomputed linear neighbor-offset stencils derived from commensurate rectangular computational cells, including multibasis and oriented cubic supercells. Handle periodic wrapping and open boundaries; retain explicit construction as the fallback for unsupported geometries. Allow explicit selection of either representation for comparison, cache compact per-site stencil identifiers for fast neighbor access and compress retained explicit coordinates.
-- [x] Provide static model and observer geometry-data declarations (positions and basis indices); combine them with the requirements of the selected analysis plan, initializer and viewer before geometry construction. Avoid constructing or retaining unnecessary per-site data; reconstruct positions and basis indices on demand where supported. Preserve shared immutable geometry with explicit per-setup sharing and validate required data availability.
-- [ ] Complete geometry-data declarations for remaining study-specific models, observers and initializers; audit direct setup usage.
-- [ ] Verify implicit and explicit geometry equivalence, including oriented cells, boundary coordination, periodic-image multiplicity and index limits. Benchmark construction time, peak memory and simulation throughput before selecting defaults.
-- [ ] Complete focused code cleanup, documentation and release regression checks; tag v0.8.0 as a reproducible development milestone.
+- [x] Construct topology from shared linear neighbor-offset stencils and compact per-site stencil identifiers, including oriented cubic supercells, multibasis cells, periodic wrapping and fractional open boundaries.
+- [x] Retain Cartesian positions, basis indices and bond directions only when requested by the model, initializer, analysis plan or viewer; share immutable geometry across independent samples.
+- [x] Simplify process composition, resolved-neighborhood execution and observer composition while preserving local updates and compact storage.
+- [x] Record the final [reference benchmark](apps/benchmark/RESULTS.md) and consolidate release documentation and version metadata.
+- [ ] Confirm release CI and tag v0.8.0 as a development milestone.
 
 **Goal:** Demonstrate a common framework across physical microstates, models and simulation algorithms.
 
@@ -30,7 +30,8 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [ ] Validate adsorption and catalysis against analytical or published reference results, including matched ZGB and oxide reaction protocols, topology and physical parameters.
 - [ ] Benchmark matched workloads against kmos on the same hardware; record time per accepted event, rejection fractions, lattice size, memory use and local update costs.
 - [ ] Compare KMC performance against tagged baselines; select measured throughput and memory-efficiency defaults while keeping geometry retention independent of computational storage policy.
-- [ ] Verify production memory use and geometry sharing; audit index and offset limits and construction peaks (target: four billion sites, four independent replicates).
+- [ ] Audit study-specific geometry-data requirements and direct setup usage; extend independent topology checks for oriented cells, open and periodic boundaries, and stored bond directions.
+- [ ] Verify production memory use and geometry sharing; audit index and offset limits, construction time and peak memory (target: four billion sites, four independent replicates).
 - [ ] Calibrate numerical tolerances against independent geometric references, including coordinate transformations, topology, plane grouping, monolayers, curved boundaries and GTC geometry.
 - [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows; validate viewer rendering, picking, slicing, replay, synchronization and overhead.
 

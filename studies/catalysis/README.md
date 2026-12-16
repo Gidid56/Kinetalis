@@ -149,9 +149,10 @@ are reported as molar transformation rates (kat, automatic fixed prefix).
 For ZGB they are normalized per impingement as described above.
 Diffusion counts are recorded but not counted as chemical transformations.
 
-The viewer defaults to `run_zgb()`. Select `run_ruo2()` or `run_pdo()`
-in `apps/viewer/main.cpp` for the other benchmark systems. Static molecular
-illustrations are available through [schematics](schematics/README.md).
+Select `run_catalysis()` in `apps/viewer/main.cpp` to run the ZGB model.
+Use the corresponding oxide setup, viewer alias and analysis plan to explore
+RuO₂ or PdO. Static molecular illustrations are available through
+[schematics](schematics/README.md).
 
 For performance measurements, use the same lattice, operating conditions,
 event catalog, initialization and accepted-step limit on the same hardware,

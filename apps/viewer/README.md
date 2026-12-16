@@ -1,6 +1,6 @@
 # Viewer application
 
-The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It defaults to classical Heisenberg magnetism and also supports Ag–Au dealloying; observer data are presented without study-specific plotting code.
+The optional graphical application connects a configured physical simulation to the generic [viewer library](../../source/viewer/README.md). It defaults to Ag–Au dealloying and also supports classical magnetism and catalysis; observer data are presented without study-specific plotting code.
 
 ## Build and run
 
@@ -15,7 +15,7 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
-The default scene is a chiral Heisenberg spin simulation, viewed along the z axis. Select a different spin model in `run_magnetism()` or call `run_dealloying()` from `main()` instead.
+The default scene is an internal-cavity Ag–Au dealloying simulation. Select `run_magnetism()` or `run_catalysis()` in `main()` to explore a chiral Heisenberg spin system or the ZGB catalysis model.
 
 ## Configure the scene
 

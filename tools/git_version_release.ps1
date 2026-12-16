@@ -1,5 +1,5 @@
 # Create a versioned Kinetalis release from the VERSION field in CMakeLists.txt.
-# Usage: .\tools\release.ps1 [-PublishRelease]
+# Usage: .\tools\git_version_release.ps1 [-PublishRelease]
 # Run from a clean main branch after committing the intended release contents.
 param(
     [switch]$PublishRelease

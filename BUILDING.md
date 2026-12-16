@@ -111,7 +111,7 @@ Use PascalCase for classes, structs, enums and project-defined type aliases. Pre
 
 Type and template-template parameters use PascalCase with a trailing underscore, e.g. `template <class Simulation_>`. Expose a public alias where useful, e.g. `using Simulation = Simulation_;`. Non-type template parameters, functions, variables and namespaces use snake_case; private and protected data members have a trailing underscore. Established mathematical notation and required standard-library or external interface names are exceptions.
 
-Prefer concise operation names when the receiver supplies the context, e.g. `viewer.create<Simulation>(setup, plan)`. Avoid abbreviations that obscure physical or architectural meaning.
+Prefer concise operation names when the receiver supplies the context, e.g. `setup.prepare_geometry(plan)`. Avoid abbreviations that obscure physical or architectural meaning.
 
 Keep namespace-scope forward declarations in the owning module's `types.h` where available. Include the defining header when a complete type is required. Keep implementation-local declarations, nested declarations and friend declarations with their definitions.
 

@@ -15,11 +15,12 @@ using SpinModel = model::Ising;
 
 auto setup = setup::random(SpinModel{300_K,
     hamiltonian::Exchange{hamiltonian::ferromagnetic}});
-Simulation<SpinModel> sim{setup};
 auto plan = analysis::plan::statistics<SpinModel>("results");
 plan.add<simulation::limit::Attempts>().set_limit(100000);
-plan.add<microstate::Recorder>("results").set_format(microstate::format::XYZ{})
-    .set_resolution({1000, 1.0});
+plan.add<microstate::Recorder>("results", microstate::format::XYZ{})
+    .set({1000, 1.0});
+setup.prepare_geometry(plan);
+Simulation<SpinModel> sim{setup};
 sim.run(plan);
 ~~~
 

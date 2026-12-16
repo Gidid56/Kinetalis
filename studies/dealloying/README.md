@@ -18,10 +18,10 @@ using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
-kmc::Simulation<Model> simulation{ setup };
-
 auto plan = analysis::plan::statistics("results");
 plan.add<simulation::limit::Steps>().set_limit(1000);
+setup.prepare_geometry(plan);
+Simulation simulation{ setup };
 simulation.run(plan);
 ~~~
 

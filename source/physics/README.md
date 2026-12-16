@@ -27,7 +27,7 @@ Named quantities cover mechanics, thermodynamics, transport, electromagnetism, o
 ~~~cpp
 Length distance = 5_nm;
 Duration duration = 2_ms;
-AbsoluteTemperature temperature = 300_K;
+Temperature temperature = 300_K;
 Pressure pressure = 2_bar;
 Energy barrier = 0.85_eV;
 
@@ -49,7 +49,7 @@ constexpr auto thickness = 5_nm + 0.02_um; // 25 nm
 constexpr Pressure pressure = 2_bar + 0.3_MPa; // 0.5 MPa
 constexpr Duration duration = 1_h + 30_min; // 5400 s
 
-constexpr AbsoluteTemperature room = 20_degC; // 293.15 K
+constexpr Temperature room = 20_degC; // 293.15 K
 constexpr TemperatureDifference change = -20_degC; // -20 K
 ~~~
 
@@ -73,7 +73,7 @@ The formatting library integrates with `std::format` and `std::print`. Specify t
 
 Length radius = 5_nm;
 Energy barrier = 0.85_eV;
-AbsoluteTemperature room = 20_degC;
+Temperature room = 20_degC;
 Speed speed = 10_m / 1_s;
 
 std::format("{:nm}", radius);       // 5 nm
@@ -94,7 +94,7 @@ SI defining constants, CODATA 2022 recommended values, derived physical constant
 ~~~cpp
 using namespace physics::constant;
 
-constexpr auto thermal_energy = k_B * AbsoluteTemperature{300_K};
+constexpr auto thermal_energy = k_B * Temperature{300_K};
 constexpr auto photon_energy = h * 500_THz;
 constexpr auto electrical_energy = e * 0.85_V;
 constexpr auto rest_energy = m_e * math::square(c);
@@ -110,8 +110,8 @@ Constants retain their dimensions, so their use in equations is checked by the s
 A position and a displacement have the same dimension but different meanings. Likewise, a fraction carries more information than an unrestricted dimensionless value.
 
 ~~~cpp
-AbsoluteTemperature cold = 0_degC;
-AbsoluteTemperature hot = 100_degC;
+Temperature cold = 0_degC;
+Temperature hot = 100_degC;
 auto difference = hot - cold; // TemperatureDifference
 
 Fraction x = 0.25;
@@ -137,7 +137,7 @@ constexpr auto radius = physics::sqrt(area);
 constexpr auto volume = math::power<3>(5_nm);
 
 const auto factor = physics::exp(
-    -Energy{0.85_eV} / (constant::k_B * AbsoluteTemperature{300_K}));
+    -Energy{0.85_eV} / (constant::k_B * Temperature{300_K}));
 
 bool close = physics::is_close(1_nm, 1.000001_nm, 2_fm, 0.0);
 ~~~
@@ -236,7 +236,7 @@ All quantities default to numerical zero, including ratios. Use `Factor{1.0}` wh
 Construction, assignment and arithmetic are unchecked; validation is performed at meaningful invariant boundaries.
 
 ~~~cpp
-AbsoluteTemperature temperature = 300_K;
+Temperature temperature = 300_K;
 temperature.validate<Domain::positive>(); // required before dividing by kT
 
 Ratio measured = 0.8;

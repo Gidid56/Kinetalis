@@ -24,12 +24,12 @@ namespace dealloying = study::dealloying;
 auto setup = dealloying::setup::internal_cavity(
     0.10, 0.85_V, 300_K, 5_nm);
 
-kmc::Simulation<dealloying::Model> simulation{ setup };
-
 dealloying::AnalysisPlan plan;
 plan.add<kmc::observer::Time>("results");
 plan.add<simulation::limit::Steps>().set_limit(100);
 
+setup.prepare_geometry(plan);
+dealloying::Simulation simulation{ setup };
 auto status = simulation.run(plan);
 ~~~
 

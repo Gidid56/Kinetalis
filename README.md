@@ -29,7 +29,7 @@ using namespace physics;
 using namespace physics::quantity;
 using namespace physics::unit::literals;
 
-constexpr AbsoluteTemperature temperature = 25_degC;
+constexpr Temperature temperature = 25_degC;
 constexpr Energy activation_energy = 0.60_eV;
 constexpr Energy additional_barrier = 150_meV;
 
@@ -142,12 +142,9 @@ To investigate how a (111)-oriented Ag–Au film evolves during dealloying, conf
 
 using namespace physics::unit::literals;
 namespace dealloying = study::dealloying;
-using Model = dealloying::Model;
-
 auto setup = dealloying::setup::thin_film(
     0.25, 0.90_V, 300_K, 10_nm, 15_nm, 3_nm, { 1, 1, 1 });
 
-kmc::Simulation<Model> simulation{ setup };
 dealloying::AnalysisPlan plan;
 
 plan.add<kmc::observer::Time>("results");
@@ -156,6 +153,8 @@ plan.add<kmc::observer::CompositionProfile>("results").set_axis(math::Axis::z)
     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 plan.add<simulation::limit::Steps>().set_limit(10000);
 
+setup.prepare_geometry(plan);
+dealloying::Simulation simulation{ setup };
 simulation.run(plan);
 ~~~
 
@@ -229,15 +228,16 @@ For example, a small internal-cavity dealloying simulation:
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "kmc/simulation.h"
+#include "simulation/limits.h"
 
 using namespace physics::unit::literals;
 using namespace study::dealloying;
 
 auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K, 5_nm);
-kmc::Simulation<Model> simulation{setup};
-
 auto plan = analysis::plan::statistics("results");
 plan.add<simulation::limit::Steps>().set_limit(1000);
+setup.prepare_geometry(plan);
+Simulation simulation{setup};
 simulation.run(plan);
 ~~~
 
@@ -261,21 +261,19 @@ Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-camp
 
 ### Benchmark results
 
-Single-threaded benchmark on TUHH `hpc3`: AMD EPYC 9124 (3.13 GHz startup mean, 3.71 GHz reported maximum), GCC 14.2.0, native Release build with LTO.
+Selected single-threaded results from the v0.8.0 reference benchmark on TUHH `hpc3` (16 December 2026): AMD EPYC 9124, GCC 14.2.0, native Release build with LTO.
 
-| Study | Model | Sites | Minimal (ns/step) | Analysis (ns/step) | Memory (ns/step) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| Dealloying | Internal cavity (KMC) | 62,500 | 933.38 ± 1.41 | 1,166.65 ± 6.25 | 1,203.51 ± 0.58 |
-| Dealloying | Internal cavity (KMC) | 500,000 | 1,013.81 ± 33.65 | 1,247.38 ± 24.76 | 1,301.39 ± 31.06 |
-| Dealloying | Internal cavity (KMC) | 4,000,000 | 1,065.56 ± 5.08 | 1,310.21 ± 4.27 | 1,346.07 ± 0.26 |
-| Magnetism | Heisenberg (Metropolis) | 500,000 | 90.55 ± 0.28 | 92.88 ± 0.75 | — |
-| Catalysis | ZGB (KMC) | 40,000 | 645.62 ± 0.21 | 650.94 ± 0.62 | 1,015.43 ± 2.54 |
-| Catalysis | RuO₂ (KMC) | 2,048 | 513.43 ± 0.30 | 515.28 ± 0.21 | 1,269.21 ± 0.43 |
-| Catalysis | PdO (KMC) | 2,048 | 2,007.12 ± 1.57 | 2,014.66 ± 3.74 | 3,548.72 ± 8.63 |
+| Model | Sites | Minimal (ns/step) | Analysis (ns/step) | Memory (ns/step) |
+| --- | ---: | ---: | ---: | ---: |
+| Ag–Au internal cavity (KMC) | 4,000,000 | 988.84 ± 3.01 | 1,240.29 ± 1.13 | 1,248.91 ± 1.10 |
+| Heisenberg (Metropolis) | 500,000 | 83.93 ± 0.25 | 85.58 ± 0.25 | — |
+| ZGB (KMC) | 40,000 | 587.09 ± 0.30 | 587.57 ± 0.48 | 858.48 ± 0.36 |
+| RuO₂ (KMC) | 2,048 | 440.14 ± 0.39 | 444.80 ± 0.41 | 894.91 ± 1.05 |
+| PdO (KMC) | 2,048 | 1,825.65 ± 1.40 | 1,832.85 ± 0.39 | 2,678.27 ± 6.41 |
 
-Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. Minimal and analysis use the performance policy (site-rate cache enabled for KMC); memory uses the memory policy without scientific analysis. For the four-million-site dealloying system, resident process memory is 17.60 B/site in minimal mode, 17.72 B/site in analysis mode and 9.60 B/site in memory mode, including process overhead. RSS is sampled after releasing unused glibc heap pages outside the timed interval.
+Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. Minimal and analysis use the performance policy; memory uses the memory policy without scientific analysis. The four-million-site dealloying system consumes 17.59 B/site in minimal mode, 17.72 B/site in analysis mode and 9.59 B/site in memory mode (resident process memory).
 
-See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for the measurement conditions, rejection fractions and memory consumption.
+See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for all workloads, measurement conditions, rejection fractions and memory consumption. The measurements precede the version bump; the executable's exact Git revision is unknown.
 
 ### Interactive viewer
 
