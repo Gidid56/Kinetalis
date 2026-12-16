@@ -480,7 +480,7 @@ namespace
             }));
             ut::expect(ut::throws<std::domain_error>([] {
                 using Model = magnetic::Model<spin::Ising>;
-                Model model{physics::quantity::AbsoluteTemperature{-1.}, Exchange{magnetic::hamiltonian::ferromagnetic}};
+                Model model{physics::quantity::Temperature{-1.}, Exchange{magnetic::hamiltonian::ferromagnetic}};
                 magnetic::Simulation<Model> simulation{magnetic::setup::aligned(model, specification())};
             }));
         };

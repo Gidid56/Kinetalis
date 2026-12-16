@@ -6,6 +6,7 @@
 #include "simulation/base.h"
 #include "simulation/setup.h"
 
+#include <cmath>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -65,6 +66,8 @@ namespace metropolis
                 return true;
             if (temperature_ == physics::quantity::Temperature{})
                 return false;
+            if (not std::isfinite(thermodynamic_beta_.value()))
+                return rng_.probability() < physics::equation::kinetics::boltzmann_factor(delta, temperature_);
             return rng_.probability() < physics::exp(-delta * thermodynamic_beta_);
         }
 

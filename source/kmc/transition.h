@@ -97,11 +97,19 @@ namespace kmc::transition
         }
     };
 
-    // Array deduction requires a homogeneous pack; no transition implementation
-    // needs to be instantiated merely to validate the species selection.
+    namespace detail
+    {
+        template <auto first, auto... rest>
+        consteval bool homogeneous_species()
+        {
+            return (std::same_as<decltype(first), decltype(rest)> and ...);
+        }
+    }
+
+    // Validate the types directly, without instantiating an array deduction guide.
     template <auto... species>
     concept IsSpeciesSet = sizeof...(species) > 0 and (microstate::IsSpecies<species> and ...)
-        and requires { std::array{ species... }; };
+        and (detail::homogeneous_species<species...>());
 
     namespace detail
     {

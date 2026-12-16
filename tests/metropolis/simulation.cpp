@@ -20,7 +20,7 @@ namespace
 {
     using Step = simulation::Step;
     using Energy = physics::quantity::Energy;
-    using Temperature = physics::quantity::AbsoluteTemperature;
+    using Temperature = physics::quantity::Temperature;
 
     // Deterministic symmetric flip proposals; the prescribed energy difference
     // isolates the acceptance rule from the physical model.

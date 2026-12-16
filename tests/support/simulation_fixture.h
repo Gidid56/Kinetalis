@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <optional>
 #include <ranges>
+#include <span>
 #include <utility>
 #include <stdexcept>
 #include <string>
@@ -41,16 +42,12 @@ namespace test::simulation_fixture
         static constexpr auto geometry_storage{lattice::geometry::Storage::none};
         static constexpr std::string_view name{ "site_rule" };
         static constexpr Category category{ Category::dissolution };
+        static constexpr auto slot_layout{ SlotLayout::site };
         static constexpr std::size_t slot_count{ 1 };
         static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
         bool allow_gold{ false };
         std::vector<std::size_t>* source_checks{};
-
-        event::Location location(Site const& source, SlotId, Elements const&) const
-        {
-            return event::Location{ source.index() };
-        }
 
         bool is_candidate(Site const& site) const
         {
@@ -67,9 +64,9 @@ namespace test::simulation_fixture
             return crystal.coordination(location.source()) > 8;
         }
 
-        void execute(event::Location const& location, Elements& lattice) const
+        void execute(std::span<lattice::Neighborhood const> sites, Elements& lattice) const
         {
-            lattice.set_element(location.source(), Element::none);
+            lattice.set_element(sites[0], Element::none);
         }
 
 
@@ -81,6 +78,7 @@ namespace test::simulation_fixture
         static constexpr auto geometry_storage{lattice::geometry::Storage::none};
         static constexpr std::string_view name{ "cluster_rule" };
         static constexpr Category category{ Category::diffusion };
+        static constexpr auto slot_layout{ SlotLayout::neighbor };
         static constexpr std::size_t slot_count{ max_coordination };
         static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
@@ -89,12 +87,6 @@ namespace test::simulation_fixture
         bool has_slot(Site const& source, SlotId slot) const
         {
             return slot < source.max_neighbors();
-        }
-
-        event::Location location(
-            Site const& source, SlotId slot, Elements const& lattice) const
-        {
-            return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
         }
 
         bool is_candidate(Site const& site) const
@@ -113,9 +105,9 @@ namespace test::simulation_fixture
             return crystal.coordination(location.sites()[1]) < min_target_coordination;
         }
 
-        void execute(event::Location const& location, Elements& lattice) const
+        void execute(std::span<lattice::Neighborhood const> sites, Elements& lattice) const
         {
-            lattice.exchange(location.source(), location.sites()[1]);
+            lattice.exchange(sites[0], sites[1]);
         }
 
 

@@ -182,7 +182,7 @@ namespace
 
             auto source_site{ *source_it };
             auto const atoms_before{ lattice.number_atoms() };
-            site_rule.execute(event::Location{ source_site.index() }, lattice);
+            site_rule.execute(std::array{ lattice.geometry().neighbors(source_site.index()) }, lattice);
             ut::expect(source_site.is_vacant());
             ut::expect(ut::eq(lattice.number_atoms(), atoms_before - 1));
 
@@ -210,7 +210,8 @@ namespace
             auto destination{ lattice.site(location->sites()[1]) };
             auto element{ source.element() };
             auto const atoms_before_move{ lattice.number_atoms() };
-            cluster_rule.execute(*location, lattice);
+            cluster_rule.execute(std::array{ lattice.geometry().neighbors(location->source()),
+                lattice.geometry().neighbors(location->sites()[1]) }, lattice);
             ut::expect(source.is_vacant());
             ut::expect(destination.element() == element);
             ut::expect(ut::eq(lattice.number_atoms(), atoms_before_move));

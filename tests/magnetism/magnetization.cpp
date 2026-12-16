@@ -26,7 +26,7 @@ namespace
 
     template <spin::IsValue Value_>
     typename Simulation<Value_>::Setup setup(bool random, physics::quantity::Energy coupling,
-        physics::quantity::AbsoluteTemperature temperature)
+        physics::quantity::Temperature temperature)
     {
         using Sim = Simulation<Value_>;
         typename Sim::Setup result;

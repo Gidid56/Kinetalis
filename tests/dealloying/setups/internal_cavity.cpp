@@ -20,7 +20,7 @@ namespace
             using BothRemoval = process::Dissolution<Ag, Au>;
             using BothDiffusion = process::Diffusion<Ag, Au>;
             using AnyDiffusion = process::Diffusion<>;
-            static_assert(std::same_as<AnyDiffusion::Transition, kmc::transition::AnyDiffusion<chemistry::Element>>);
+            static_assert(std::same_as<AnyDiffusion::Transition, kmc::transition::Diffusion<>>);
             static_assert(AnyDiffusion::slot_count == 12);
             static_assert(SilverRemoval::slot_count == 1 and BothRemoval::slot_count == 1);
             static_assert(BothDiffusion::slot_count == 12);

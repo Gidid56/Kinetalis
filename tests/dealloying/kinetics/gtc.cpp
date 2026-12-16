@@ -51,8 +51,8 @@ namespace
     static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
     static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
     static_assert(kmc::Simulation<study::dealloying::Model>::slot_storage_bytes_per_site == 4);
-    static_assert(kmc::Simulation<study::dealloying::Model>::site_rate_cache_bytes_per_site ==
-        (study::dealloying::Model::cache_site_rates ? sizeof(Rate) : 0));
+    static_assert(kmc::Simulation<study::dealloying::Model, simulation::Policy::performance>::site_rate_cache_bytes_per_site == sizeof(Rate));
+    static_assert(kmc::Simulation<study::dealloying::Model, simulation::Policy::memory>::site_rate_cache_bytes_per_site == 0);
 
     simulation::Setup<GtcModel> gtc_setup()
     {
@@ -102,7 +102,7 @@ namespace
             kmc::RateClassKey expected{};
             if (eligible and kmc::has_slot(process,site,slot))
             {
-            auto location{kmc::slot_location<ProcessT>(site.index(),slot,lattice.geometry().neighbors(site.index()))};
+            auto location{kmc::slot_location<ProcessT>(lattice.geometry().neighbors(site.index()),slot)};
             if (kmc::is_location_candidate(process,location,lattice))
             {
             const auto descriptor{
@@ -195,7 +195,7 @@ namespace
         "GTC process paths map to the actual periodic hop"_test = [] {
             GtcSimulation sim{gtc_setup()};
             auto const& crystal{sim.microstate()};
-            auto const& diffusion{sim.model().processes().get<study::dealloying::process::Diffusion>()};
+            auto const& diffusion{sim.model().processes().get<study::dealloying::process::Diffusion<>>()};
             std::size_t checked{};
             for (auto source : crystal.sites())
             {

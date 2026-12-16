@@ -1,7 +1,7 @@
 #include "../../support/simulation_fixture.h"
 #include "simulation/limits.h"
 #include "dealloying/kinetics/composition_dependent.h"
-#include "dealloying/processes.h"
+#include "dealloying/model.h"
 #include "kmc/observers/site_population.h"
 #include <map>
 
