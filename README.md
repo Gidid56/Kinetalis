@@ -1,14 +1,14 @@
 # Kinetalis
 
-**A C++ framework for exploring lattice-based physical systems through Monte Carlo simulations.**
+**A C++ framework for simulating the dynamics and collective behavior of lattice-based physical systems.**
 
-How do materials evolve at the atomic scale, and how do interacting particles or spins give rise to collective physical behavior?
+How do atomic processes shape the microstructure of materials? How do chemical reactions emerge from molecular interactions at surfaces, and how do interacting spins give rise to magnetic order?
 
-Kinetalis provides a computational environment for investigating these questions. Define a crystalline system and its physical model. Use kinetic Monte Carlo to follow diffusion, dissolution and other elementary processes in physical time, or Metropolis Monte Carlo to sample equilibrium configurations of interacting spins. Explore configurations in an interactive 3D viewer and measure their physical and structural properties.
+Kinetalis provides a computational environment for exploring these questions through Monte Carlo simulations. Follow the evolution of materials during diffusion and dissolution, investigate chemical reactions on catalytic surfaces, or study the equilibrium behavior of magnetic systems. Observe evolving configurations in an interactive 3D viewer and quantify their physical, chemical and structural properties.
 
-The same model can be used for exploratory simulations on a desktop computer or for large simulation campaigns on computing clusters, enabling systematic parameter studies and statistical analysis across independent realizations.
+Explore individual systems on a desktop computer or conduct large-scale simulation campaigns on computing clusters to investigate parameter dependencies and statistical behavior across independent realizations.
 
-Kinetalis is designed to accommodate different physical systems without requiring changes to the simulation algorithms. Its reusable libraries for mathematics, physics, chemistry and crystallography support the development of new models and scientific computing beyond kinetic Monte Carlo.
+Kinetalis separates physical models from simulation algorithms, allowing new materials, interactions and elementary processes to be introduced within a common framework. Its reusable libraries for mathematics, physics, chemistry and crystallography provide a foundation for scientific computing beyond Monte Carlo simulations.
 
 [Highlights](#highlights) · [Get started](#get-started) · [Run a simulation](#run-a-study) · [Applications](#applications) · [Documentation](#framework-overview) · [Research](#research) · [Citation](#citation)
 
