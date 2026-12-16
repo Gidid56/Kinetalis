@@ -1,16 +1,16 @@
 #pragma once
 #include "dealloying/types.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "chemistry/atom.h"
 #include "dealloying/model.h"
 #include <functional>
 #include <numbers>
 #include <optional>
 
-namespace studies::dealloying::setups
+namespace study::dealloying::setup
 {
-    using Atomic = microstate::Atomic<>;
-    using FillFunction = std::function<void(Atomic&, simulation::RandomEngine&)>;
+    using Elements = microstate::Elements<>;
+    using FillFunction = std::function<void(Elements&, simulation::RNG&)>;
 
     inline constexpr lattice::UnitCell fcc_unit_cell()
     {
@@ -26,7 +26,7 @@ namespace studies::dealloying::setups
         Length side = 60_nm,
         Length box_height = 90_nm,
         Length substrate_thickness = 7.5_nm,
-        lattice::Indices surface_orientation = lattice::Indices::unit_z(),
+        lattice::MillerIndices surface_orientation = lattice::MillerIndices::unit_z(),
         FillFunction composition_profile = {});
 
     // Periodic spherical geometry: solid particle or, if inverted, a cavity.
@@ -50,7 +50,7 @@ namespace studies::dealloying::setups
         Length padding = 1_nm);
 
     // Spacing of successive atomic planes in the oriented FCC lattice.
-    Length monolayer_spacing(lattice::Indices surface_orientation);
+    Length monolayer_spacing(lattice::MillerIndices surface_orientation);
 
     constexpr Length monolayer_boundary(Length spacing)
     {
@@ -69,7 +69,7 @@ namespace studies::dealloying::setups
     Setup monolayer(
         chemistry::Composition composition,
         Length side = 200_nm,
-        lattice::Indices surface_orientation = { 1, 1, 1 });
+        lattice::MillerIndices surface_orientation = { 1, 1, 1 });
 
     // Factories with explicitly configured kinetics.
     Setup internal_cavity(
@@ -77,7 +77,7 @@ namespace studies::dealloying::setups
         ElectricPotential potential,
         kmc::Temperature temperature = 300_K,
         Length side = 30_nm,
-        std::optional<kinetics::LinearBondBreaking::Modulation> modulation = {});
+        std::optional<kinetics::coordination::Modulation> modulation = {});
 
     Setup thin_film(
         physics::Fraction x0,
@@ -86,7 +86,7 @@ namespace studies::dealloying::setups
         Length side = 60_nm,
         Length box_height = 90_nm,
         Length substrate_thickness = 7.5_nm,
-        lattice::Indices surface_orientation = lattice::Indices::unit_z());
+        lattice::MillerIndices surface_orientation = lattice::MillerIndices::unit_z());
 
     Setup nanoparticle(
         physics::Fraction x0,

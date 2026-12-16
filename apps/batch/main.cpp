@@ -3,9 +3,9 @@
 #include "batch/runner.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "options.h"
-#include "utility/build_info.h"
+#include "utility/process.h"
 
-using namespace studies;
+using namespace study;
 
 int batch::run(Options const& options)
 {
@@ -14,8 +14,8 @@ int batch::run(Options const& options)
     std::println("Working directory = {}", std::filesystem::current_path().string());
     std::println("Results directory = {}", options.results_directory.string());
 
-    Runner<dealloying::Model> runner{ options.results_directory, options.concurrency_count };
-    const auto successful{ runner.run(dealloying::projects::mechanism::critical_potential_validation) };
+    Runner runner{ options.results_directory, options.concurrency_count };
+    const auto successful{ runner.run<dealloying::Simulation>(dealloying::project::mechanism::critical_potential_validation) };
 
     return successful ? EXIT_SUCCESS : EXIT_FAILURE;
 }
@@ -28,7 +28,7 @@ int main(int const argc, char* argv[])
 
         if (options.show_version)
         {
-            std::print("{}", kinetalis::build_info());
+            std::print("{}", utility::process::build_info());
             return EXIT_SUCCESS;
         }
 

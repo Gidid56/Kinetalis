@@ -17,8 +17,8 @@ namespace
 {
     using namespace physics;
 
-    template <Exponent Root, class Dimension>
-    concept CanTakeRoot = requires(Dimension dimension) {
+    template <Exponent Root, class Dimension_>
+    concept IsRootExtractable = requires(Dimension_ dimension) {
         dimension.template root<Root>();
     };
 
@@ -66,9 +66,9 @@ namespace
                 std::same_as<
                     decltype(dimension::Length{}.power<3>()),
                     dimension::Volume>);
-            static_assert(CanTakeRoot<2, dimension::Area>);
-            static_assert(CanTakeRoot<3, dimension::Volume>);
-            static_assert(not CanTakeRoot<2, dimension::Length>);
+            static_assert(IsRootExtractable<2, dimension::Area>);
+            static_assert(IsRootExtractable<3, dimension::Volume>);
+            static_assert(not IsRootExtractable<2, dimension::Length>);
             static_assert(
                 std::same_as<
                     decltype(dimension::Area{}.root<2>()),

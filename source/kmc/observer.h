@@ -1,144 +1,54 @@
 #pragma once
-#include <cstdint>
-#include <concepts>
-#include <string>
 #include "types.h"
-#include <magic_enum/magic_enum_bitwise.hpp>
-
+#include "simulation/observer.h"
 #include <algorithm>
-#include <cmath>
-#include <limits>
-#include <stdexcept>
-#include <string_view>
 
-class kmc::Observer
+namespace kmc
 {
-public:
-    enum class Subscription : std::uint8_t
+    // Optional KMC event capability. Selected events precede modification;
+    // processed events are delivered only after accepted state/rate updates.
+    class EventObserver
     {
-        none = 0,
-        selected = 1 << 0,
-        processed = 1 << 1,
-        snapshot = 1 << 2,
-        stopping = 1 << 3,
-        all = 0x0f,
-    };
-
-    MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Subscription);
-
-    static constexpr bool has_subscription(Subscription flags, Subscription flag) noexcept
-    {
-        return (static_cast<std::uint8_t>(flags) & static_cast<std::uint8_t>(flag)) != 0;
-    }
-
-    struct Resolution
-    {
-        kmc::Step min_snapshot_step{ 100 };
-        double snapshot_scale_factor{ 1.05 };
+    public:
+        using RequiredEventObserver = EventObserver;
+        virtual ~EventObserver() = default;
+        virtual void observe_selected(event::Record const&) {}
+        virtual void observe_processed(event::Record const&) {}
+        virtual bool observes_selected() const { return false; }
+        // Selection subscriptions include both outcomes unless refined.
+        virtual bool observes_accepted_selection() const { return observes_selected(); }
+        virtual bool observes_rejected_selection() const { return observes_selected(); }
+        virtual bool observes_processed() const { return false; }
+        // Request populations for a one-based process ID.
+        virtual bool requires_class_counts(ProcessId) const { return false; }
     };
 
     struct Snapshot
     {
-        kmc::Step step{};
-        kmc::Time time{};
-
+        simulation::Step step{};
+        Time time{};
+        static Snapshot capture(auto const& sim) { return { sim.step(), sim.time() }; }
         friend bool operator==(Snapshot const&, Snapshot const&) = default;
     };
 
-    Observer() = default;
-
-    explicit Observer(Resolution const& resolution) : resolution_{ resolution }
+    template <class Simulation_>
+    class Observer : public simulation::Observer<Simulation_>, public EventObserver
     {
-        validate(resolution);
-    }
+    public:
+        using Snapshot = kmc::Snapshot;
+    };
 
-    static void validate(Resolution const& resolution)
+    // A configuration query does not require constructing event dispatch lists.
+    template <class Plan_>
+    bool requires_class_counts(Plan_ const& plan)
     {
-        if (resolution.min_snapshot_step == 0)
-            throw std::invalid_argument{ "Minimum snapshot step must be positive." };
-
-        if (not std::isfinite(resolution.snapshot_scale_factor) or resolution.snapshot_scale_factor < 1)
-            throw std::invalid_argument{ "Snapshot scale factor must be finite and at least one." };
+        using Processes = typename Plan_::Simulation::Model::Processes;
+        return std::ranges::any_of(plan, [](auto const& observer) {
+            if (auto const* events = dynamic_cast<EventObserver const*>(observer.get()))
+                for (ProcessId id{ 1 }; id <= Processes::process_count; ++id)
+                    if (events->requires_class_counts(id))
+                        return true;
+            return false;
+        });
     }
-
-    virtual ~Observer() = default;
-
-    auto& set_resolution(this auto& self, Resolution const& resolution)
-    {
-        validate(resolution);
-        self.resolution_ = resolution;
-        return self;
-    }
-
-    virtual void observe_started(Simulation const&) { }
-
-    // Nonvirtual scheduling gate shared by the plan and initial writer snapshots.
-    void observe_step(Simulation const& simulation, Step step)
-    {
-        if (step >= next_snapshot_step_)
-        {
-            take_snapshot(simulation);
-
-            const auto relative_step{ next_snapshot_step_ - session_start_step_ };
-            constexpr auto maximum{ std::numeric_limits<Step>::max() };
-            if (resolution_.min_snapshot_step > maximum - relative_step)
-                throw std::overflow_error{ "Snapshot step interval exceeds the step range." };
-
-            const auto next_relative{ std::max(
-                relative_step + resolution_.min_snapshot_step,
-                math::round<Step>(relative_step * resolution_.snapshot_scale_factor)) };
-            if (next_relative > maximum - session_start_step_)
-                throw std::overflow_error{ "Snapshot deadline exceeds the step range." };
-            next_snapshot_step_ = session_start_step_ + next_relative;
-        }
-    }
-
-    virtual void observe_completed(Simulation const&) { }
-
-    virtual void observe_selected(event::Record const&) { }
-
-    virtual void observe_processed(event::Record const&) { }
-
-    virtual bool stop_requested(Simulation const&) const { return false; }
-
-    // Lifecycle callbacks do not require a subscription.
-    virtual Subscription subscriptions() const { return Subscription::all; }
-
-    Step next_snapshot_step() const noexcept { return next_snapshot_step_; }
-
-    virtual std::string_view name() const = 0;
-    virtual std::string settings() const { return {}; }
-
-    virtual bool uses_snapshot_resolution() const { return false; }
-    virtual bool requires_class_counts() const { return false; }
-
-    auto& resolution() const { return resolution_; }
-
-protected:
-
-    virtual void take_snapshot(Simulation const&) { }
-
-    Resolution resolution_{};
-
-private:
-    template <class> friend class kmc::AnalysisPlan;
-
-    void initialize_schedule(Step start) noexcept
-    {
-        session_start_step_ = start;
-        next_snapshot_step_ = start;
-    }
-
-    Step session_start_step_{};
-    Step next_snapshot_step_{};
-};
-
-namespace kmc
-{
-    template <class ObserverT, class ModelT>
-    concept IsObserverFor = std::derived_from<ObserverT, Observer> and
-        (not requires { typename ObserverT::ModelType; } or
-            std::same_as<typename ObserverT::ModelType, ModelT>) and
-        (not requires { typename ObserverT::MicrostateType; } or
-            std::same_as<typename ObserverT::MicrostateType, typename ModelT::MicrostateType>);
 }

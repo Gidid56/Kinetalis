@@ -7,15 +7,16 @@
 #include "dealloying/types.h"
 #include "dealloying/model.h"
 #include "kmc/event.h"
-#include "output/writer.h"
+#include "kmc/observer.h"
+#include <filesystem>
+#include <optional>
 #include "utility/enums.h"
 
-namespace studies::dealloying::analysis { class Electrochemistry; }
-
-class studies::dealloying::analysis::Electrochemistry : public output::Writer
+class study::dealloying::analysis::Electrochemistry : public kmc::Observer<Simulation>
 {
 public:
-    using ModelType = Model;
+
+    using Model = dealloying::Model;
 
     using ChargeTransfer = std::int64_t;
 
@@ -55,27 +56,30 @@ public:
         }
     }
 
-    using Writer::Writer;
+    explicit Electrochemistry(std::filesystem::path const& root = {}) : root_{ root } {}
 
-    Subscription subscriptions() const override
-    {
-        return Writer::subscriptions() | Subscription::processed;
-    }
+    bool observes_processed() const override { return true; }
     void observe_processed(kmc::event::Record const&) override;
 
     auto& last_data() const { return last_data_; }
 
+    void describe(simulation::Observables& out) const override
+    {
+        out.series("Net charge transfer", "e", static_cast<double>(last_data_.net_charge_transfer()));
+        out.series("Net current", "A", last_data_.net_current().value());
+    }
+
+
 private:
     std::string_view name() const override { return "electrochemistry"; }
 
-    void capture_init(kmc::Simulation const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
-
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
 
     Electrochemistry::Data last_data_{};
 
     // Commulative charge transfer per event
     enums::array<Event, ChargeTransfer> charge_transfers_{};
+    std::optional<kmc::Time> last_time_;
+    std::filesystem::path root_;
 };

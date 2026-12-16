@@ -5,28 +5,28 @@
 #include "dealloying/analysis/pore_extent.h"
 #include "dealloying/analysis/descriptor_format.h"
 #include "dealloying/model.h"
-#include "kmc/control.h"
-#include "output/kinetic_statistics.h"
-#include "output/grouped_kinetic_activity.h"
-#include "output/site_population.h"
+#include "simulation/limits.h"
+#include "kmc/observers/kinetic_statistics.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
+#include "kmc/observers/site_population.h"
 
-namespace studies::dealloying::projects::mechanism::plans
+namespace study::dealloying::project::mechanism::plan
 {
     using namespace physics::unit::literals;
 
-    kmc::AnalysisPlan<Model> regime_outcome(std::filesystem::path const& path)
+    AnalysisPlan regime_outcome(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan = analysis::plans::basic(path);
+        AnalysisPlan plan = analysis::plan::basic(path);
 
-        plan.add<control::WallTimeLimit>(24_h);
+        plan.add<simulation::limit::Runtime>().set_limit(24_h).set_poll_interval(1024);
 
         using enum analysis::Regime::Condition;
 
         plan.add<analysis::Regime>(path)
-            .set_resolution({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
+            .set({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
             .set_save_lattice(false)
             .set_stop_conditions(porous | arrested)
-            //.set_marker_conditions(bifurcated | passivated | porous | arrested)
+            .set_marker_conditions(bifurcated)
 
             // Mechanism-investigation regime-detection thresholds.
             .set_threshold(bifurcated, 1.0) // R_vol / ℓ_ac
@@ -37,41 +37,46 @@ namespace studies::dealloying::projects::mechanism::plans
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> amplitude_profiles(std::filesystem::path const& path)
+    AnalysisPlan amplitude_profiles(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
         using enum analysis::Regime::Condition;
 
         plan.get<analysis::Regime>()
-            .set_stop_conditions(passivated | porous);
+            .set_stop_conditions(passivated | porous)
+            .set_save_pore_history(true);
 
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> pore_growth(std::filesystem::path const& path)
+    AnalysisPlan pore_growth(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
 
         auto& extent{ plan.add<analysis::PoreExtent>(path) };
 
         using enum kmc::event::Outcome;
-        plan.add<output::KineticStatistics<Model>>(path)
+        plan.add<kmc::observer::KineticStatistics>(path)
             .set_outcomes({ active, accepted })
-            .set_resolution(extent.resolution());
+            .set(extent.resolution());
 
         return plan;
     }
 
-    kmc::AnalysisPlan<Model> geometry(std::filesystem::path const& path)
+    AnalysisPlan geometry(std::filesystem::path const& path)
     {
-        kmc::AnalysisPlan<Model> plan = regime_outcome(path);
+        AnalysisPlan plan = regime_outcome(path);
 
-        plan.get<analysis::Regime>().set_stop_conditions(analysis::Regime::Condition::none);
+        auto& regime{ plan.get<analysis::Regime>() };
+        regime.set_stop_conditions(analysis::Regime::Condition::none);
+
+        // Detailed morphology histories are explicitly selected for this study.
+        regime.set_save_detailed_history(true);
 
         // Group kinetic-class activity without scanning all environments at each event.
-        plan.add<output::GroupedKineticActivity<Model>>(path);
-        plan.add<output::SitePopulation<>>(path)
+        plan.add<kmc::observer::GroupedKineticActivity>(path);
+        plan.add<kmc::observer::SitePopulation>(path)
             .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
 
         return plan;

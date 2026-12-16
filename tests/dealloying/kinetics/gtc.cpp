@@ -1,16 +1,17 @@
-#include "kmc/control.h"
+#include "simulation/limits.h"
+#include <concepts>
 #include "dealloying/kinetics/gtc/gtc.h"
 #include "dealloying/kinetics/power_law_bond_energy.h"
 #include "dealloying/kinetics/gtc/geometry.h"
 #include "dealloying/kinetics/gtc/path_cache.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include "dealloying/model.h"
-#include "dealloying/process.h"
+#include "dealloying/processes.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
-#include "output/grouped_kinetic_activity.h"
-#include "output/kinetic_activity.h"
+#include "simulation/analysis_plan.h"
+#include "kmc/observers/grouped_kinetic_activity.h"
+#include "kmc/observers/kinetic_activity.h"
 #include "physics/equations/kinetics.h"
 
 #include <boost/ut.hpp>
@@ -35,7 +36,7 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace kmc;
-    namespace kinetics = studies::dealloying::kinetics;
+    namespace kinetics = study::dealloying::kinetics;
     using enum chemistry::Element;
 
     void expect_rate(Rate actual, Rate expected)
@@ -44,26 +45,26 @@ namespace
     }
 
 
-    using Atomic = microstate::Atomic<>;
-    using GtcModel = kmc::Model<Atomic, kinetics::gtc::GTC, studies::dealloying::Processes>;
-    using GtcSimulation = kmc::RejectionTreeSimulation<GtcModel>;
+    using Elements = microstate::Elements<>;
+    using GtcModel = kmc::Model<Elements, kinetics::gtc::GTC, study::dealloying::Processes>;
+    using GtcSimulation = kmc::Simulation<GtcModel>;
     static_assert(GtcSimulation::slot_storage_bytes_per_site == 52);
     static_assert(GtcSimulation::site_rate_cache_bytes_per_site == sizeof(Rate));
-    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::slot_storage_bytes_per_site == 4);
-    static_assert(kmc::RejectionTreeSimulation<studies::dealloying::Model>::site_rate_cache_bytes_per_site ==
-        (studies::dealloying::Model::cache_site_rates ? sizeof(Rate) : 0));
+    static_assert(kmc::Simulation<study::dealloying::Model>::slot_storage_bytes_per_site == 4);
+    static_assert(kmc::Simulation<study::dealloying::Model, simulation::Policy::performance>::site_rate_cache_bytes_per_site == sizeof(Rate));
+    static_assert(kmc::Simulation<study::dealloying::Model, simulation::Policy::memory>::site_rate_cache_bytes_per_site == 0);
 
-    kmc::Setup<GtcModel> gtc_setup()
+    simulation::Setup<GtcModel> gtc_setup()
     {
-        kmc::Setup<GtcModel> setup;
+        simulation::Setup<GtcModel> setup;
         setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
         setup.model.kinetics().set_temperature(300_K).set_potential(0.85_V);
         setup.geometry.emplace(lattice::Specification{
             .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
             .scale = lattice::Parameters::all(1200_pm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-                Atomic crystal{ std::move(geometry) };
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Au);
                 for (auto site : crystal.sites())
                 if (site.index()%7==0)
@@ -83,7 +84,7 @@ namespace
             auto const& kinetics{model.kinetics()};
             auto const& classes{kinetics.kinetic_classes()};
             auto const& processes{model.processes()};
-            constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::baseLevel};
+            constexpr std::size_t block_size{std::size_t{1}<<kmc::rate_tree::base_level};
             std::vector<Rate> blocks((lattice.sites().size()+block_size-1)/block_size);
             std::vector<std::size_t> counts(classes.size());
             for (auto site:lattice.sites())
@@ -101,7 +102,7 @@ namespace
             kmc::RateClassKey expected{};
             if (eligible and kmc::has_slot(process,site,slot))
             {
-            auto location{process.location(site,slot,lattice)};
+            auto location{kmc::slot_location<ProcessT>(lattice.geometry().neighbors(site.index()),slot)};
             if (kmc::is_location_candidate(process,location,lattice))
             {
             const auto descriptor{
@@ -150,47 +151,93 @@ namespace
             << "full GTC rate-tree reconstruction after step " << simulation.step();
     }
 
-    class GtcReferenceObserver : public kmc::Observer
+    class GtcReferenceObserver : public simulation::Observer<GtcSimulation>, public kmc::EventObserver
     {
     public:
-        explicit GtcReferenceObserver(kmc::Step target)
-            : Observer{Resolution{1,1.0}},target_{target} {}
+        auto& set_target(simulation::Step target)
+        {
+            target_ = target;
+            return *this;
+        }
 
         std::string_view name() const override { return "gtc-full-reference"; }
-        bool requires_class_counts() const override { return true; }
-        bool stop_requested(kmc::Simulation const& simulation) const override
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
+        bool observes_stopping() const override { return true; }
+        bool stop_requested(GtcSimulation const& simulation) const override
         {
             return simulation.step()>=target_;
         }
-        void observe_started(kmc::Simulation const& simulation) override
+        void initialize(GtcSimulation const& simulation) override
         {
-            expect_gtc_reference_state(dynamic_cast<GtcSimulation const&>(simulation));
+            expect_gtc_reference_state(simulation);
         }
-        void take_snapshot(kmc::Simulation const& simulation) override
+        void snapshot(GtcSimulation const& simulation) override
         {
-            expect_gtc_reference_state(dynamic_cast<GtcSimulation const&>(simulation));
+            expect_gtc_reference_state(simulation);
         }
     private:
-        kmc::Step target_{};
+        simulation::Step target_{};
     };
 
     ut::suite<"kinetics.gtc"> gtc_tests = [] {
+        "GTC path inspection uses canonical endpoints and the direct fallback"_test = [] {
+            auto const paths{kinetics::gtc::candidate_paths(0)};
+            ut::expect(paths.size() == 1u);
+            if (paths.size() != 1) return;
+            auto const& path{paths.front()};
+            ut::expect(path.size() == 3u);
+            if (path.size() != 3) return;
+            ut::expect(bool(path[0] == std::array<double,3>{0.,0.,0.}));
+            ut::expect(bool(path[1] == std::array<double,3>{.5,.5,0.}));
+            ut::expect(bool(path[2] == std::array<double,3>{1.,1.,0.}));
+        };
+
+        "GTC process paths map to the actual periodic hop"_test = [] {
+            GtcSimulation sim{gtc_setup()};
+            auto const& crystal{sim.microstate()};
+            auto const& diffusion{sim.model().processes().get<study::dealloying::process::Diffusion<>>()};
+            std::size_t checked{};
+            for (auto source : crystal.sites())
+            {
+                if (not source.is_occupied()) continue;
+                for (auto target : crystal.geometry().neighbors(source.index()))
+                {
+                    if (not crystal.site(target).is_vacant()) continue;
+                    auto const location{event::Location{source.index(), target}};
+                    auto const paths{diffusion.transition_paths(location, crystal, sim.kinetics())};
+                    ut::expect(not paths.empty());
+                    auto const expected{source.position() + crystal.geometry().displacement(source.index(), target)};
+                    for (auto const& path : paths)
+                    {
+                        ut::expect(path.size() >= 2u);
+                        if (path.size() < 2) continue;
+                        ut::expect((path.front() - source.position()).norm() < 0.001_pm);
+                        ut::expect((path.back() - expected).norm() < 0.001_pm);
+                    }
+                    ++checked;
+                }
+            }
+            ut::expect(checked > 0u);
+        };
+
         "dissolution retains power-law rates and an empty environment uses a direct midpoint"_test = [] {
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy baseline;
             static_assert(kinetics::gtc::GTC::invalidation_hops == 2);
+            static_assert(std::derived_from<kinetics::gtc::GTC, kinetics::ElectrochemicalInterface>);
+            static_assert(not std::derived_from<kinetics::gtc::GTC, kinetics::PowerLawBondEnergy>);
             model.set_temperature(300_K).set_potential(0.85_V);
             baseline.set_temperature(300_K).set_potential(0.85_V);
             for (auto element : { Ag, Au })
-                for (auto n : { studies::dealloying::Coordination{3}, studies::dealloying::Coordination{6}, studies::dealloying::Coordination{9} })
+                for (auto n : { study::dealloying::Coordination{3}, study::dealloying::Coordination{6}, study::dealloying::Coordination{9} })
                 {
-                    expect_rate(model.rate({ studies::dealloying::Event::dissolution, element, n, std::nullopt }),
-                        baseline.rate({ studies::dealloying::Event::dissolution, element, n }));
+                    expect_rate(model.rate({ study::dealloying::Event::dissolution, element, n, std::nullopt }),
+                        baseline.rate({ study::dealloying::Event::dissolution, element, n }));
                     // With no occupied spectator, neither a support arc nor
                     // final-site bonding is available: n_TS=0, not the n=2
                     // PowerLaw fallback.
-                    ut::expect(model.rate({ studies::dealloying::Event::diffusion, element, n, std::nullopt }) <
-                        baseline.rate({ studies::dealloying::Event::diffusion, element, n }));
+                    ut::expect(model.rate({ study::dealloying::Event::diffusion, element, n, std::nullopt }) <
+                        baseline.rate({ study::dealloying::Event::diffusion, element, n }));
                 }
             ut::expect(model.settings().find("direct hop") != std::string::npos);
         };
@@ -198,7 +245,7 @@ namespace
         "an explicitly specified saddle changes the diffusion rate only"_test = [] {
             kinetics::gtc::GTC model;
             model.set_temperature(300_K).set_potential(0.85_V);
-            kinetics::gtc::GTC::Descriptor baseline{ studies::dealloying::Event::diffusion, Au, 6, 2.0,
+            kinetics::gtc::GTC::Descriptor baseline{ study::dealloying::Event::diffusion, Au, 6, 2.0,
                 kinetics::gtc::FccEnvironment::full_mask };
             auto refined{baseline};
             refined.transition_state_coordination = 3.1;
@@ -206,17 +253,17 @@ namespace
             ut::expect(model.key(refined) != model.key(baseline));
             ut::expect(model.number_keys() == std::size_t{3});
             ut::expect(model.descriptor(model.key(refined)) == refined);
-            ut::expect(output::DescriptorFormat<kinetics::gtc::GTC::Descriptor>::row(refined).find(
+            ut::expect(kmc::observer::DescriptorFormat<kinetics::gtc::GTC::Descriptor>::row(refined).find(
                 "nTS=3.1") != std::string::npos);
 
             kinetics::PowerLawBondEnergy reference;
             reference.set_temperature(model.temperature()).set_potential(model.potential());
-            expect_rate(model.rate({ studies::dealloying::Event::dissolution, Ag, 9, std::nullopt }),
-                reference.rate({ studies::dealloying::Event::dissolution, Ag, 9 }));
+            expect_rate(model.rate({ study::dealloying::Event::dissolution, Ag, 9, std::nullopt }),
+                reference.rate({ study::dealloying::Event::dissolution, Ag, 9 }));
         };
 
         "classify does not yet invent a path-specific saddle"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
@@ -228,16 +275,16 @@ namespace
             lattice.set_element(target.index(), chemistry::Element::none);
 
             kinetics::gtc::GTC model;
-            const auto desc{model.classify(studies::dealloying::Event::diffusion,
+            const auto desc{model.classify(study::dealloying::Event::diffusion,
                 event::Location{source.index(), target.index()}, lattice)};
-            ut::expect(desc.event == studies::dealloying::Event::diffusion);
+            ut::expect(desc.event == study::dealloying::Event::diffusion);
             ut::expect(desc.element == Au);
             ut::expect(desc.coordination == source.coordination());
             ut::expect(not desc.transition_state_coordination.has_value());
         };
 
         "canonical eighteen-site mask is invariant across FCC hop directions"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
@@ -330,9 +377,9 @@ namespace
                         continue;
 
                     kinetics::gtc::GTC::Descriptor with_path{
-                        studies::dealloying::Event::diffusion,Au,6,std::nullopt,mask};
+                        study::dealloying::Event::diffusion,Au,6,std::nullopt,mask};
                     kinetics::gtc::GTC::Descriptor baseline{
-                        studies::dealloying::Event::diffusion,Au,6,2.0,mask};
+                        study::dealloying::Event::diffusion,Au,6,2.0,mask};
                     ut::expect(model.rate(with_path) != model.rate(baseline));
                     ut::expect(model.key(with_path) != model.key(baseline));
                     found=true;
@@ -348,8 +395,8 @@ namespace
             // Only one target neighbor remains: any larger path coordination
             // must give the same rate as n_TS=1.
             expect_rate(
-                model.rate({studies::dealloying::Event::diffusion,Au,6,100.0,target_only}),
-                model.rate({studies::dealloying::Event::diffusion,Au,6,1.0,target_only}));
+                model.rate({study::dealloying::Event::diffusion,Au,6,100.0,target_only}),
+                model.rate({study::dealloying::Event::diffusion,Au,6,1.0,target_only}));
         };
 
         "Gaussian support weight uses the distance descriptor of Eq. 1.44"_test = [] {
@@ -365,9 +412,9 @@ namespace
 
         "sparse canonical masks are bijective for every hop and rotated boundaries"_test = [] {
             using kinetics::gtc::FccEnvironment;
-            for (auto indices : {lattice::Indices{0,0,1}, lattice::Indices{1,1,1}})
+            for (auto indices : {lattice::MillerIndices{0,0,1}, lattice::MillerIndices{1,1,1}})
             {
-                Atomic lattice{ lattice::Specification{
+                Elements lattice{ lattice::Specification{
                     .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                     .orientation = indices,
                     .scale = lattice::Parameters::all(2400_pm),
@@ -417,7 +464,7 @@ namespace
         };
 
         "reverse FCC diffusion satisfies detailed balance for asymmetric environments"_test = [] {
-            Atomic lattice{ lattice::Specification{
+            Elements lattice{ lattice::Specification{
                 .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
                 .orientation = { 0, 0, 1 },
                 .scale = lattice::Parameters::all(1600_pm),
@@ -428,7 +475,7 @@ namespace
             kinetics::gtc::GTC model;
             kinetics::PowerLawBondEnergy binding;
             model.set_temperature(300_K);
-            const auto thermal{physics::equations::kinetics::thermal_energy(300_K)};
+            const auto thermal{physics::equation::kinetics::thermal_energy(300_K)};
 
             for (auto target:lattice.neighbors(source))
                 for (unsigned pattern{};pattern<4;++pattern)
@@ -452,19 +499,19 @@ namespace
                         if ((i*7+pattern*3)%11 < 6)
                             lattice.set_element(spectators[i],Au);
 
-                    const auto forward{model.classify(studies::dealloying::Event::diffusion,
+                    const auto forward{model.classify(study::dealloying::Event::diffusion,
                         event::Location{source.index(),target.index()},lattice)};
                     const auto r_forward{model.rate(forward).value()};
                     const auto initial_binding{binding.lattice_energy_barrier(
-                        {studies::dealloying::Event::dissolution,Au,source.coordination()})};
+                        {study::dealloying::Event::dissolution,Au,source.coordination()})};
 
                     lattice.set_element(source.index(),chemistry::Element::none);
                     lattice.set_element(target.index(),Au);
-                    const auto reverse{model.classify(studies::dealloying::Event::diffusion,
+                    const auto reverse{model.classify(study::dealloying::Event::diffusion,
                         event::Location{target.index(),source.index()},lattice)};
                     const auto r_reverse{model.rate(reverse).value()};
                     const auto final_binding{binding.lattice_energy_barrier(
-                        {studies::dealloying::Event::dissolution,Au,target.coordination()})};
+                        {study::dealloying::Event::dissolution,Au,target.coordination()})};
 
                     const double expected{(final_binding-initial_binding)/thermal};
                     const double actual{std::log(r_forward)-std::log(r_reverse)};
@@ -475,25 +522,25 @@ namespace
 
         "GTC incremental rates agree with full reconstruction after every event"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan<GtcModel> plan;
-            plan.add<GtcReferenceObserver>(12);
-            plan.add<control::RejectionLimit>(4096);
+            simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
+            plan.add<GtcReferenceObserver>().set_target(12).set({1, 1.0});
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
             ut::expect(simulation.step()==12u);
         };
 
         "grouped kinetic activity equals exact class-by-class integration"_test = [] {
             GtcSimulation simulation{gtc_setup()};
-            kmc::AnalysisPlan<GtcModel> plan;
-            plan.add<GtcReferenceObserver>(8);
-            plan.add<control::RejectionLimit>(4096);
-            auto& grouped{plan.add<output::GroupedKineticActivity<GtcModel>>()};
-            auto& detailed{plan.add<output::KineticActivity<GtcModel>>()};
-            grouped.set_resolution({1,1.0});
-            detailed.set_resolution({1,1.0});
+            simulation::AnalysisPlan<kmc::Simulation<GtcModel>> plan;
+            plan.add<GtcReferenceObserver>().set_target(8).set({1, 1.0});
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
+            auto& grouped{plan.add<kmc::observer::GroupedKineticActivity>()};
+            auto& detailed{plan.add<kmc::observer::KineticActivity>()};
+            grouped.set({1,1.0});
+            detailed.set({1,1.0});
             ut::expect(simulation.run(plan)==simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
 
             auto const& grouped_data{grouped.last_data()};
             auto const& detailed_data{detailed.last_data()};
@@ -501,7 +548,7 @@ namespace
             ut::expect(std::abs(grouped_data.residence_time.value()-
                 detailed_data.residence_time.value())<1e-12);
 
-            using Group = output::GroupedKineticActivity<GtcModel>::Group;
+            using Group = kmc::observer::GroupedKineticActivity<GtcSimulation>::Group;
             std::map<Group,std::pair<double,double>> expected;
             for (std::size_t key{1};key<detailed_data.classes.size();++key)
             {
@@ -531,11 +578,11 @@ namespace
 
         "GTC CSV labels distinguish occupancy masks and expose the effective saddle"_test = [] {
             using Descriptor=kinetics::gtc::GTC::Descriptor;
-            Descriptor first{studies::dealloying::Event::diffusion,Au,6,std::nullopt,1u<<14};
+            Descriptor first{study::dealloying::Event::diffusion,Au,6,std::nullopt,1u<<14};
             auto second{first};
             second.environment=1u<<9;
-            const auto label_a{output::DescriptorFormat<Descriptor>::label(first)};
-            const auto label_b{output::DescriptorFormat<Descriptor>::label(second)};
+            const auto label_a{kmc::observer::DescriptorFormat<Descriptor>::label(first)};
+            const auto label_b{kmc::observer::DescriptorFormat<Descriptor>::label(second)};
             ut::expect(label_a!=label_b);
             ut::expect(label_a.find("mask=0x")!=std::string::npos);
             ut::expect(label_a.find("nTS=")!=std::string::npos);
@@ -543,7 +590,7 @@ namespace
 
         "nonfinite saddle coordinate is rejected before caching"_test = [] {
             kinetics::gtc::GTC model;
-            kinetics::gtc::GTC::Descriptor desc{studies::dealloying::Event::diffusion, Au, 6,
+            kinetics::gtc::GTC::Descriptor desc{study::dealloying::Event::diffusion, Au, 6,
                 std::numeric_limits<double>::quiet_NaN()};
             ut::expect(ut::throws<std::domain_error>([&] {(void)model.key(desc);}));
         };

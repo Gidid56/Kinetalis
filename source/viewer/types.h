@@ -1,38 +1,41 @@
 #pragma once
-
 #include <cstdint>
-#include "microstate/atomic/atomic.h"
+#include "lattice/types.h"
 
 namespace viewer
 {
     using lattice::Geometry;
-    using Atomic = microstate::Atomic<>;
-    using Coordination = microstate::atomic::Count;
+    using ObjectId = std::uint32_t; // Zero denotes no selectable object.
     class Viewer;
+    class GUI;
+    class PhysicalView;
+    class Replay;
+    class Controller;
+    class SessionInterface;
+    template <class Simulation_> class Session;
+    class ScientificHistory;
+    class SampleBuffer;
+    struct ScientificSample;
+    struct Progress;
+
+    namespace atomic
+    {
+        class Replay;
+        class View;
+        class Record;
+    }
+
+    enum class Task { none, run, pause, replay };
+
+    template <class Microstate_> struct MicrostateVisualization;
+    template <class Simulation_> struct SimulationVisualization;
+    template <class Simulation_, class Visualization_ = SimulationVisualization<Simulation_>> class Application;
 
     namespace scene
     {
-        class Atoms;
         class Axes;
-        class Camera;
-        class Point;
         class Frame;
     }
-
-    class Bridge;
-    class Trajectory;
-
-    using PackedState = std::uint64_t;
-    struct SiteState;
-
-    class GUI;
-
-    namespace gui
-    {
-        struct Status;
-        struct Sample;
-    }
-
-    namespace atoms { class Shaders; }
     namespace camera { class ArcBall; }
+    namespace rendering { class SphereShaders; }
 }

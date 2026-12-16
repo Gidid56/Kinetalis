@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace studies::dealloying
+namespace study::dealloying
 {
     // Physical categories are independent of the KMC process IDs.
     enum class Event : std::uint8_t

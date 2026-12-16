@@ -4,7 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     namespace
     {
@@ -22,29 +22,29 @@ namespace studies::dealloying::projects::film_detachment
         }
     }
 
-    setups::FillFunction linear(physics::Fraction x0,
+    setup::FillFunction linear(physics::Fraction x0,
         lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=, target = alloy(x0)](setups::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=, target = alloy(x0)](setup::Elements& lattice, simulation::RNG& rng) {
             lattice.gradient_fill(rng, alloy(0.50), bottom, target, top);
         };
     }
 
-    setups::FillFunction exponential(physics::Fraction x0,
+    setup::FillFunction exponential(physics::Fraction x0,
         lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=, target = alloy(x0)](setups::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=, target = alloy(x0)](setup::Elements& lattice, simulation::RNG& rng) {
             lattice.gradient_fill(rng, alloy(0.50), bottom, target, top,
                 [](double x) { return 1 - std::exp(-4 * x); });
         };
     }
 
-    setups::FillFunction stepped(lattice::Displacement bottom, lattice::Displacement top)
+    setup::FillFunction stepped(lattice::Displacement bottom, lattice::Displacement top)
     {
         validate_bounds(bottom, top);
-        return [=](setups::Atomic& lattice, simulation::RandomEngine& rng) {
+        return [=](setup::Elements& lattice, simulation::RNG& rng) {
             constexpr std::array<physics::Fraction, 5> compositions{ 0.30, 0.35, 0.40, 0.45, 0.50 };
             const auto thickness{ (top - bottom) / compositions.size() };
             auto sheet{ lattice::shape::sheet(thickness.as<Length>()) };

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=kinetalis
 #SBATCH --ntasks=1
-#SBATCH --mem=128G
+#SBATCH --mem=125G
 #SBATCH --cpus-per-task=28
 #SBATCH --time=21-00:00:00
 #SBATCH --output=slurm/%x-%j.out

@@ -2,7 +2,7 @@
 
 **Local geometric estimation of diffusion barriers for FCC nearest-neighbor hops.**
 
-GTC extends nonlinear binding energetics by estimating how nearby spectators stabilize a moving atom along a geometric path. Hops with identical initial coordination can therefore have different barriers.
+GTC shares the power-law binding-energy functions with the fixed-saddle model without inheriting its rate-class catalogue or saddle assumption. It extends nonlinear binding energetics by estimating how nearby spectators stabilize a moving atom along a geometric path. Hops with identical initial coordination can therefore have different barriers.
 
 ## Physical idea
 
@@ -17,7 +17,7 @@ The union of endpoint nearest-neighbor shells has 18 spectator sites. A canonica
 ~~~cpp
 #include "dealloying/kinetics/gtc/path_cache.h"
 
-using namespace studies::dealloying::kinetics::gtc;
+using namespace study::dealloying::kinetics::gtc;
 
 std::uint32_t mask = 0; // illustrative empty environment
 auto final_neighbors = final_coordination(mask);
@@ -35,18 +35,18 @@ A shared lazy cache stores geometric saddle coordination for encountered pattern
 #include "dealloying/kinetics/gtc/gtc.h"
 
 using GtcModel = kmc::Model<
-    studies::dealloying::kinetics::gtc::GTC::MicrostateType,
-    studies::dealloying::kinetics::gtc::GTC,
-    studies::dealloying::Processes>;
+    study::dealloying::kinetics::gtc::GTC::Microstate,
+    study::dealloying::kinetics::gtc::GTC,
+    study::dealloying::Processes>;
 
-kmc::Setup<GtcModel> setup;
+simulation::Setup<GtcModel> setup;
 ~~~
 
 Supply a compatible FCC geometry specification and physical initializer and configure physical parameters explicitly. Dissolution retains the power-law energetics; the diffusion saddle is geometry dependent.
 
 ## Scope
 
-The model approximates diffusion barriers on a fixed lattice using restricted spectator shells, sampled paths and occupancy-based weights. Thesis comparisons motivate the approximation; a quantitative error bound requires validation of this implementation. Viewer holograms depict geometric candidate path segments.
+The model approximates diffusion barriers on a fixed lattice using restricted spectator shells, sampled paths and occupancy-based weights. Thesis comparisons motivate the approximation; a quantitative error bound requires validation of this implementation. The viewer depicts the admissible sampled paths used by the kinetic model, not independently validated physical trajectories.
 
 ## Physical motivation
 
@@ -72,9 +72,9 @@ The 18 spectator positions comprise seven source-only, four common and seven tar
 
 The path cache precomputes one-segment arcs supported by two common neighbors and two-segment paths with a persistent common support and a three-sphere hollow junction. Required and blocking occupancy masks determine admissibility; sampled Gaussian weights determine the bottleneck (64 subdivisions per arc, including endpoints). The calculation considers only the 18 spectators and truncates their Gaussian contributions beyond $1.5d_{\rm nn}$, where the weight is $\exp(-9)$. These are separate approximations.
 
-The lazy cache is mutex-protected and stores at most $2^{18}$ saddle coordinations. The cache stores geometric saddle coordinations.
+The lazy cache is mutex-protected and stores at most $2^{18}$ geometric saddle coordinations. The immutable path templates also retain their sampled positions for inspection.
 
-[geometry.cpp](geometry.cpp) also exposes candidate segment midpoints for the viewer. These midpoints visualize geometric proposals for path segments.
+`candidate_paths(mask)` in [path_cache.cpp](path_cache.cpp) exposes the same admissible sampled paths as the rate calculation, including the straight-hop fallback when no arc is admissible. `GTC::transition_paths` maps them to the actual hop's world coordinate frame. All admissible candidates are returned, not only the path with the best bottleneck.
 
 ## Interpretation and validation scope
 

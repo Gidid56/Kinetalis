@@ -10,13 +10,13 @@
 #include "electrochemical_interface.h"
 #include <map>
 
-namespace studies::dealloying::kinetics
+namespace study::dealloying::kinetics
 {
     class CompositionDependent : public ElectrochemicalInterface
     {
     public:
-        using Environment = microstate::atomic::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
-        using MicrostateType = microstate::Atomic<Environment>;
+        using Environment = microstate::element::ElementCoordination<chemistry::Element::Ag, chemistry::Element::Au>;
+        using Microstate = microstate::Elements<Environment>;
         static constexpr auto elements{ Environment::species };
 
         struct Descriptor
@@ -29,9 +29,9 @@ namespace studies::dealloying::kinetics
         };
 
         CompositionDependent();
-        Descriptor classify(Event, kmc::event::Location const&, MicrostateType const&) const;
+        Descriptor classify(Event, kmc::event::Location const&, Microstate const&) const;
         Descriptor classify(auto const& process, kmc::event::Location const& location,
-            MicrostateType const& crystal) const
+            Microstate const& crystal) const
         {
             return classify(process.category, location, crystal);
         }
@@ -46,6 +46,7 @@ namespace studies::dealloying::kinetics
         std::map<Descriptor, kmc::RateClassKey> keys_;
         std::vector<Descriptor> descriptors_{ Descriptor{} };
     };
+
 
     constexpr std::uint16_t bond_pair(chemistry::Element first, chemistry::Element second)
     {

@@ -1,7 +1,8 @@
 #include "pch.h"
+#include "dealloying/kinetics/parameters.h"
 #include <limits>
 #include "setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <algorithm>
 #include <cmath>
 #include <numeric>
@@ -9,7 +10,7 @@
 
 using namespace physics::unit::literals;
 
-namespace studies::dealloying::setups
+namespace study::dealloying::setup
 {
     using namespace lattice;
 
@@ -37,8 +38,8 @@ namespace studies::dealloying::setups
         x0.validate();
         side.validate<physics::Domain::positive>();
 
-        return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RandomEngine& rng) {
-            Atomic crystal{ std::move(geometry) };
+        return { .geometry = cube(side), .initialize = [x0](SharedGeometry geometry, simulation::RNG& rng) {
+            Elements crystal{ std::move(geometry) };
             using enum chemistry::Element;
             chemistry::Composition composition{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("bulk with vacancy");
@@ -60,7 +61,7 @@ namespace studies::dealloying::setups
         Length side,
         Length box_height,
         Length substrate_thickness,
-        Indices surface_orientation,
+        MillerIndices surface_orientation,
         FillFunction composition_profile)
     {
         x0.validate();
@@ -79,8 +80,8 @@ namespace studies::dealloying::setups
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
         return { .geometry = std::move(specification), .initialize = [x0, substrate_thickness, composition_profile](
-            SharedGeometry geometry, simulation::RandomEngine& rng) {
-            Atomic crystal{ std::move(geometry) };
+            SharedGeometry geometry, simulation::RNG& rng) {
+            Elements crystal{ std::move(geometry) };
             chemistry::Composition alloy{ { Ag, physics::complement(x0) }, { Au, x0 } };
             crystal.set_label("Ag-Au thin film on Au substrate");
             crystal.fill(rng, alloy);
@@ -93,7 +94,7 @@ namespace studies::dealloying::setups
             crystal.fill(none, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, half_height));
             crystal.fill(Au, shape::sheet(2u * substrate_thickness).move_by(math::Axis::z, -half_height));
             return crystal;
-        } };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     Setup nanoparticle(
@@ -108,8 +109,8 @@ namespace studies::dealloying::setups
         radius.validate<physics::Domain::positive>();
         padding.validate<physics::Domain::positive>();
 
-        return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
-            Atomic crystal{ std::move(geometry) };
+        return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
+            Elements crystal{ std::move(geometry) };
             crystal.set_label(inverted ? "nanopore" : "nanoparticle");
 
             // Pure phases need no random alloy sampling. In particular, the
@@ -126,7 +127,7 @@ namespace studies::dealloying::setups
             // Remove the material inside the sphere for a pore, outside for a particle.
             crystal.fill(none, sphere, inverted);
             return crystal;
-        } };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     namespace
@@ -138,8 +139,8 @@ namespace studies::dealloying::setups
             radius.validate<physics::Domain::positive>();
             padding.validate<physics::Domain::positive>();
 
-            return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RandomEngine& rng) {
-                Atomic crystal{ std::move(geometry) };
+            return { .geometry = cube(2u * (radius + padding)), .initialize = [=](SharedGeometry geometry, simulation::RNG& rng) {
+                Elements crystal{ std::move(geometry) };
                 crystal.set_label(junction ? "nanorod junction" : "nanorod");
                 if (composition.size() == 1)
                     crystal.fill(composition.begin()->first);
@@ -161,7 +162,7 @@ namespace studies::dealloying::setups
                     if (not rod.contains(site.position()) and not transverse.contains(site.position()))
                         crystal.set_element(site.index(), chemistry::Element::none);
                 return crystal;
-            } };
+            }, .initializer_geometry_storage = geometry::Storage::positions };
         }
     }
 
@@ -185,7 +186,7 @@ namespace studies::dealloying::setups
             Length height;
         };
 
-        MonolayerDimensions monolayer_dimensions(Indices orientation)
+        MonolayerDimensions monolayer_dimensions(MillerIndices orientation)
         {
             const auto divisor{ std::gcd(std::gcd(std::abs(orientation.x()),
                 std::abs(orientation.y())), std::abs(orientation.z())) };
@@ -214,12 +215,12 @@ namespace studies::dealloying::setups
         }
     }
 
-    Length monolayer_spacing(Indices surface_orientation)
+    Length monolayer_spacing(MillerIndices surface_orientation)
     {
         return monolayer_dimensions(surface_orientation).spacing;
     }
 
-    Setup monolayer(chemistry::Composition composition, Length side, Indices surface_orientation)
+    Setup monolayer(chemistry::Composition composition, Length side, MillerIndices surface_orientation)
     {
         using enum chemistry::Element;
         side.validate<physics::Domain::positive>();
@@ -241,8 +242,8 @@ namespace studies::dealloying::setups
             },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         };
-        return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RandomEngine& rng) {
-            Atomic crystal{ std::move(geometry) };
+        return { .geometry = std::move(specification), .initialize = [composition, spacing](SharedGeometry geometry, simulation::RNG& rng) {
+            Elements crystal{ std::move(geometry) };
             crystal.set_label("monolayer on Au substrate");
             crystal.fill(Au);
             for (auto site : crystal.sites())
@@ -253,7 +254,7 @@ namespace studies::dealloying::setups
                     crystal.set_element(site.index(), none);
             }
             return crystal;
-        } };
+        }, .initializer_geometry_storage = geometry::Storage::positions };
     }
 
     Setup internal_cavity(
@@ -261,17 +262,17 @@ namespace studies::dealloying::setups
         ElectricPotential potential,
         kmc::Temperature temperature,
         Length side,
-        std::optional<kinetics::LinearBondBreaking::Modulation> modulation)
+        std::optional<kinetics::coordination::Modulation> modulation)
     {
         auto setup{ internal_cavity(x0, side) };
 
         auto& kinetics{ setup.model.kinetics() };
         kinetics.set_potential(potential)
             .set_temperature(temperature)
-            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher);
+            .set(kinetics::parameters::erlebacher);
 
         if (modulation)
-            kinetics.set_modulation(*modulation);
+            kinetics.set(*modulation);
         setup.name = std::format("T = {:K};x_Au = {:.15g};E = {:V}", temperature, x0.value() * 100.0, potential);
         if (modulation)
             setup.name += std::format("{}_{}_{} = {}", magic_enum::enum_name(modulation->descriptor.event),
@@ -288,14 +289,14 @@ namespace studies::dealloying::setups
         Length side,
         Length box_height,
         Length substrate_thickness,
-        Indices surface_orientation)
+        MillerIndices surface_orientation)
     {
         auto setup{ thin_film(x0, side, box_height, substrate_thickness, surface_orientation) };
 
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)
-            .set_electrochemical_parameters(kinetics::rate_laws::tst);
+            .set(kinetics::parameters::tst);
         setup.name = std::format(
             "thin film; x_Au = {:.15g}; side = {:nm}; box height = {:nm}; "
             "Au substrate = {:nm}; orientation = ({},{},{}); T = {:K}; E = {:V}",
@@ -321,7 +322,7 @@ namespace studies::dealloying::setups
         setup.model.kinetics()
             .set_potential(potential)
             .set_temperature(temperature)
-            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher);
+            .set(kinetics::parameters::erlebacher);
 
         setup.name = std::format(
             "nanoparticle; r = {:nm}; x_Au = {:.15g}; T = {:K}; E = {:V}",

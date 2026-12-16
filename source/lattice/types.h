@@ -2,7 +2,6 @@
 #include "math/math.h"
 #include "physics/physics.h"
 #include "utility/enums.h"
-#include "utility/shared_cache.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -11,10 +10,10 @@
 
 namespace lattice
 {
-    using Index = std::uint32_t;
-    using Indices = math::Vector<3, int>;
-
-    using Neighbors = std::vector<Index>;
+    using Index = std::size_t;
+    using Cell = math::Vector<3, std::size_t>;
+    using CellOffset = math::Vector<3, std::ptrdiff_t>;
+    using MillerIndices = math::Vector<3, int>;
 
     using namespace physics::unit::literals;
     using physics::Factor;
@@ -36,7 +35,7 @@ namespace lattice
     using Parameters = math::Vector<3, Parameter>;
 
     using DisplacementVector = math::Vector<3, Displacement>;
-    using BasisVector = DisplacementVector;
+    using BondDirection = math::Vector<3, Factor>;
     using Basis = math::Matrix<3, 3, Displacement>;
 
     using Position = math::Vector<3, physics::quantity::Position>;
@@ -45,7 +44,6 @@ namespace lattice
     using ReciprocalVector = math::Vector<3, physics::Quantity<physics::dimension::Wavenumber>>;
     using ReciprocalBasis = math::Matrix<3, 3, physics::Quantity<physics::dimension::Wavenumber>>;
 
-    using SurfaceVector = math::Vector<3, physics::Quantity<physics::dimension::Area>>;
     using SurfaceBasis = math::Matrix<3, 3, physics::Quantity<physics::dimension::Area>>;
 
     namespace shape
@@ -63,8 +61,13 @@ namespace lattice
     struct Specification;
     class Geometry;
     using SharedGeometry = std::shared_ptr<Geometry const>;
-    using GeometryCache = utility::SharedCache<Geometry, Specification>;
+    namespace geometry
+    {
+        enum class Storage : unsigned { none = 0, positions = 1, basis_indices = 2, bond_directions = 4, all = 7 };
+        MAGIC_ENUM_DEFINE_BITWISE_OPERATORS(Storage);
+    }
+
+    class Neighborhood;
     class Topology;
     class Site;
-    class Cells;
 }

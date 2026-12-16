@@ -4,6 +4,8 @@ A compact, dependency-free numerical library for small, fixed-size scientific ca
 
 Its central design principle is **expression-based algebra**: the scalar expression determines the result type. This is particularly useful in scientific code, where multiplying two lengths produces an area and subtracting two positions produces a displacement.
 
+Component-wise `min(left, right)` and `max(left, right)` select extrema for matching vector components. The member functions `.min()` and `.max()` reduce a vector to a scalar.
+
 ## Key features
 
 | Feature | Example | Details |

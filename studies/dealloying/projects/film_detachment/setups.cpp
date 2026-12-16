@@ -1,7 +1,8 @@
 #include "pch.h"
+#include "dealloying/kinetics/parameters.h"
 #include "setups.h"
 #include "dealloying/setups/setups.h"
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -10,7 +11,7 @@
 
 using namespace physics::unit::literals;
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     Setup supported_pillar(
         lattice::Radius radius,
@@ -31,13 +32,14 @@ namespace studies::dealloying::projects::film_detachment
         Setup setup;
         using enum chemistry::Element;
         setup.geometry.emplace(lattice::Specification{
-            .unit_cell = setups::fcc_unit_cell(),
+            .unit_cell = setup::fcc_unit_cell(),
             .orientation = { 1, 1, 1 },
             .scale = lattice::Parameters{ side, side, substrate_thickness + height + vacuum_thickness },
             .periodic_boundaries = math::Axis::x | math::Axis::y
         });
-        setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-            microstate::Atomic<> crystal{ std::move(geometry) };
+        setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
+        setup.initialize = [=](lattice::SharedGeometry geometry, simulation::RNG&) {
+            microstate::Elements<> crystal{ std::move(geometry) };
             crystal.set_label("substrate-supported Au pillar");
             crystal.fill(Au);
 
@@ -64,11 +66,11 @@ namespace studies::dealloying::projects::film_detachment
         };
 
         setup.model.kinetics()
-            .set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
+            .set(kinetics::parameters::erlebacher)
             .set_bond_energy(0.15_eV)
             .set_temperature(300_K)
             .set_potential(1.1_V);
-        setup.model.processes().get<process::Dissolution>().max_coordination = 9;
+        setup.model.processes().get<process::Dissolution<chemistry::Element::Ag>>().max_coordination = 9;
         setup.name = std::format(
             "supported Au pillar; radius = {:nm}; height = {:nm}; side = {:nm}; "
             "substrate = {:nm}; top vacuum = {:nm}; T = 300 K",

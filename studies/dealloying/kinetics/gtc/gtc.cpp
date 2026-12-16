@@ -1,18 +1,27 @@
 #include "pch.h"
 #include "gtc.h"
+#include "dealloying/kinetics/power_law_bond_energy.h"
+#include "dealloying/kinetics/parameters.h"
 #include "path_cache.h"
 #include <memory>
 
 using physics::quantity::Energy;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
-using namespace studies::dealloying::kinetics;
-using namespace studies::dealloying::kinetics::gtc;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
+using namespace study::dealloying::kinetics;
+using namespace study::dealloying::kinetics::gtc;
+
+GTC::GTC()
+{
+    const auto calibration{ parameters::power_law_tst() };
+    set(calibration);
+    set_potential(calibration.reference_potential);
+}
 
 GTC::Descriptor GTC::classify(
-    Event type, event::Location const& location, MicrostateType const& crystal) const
+    Event type, event::Location const& location, Microstate const& crystal) const
 {
     auto const source{crystal.site(location.source())};
     Descriptor result{type, source.element(), source.coordination(), std::nullopt, 0};
@@ -30,6 +39,23 @@ GTC::Descriptor GTC::classify(
         result.environment = environment_->classify(location.source(), location.sites()[1], crystal);
     }
 
+    return result;
+}
+
+std::vector<std::vector<lattice::Position>> GTC::transition_paths(
+    event::Location const& location, Microstate const& crystal) const
+{
+    if (location.size() != 2)
+        return {};
+    const auto descriptor{classify(Event::diffusion, location, crystal)};
+    std::vector<std::vector<lattice::Position>> result;
+    for (auto const& path : candidate_paths(descriptor.environment))
+    {
+        auto& positions{result.emplace_back()};
+        positions.reserve(path.size());
+        for (auto const& point : path)
+            positions.push_back(environment_->world_position(location.source(), location.sites()[1], point));
+    }
     return result;
 }
 
@@ -52,12 +78,14 @@ RateClassKey GTC::key(Descriptor const& desc)
 
 Rate GTC::rate(Descriptor const& desc) const
 {
-    const PowerLawBondEnergy::Descriptor baseline{
+    const coordination::Descriptor baseline{
         desc.event, desc.element, desc.coordination
     };
 
     if (desc.event != Event::diffusion)
-        return PowerLawBondEnergy::rate(baseline);
+        return ElectrochemicalInterface::rate(desc.event, desc.element,
+            power_law_binding::energy(desc.element, static_cast<double>(desc.coordination)),
+            coordination::modulation_ratio(modulation_, baseline));
 
     // A supplied path saddle overrides the geometric path calculation,
     // but never the final-site energy. The cached result already includes
@@ -68,12 +96,11 @@ Rate GTC::rate(Descriptor const& desc) const
         : saddle_coordination(desc.environment)};
     physics::validate<physics::Domain::non_negative>(n_TS);
 
-    const Energy barrier{std::max<Energy>(Energy{},
-        binding_energy(desc.element, static_cast<double>(desc.coordination)) -
-        binding_energy(desc.element, n_TS))};
+    const auto barrier{power_law_binding::barrier(desc.element,
+        static_cast<double>(desc.coordination), n_TS)};
 
     return ElectrochemicalInterface::rate(
-        desc.event, desc.element, barrier, modulation_ratio(baseline));
+        desc.event, desc.element, barrier, coordination::modulation_ratio(modulation_, baseline));
 }
 
 std::string GTC::settings(std::span<const Event> events) const
@@ -86,5 +113,5 @@ std::string GTC::settings(std::span<const Event> events) const
         "No admissible arc = midpoint of the direct hop\n"
         "Spectator cutoff = 1.5 d_nn (Gaussian tail below exp(-9))\n"
         "{}{}",
-        binding_settings(), ElectrochemicalInterface::settings(events));
+        power_law_binding::settings(elements), ElectrochemicalInterface::settings(events) + coordination::settings(modulation_, events));
 }

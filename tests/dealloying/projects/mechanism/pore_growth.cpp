@@ -19,7 +19,7 @@ using namespace boost::ut::literals;
 
 namespace
 {
-    using namespace studies::dealloying::projects::mechanism::postprocess;
+    using namespace study::dealloying::project::mechanism::postprocess;
     using utility::csv::Table;
 
     // Read the public CSV output independently of the postprocessor's helpers.
@@ -31,10 +31,10 @@ namespace
         return static_cast<std::size_t>(it - header.begin());
     }
 
-    template <class T>
-    T number(std::string_view field)
+    template <class T_>
+    T_ number(std::string_view field)
     {
-        auto const value{ utility::csv::parse<T>(field) };
+        auto const value{ utility::csv::parse<T_>(field) };
         if (not value)
             throw std::runtime_error{ std::format("Invalid output field '{}'.", field) };
         return *value;

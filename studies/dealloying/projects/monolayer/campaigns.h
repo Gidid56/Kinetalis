@@ -4,54 +4,58 @@
 #include "dealloying/model.h"
 #include "dealloying/setups/setups.h"
 
-namespace studies::dealloying::projects::monolayer
+namespace study::dealloying::project::monolayer
 {
-    struct Dissolution : process::Dissolution
+    struct Dissolution : process::Dissolution<chemistry::Element::Ag>
     {
-        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
+        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
+        Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return setups::is_monolayer_site(site, spacing) and
-                process::Dissolution::is_candidate(site);
+            return setup::is_monolayer_site(site, spacing) and
+                process::Dissolution<chemistry::Element::Ag>::is_candidate(site);
         }
 
         std::string settings() const
         {
-            return process::Dissolution::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
+            return process::Dissolution<chemistry::Element::Ag>::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
-    struct Diffusion : process::Diffusion
+    struct Diffusion : process::Diffusion<>
     {
-        Length spacing{ setups::monolayer_spacing({ 1, 1, 1 }) };
+        static constexpr auto geometry_storage{lattice::geometry::Storage::positions};
+        Length spacing{ setup::monolayer_spacing({ 1, 1, 1 }) };
 
         bool is_candidate(auto const& site) const
         {
-            return setups::is_monolayer_site(site, spacing) and
-                process::Diffusion::is_candidate(site);
+            return setup::is_monolayer_site(site, spacing) and
+                process::Diffusion<>::is_candidate(site);
         }
 
-        bool is_candidate(kmc::event::Location const& location, microstate::IsAtomicMicrostate auto const& crystal) const
+        bool is_candidate(kmc::event::Location const& location, microstate::IsElementMicrostate auto const& crystal) const
         {
-            return setups::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
-                process::Diffusion::is_candidate(location, crystal);
+            return setup::is_monolayer_site(crystal.site(location.sites()[1]), spacing) and
+                process::Diffusion<>::is_candidate(location, crystal);
         }
 
         std::string settings() const
         {
-            return process::Diffusion::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
+            return process::Diffusion<>::settings() + std::format("\nmonolayer_spacing/m = {}", spacing.value());
         }
     };
 
-    using Model = kmc::Model<kinetics::LinearBondBreaking::MicrostateType, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
-    using Setup = kmc::Setup<Model>;
-    using Campaign = batch::Campaign<Model>;
+    using Model = kmc::Model<kinetics::LinearBondBreaking::Microstate, kinetics::LinearBondBreaking, kmc::Processes<Dissolution, Diffusion>>;
+    using Setup = simulation::Setup<Model>;
+    using Simulation = kmc::Simulation<Model>;
+    using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
+    using Campaign = batch::Campaign<Simulation>;
 
     Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side = 30_nm,
-        lattice::Indices surface_orientation = { 1, 1, 1 });
+        lattice::MillerIndices surface_orientation = { 1, 1, 1 });
     Setup gas(physics::Fraction coverage, Length side = 30_nm,
-        lattice::Indices surface_orientation = { 1, 1, 1 });
+        lattice::MillerIndices surface_orientation = { 1, 1, 1 });
     Campaign dealloying();
     Campaign coarsening();
 }

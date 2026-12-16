@@ -1,83 +1,84 @@
 #pragma once
-#include <cstddef>
-#include <filesystem>
-#include <utility>
 #include "batch/campaign.h"
 #include "batch/terminal.h"
 #include "batch/types.h"
-#include "kmc/types.h"
+#include "simulation/types.h"
 #include "lattice/geometry.h"
 
-#include <atomic>
+#include <cstddef>
+#include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
-#include <stdexcept>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
-template <class ModelT>
 class batch::Runner
 {
 public:
-    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose = true)
-        : results_path_{ std::move(results_path) },
-          concurrency_count_{ concurrency_count },
-          verbose_{ verbose }
-    {
-        if (concurrency_count == 0)
-            throw std::invalid_argument{ "Batch concurrency must be positive." };
-    }
+    explicit Runner(std::filesystem::path results_path, std::size_t concurrency_count, bool verbose = true);
 
-    bool run(CampaignFactory<ModelT>);
+    template <class Simulation_>
+    bool run(CampaignFactory<Simulation_> factory)
+    {
+        return run_impl([&] { return execute(factory()); });
+    }
 
     std::size_t sample_count() const;
     std::size_t worker_count() const;
 
 private:
-    void initialize(CampaignFactory<ModelT>);
+    bool run_impl(std::function<bool()> const&);
+    bool execute(campaign::Base const&);
+    void initialize(campaign::Base const&);
+    void generate_seeds(std::string const&);
 
-    void generate_seeds();
-
-    void write_init() const;
-    void write_campaign() const;
-    void write_setups() const;
+    void write_init(campaign::Base const&);
+    void write_campaign(campaign::Base const&);
+    void write_setups(campaign::Base const&) const;
     void write_samples() const;
     void write_final() const;
 
     std::string campaign_info() const;
 
-    void run_samples();
-    void run_worker();
-    void run_sample(std::size_t);
+    void run_samples(campaign::Base const&);
+    void run_worker(campaign::Base const&);
     void record(sample::State);
 
-    void postprocess() const;
+    void postprocess(Postprocessor const&) const;
 
-    std::size_t sample_setup_index(std::size_t) const;
-    std::size_t sample_replicate_index(std::size_t) const;
-    std::string sample_name(std::size_t) const;
+    struct Address
+    {
+        std::size_t setup{}, replicate{};
+    };
 
-    std::filesystem::path sample_path(std::size_t) const;
+    struct Sample
+    {
+        Address address;
+        lattice::SharedGeometry geometry;
+    };
 
-    bool used_{}; // Runner is one-time use only
+    bool dispatch(campaign::Base const&, Sample&);
+    Address sample_address(std::size_t index) const;
+    std::size_t sample_index(Address) const;
+    std::string sample_name(Address) const;
+    std::filesystem::path sample_path(Address) const;
 
-    Campaign<ModelT> campaign_;
-    lattice::GeometryCache geometry_cache_;
-
-    std::unique_ptr<Terminal> terminal_{};
+    bool used_{};
+    std::size_t setup_count_{}, replicate_count_{ 1 };
+    std::unique_ptr<Terminal> terminal_;
 
     std::filesystem::path results_path_, campaign_path_;
-
     std::size_t concurrency_count_;
     bool verbose_;
-
-    std::string seed_generator_name_;
+    std::string rng_info_;
     std::vector<simulation::Seed> seeds_;
-
     sample::Counts counts_{};
 
-    std::atomic<std::size_t> next_sample_{};
-    std::mutex counts_mutex_;
+    std::size_t next_sample_{};
+    lattice::geometry::Storage observer_storage_{ lattice::geometry::Storage::none };
+    lattice::SharedGeometry dispatch_geometry_;
+    std::mutex dispatch_mutex_, counts_mutex_;
 };
-
-#include "runner_impl.hpp"

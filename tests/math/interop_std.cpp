@@ -19,15 +19,15 @@ namespace
     using namespace math;
     using Complex = std::complex<double>;
 
-    template <class T>
-    concept RuntimePowerable = requires(T value) {
+    template <class T_>
+    concept IsRuntimePowerable = requires(T_ value) {
         math::power(value, 2);
     };
 
-    template <std::size_t N, typename Actual, typename Expected>
+    template <std::size_t N, typename Actual_, typename Expected_>
     void expect_vector_equal(
-        Vector<N, Actual> const& actual,
-        Vector<N, Expected> const& expected,
+        Vector<N, Actual_> const& actual,
+        Vector<N, Expected_> const& expected,
         std::string_view context)
     {
         for (std::size_t i{}; i < N; ++i)
@@ -72,10 +72,10 @@ namespace
 
     ut::suite<"math.interop.std"> standard_library_tests = [] {
         "built-in arithmetic types interoperate without adapters"_test = [] {
-            static_assert(Arithmetic<int>);
-            static_assert(Arithmetic<float>);
-            static_assert(Arithmetic<double>);
-            static_assert(Arithmetic<long double>);
+            static_assert(IsArithmetic<int>);
+            static_assert(IsArithmetic<float>);
+            static_assert(IsArithmetic<double>);
+            static_assert(IsArithmetic<long double>);
 
             constexpr Vector mixed{ 1, 2.0F, 3.0 };
             static_assert(decltype(mixed)::size() == 3);
@@ -118,8 +118,8 @@ namespace
         };
 
         "compile-time algebra works with std::complex even though Arithmetic does not"_test = [] {
-            static_assert(not Arithmetic<Complex>);
-            static_assert(not RuntimePowerable<Complex>);
+            static_assert(not IsArithmetic<Complex>);
+            static_assert(not IsRuntimePowerable<Complex>);
 
             const Complex value{ 1.0, 2.0 };
 

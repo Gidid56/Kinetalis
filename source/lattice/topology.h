@@ -1,51 +1,113 @@
 #pragma once
 #include "types.h"
+#include "utility/compact_indices.h"
+#include <iterator>
+#include <map>
 #include <optional>
+#include <ranges>
 #include <span>
-#include <stdexcept>
+#include <cassert>
+#include <utility>
+
+namespace lattice
+{
+    // Unsigned modular arithmetic: source + offset recovers the target index.
+    class Neighborhood : public std::ranges::view_interface<Neighborhood>
+    {
+        std::span<Index const> offsets_;
+        Index source_{};
+
+    public:
+        Neighborhood() = default;
+        Neighborhood(Index source, std::span<Index const> offsets)
+            : offsets_{ offsets }, source_{ source } {}
+
+        Index index() const noexcept { return source_; }
+        std::size_t size() const noexcept { return offsets_.size(); }
+        Index operator[](std::size_t index) const noexcept { return source_ + offsets_[index]; }
+
+        class Iterator
+        {
+            Index const* offset_{};
+            Index source_{};
+
+        public:
+            using value_type = Index;
+            using difference_type = std::ptrdiff_t;
+            using iterator_concept = std::forward_iterator_tag;
+            using iterator_category = std::forward_iterator_tag;
+
+            Iterator() = default;
+            Iterator(Index const* offset, Index source) : offset_{ offset }, source_{ source } {}
+            Index operator*() const noexcept { return source_ + *offset_; }
+            Iterator& operator++() noexcept { ++offset_; return *this; }
+            Iterator operator++(int) noexcept { auto old{ *this }; ++*this; return old; }
+            bool operator==(Iterator const&) const = default;
+        };
+
+        Iterator begin() const noexcept { return { offsets_.data(), source_ }; }
+        Iterator end() const noexcept { return { offsets_.data() + offsets_.size(), source_ }; }
+    };
+}
+
+template <>
+inline constexpr bool std::ranges::enable_borrowed_range<lattice::Neighborhood> = true;
 
 class lattice::Topology
 {
 public:
-    using Offset = std::uint64_t;
-
-    std::size_t size() const noexcept { return site_count_; }
-    std::optional<Offset> uniform_degree() const noexcept { return uniform_degree_; }
-
-    std::span<Index const> neighbors(Index index) const
+    std::size_t size() const noexcept { return stencil_ids_.size(); }
+    std::size_t maximum_degree() const noexcept
     {
-        if (index >= size())
-            throw std::out_of_range{ "Invalid topology site index." };
-        if (uniform_degree_)
-            return std::span<Index const>{ neighbors_ }.subspan(
-                static_cast<Offset>(index) * *uniform_degree_, *uniform_degree_);
+        return degree_histogram_.empty() ? 0 : degree_histogram_.rbegin()->first;
+    }
+    auto uniform_degree() const noexcept { return uniform_degree_; }
+    std::size_t stencil_count() const noexcept { return stencils_.size(); }
+    std::size_t stencil_id_storage_bytes() const noexcept { return stencil_ids_.storage_bytes(); }
 
-        const auto first{ offsets_[index] };
-        return std::span<Index const>{ neighbors_ }.subspan(
-            first, offsets_[static_cast<std::size_t>(index) + 1] - first);
+    Neighborhood neighbors(Index index) const
+    {
+        assert(index < size());
+        return { index, stencils_[stencil_ids_[index]] };
     }
 
-    std::size_t degree(Index index) const { return neighbors(index).size(); }
-    // The terminal offset (index == size()) is valid as well.
-    Offset offset(Index index) const
+    // Both ranges share the same ordered stencil and remain valid for the
+    // lifetime of the geometry. Only direction-aware callers pay for lookup.
+    auto neighbors_with_directions(Index index) const
     {
-        if (index > size())
-            throw std::out_of_range{ "Invalid topology offset index." };
-        if (uniform_degree_)
-            return static_cast<Offset>(index) * *uniform_degree_;
-        return offsets_.at(index);
+        assert(index < size() and not directions_.empty());
+        const auto id{ stencil_ids_[index] };
+        return std::pair{Neighborhood{ index, stencils_[id] },
+            std::span<BondDirection const>{ directions_[id] }};
     }
-    Neighbors const& indices() const noexcept { return neighbors_; }
 
-    std::size_t dynamic_memory_bytes() const noexcept
+    std::size_t stored_bond_direction_count() const noexcept
     {
-        return offsets_.capacity() * sizeof(Offset) + neighbors_.capacity() * sizeof(Index);
+        std::size_t count{};
+        for (auto const& directions : directions_)
+            count += directions.size();
+        return count;
     }
+
+    std::size_t degree(Index index) const
+    {
+        assert(index < size());
+        return uniform_degree_ ? *uniform_degree_ : neighbors(index).size();
+    }
+
+    auto const& degree_histogram() const noexcept { return degree_histogram_; }
 
 private:
     friend class Geometry;
-    std::size_t site_count_{};
-    std::optional<Offset> uniform_degree_{ 0 };
-    std::vector<Offset> offsets_;
-    Neighbors neighbors_;
+    Topology() = default;
+    using Stencil = std::vector<Index>;
+    void construct(shape::Parallelepiped const&, std::span<Coordinate const>,
+        Cell const&, std::span<Index const>, std::size_t site_count, math::Axis, Distance,
+        bool retain_directions, CoordinateBasis const& alignment);
+
+    std::vector<Stencil> stencils_;
+    std::vector<std::vector<BondDirection>> directions_;
+    utility::CompactIndices stencil_ids_;
+    std::optional<std::size_t> uniform_degree_;
+    std::map<std::size_t, std::size_t> degree_histogram_;
 };

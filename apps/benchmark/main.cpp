@@ -1,126 +1,222 @@
-#include "dealloying/model.h"
+#include "dealloying/analysis/plans.h"
 #include "dealloying/setups/setups.h"
-#include "kmc/analysis_plan.h"
-#include "kmc/simulation.h"
-#include "kmc/control.h"
+#include "magnetism/analysis/plans.h"
+#include "magnetism/hamiltonian/classical.h"
+#include "magnetism/parameters.h"
+#include "magnetism/setups/setups.h"
+#include "catalysis/analysis/plans.h"
+#include "catalysis/setups/setups.h"
+#include "simulation/analysis_plan.h"
+#include "simulation/limits.h"
+#include "physics/functions.h"
+#include "physics/format.h"
+#include "utility/enums.h"
+#include "utility/process.h"
 
 #include <algorithm>
-#include <cmath>
 #include <array>
 #include <chrono>
 #include <cstddef>
-#include <numeric>
+#include <filesystem>
+#include <format>
+#include <optional>
 #include <print>
 #include <stdexcept>
+#include <string>
 #include <string_view>
-#include <vector>
+
+#if defined(__linux__) && defined(__GLIBC__)
+#include <malloc.h>
+#endif
 
 using namespace physics::unit::literals;
 
 namespace
 {
-    using Clock = std::chrono::steady_clock;
+    using simulation::Algorithm;
+    using simulation::Policy;
+    using simulation::Step;
+    using simulation::Duration;
+    using physics::quantity::Time;
+    using physics::quantity::Frequency;
+    using utility::Byte;
 
-    constexpr kmc::Step target_steps{ 100'000 };
-    constexpr kmc::Step warmup_steps{ 1'000 };
-    constexpr std::size_t measured_runs{ 5 };
-    constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
-    constexpr bool retain_positions{ true };
-    constexpr bool retain_basis_indices{ true };
+    constexpr enums::array<Algorithm, Step> target_steps{{ 100'000, 1'000'000 }};
+    constexpr std::size_t measured_runs{ 3 };
+    constexpr simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
+
+    void report_environment()
+    {
+        const auto info{ utility::process::build_info() };
+        const auto setting = [info](std::string_view key) -> std::string_view {
+            const auto prefix{ std::format("\n{} = ", key) };
+            const auto offset{ info.find(prefix) };
+            if (offset == std::string_view::npos)
+                return "unknown";
+            auto value{ info.substr(offset + prefix.size()) };
+            value = value.substr(0, value.find('\n'));
+            const auto first{ value.find_first_not_of(" \t") };
+            if (first == std::string_view::npos)
+                return "-";
+            return value.substr(first, value.find_last_not_of(" \t") - first + 1);
+        };
+
+        std::println("Source: Kinetalis {} | {} | modified={}",
+            setting("version"), setting("commit"), setting("modified"));
+        std::println("Build: {} {} | {} | C++{} | {} | LTO={}",
+            setting("compiler"), setting("compiler_version"), setting("configuration"),
+            setting("cxx_standard"), setting("cxx_flags"), setting("lto"));
+
+        const auto hardware{ utility::process::hardware() };
+        const auto ghz = [](Frequency clock) {
+            return clock > 0_Hz ? std::format("{:GHz;.2f}", clock) : "unknown";
+        };
+        const auto gib = [](Byte bytes) {
+            return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024. * 1024.)) : "unknown";
+        };
+        const auto mib = [](Byte bytes) {
+            return bytes != 0 ? std::format("{:.2f}", bytes / (1024. * 1024.)) : "unknown";
+        };
+
+        std::println("Host: {} | {} GiB RAM", hardware.host.empty() ? "unknown" : hardware.host,
+            gib(hardware.memory));
+        std::println("CPU: {} | {} startup mean | {} reported max",
+            hardware.processor.empty() ? "unknown" : hardware.processor,
+            ghz(hardware.clock), ghz(hardware.max_clock));
+        std::println("Cache totals: L1 {} MiB | L2 {} MiB | L3 {} MiB",
+            mib(hardware.cache[0]), mib(hardware.cache[1]), mib(hardware.cache[2]));
+        std::println("Sampling: {} KMC steps | {} Metropolis attempts | timed last 80% | fixed seed 1..8",
+            target_steps[Algorithm::kmc], target_steps[Algorithm::metropolis]);
+    }
+
+    enum class Mode { minimal, analysis, memory };
 
     struct Measurement
     {
-        double lattice_seconds{};
-        double execution_seconds{};
-        std::size_t lattice_sites{};
-        std::size_t geometry_bytes{};
-        std::size_t simulation_bytes{};
-        double rejection_fraction{};
+        Duration time_per_step{};
+        std::size_t sites{};
+        Byte resident{};
+        Step accepted{}, attempts{};
+        std::optional<Time> physical_time;
+
+        physics::Fraction rejection_fraction() const
+        {
+            return attempts == 0 ? 0. : static_cast<double>(attempts - accepted) / attempts;
+        }
+
+        bool same_trajectory(Measurement const& other) const
+        {
+            return sites == other.sites and accepted == other.accepted and attempts == other.attempts
+                and physical_time == other.physical_time;
+        }
     };
 
-    Measurement run_simulation(decltype(10_nm) box_side, kmc::Step steps)
+    template <class Simulation_>
+    Measurement measure(typename Simulation_::Setup setup, typename Simulation_::AnalysisPlan plan, Mode mode)
     {
-        double lattice_seconds{};
+        using Plan = typename Simulation_::AnalysisPlan;
+        constexpr auto target{ target_steps[Simulation_::algorithm] };
+        auto& timing{ plan.template add<simulation::limit::TimedSampling>().set_limit(target).set_start(target / 5) };
 
-        auto setup{ studies::dealloying::setups::internal_cavity(0.10, box_side) };
-        setup.geometry->retain_positions = retain_positions;
-        setup.geometry->retain_basis_indices = retain_basis_indices;
-        setup.name = "KMC benchmark";
-        setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.model.kinetics().set_temperature(300_K).set_potential(0.86_V);
+        if (mode == Mode::analysis)
+            plan.set_snapshot_consumer([](typename Plan::Observer const& observer, Simulation_ const&) {
+                simulation::Observables data;
+                observer.describe(data);
+            });
 
-        auto const init_start{ Clock::now() };
-        lattice::GeometryCache cache;
-        auto const geometry{ cache.get(*setup.geometry) };
-        lattice_seconds = std::chrono::duration<double>{ Clock::now() - init_start }.count();
-        kmc::RejectionTreeSimulation<studies::dealloying::Model> simulation{ setup, &cache };
-        auto const lattice_sites{ simulation.microstate().sites().size() };
+        setup.prepare_geometry(plan);
+        const auto geometry{ setup.create_geometry() };
+        Simulation_ simulation{ setup, geometry };
 
-        kmc::AnalysisPlan<studies::dealloying::Model> plan;
-        plan.add<control::StepLimit>(steps);
+        if (simulation.run(plan) != simulation::Status::analysed or
+            simulation.sampling_step() != target)
+            throw std::runtime_error{ "Benchmark stopped before reaching its sampling limit." };
 
-        auto const run_start{ Clock::now() };
-        auto const status{ simulation.run(plan) };
-        auto const execution_seconds{
-            std::chrono::duration<double>{ Clock::now() - run_start }.count()
+        // Release unused heap pages before sampling RSS, outside the timed interval.
+#if defined(__linux__) && defined(__GLIBC__)
+        malloc_trim(0);
+#endif
+
+        Measurement result{
+            .time_per_step = timing.time_per_step().value(),
+            .sites = geometry->size(),
+            .resident = utility::process::memory().current,
+            .accepted = simulation.step(),
+            .attempts = simulation.attempts()
         };
-
-        if (status != simulation::Status::analysed or simulation.step() != steps)
-            throw std::runtime_error{ "Benchmark stopped before reaching its step limit." };
-
-        return {
-            .lattice_seconds = lattice_seconds,
-            .execution_seconds = execution_seconds,
-            .lattice_sites = lattice_sites,
-            .geometry_bytes = geometry->memory_bytes(),
-            .simulation_bytes = simulation.memory_bytes(),
-            .rejection_fraction = simulation.rejection_fraction().value(),
-        };
+        if constexpr (Simulation_::algorithm == Algorithm::kmc)
+            result.physical_time = simulation.time();
+        return result;
     }
 
-    struct Statistics
+    using Samples = std::array<Measurement, measured_runs>;
+
+    void report(std::string_view study, std::string_view model, Mode mode,
+        Samples const& samples)
     {
-        double mean{};
-        double standard_deviation{};
-    };
-
-    Statistics summarize(std::vector<double> const& values)
-    {
-        if (values.empty())
-            throw std::invalid_argument{ "Cannot summarize an empty benchmark sample." };
-
-        const auto mean{ std::accumulate(values.begin(), values.end(), 0.0) / values.size() };
-        double sum_squared_deviations{};
-        for (const auto value : values)
-            sum_squared_deviations += (value - mean) * (value - mean);
-
-        // Sample standard deviation (Bessel's correction).
-        const auto variance{
-            values.size() > 1 ? sum_squared_deviations / (values.size() - 1) : 0.0
-        };
-        return { mean, std::sqrt(variance) };
-    }
-
-    void print_memory(std::string_view label, std::size_t bytes, std::size_t sites)
-    {
-        std::println("  {:<25} {:.3f} MiB ({:.2f} B/site)",
-            label, static_cast<double>(bytes) / (1024.0 * 1024.0),
-            static_cast<double>(bytes) / static_cast<double>(sites));
-    }
-
-    void print_timing(
-        std::string_view label,
-        std::vector<Measurement> const& samples,
-        double Measurement::* field)
-    {
-        std::vector<double> values;
-        values.reserve(samples.size());
+        Duration mean{};
         for (auto const& sample : samples)
-            values.push_back(sample.*field);
+            mean += sample.time_per_step;
+        mean = (mean / samples.size()).as<Duration>();
 
-        auto const stats{ summarize(values) };
-        std::println("  {:<25} {:.4f} ± {:.4f} s",
-            label, stats.mean, stats.standard_deviation);
+        auto squared{ Duration{}.square() };
+        for (auto const& sample : samples)
+            squared += (sample.time_per_step - mean).square();
+        const auto deviation{ physics::sqrt(squared / (samples.size() - 1)) };
+
+        auto const& first{ samples.front() };
+        const auto resident{ std::ranges::max(samples, {}, &Measurement::resident).resident };
+
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10.2f} {:>12.2f}",
+            study, model, magic_enum::enum_name(mode), first.sites,
+            std::format("{:v:ns;.2f} +/- {:v:ns;.2f}", mean, deviation),
+            100. * first.rejection_fraction().value(), static_cast<double>(resident) / first.sites);
+    }
+
+    template <class Model_, class Factory_>
+    void benchmark(std::string_view study, std::string_view model, simulation::Setup<Model_> setup, Factory_ factory)
+    {
+        using Simulation = typename decltype(factory(std::filesystem::path{}))::Simulation;
+        using Plan = typename Simulation::AnalysisPlan;
+        static_assert(Simulation::policy == Policy::performance,
+            "The benchmark analysis plan must use the performance policy.");
+        setup.seed = seed;
+
+        auto measure_mode = [&](Mode mode) {
+            if constexpr (Simulation::algorithm == Algorithm::kmc)
+                if (mode == Mode::memory)
+                {
+                    using MemorySimulation = kmc::Simulation<Model_, Policy::memory>;
+                    return measure<MemorySimulation>(setup, typename MemorySimulation::AnalysisPlan{}, mode);
+                }
+            return measure<Simulation>(setup, mode == Mode::analysis ? factory(std::filesystem::path{}) : Plan{}, mode);
+        };
+
+        constexpr auto modes = [] {
+            if constexpr (Simulation::algorithm == Algorithm::kmc)
+                return magic_enum::enum_values<Mode>();
+            else
+                return std::array{ Mode::minimal, Mode::analysis };
+        }();
+        enums::array<Mode, Samples> samples{};
+        for (std::size_t run{}; run < measured_runs; ++run)
+        {
+            // Alternate order to reduce systematic thermal/frequency bias.
+            for (std::size_t offset{}; offset < modes.size(); ++offset)
+            {
+                const auto mode{ modes[run % 2 == 0 ? offset : modes.size() - 1 - offset] };
+                samples[mode][run] = measure_mode(mode);
+            }
+
+            const auto& reference{ samples[Mode::minimal].front() };
+            for (auto mode : modes)
+                if (not reference.same_trajectory(samples[mode][run]))
+                    throw std::runtime_error{ "Benchmark runs disagree on final counters or time." };
+        }
+
+        const auto label{ std::format("{} ({})", model, Simulation::algorithm_name) };
+        for (auto mode : modes)
+            report(study, label, mode, samples[mode]);
     }
 }
 
@@ -128,48 +224,35 @@ int main()
 {
     try
     {
-        std::println("KMC | Dealloying | Minimal observers");
-        std::println("  Accepted steps/run: {}", target_steps);
-        std::println("  Warm-up: {} accepted steps in a {:.0f} nm box",
-            warmup_steps, static_cast<double>(box_sides.front() / 1_nm));
-        std::println("  Measured runs per box: {}", measured_runs);
-        std::println("  Retain positions: {}", retain_positions);
-        std::println("  Retain basis indices: {}", retain_basis_indices);
-        std::println("  Site-rate cache: {}",
-            studies::dealloying::Model::cache_site_rates ? "enabled" : "disabled");
-        (void)run_simulation(box_sides.front(), warmup_steps);
+        const auto started{ std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now()) };
+        std::println("Kinetalis benchmark | {} runs | mean +/- sample SD", measured_runs);
+        std::println("Executed: {:%FT%T}Z", started);
+        report_environment();
+        std::println("");
+        std::println("{:<12} {:<24} {:<9} {:>10} {:>21} {:>10} {:>12}",
+            "Study", "Model", "Mode", "Sites", "ns/step", "Reject (%)", "RSS (B/site)");
+        std::println("{}", std::string(104, '-'));
 
-        for (auto const box_side : box_sides)
+        namespace dealloying = study::dealloying;
+        for (auto cells : { 25., 50., 100. })
         {
-            std::println("\nBox side: {:.0f} nm", static_cast<double>(box_side / 1_nm));
-
-            std::vector<Measurement> samples;
-            samples.reserve(measured_runs);
-            for (std::size_t i{}; i < measured_runs; ++i)
-                samples.push_back(run_simulation(box_side, target_steps));
-
-            std::println("  Lattice sites: {}", samples.front().lattice_sites);
-            print_timing("Lattice construction", samples, &Measurement::lattice_seconds);
-            const auto geometry_bytes{ std::ranges::max(samples, {}, &Measurement::geometry_bytes).geometry_bytes };
-            const auto simulation_bytes{ std::ranges::max(samples, {}, &Measurement::simulation_bytes).simulation_bytes };
-            print_memory("Shared geometry memory", geometry_bytes, samples.front().lattice_sites);
-            print_memory("Simulation memory", simulation_bytes, samples.front().lattice_sites);
-
-            std::vector<double> nanoseconds_per_step, rejection_fractions;
-            for (auto const& sample : samples)
-            {
-                auto const per_step{ sample.execution_seconds * 1e9 / static_cast<double>(target_steps) };
-                nanoseconds_per_step.push_back(per_step);
-                rejection_fractions.push_back(sample.rejection_fraction);
-            }
-
-            auto const step_time{ summarize(nanoseconds_per_step) };
-            std::println("  KMC time/step: {:.1f} ± {:.1f} ns/accepted step",
-                step_time.mean, step_time.standard_deviation);
-            auto const rejection{ summarize(rejection_fractions) };
-            std::println("  Rejected selections: {:.2f} %",
-                100.0 * rejection.mean);
+            auto setup{ dealloying::setup::internal_cavity(.10, .86_V, 300_K) };
+            setup.geometry->scale = math::Vector<3>::all(cells);
+            benchmark("dealloying", "internal_cavity", setup, dealloying::analysis::plan::statistics);
         }
+
+        namespace magnetism = study::magnetism;
+        using Model = magnetism::Model<microstate::spin::Heisenberg, magnetism::hamiltonian::Classical>;
+        Model model{ 50_K };
+        model.hamiltonian().set(magnetism::hamiltonian::chiral);
+        model.hamiltonian().set_magnetic_field(1_T);
+        benchmark("magnetism", "heisenberg", magnetism::setup::random(model, magnetism::setup::fcc(20_nm)),
+            magnetism::analysis::plan::statistics<Model>);
+
+        namespace catalysis = study::catalysis;
+        benchmark("catalysis", "zgb", catalysis::setup::zgb(.45, 200), catalysis::analysis::plan::zgb);
+        benchmark("catalysis", "ruo2", catalysis::setup::ruo2(), catalysis::analysis::plan::ruo2);
+        benchmark("catalysis", "pdo", catalysis::setup::pdo(), catalysis::analysis::plan::pdo);
         return 0;
     }
     catch (std::exception const& error)

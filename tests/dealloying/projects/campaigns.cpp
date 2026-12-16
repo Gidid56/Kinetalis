@@ -6,16 +6,16 @@
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
 #include "kmc/simulation.h"
-#include "kmc/analysis_plan.h"
-#include "output/composition_profile.h"
-#include "kmc/control.h"
+#include "simulation/analysis_plan.h"
+#include "kmc/observers/composition_profile.h"
+#include "simulation/limits.h"
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>
 #include <vector>
 #include "lattice/types.h"
 
-using Atomic = microstate::Atomic<>;
+using Elements = microstate::Elements<>;
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -23,10 +23,10 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    using namespace studies::dealloying::projects;
+    using namespace study::dealloying::project;
     using enum chemistry::Element;
 
-    std::size_t count(Atomic const& lattice, chemistry::Element element)
+    std::size_t count(Elements const& lattice, chemistry::Element element)
     {
         return std::ranges::count_if(lattice.sites(),
             [element](auto const& site) { return site.element() == element; });
@@ -34,16 +34,17 @@ namespace
 
     ut::suite<"dealloying.project_campaigns"> campaign_tests = [] {
         "internal cavity initialization supports topology-only geometry"_test = [] {
-            auto setup{ studies::dealloying::setups::internal_cavity(0.10, 5_nm) };
+            auto setup{ study::dealloying::setup::internal_cavity(0.10, 5_nm) };
             simulation::Seed seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-            simulation::RandomEngine rng{ seed };
+            simulation::RNG rng{ seed };
+            setup.prepare_geometry(lattice::geometry::Storage::positions);
             auto const full{ setup.create_microstate(rng) };
             ut::expect(full.center_site().element() == none);
             ut::expect(count(full, none) == std::size_t{1});
 
-            setup.geometry->retain_positions = false;
-            setup.geometry->retain_basis_indices = false;
-            simulation::RandomEngine compact_rng{ seed };
+            setup.initializer_geometry_storage = lattice::geometry::Storage::none;
+            setup.prepare_geometry(lattice::geometry::Storage::none);
+            simulation::RNG compact_rng{ seed };
             auto const compact{ setup.create_microstate(compact_rng) };
             ut::expect(compact.element(0) == none);
             ut::expect(count(compact, none) == std::size_t{1});
@@ -64,16 +65,14 @@ namespace
             {
                 auto const& setup{ campaign.setups[i] };
                 ut::expect(setup.geometry.has_value());
-                ut::expect(not setup.geometry->retain_positions);
-                ut::expect(not setup.geometry->retain_basis_indices);
                 auto const& kinetics{ setup.model.kinetics() };
                 const auto expected{ first + increment * static_cast<double>(i) };
                 ut::expect(physics::abs(kinetics.potential() - expected) < 1_uV);
                 ut::expect(kinetics.temperature() == 300_K);
             }
             auto plan{ campaign.analysis_plan({}) };
-            ut::expect(plan.find<control::WallTimeLimit>() != nullptr);
-            ut::expect(plan.find<studies::dealloying::analysis::Regime>() != nullptr);
+            ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
+            ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
         };
 
         "publication and rod campaign matrices are defined"_test = [] {
@@ -81,7 +80,7 @@ namespace
             ut::expect(uniform.setups.size() == 1u);
             ut::expect(uniform.replicate_count == 100u);
             auto plan{uniform.analysis_plan({})};
-            ut::expect(plan.find<output::CompositionProfile<>>() != nullptr);
+            ut::expect(plan.find<kmc::observer::CompositionProfile>() != nullptr);
             ut::expect(film_detachment::pillar().setups.size() == 1u);
             ut::expect(film_detachment::composition_profiles().setups.size() == 4u);
             ut::expect(film_detachment::decay_length_scan().setups.size() == 5u);
@@ -92,38 +91,38 @@ namespace
         };
 
         "monolayer events preserve support and vacuum and conserve Au"_test = [] {
-            for (auto orientation : { lattice::Indices{1,1,1}, lattice::Indices{0,0,1}, lattice::Indices{1,1,0} })
+            for (auto orientation : { lattice::MillerIndices{1,1,1}, lattice::MillerIndices{0,0,1}, lattice::MillerIndices{1,1,0} })
             for (bool gas : { false, true })
             {
                 auto setup{ gas ? monolayer::gas(0.25, 4_nm, orientation) :
                     monolayer::alloy(0.25, 1.05_V, 4_nm, orientation) };
                 setup.seed = simulation::Seed{1,2,3,4,5,6,7,8};
-                kmc::RejectionTreeSimulation<monolayer::Model> sim{setup};
+                kmc::Simulation<monolayer::Model> sim{setup};
                 auto const& crystal{sim.microstate()};
                 auto const gold{count(crystal, Au)};
                 auto const silver{count(crystal, Ag)};
                 std::vector<chemistry::Element> before;
                 before.reserve(crystal.sites().size());
-                const auto spacing{ studies::dealloying::setups::monolayer_spacing(orientation) };
+                const auto spacing{ study::dealloying::setup::monolayer_spacing(orientation) };
                 std::size_t mobile_gold{};
                 for (auto const& site : crystal.sites())
                 {
                     before.push_back(site.element());
-                    if (studies::dealloying::setups::is_monolayer_site(site, spacing))
+                    if (study::dealloying::setup::is_monolayer_site(site, spacing))
                         mobile_gold += site.element() == Au;
                 }
                 ut::expect(mobile_gold > 0u);
 
-                kmc::AnalysisPlan<monolayer::Model> plan;
-                plan.add<control::StepLimit>(100);
-                plan.add<control::RejectionLimit>(4096);
+                simulation::AnalysisPlan<kmc::Simulation<monolayer::Model>> plan;
+                plan.add<simulation::limit::Steps>().set_limit(100);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
                 sim.run(plan);
-                ut::expect(not plan.get<control::RejectionLimit>().stop_requested(sim));
+                ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(sim));
                 ut::expect(sim.step() > 0u);
                 ut::expect(count(crystal, Au) == gold);
                 ut::expect(count(crystal, Ag) <= silver);
                 for (auto const& site : crystal.sites())
-                    if (not studies::dealloying::setups::is_monolayer_site(site, spacing))
+                    if (not study::dealloying::setup::is_monolayer_site(site, spacing))
                         ut::expect(site.element() == before[site.index()]);
             }
         };

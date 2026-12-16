@@ -3,7 +3,7 @@
 #include "physics/quantities.h"
 #include "physics/literals.h"
 
-namespace physics::equations::mechanics
+namespace physics::equation::mechanics
 {
     using quantity::Acceleration;
     using quantity::Displacement;

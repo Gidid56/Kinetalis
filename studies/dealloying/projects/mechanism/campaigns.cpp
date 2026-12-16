@@ -7,19 +7,19 @@
 #include "postprocess/amplitude_profiles.h"
 #include "postprocess/pore_growth.h"
 #include "utility/sequence.h"
-#include "kmc/control.h"
+#include "simulation/limits.h"
 #include <utility>
 
 using namespace physics::unit::literals;
 
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     namespace
     {
-        inline std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> modulation_descriptors()
+        inline std::vector<study::dealloying::kinetics::coordination::Descriptor> modulation_descriptors()
         {
-            std::vector<studies::dealloying::kinetics::LinearBondBreaking::Descriptor> descriptors;
+            std::vector<study::dealloying::kinetics::coordination::Descriptor> descriptors;
 
             for (Coordination coordination{ 7 }; coordination <= 10; ++coordination)
                 descriptors.emplace_back(Event::dissolution, chemistry::Element::Ag, coordination);
@@ -74,69 +74,74 @@ namespace studies::dealloying::projects::mechanism
 
     Campaign regime_postprocessing()
     {
-        return {
-            .name = "critical composition",
-            .replicate_count = 20,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "critical composition";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+
+        return campaign;
     }
 
     Campaign pore_morphology()
     {
-        return {
-            .name = "pore surface morphology",
-            .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-            .replicate_count = 1,
-            .setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, {0.10}),
-            .analysis_plan = plans::geometry,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "pore surface morphology";
+        campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+        campaign.replicate_count = 1;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = internal_cavity_scan(BoxSizePreset::dealloying, { -40_mV }, { 0.10 });
+        campaign.analysis_plan = plan::geometry;
+
+        return campaign;
     }
 
     Campaign pore_growth()
     {
-        return {
-            .name = "pore growth (scan)",
-            .seed = "74fad755-112a3ee6-b6877ff0-68894d24-d135688c-053f4e8d-616db4c3-f78bc7d3",
-            .replicate_count = 20,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::bifurcation,
-                { -40_mV, 0_mV, 40_mV },
-                { 0.10, 0.15, 0.20 },
-                { 300_K }),
-            .analysis_plan = plans::pore_growth,
-            .postprocessor = postprocess::process_pore_growth,
-        };
+        Campaign campaign;
+        campaign.name = "pore growth (scan)";
+        campaign.seed = "74fad755-112a3ee6-b6877ff0-68894d24-d135688c-053f4e8d-616db4c3-f78bc7d3";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = postprocess::process_pore_growth;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::bifurcation,
+            { -40_mV, 0_mV, 40_mV },
+            { 0.10, 0.15, 0.20 },
+            { 300_K });
+        campaign.analysis_plan = plan::pore_growth;
+
+        return campaign;
     }
 
     Campaign subcritical_amplitude_profiles()
     {
-        return {
-            .name = "subcritical amplitude profiles",
-            .seed = "2141d92c-785407a0-c6ec0f1a-0f0fdc4a-247c9228-ddb4a89a-9b2eeb3e-398926f0",
-            .replicate_count = 20,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::passivation,
-                { -40_mV, -20_mV, -10_mV },
-                { 0.07, 0.10, 0.15, 0.20, 0.30 }),
-            .analysis_plan = plans::amplitude_profiles,
-            .postprocessor = postprocess::process_amplitude_profiles,
-        };
+        Campaign campaign;
+        campaign.name = "subcritical amplitude profiles";
+        campaign.seed = "2141d92c-785407a0-c6ec0f1a-0f0fdc4a-247c9228-ddb4a89a-9b2eeb3e-398926f0";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = postprocess::process_amplitude_profiles;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::passivation,
+            { -40_mV, -20_mV, -10_mV },
+            { 0.07, 0.10, 0.15, 0.20, 0.30 });
+        campaign.analysis_plan = plan::amplitude_profiles;
+
+        return campaign;
     }
 
     Campaign subcritical_passivation()
     {
-        return {
-            .name = "subcritical passivation",
-            .seed = "dbb8b3d1-919fc29d-adae49f7-7d15f484-65f84f76-bbed03fb-773a454a-bec55b19",
-            .replicate_count = 20,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::passivation,
-                subcritical_overpotentials,
-                full_composition_range),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "subcritical passivation";
+        campaign.seed = "dbb8b3d1-919fc29d-adae49f7-7d15f484-65f84f76-bbed03fb-773a454a-bec55b19";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::passivation,
+            subcritical_overpotentials,
+            full_composition_range);
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 
     Campaign critical_potential_validation()
@@ -145,68 +150,67 @@ namespace studies::dealloying::projects::mechanism
             BoxSizePreset::bifurcation,
             small_overpotential_range, // critical_overpotential_range,
             { 0.02 }) };
-        for (auto& setup : setups)
-        {
-            setup.geometry->retain_positions = false;
-            setup.geometry->retain_basis_indices = false;
-        }
 
-        return {
-            .name = "critical potential validation",
-            .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
-            .replicate_count = 4,
-            .setups = std::move(setups),
-            .analysis_plan = [](std::filesystem::path const& path) {
-                auto plan{ plans::regime_outcome(path) };
-                plan.get<control::WallTimeLimit>().set_cap(8_h);
-                return plan;
-            },
-            .postprocessor = dealloying::postprocess::summarize_regimes,
+        Campaign campaign;
+        campaign.name = "critical potential validation";
+        campaign.seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f";
+        campaign.replicate_count = 4;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = std::move(setups);
+        campaign.analysis_plan = [](std::filesystem::path const& path) {
+            auto plan{ plan::regime_outcome(path) };
+            plan.get<simulation::limit::Runtime>().set_limit(10_min);
+            return plan;
         };
+
+        return campaign;
     }
 
     Campaign critical_potential_vs_composition()
     {
-        return {
-            .name = "critical composition",
-            .seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f",
-            .replicate_count = 20,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::bifurcation,
-                critical_overpotential_range,
-                full_composition_range),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "critical composition";
+        campaign.seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::bifurcation,
+            critical_overpotential_range,
+            full_composition_range);
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 
     Campaign critical_potential_vs_temperature()
     {
-        return {
-            .name = "critical temperature",
-            .seed = "f6bc3225-293bbc55-55aff5a8-036904c6-b18609f3-da660643-7efd5e4a-f71e9547",
-            .replicate_count = 20,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::bifurcation,
-                critical_overpotential_range,
-                { 0.10 },
-                temperature_range),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "critical temperature";
+        campaign.seed = "f6bc3225-293bbc55-55aff5a8-036904c6-b18609f3-da660643-7efd5e4a-f71e9547";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::bifurcation,
+            critical_overpotential_range,
+            { 0.10 },
+            temperature_range);
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 
     Campaign surface_excess_scan()
     {
-        return {
-            .name = "surface excess (x07)",
-            .seed = "e02fce6d-918aa9ff-9b9ef10b-b64ab64c-a42205a1-62cd5c7d-5e3ce747-887a7707",
-            .replicate_count = 20,
-            .setups =
-                internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 0.07 }),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_surface_excess,
-        };
+        Campaign campaign;
+        campaign.name = "surface excess (x07)";
+        campaign.seed = "e02fce6d-918aa9ff-9b9ef10b-b64ab64c-a42205a1-62cd5c7d-5e3ce747-887a7707";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_surface_excess;
+        campaign.setups =
+            internal_cavity_scan(BoxSizePreset::bifurcation, critical_overpotential_range, { 0.07 });
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 
     namespace
@@ -226,12 +230,13 @@ namespace studies::dealloying::projects::mechanism
 
     Campaign spherical_geometry_scan()
     {
-        return {
-            .name = "surface geometry",
-            .seed = "6995b027-5c2c8adf-d53c824a-80303835-17e233cc-c2936033-91ad59b1-dae4793f",
-            .replicate_count = 20,
-            .setups = spherical_geometry_scan_setups(0.5_nm, 30_nm),
-        };
+        Campaign campaign;
+        campaign.name = "surface geometry";
+        campaign.seed = "6995b027-5c2c8adf-d53c824a-80303835-17e233cc-c2936033-91ad59b1-dae4793f";
+        campaign.replicate_count = 20;
+        campaign.setups = spherical_geometry_scan_setups(0.5_nm, 30_nm);
+
+        return campaign;
     }
 
     namespace
@@ -244,7 +249,7 @@ namespace studies::dealloying::projects::mechanism
                 for (auto ratio : modulation_ratios)
                     for (auto overpotential : wide_overpotential_range)
                     {
-                        kinetics::LinearBondBreaking::Modulation modulation{ descriptor, ratio };
+                        kinetics::coordination::Modulation modulation{ descriptor, ratio };
                         setups.emplace_back(
                             internal_cavity(
                                 BoxSizePreset::bifurcation,
@@ -260,28 +265,30 @@ namespace studies::dealloying::projects::mechanism
 
     Campaign rate_sensitivity()
     {
-        return {
-            .name = "sensitivity test",
-            .seed = "ecc5a451-fe78db88-24ac533e-9e219cd5-a0b71b23-efcc8525-94b3c53c-aa554d81",
-            .replicate_count = 20,
-            .setups = modulation_scan(),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "sensitivity test";
+        campaign.seed = "ecc5a451-fe78db88-24ac533e-9e219cd5-a0b71b23-efcc8525-94b3c53c-aa554d81";
+        campaign.replicate_count = 20;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = modulation_scan();
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 
     Campaign bifurcation_radius()
     {
-        return {
-            .name = "bifurcation radius",
-            .seed = "ecb3fdf8-c7aee8e8-f2c709c2-125e82b0-7c8c8f25-c0e7ddef-9880f432-79e4f8f8",
-            .replicate_count = 40,
-            .setups = internal_cavity_scan(
-                BoxSizePreset::passivation,
-                { 5_mV },
-                { 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 }),
-            .analysis_plan = plans::regime_outcome,
-            .postprocessor = dealloying::postprocess::summarize_regimes,
-        };
+        Campaign campaign;
+        campaign.name = "bifurcation radius";
+        campaign.seed = "ecb3fdf8-c7aee8e8-f2c709c2-125e82b0-7c8c8f25-c0e7ddef-9880f432-79e4f8f8";
+        campaign.replicate_count = 40;
+        campaign.postprocessor = dealloying::postprocess::summarize_regimes;
+        campaign.setups = internal_cavity_scan(
+            BoxSizePreset::passivation,
+            { 5_mV },
+            { 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 });
+        campaign.analysis_plan = plan::regime_outcome;
+
+        return campaign;
     }
 }

@@ -18,11 +18,12 @@ namespace physics
     using Fraction = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
 
     using Probability = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
+    // Signed dimensionless fraction in [-1, 1].
+    using SignedFraction = Quantity<Dimensionless, Reference::ratio, Domain::signed_unit_interval>;
 }
 
 namespace physics::quantity
 {
-
     // Fraction of a material volume occupied by voids.
     using Porosity = Quantity<Dimensionless, Reference::ratio, Domain::unit_interval>;
     // Relative deformation of a body.
@@ -172,6 +173,8 @@ namespace physics::quantity
 
     // Mechanical or thermodynamic energy.
     using Energy = Quantity<dimension::Energy>;
+    // Reciprocal energy, as in thermodynamic beta (1 / k_B T).
+    using InverseEnergy = Quantity<dimension::InverseEnergy>;
     // Energy transferred by a force through a displacement.
     using Work = Quantity<dimension::Energy>;
     // Energy transferred because of a temperature difference.
@@ -200,9 +203,11 @@ namespace physics::quantity
     // Absorbed ionizing-radiation energy per unit mass.
     using AbsorbedDose = Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
     // Dose weighted for biological effectiveness.
-    using DoseEquivalent = Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
+    using DoseEquivalent =
+        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
     // Generic radioactive dose expressed as energy per mass.
-    using RadioactiveDose = Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
+    using RadioactiveDose =
+        Quantity<dimension::SpecificEnergy, Reference::none, Domain::non_negative>;
 
     // Power per unit mass.
     using SpecificPower = Quantity<dimension::SpecificPower>;
@@ -252,8 +257,7 @@ namespace physics::quantity
     using SurfaceEnergyDensity = Quantity<dimension::SurfaceTension>;
 
     // Absolute thermodynamic temperature.
-    using AbsoluteTemperature =
-        Quantity<dimension::Temperature, Reference::zero, Domain::non_negative>;
+    using Temperature = Quantity<dimension::Temperature, Reference::zero, Domain::non_negative>;
     // Difference between two temperatures.
     using TemperatureDifference = Quantity<dimension::Temperature>;
     // Spatial rate of change of temperature.

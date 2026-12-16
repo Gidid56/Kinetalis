@@ -45,6 +45,15 @@
       }
     },
     {
+      "name": "tuhh-hpc-optimized",
+      "hidden": true,
+      "inherits": "tuhh-hpc",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -march=x86-64-v3",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
       "name": "batch-base",
       "inherits": "base",
       "cacheVariables": {
@@ -68,14 +77,28 @@
       "hidden": true
     },
     {
+      "name": "windows-optimized",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "/O2 /Ob3 /DNDEBUG /arch:AVX2",
+        "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON"
+      }
+    },
+    {
       "name": "windows-batch-release",
       "displayName": "Windows | Batch | Release",
-      "inherits": "batch-base"
+      "inherits": [
+        "batch-base",
+        "windows-optimized"
+      ]
     },
     {
       "name": "windows-viewer-release",
       "displayName": "Windows | Viewer | Release",
-      "inherits": "base",
+      "inherits": [
+        "windows-optimized"
+      ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "KINETALIS_BUILD_BATCH": "OFF",
@@ -117,8 +140,8 @@
       }
     },
     {
-      "name": "windows-benchmark-release",
-      "displayName": "Windows | Benchmark | Release",
+      "name": "benchmark-base",
+      "hidden": true,
       "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
@@ -128,6 +151,14 @@
         "KINETALIS_BUILD_VIEWER": "OFF",
         "KINETALIS_ENABLE_CLANG_TIDY": "OFF"
       }
+    },
+    {
+      "name": "windows-benchmark-release",
+      "displayName": "Windows | Benchmark | Release",
+      "inherits": [
+        "benchmark-base",
+        "windows-optimized"
+      ]
     },
     {
       "name": "ubuntu-batch-release",
@@ -150,8 +181,19 @@
       "displayName": "TUHH HPC | Batch | Release",
       "inherits": [
         "batch-base",
-        "tuhh-hpc"
+        "tuhh-hpc-optimized"
       ]
+    },
+    {
+      "name": "tuhh-hpc-benchmark-release",
+      "displayName": "TUHH HPC | Benchmark | Release",
+      "inherits": [
+        "benchmark-base",
+        "tuhh-hpc-optimized"
+      ],
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -march=native"
+      }
     }
   ],
   "buildPresets": [
@@ -233,6 +275,14 @@
       "configurePreset": "tuhh-hpc-batch-release",
       "targets": [
         "kinetalis_batch"
+      ]
+    },
+    {
+      "name": "build-tuhh-hpc-benchmark-release",
+      "displayName": "TUHH HPC | Benchmark | Release",
+      "configurePreset": "tuhh-hpc-benchmark-release",
+      "targets": [
+        "kinetalis_benchmark"
       ]
     }
   ],

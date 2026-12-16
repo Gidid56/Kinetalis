@@ -1,0 +1,113 @@
+#include "pch.h"
+
+#include "rng.h"
+
+#include "chemistry/composition.h"
+#include "lattice/shapes.h"
+#include "physics/functions.h"
+#include "physics/constants.h"
+
+using namespace simulation;
+
+/*
+	xoshiro256+ 1.0 was written by David Blackman and Sebastiano Vigna and
+	dedicated to the public domain. The state transition and output function
+	used by RNG::next() are adapted from their reference
+	implementation to an instance-owned C++ state.
+*/
+
+auto RNG::parse_seed(std::string_view text) -> Seed
+{
+    constexpr std::size_t word_digits{ 8 };
+    constexpr std::size_t expected_size{ seed_words * word_digits + seed_words - 1 };
+
+    if (text.size() != expected_size)
+        throw std::invalid_argument{ "Invalid RNG seed length" };
+
+    Seed seed{};
+
+    for (std::size_t word{}; word < seed.size(); ++word)
+    {
+        auto const offset{ word * (word_digits + 1) };
+        auto const first{ text.data() + offset };
+        auto const last{ first + word_digits };
+
+        auto const [ptr, error]{ std::from_chars(first, last, seed[word], 16) };
+
+        if (error != std::errc{} or ptr != last)
+            throw std::invalid_argument{ "Invalid RNG seed word" };
+
+        if (word + 1 < seed.size() and text[offset + word_digits] != '-')
+            throw std::invalid_argument{ "Invalid RNG seed separator" };
+    }
+
+    return seed;
+}
+
+Seed RNG::generate_seed() noexcept
+{
+    Seed seed;
+
+    for (std::size_t word{}; word < state_words; ++word)
+    {
+        auto const value{ next() };
+        seed[2 * word] = static_cast<Seed::value_type>(value >> 32);
+        seed[2 * word + 1] = static_cast<Seed::value_type>(value);
+    }
+
+    return seed;
+}
+
+chemistry::Element RNG::element(chemistry::Composition const& composition)
+{
+    using enum chemistry::Element;
+    if (composition.empty())
+        return none;
+    if (composition.size() == 1 and composition.solid_fraction().value() == 1.0)
+        return composition.begin()->first;
+
+    const double draw{ probability().value() };
+    double sum{};
+    for (auto const& [element, fraction] : composition)
+    {
+        sum += fraction.value();
+        if (draw < sum)
+            return element;
+    }
+    return none;
+}
+
+lattice::Position RNG::position(lattice::Shape const& shape)
+{
+    lattice::Coordinate coordinate;
+    do
+        coordinate = {fraction().value(), fraction().value(), fraction().value()};
+    while (not shape.contains(coordinate));
+    return shape.position(coordinate);
+}
+
+std::string RNG::seed_to_string(Seed const& seed)
+{
+    std::string text;
+    text.reserve(seed_words * 8 + seed_words - 1);
+
+    for (std::size_t word{}; word < seed_words; ++word)
+    {
+        if (word != 0)
+            text += '-';
+
+        std::format_to(std::back_inserter(text), "{:08x}", seed[word]);
+    }
+    return text;
+}
+
+std::format_context::iterator std::formatter<simulation::RNG>::format(
+    simulation::RNG const& rng,
+    std::format_context& context) const
+{
+    return std::format_to(
+        context.out(),
+        "RNG {}\nSeed = {}\n",
+        simulation::RNG::engine_name,
+        simulation::RNG::seed_to_string(rng.seed()));
+}

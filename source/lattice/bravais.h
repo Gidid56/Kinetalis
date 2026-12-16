@@ -3,6 +3,7 @@
 #include "types.h"
 
 #include <numbers>
+#include <string_view>
 
 namespace lattice
 {
@@ -25,6 +26,28 @@ namespace lattice
         cF, // Cubic face-centered
     };
     // NOLINTEND(readability-identifier-naming)
+
+    constexpr std::string_view name(Bravais bravais)
+    {
+        switch (bravais)
+        {
+            case Bravais::aP: return "Primitive triclinic";
+            case Bravais::mP: return "Primitive monoclinic";
+            case Bravais::mS: return "Base-centered monoclinic";
+            case Bravais::oP: return "Primitive orthorhombic";
+            case Bravais::oS: return "Base-centered orthorhombic";
+            case Bravais::oI: return "Body-centered orthorhombic";
+            case Bravais::oF: return "Face-centered orthorhombic";
+            case Bravais::tP: return "Primitive tetragonal";
+            case Bravais::tI: return "Body-centered tetragonal";
+            case Bravais::hR: return "Rhombohedral";
+            case Bravais::hP: return "Primitive hexagonal";
+            case Bravais::cP: return "Primitive cubic";
+            case Bravais::cI: return "Body-centered cubic";
+            case Bravais::cF: return "Face-centered cubic";
+        }
+        return "Unknown";
+    }
 
     enum class System
     {
@@ -97,13 +120,6 @@ namespace lattice
         }
     }
 
-    namespace unit
-    {
-        inline constexpr Coordinate x{ 1., 0., 0. };
-        inline constexpr Coordinate y{ 0., 1., 0. };
-        inline constexpr Coordinate z{ 0., 0., 1. };
-    }
-
     namespace site
     {
         inline constexpr Coordinate origin{ .0, .0, .0 };
@@ -114,10 +130,8 @@ namespace lattice
         inline constexpr Coordinate hcp{ 1. / 3., 2. / 3., .5 };
     }
 
-    namespace vectors
+    namespace vector
     {
-        inline constexpr CoordinateBasis basis{ unit::x, unit::y, unit::z };
-
         namespace conventional
         {
             constexpr CoordinateBasis triclinic(Angles const& angles)
@@ -129,7 +143,7 @@ namespace lattice
                 const auto cy = (cos(angles.x()).value() - cx * bx) / by;
                 const auto cz = std::sqrt(1 - math::square(cx) - math::square(cy));
 
-                return { unit::x, Coordinate{ bx, by, .0 }, Coordinate{ cx, cy, cz } };
+                return { Coordinate::unit_x(), Coordinate{ bx, by, .0 }, Coordinate{ cx, cy, cz } };
             }
 
             constexpr CoordinateBasis monoclinic(Angle angle)
@@ -137,7 +151,7 @@ namespace lattice
                 const auto cy = cos(angle).value();
                 const auto cz = sin(angle).value();
 
-                return { unit::x, unit::y, Coordinate{ cy, .0, cz } };
+                return { Coordinate::unit_x(), Coordinate::unit_y(), Coordinate{ cy, .0, cz } };
             }
 
             constexpr CoordinateBasis rhombohedral(Angle angle)
@@ -158,43 +172,40 @@ namespace lattice
             inline constexpr CoordinateBasis hexagonal{
                 Coordinate{ .5, -.5 * std::numbers::sqrt3, .0 },
                 Coordinate{ .5, .5 * std::numbers::sqrt3, .0 },
-                unit::z,
+                Coordinate::unit_z(),
             };
         }
 
-        namespace to
+        constexpr CoordinateBasis primitive_transform(Centering centering)
         {
-            constexpr CoordinateBasis primitive(Centering centering)
+            switch (centering)
             {
-                switch (centering)
-                {
-                    default:
-                    case Centering::none: return basis;
+                default:
+                case Centering::none: return CoordinateBasis::identity();
 
-                    case Centering::base:
-                        return {
-                            Coordinate{ .5, -.5, .0 },
-                            Coordinate{ .5, .5, .0 },
-                            unit::z,
-                        };
-                    case Centering::body:
-                        return {
-                            Coordinate{ -.5, .5, .5 },
-                            Coordinate{ .5, -.5, .5 },
-                            Coordinate{ .5, .5, -.5 },
-                        };
-                    case Centering::face:
-                        return {
-                            site::side,
-                            site::front,
-                            site::base,
-                        };
-                }
+                case Centering::base:
+                    return {
+                        Coordinate{ .5, -.5, .0 },
+                        Coordinate{ .5, .5, .0 },
+                        Coordinate::unit_z(),
+                    };
+                case Centering::body:
+                    return {
+                        Coordinate{ -.5, .5, .5 },
+                        Coordinate{ .5, -.5, .5 },
+                        Coordinate{ .5, .5, -.5 },
+                    };
+                case Centering::face:
+                    return {
+                        site::side,
+                        site::front,
+                        site::base,
+                    };
             }
         }
     }
 
-    namespace parameters
+    namespace parameter
     {
         constexpr double smallest(Centering centering)
         {

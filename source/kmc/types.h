@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include "physics/physics.h"
+#include "simulation/types.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -10,12 +11,9 @@
 
 namespace kmc
 {
-    using Step = std::uint64_t;
-    using Steps = std::vector<Step>;
-
     using namespace physics::unit::literals;
 
-    using Temperature = physics::quantity::AbsoluteTemperature;
+    using physics::quantity::Temperature;
 
     using physics::quantity::Time;
 
@@ -27,32 +25,34 @@ namespace kmc
     using RateClassKey = std::uint32_t;
     using RateClassKeys = std::vector<RateClassKey>;
 
-    namespace event { class Record; }
+    namespace event
+    {
+        enum class Outcome : std::uint8_t;
+        class Location;
+        class Record;
+    }
 
+    enum class Classification;
+    struct KineticClass;
     class Kinetics;
-    template <class MicrostateT, class KineticsT, class ProcessesT> class Model;
-    class Simulation;
+    template <class Microstate_, class Kinetics_, class Processes_> class Model;
 
+    enum class SlotLayout { site, neighbor };
     using SlotId = std::size_t;
     using ProcessId = std::uint32_t; // Zero is reserved for uninitialized classes.
 
-    template <class ModelT>
-    struct Setup;
+    template <class Model_, simulation::Policy policy_ = simulation::Policy::performance>
+    class Simulation;
 
-    template <class ModelT>
-    class RejectionTreeSimulation;
+    class EventObserver;
+    struct Snapshot;
+    template <class Simulation_> class Observer;
 
-    class Observer;
+    namespace observer
+    {
+        // Specialized by physical models to describe their kinetic classes.
+        template <class Descriptor_> struct DescriptorFormat;
+    }
 
-    template <class ModelT> class AnalysisPlan;
-
-    template <class ModelT>
-    using PlanFactory = std::function<AnalysisPlan<ModelT>(std::filesystem::path const&)>;
 }
 
-namespace control
-{
-    class StepLimit;
-    class RejectionLimit;
-    class WallTimeLimit;
-}

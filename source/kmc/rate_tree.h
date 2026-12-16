@@ -5,8 +5,10 @@
 #include "lattice/types.h"
 
 #include <algorithm>
+#include <cassert>
 #include <array>
 #include <memory>
+#include <limits>
 #include <span>
 #include <vector>
 #include <cmath>
@@ -22,24 +24,25 @@ namespace kmc::rate_tree
         Rate rate;
     };
 
-    inline constexpr std::size_t baseLevel{ 4 };
-    inline constexpr std::size_t allocationBlockLevels{ 8 };
-    inline constexpr std::size_t maxHeight{ 32 };
+    inline constexpr std::size_t base_level{ 4 };
+    inline constexpr std::size_t allocation_block_levels{ 8 };
+    // The largest representable power-of-two span is one bit below the width.
+    inline constexpr std::size_t max_height{ std::numeric_limits<Index>::digits - 1 };
 
     // Restrict a rounded residual to the half-open interval [0,total).
     // A positive residual at the upper endpoint is a rounding artifact.
     inline void bound_residual(Rate& residual, Rate total)
     {
-        total.validate<physics::Domain::positive>();
-        residual.validate();
+        assert(physics::isfinite(total) and total > Rate{});
+        assert(physics::isfinite(residual) and residual >= Rate{});
         if (residual >= total)
             residual = Rate{ std::nextafter(total.value(), 0.0) };
     }
 
     // Select within a finite block or slot array. Subtraction can leave an
     // upper-endpoint residual after traversing every positive interval.
-    template <class RateAt>
-    std::size_t select_interval(Rate& residual, std::size_t count, RateAt rate_at)
+    template <class RateAt_>
+    std::size_t select_interval(Rate& residual, std::size_t count, RateAt_ rate_at)
     {
         std::size_t last_positive{ count };
         for (std::size_t i{}; i < count; ++i)
@@ -66,8 +69,8 @@ namespace kmc::rate_tree
         class Base
         {
         public:
-            static constexpr std::size_t span{ math::power<level>(2ull) };
-            static constexpr std::size_t index_bit{ 1ull << level };
+            static constexpr Index span{ Index{ 1 } << level };
+            static constexpr Index index_bit{ span };
 
             auto rate_sum() const { return rate_sum_; }
 
@@ -86,14 +89,14 @@ namespace kmc::rate_tree
         using Child = Branch<level - 1>;
         using Branches = std::array<Child, 2>;
 
-        static constexpr bool usePtr{ (level - baseLevel) % allocationBlockLevels == 0 };
+        static constexpr bool use_ptr{ (level - base_level) % allocation_block_levels == 0 };
 
         void construct(std::size_t required_size)
         {
             if (required_size == 0)
                 return;
 
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 if (not branches_)
                     branches_ = std::make_unique<Branches>();
 
@@ -102,24 +105,6 @@ namespace kmc::rate_tree
             if (required_size > Child::span)
                 branch(Direction::right)
                     .construct(static_cast<std::size_t>(required_size - Child::span));
-        }
-
-        // Count only heap allocations below this branch; inline children
-        // are already included in the containing object's sizeof.
-        std::size_t dynamic_memory_bytes() const noexcept
-        {
-            if constexpr (level < baseLevel + allocationBlockLevels)
-                return 0;
-            else if constexpr (usePtr)
-            {
-                if (not branches_)
-                    return 0;
-                return sizeof(Branches) + branch(Direction::left).dynamic_memory_bytes() +
-                    branch(Direction::right).dynamic_memory_bytes();
-            }
-            else
-                return branch(Direction::left).dynamic_memory_bytes() +
-                    branch(Direction::right).dynamic_memory_bytes();
         }
 
         bool direction(Index index) const { return index & Child::index_bit; }
@@ -135,6 +120,11 @@ namespace kmc::rate_tree
         {
             if (updates.empty())
                 return;
+            if (updates.size() == 1)
+            {
+                update_rate(updates.front().index, updates.front().rate);
+                return;
+            }
 
             auto const middle{ std::ranges::partition_point(updates, [&](auto const& update) {
                 return not direction(update.index);
@@ -162,7 +152,7 @@ namespace kmc::rate_tree
 
         auto& branch(Index index)
         {
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 return (*branches_)[index];
             else
                 return branches_[index];
@@ -170,22 +160,21 @@ namespace kmc::rate_tree
 
         auto const& branch(Index index) const
         {
-            if constexpr (usePtr)
+            if constexpr (use_ptr)
                 return (*branches_)[index];
             else
                 return branches_[index];
         }
 
     private:
-        std::conditional_t<usePtr, std::unique_ptr<Branches>, Branches> branches_{};
+        std::conditional_t<use_ptr, std::unique_ptr<Branches>, Branches> branches_{};
     };
 
     template <>
-    class Branch<baseLevel> : public branch::Base<baseLevel>
+    class Branch<base_level> : public branch::Base<base_level>
     {
     public:
         void construct(std::size_t) { }
-        std::size_t dynamic_memory_bytes() const noexcept { return 0; }
 
         void update_rate(Index, Rate new_rate) { rate_sum_ = new_rate; }
 
@@ -204,24 +193,27 @@ namespace kmc::rate_tree
     {
         virtual ~Interface() = default;
 
-        virtual std::size_t memory_bytes() const noexcept = 0;
-
         virtual Rate rate_sum() const = 0;
         virtual Rate block_rate(Index) const = 0;
         virtual void update_rate(Index, Rate) = 0;
         virtual void update_rates(std::span<const BlockUpdate>) = 0;
-        virtual Index index(Rate&) const = 0;
+        // Checked entry point for callers supplying an arbitrary residual.
+        Index index(Rate& selected_rate) const
+        {
+            const auto total{ rate_sum() };
+            total.template validate<physics::Domain::positive>();
+            selected_rate.validate();
+            return index_unchecked(selected_rate, total);
+        }
+
+        // The caller has validated the current total and a nonnegative finite residual.
+        virtual Index index_unchecked(Rate& selected_rate, Rate total) const = 0;
     };
 
     template <std::size_t level>
     struct Entry final : Interface
     {
         explicit Entry(std::size_t required_size) { branch.construct(required_size); }
-
-        std::size_t memory_bytes() const noexcept override
-        {
-            return sizeof(*this) + branch.dynamic_memory_bytes();
-        }
 
         Rate rate_sum() const override { return branch.rate_sum(); }
 
@@ -237,22 +229,23 @@ namespace kmc::rate_tree
             branch.update_rates(updates);
         }
 
-        Index index(Rate& selected_rate) const override
+        Index index_unchecked(Rate& selected_rate, Rate total) const override
         {
-            bound_residual(selected_rate, branch.rate_sum());
+            assert(total == branch.rate_sum());
+            bound_residual(selected_rate, total);
             return branch.index(selected_rate);
         }
 
         Branch<level> branch;
     };
 
-    template <std::size_t level = baseLevel>
+    template <std::size_t level = base_level>
     std::unique_ptr<Interface> make_entry(std::size_t required_size)
     {
         if (required_size <= Branch<level>::span)
             return std::make_unique<Entry<level>>(required_size);
 
-        if constexpr (level < maxHeight)
+        if constexpr (level < max_height)
             return make_entry<level + 1>(required_size);
         else
             throw std::length_error{ "rate tree exceeds maximum size" };

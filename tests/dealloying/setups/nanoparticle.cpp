@@ -1,5 +1,5 @@
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 
 #include <boost/ut.hpp>
 #include <initializer_list>
@@ -15,7 +15,7 @@ using namespace physics::unit::literals;
 namespace
 {
     
-    namespace setups = studies::dealloying::setups;
+    namespace setup = study::dealloying::setup;
 
     using enum chemistry::Element;
     // Boost.UT may execute suites during static destruction. Construct the
@@ -31,8 +31,8 @@ namespace
     ut::suite<"dealloying.nanoparticle"> nanoparticle_tests = [] {
         "spherical alloy is surrounded by vacant periodic lattice sites"_test = [] {
             constexpr auto radius{ 2_nm };
-            simulation::RandomEngine rng{ seed };
-            auto particle{ setups::nanoparticle(make_alloy(), radius).create_microstate(rng) };
+            simulation::RNG rng{ seed };
+            auto particle{ setup::nanoparticle(make_alloy(), radius).create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
 
             const auto sphere{ lattice::shape::sphere(radius) };
@@ -59,10 +59,10 @@ namespace
         };
 
         "nanoparticle setup accepts an explicit model potential"_test = [] {
-            auto setup{ setups::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
+            auto setup{ setup::nanoparticle(0.25, 0.98_V, 300_K, 2_nm) };
             ut::expect(setup.model.kinetics().potential() == 0.98_V);
             ut::expect(setup.model.kinetics().temperature() == 300_K);
-            simulation::RandomEngine rng{ setup.seed };
+            simulation::RNG rng{ setup.seed };
             auto particle{ setup.create_microstate(rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
         };
@@ -70,9 +70,9 @@ namespace
         "inversion produces complementary particle and pore geometries"_test = [] {
             constexpr auto radius{ 2_nm };
             const chemistry::Composition gold{ Au };
-            simulation::RandomEngine particle_rng{ seed }, pore_rng{ seed };
-            auto particle{ setups::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
-            auto pore{ setups::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
+            simulation::RNG particle_rng{ seed }, pore_rng{ seed };
+            auto particle{ setup::nanoparticle(gold, radius, 1_nm, false, true).create_microstate(particle_rng) };
+            auto pore{ setup::nanoparticle(gold, radius, 1_nm, true, true).create_microstate(pore_rng) };
             ut::expect(particle.geometry().periodic_boundaries() == periodic);
             ut::expect(pore.geometry().periodic_boundaries() == periodic);
             ut::expect(particle.sites().size() == pore.sites().size());
@@ -88,19 +88,19 @@ namespace
             for (bool inverted : { false, true })
                 for (auto radius : std::initializer_list<physics::quantity::Length>{ 0_nm, (-1_nm).as<physics::quantity::Length>() })
                     ut::expect(ut::throws<std::domain_error>([=] {
-                        (void)setups::nanoparticle(make_alloy(), radius, 1_nm, inverted);
+                        (void)setup::nanoparticle(make_alloy(), radius, 1_nm, inverted);
                     }));
         };
 
         "invalid nanoparticle dimensions and composition are rejected"_test = [] {
             ut::expect(ut::throws<std::invalid_argument>([] {
-                (void)setups::nanoparticle(chemistry::Composition{}, 2_nm);
+                (void)setup::nanoparticle(chemistry::Composition{}, 2_nm);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)setups::nanoparticle(Fraction{1.01}, 0.98_V, 300_K, 2_nm);
+                (void)setup::nanoparticle(Fraction{1.01}, 0.98_V, 300_K, 2_nm);
             }));
             ut::expect(ut::throws<std::domain_error>([] {
-                (void)setups::nanoparticle(make_alloy(), 2_nm, 0_nm);
+                (void)setup::nanoparticle(make_alloy(), 2_nm, 0_nm);
             }));
         };
     };

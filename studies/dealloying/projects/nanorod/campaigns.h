@@ -1,7 +1,7 @@
 #pragma once
 #include "dealloying/model.h"
 
-namespace studies::dealloying::projects::nanorod
+namespace study::dealloying::project::nanorod
 {
     Campaign size_scan();
     Campaign junction_scan();

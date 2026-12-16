@@ -138,8 +138,8 @@ struct std::formatter<chemistry::Composition>
         return iterator;
     }
 
-    template <class FormatContext>
-    auto format(chemistry::Composition const& composition, FormatContext& context) const
+    template <class FormatContext_>
+    auto format(chemistry::Composition const& composition, FormatContext_& context) const
     {
         auto out{ context.out() };
         if (composition.empty())

@@ -48,6 +48,7 @@ namespace physics::dimension
     using SpecificEnergy = decltype(Energy{} - Mass{});
     using SpecificPower = decltype(Power{} - Mass{});
     using MolarEnergy = decltype(Energy{} - AmountOfSubstance{});
+    using InverseEnergy = decltype(-Energy{});
 
     using TemperatureGradient = decltype(Temperature{} - Length{});
     using ThermalExpansionCoefficient = decltype(-Temperature{});

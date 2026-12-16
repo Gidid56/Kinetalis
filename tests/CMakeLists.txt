@@ -7,6 +7,10 @@ function(kinetalis_add_test_suite suite library)
     add_library(${objects} OBJECT ${ARGN})
     target_link_libraries(${objects} PUBLIC ${library})
     kinetalis_target_defaults(${objects})
+    if(MSVC)
+        # Template-heavy test suites can exceed the standard COFF section limit.
+        target_compile_options(${objects} PRIVATE /bigobj)
+    endif()
 
     add_executable(${executable} "${PROJECT_SOURCE_DIR}/tests/main.cpp")
     target_link_libraries(${executable} PRIVATE ${objects})
@@ -25,32 +29,46 @@ kinetalis_add_test_suite(kmc Kinetalis::core
     kmc/process_slots.cpp
     kmc/observer.cpp
     kmc/analysis_plan.cpp
+    kmc/measurements.cpp
+    kmc/composition_profile.cpp
+)
+kinetalis_add_test_suite(metropolis Kinetalis::core
+    metropolis/simulation.cpp
+)
+kinetalis_add_test_suite(catalysis Kinetalis::catalysis
+    catalysis/model.cpp
+)
+kinetalis_add_test_suite(magnetism Kinetalis::magnetism
+    magnetism/model.cpp
+    magnetism/magnetization.cpp
 )
 kinetalis_add_test_suite(lattice Kinetalis::core
     lattice/unit_cell.cpp
     lattice/geometry.cpp
-    lattice/geometry_cache.cpp
+    lattice/specification.cpp
     lattice/ordering.cpp
 )
 kinetalis_add_test_suite(microstate Kinetalis::core
-    microstate/atomic.cpp
+    microstate/elements.cpp
+    microstate/molecules.cpp
+    microstate/spins.cpp
 )
 kinetalis_add_test_suite(viewer_trajectory Kinetalis::core
     viewer/trajectory.cpp
+    viewer/session.cpp
+    viewer/spins.cpp
+    viewer/molecules.cpp
 )
 kinetalis_add_test_suite(utility Kinetalis::core
     utility/file.cpp
     utility/enums.cpp
     utility/sequence.cpp
-    utility/shared_cache.cpp
+    utility/compact_indices.cpp
+    utility/process.cpp
 )
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp
     batch/runner.cpp
-)
-kinetalis_add_test_suite(output Kinetalis::core
-    output/observers.cpp
-    output/composition_profile.cpp
 )
 
 add_subdirectory(chemistry)
@@ -79,7 +97,7 @@ file(GLOB_RECURSE public_headers CONFIGURE_DEPENDS
 )
 list(FILTER public_headers EXCLUDE REGEX "/(pch|literals\\.generated)\\.h$")
 if(NOT KINETALIS_BUILD_VIEWER)
-    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/")
+    list(FILTER public_headers EXCLUDE REGEX "/source/viewer/|/studies/[^/]+/viewer\\.h$")
 elseif(NOT WIN32)
     list(FILTER public_headers EXCLUDE REGEX "/source/viewer/dialog/windows\\.h$")
 endif()
@@ -97,7 +115,7 @@ add_library(kinetalis_header_checks OBJECT EXCLUDE_FROM_ALL
     namespace_hygiene.cpp
 )
 target_include_directories(kinetalis_header_checks PRIVATE "${PROJECT_SOURCE_DIR}")
-target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::core Kinetalis::batch Kinetalis::dealloying)
+target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::core Kinetalis::batch Kinetalis::dealloying Kinetalis::magnetism Kinetalis::catalysis)
 if(KINETALIS_BUILD_VIEWER)
     target_link_libraries(kinetalis_header_checks PRIVATE Kinetalis::viewer)
 endif()

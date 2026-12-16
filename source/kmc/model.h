@@ -1,6 +1,6 @@
 #pragma once
 #include <cstddef>
-#include "process.h"
+#include "processes.h"
 #include "kinetics.h"
 
 #include <utility>
@@ -8,21 +8,24 @@
 namespace kmc
 {
     // A model contains the kinetic model and its statically typed processes.
-    template <class MicrostateT, class KineticsT, class ProcessesT>
+    template <class Microstate_, class Kinetics_, class Processes_>
     class Model
     {
-        static_assert(microstate::IsMicrostate<MicrostateT>);
-        static_assert(ProcessesT::template compatible<MicrostateT>);
+        static_assert(microstate::IsMicrostate<Microstate_>);
+        static_assert(Processes_::template compatible<Microstate_>);
 
     public:
-        using MicrostateType = MicrostateT;
-        using KineticsType = KineticsT;
-        using ProcessesType = ProcessesT;
+        using Microstate = Microstate_;
+        using Kinetics = Kinetics_;
+        using Processes = Processes_;
 
-        static constexpr std::size_t slots_per_site{ ProcessesT::slot_count };
-        static constexpr bool cache_site_rates{ true };
+        static constexpr std::size_t slots_per_site{ Processes::slot_count };
+        static constexpr std::size_t invalidation_hops{ Processes::template invalidation_hops<Kinetics> };
+        static constexpr bool uniform_invalidation{ Processes::template uniform_invalidation<Kinetics> };
+        static constexpr auto geometry_storage{lattice::geometry::storage_of<Kinetics> |
+            lattice::geometry::storage_of<Processes>};
 
-        explicit Model(KineticsT kinetics = KineticsT{}, ProcessesT processes = ProcessesT{})
+        explicit Model(Kinetics kinetics = Kinetics{}, Processes processes = Processes{})
             : kinetics_{ std::move(kinetics) },
               processes_{ std::move(processes) }
         { }
@@ -31,7 +34,7 @@ namespace kmc
         auto& processes(this auto& self) noexcept { return self.processes_; }
 
     private:
-        KineticsT kinetics_;
-        ProcessesT processes_;
+        Kinetics kinetics_;
+        Processes processes_;
     };
 }

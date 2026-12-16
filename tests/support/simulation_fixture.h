@@ -1,9 +1,9 @@
 #pragma once
 #include "kmc/simulation.h"
-#include "kmc/process.h"
-#include "kmc/analysis_plan.h"
-#include "microstate/atomic/atomic.h"
-#include "simulation/random_engine.h"
+#include "kmc/processes.h"
+#include "simulation/analysis_plan.h"
+#include "microstate/element/elements.h"
+#include "simulation/rng.h"
 #include "physics/equations/kinetics.h"
 
 #include <algorithm>
@@ -11,7 +11,9 @@
 #include <bit>
 #include <boost/ut.hpp>
 #include <cstddef>
+#include <optional>
 #include <ranges>
+#include <span>
 #include <utility>
 #include <stdexcept>
 #include <string>
@@ -24,9 +26,9 @@ namespace test::simulation_fixture
     using namespace kmc;
     using namespace physics::unit::literals;
     using chemistry::Element;
-    using Atomic = microstate::Atomic<>;
-    using Site = Atomic::Site;
-    using Coordination = microstate::atomic::Count;
+    using Elements = microstate::Elements<>;
+    using Site = Elements::Site;
+    using Coordination = microstate::element::Count;
     inline constexpr std::array elements{ Element::Ag, Element::Au };
     inline constexpr std::size_t max_coordination{ 12 };
     enum class Category { none, diffusion, dissolution, deposition };
@@ -37,17 +39,15 @@ namespace test::simulation_fixture
 
     struct SiteRule
     {
+        static constexpr auto geometry_storage{lattice::geometry::Storage::none};
         static constexpr std::string_view name{ "site_rule" };
         static constexpr Category category{ Category::dissolution };
+        static constexpr auto slot_layout{ SlotLayout::site };
         static constexpr std::size_t slot_count{ 1 };
+        static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
         bool allow_gold{ false };
         std::vector<std::size_t>* source_checks{};
-
-        event::Location location(Site const& source, SlotId, Atomic const&) const
-        {
-            return event::Location{ source.index() };
-        }
 
         bool is_candidate(Site const& site) const
         {
@@ -59,14 +59,14 @@ namespace test::simulation_fixture
                    site.coordination() < max_coordination;
         }
 
-        bool is_rejected(event::Location const& location, Atomic const& crystal) const
+        bool is_rejected(event::Location const& location, Elements const& crystal) const
         {
             return crystal.coordination(location.source()) > 8;
         }
 
-        void execute(event::Location const& location, Atomic& lattice) const
+        void execute(std::span<lattice::Neighborhood const> sites, Elements& lattice) const
         {
-            lattice.set_element(location.source(), Element::none);
+            lattice.set_element(sites[0], Element::none);
         }
 
 
@@ -75,9 +75,12 @@ namespace test::simulation_fixture
 
     struct ClusterRule
     {
+        static constexpr auto geometry_storage{lattice::geometry::Storage::none};
         static constexpr std::string_view name{ "cluster_rule" };
         static constexpr Category category{ Category::diffusion };
+        static constexpr auto slot_layout{ SlotLayout::neighbor };
         static constexpr std::size_t slot_count{ max_coordination };
+        static constexpr std::size_t invalidation_hops{ 1 };
         bool enabled{ true };
         Coordination min_target_coordination{ 9 };
 
@@ -86,39 +89,33 @@ namespace test::simulation_fixture
             return slot < source.max_neighbors();
         }
 
-        event::Location location(
-            Site const& source, SlotId slot, Atomic const& lattice) const
-        {
-            return event::Location{ source.index(), lattice.geometry().neighbors(source.index())[slot] };
-        }
-
         bool is_candidate(Site const& site) const
         {
             return enabled and site.is_occupied() and
                    site.coordination() < max_coordination;
         }
 
-        bool is_candidate(event::Location const& location, Atomic const& crystal) const
+        bool is_candidate(event::Location const& location, Elements const& crystal) const
         {
             return crystal.site(location.sites()[1]).is_vacant();
         }
 
-        bool is_rejected(event::Location const& location, Atomic const& crystal) const
+        bool is_rejected(event::Location const& location, Elements const& crystal) const
         {
             return crystal.coordination(location.sites()[1]) < min_target_coordination;
         }
 
-        void execute(event::Location const& location, Atomic& lattice) const
+        void execute(std::span<lattice::Neighborhood const> sites, Elements& lattice) const
         {
-            lattice.exchange(location.source(), location.sites()[1]);
+            lattice.exchange(sites[0], sites[1]);
         }
 
 
         std::string settings() const { return "test cluster rule"; }
     };
 
-    static_assert(kmc::IsProcess<SiteRule, Atomic>);
-    static_assert(kmc::IsProcess<ClusterRule, Atomic>);
+    static_assert(kmc::IsProcess<SiteRule, Elements>);
+    static_assert(kmc::IsProcess<ClusterRule, Elements>);
 
     using TestProcesses = kmc::Processes<SiteRule, ClusterRule>;
 
@@ -127,6 +124,7 @@ namespace test::simulation_fixture
     class TestKinetics : public kmc::Kinetics
     {
     public:
+        static constexpr auto geometry_storage{lattice::geometry::Storage::none};
         struct Descriptor
         {
             Category event{};
@@ -169,7 +167,7 @@ namespace test::simulation_fixture
             return { events[index / elements.size()], element, coordination };
         }
 
-        Descriptor classify(auto const& process, Atomic::Site const& source) const
+        Descriptor classify(auto const& process, Elements::Site const& source) const
         {
             return { process.category, source.element(), source.coordination() };
         }
@@ -178,7 +176,7 @@ namespace test::simulation_fixture
         {
             const auto base{ kinetic_class.event == Category::dissolution ? 0.24_eV : 0.30_eV };
             const auto barrier{ base + 0.005_eV * static_cast<double>(kinetic_class.coordination) };
-            return physics::equations::kinetics::tst_rate(Fraction{ 1 }, Energy{ barrier }, temperature());
+            return physics::equation::kinetics::tst_rate(Fraction{ 1 }, Energy{ barrier }, temperature());
         }
 
         void refresh_rates() {}
@@ -197,32 +195,24 @@ namespace test::simulation_fixture
         static constexpr std::size_t invalidation_hops{ 2 };
     };
 
-    using TestModel = kmc::Model<Atomic, TestKinetics, TestProcesses>;
-    using TestSimulation = RejectionTreeSimulation<TestModel>;
-    using TwoHopModel = kmc::Model<Atomic, TwoHopKinetics, TestProcesses>;
-    using TwoHopSimulation = RejectionTreeSimulation<TwoHopModel>;
+    using TestModel = kmc::Model<Elements, TestKinetics, TestProcesses>;
+    using TestSimulation = kmc::Simulation<TestModel>;
+    using TwoHopModel = kmc::Model<Elements, TwoHopKinetics, TestProcesses>;
+    using TwoHopSimulation = kmc::Simulation<TwoHopModel>;
 
-    template <class KineticsT>
-    struct UncachedModel : kmc::Model<Atomic, KineticsT, TestProcesses>
+    template <class Kinetics_ = TestKinetics,
+        class Model_ = kmc::Model<Elements, Kinetics_, TestProcesses>>
+    simulation::Setup<Model_> make_setup()
     {
-        using Base = kmc::Model<Atomic, KineticsT, TestProcesses>;
-        using Base::Base;
-        static constexpr bool cache_site_rates{ false };
-    };
-
-    template <class KineticsT = TestKinetics,
-        class ModelT = kmc::Model<Atomic, KineticsT, TestProcesses>>
-    Setup<ModelT> make_setup()
-    {
-        Setup<ModelT> setup;
+        simulation::Setup<Model_> setup;
         setup.name = "KMC incremental update integration test";
         setup.seed = simulation::Seed{ 1, 2, 3, 4, 5, 6, 7, 8 };
-        setup.model = ModelT{ KineticsT{} };
+        setup.model = Model_{ Kinetics_{} };
         setup.geometry.emplace(lattice::Specification{ .unit_cell = lattice::UnitCell::conventional<lattice::Bravais::cF>(400_pm),
               .scale = lattice::Parameters::all(1600_pm),
               .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z });
-        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-            Atomic crystal{ std::move(geometry) };
+        setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+            Elements crystal{ std::move(geometry) };
             crystal.fill(Element::Au);
             for (auto site : crystal.sites())
             {
@@ -236,12 +226,12 @@ namespace test::simulation_fixture
         return setup;
     }
 
-    template <class SimulationT>
-    void expect_reference_state(SimulationT const& simulation, TestProcesses const& processes, Step step)
+    template <class Simulation_>
+    void expect_reference_state(Simulation_ const& simulation, TestProcesses const& processes, simulation::Step step)
     {
         auto const& lattice{ simulation.microstate() };
         auto const& classes{ simulation.kinetics().kinetic_classes() };
-        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::baseLevel };
+        constexpr auto block_size{ std::size_t{ 1 } << rate_tree::base_level };
         std::vector<Rate> block_sums((lattice.sites().size() + block_size - 1) / block_size);
         std::vector<std::size_t> expected_counts(classes.size());
 
@@ -294,7 +284,7 @@ namespace test::simulation_fixture
                         cluster_process_rate += cluster_class_rate;
                     }
                 }
-            if constexpr (SimulationT::ModelType::KineticsType::classification == Classification::source)
+            if constexpr (Simulation_::Model::Kinetics::classification == Classification::source)
                 cluster_process_rate = cluster_class_rate * cluster_count;
             site_sum += cluster_process_rate;
 
@@ -316,7 +306,7 @@ namespace test::simulation_fixture
         auto const& counts{ simulation.class_counts() };
         ut::expect(ut::eq(counts.size(), classes.size()));
         for (std::size_t key{}; key < counts.size(); ++key)
-            if (simulation.class_counts_enabled())
+            if (simulation.class_counts_enabled(classes[key].process))
                 ut::expect(ut::eq(counts[key], expected_counts[key]))
                     << "kinetic class count key " << key << ", step " << step;
             else
@@ -340,25 +330,26 @@ namespace test::simulation_fixture
             << "root rate matches full reconstruction at step " << step;
     }
 
-    template <class SimulationT = TestSimulation>
-    class CheckingObserverT final : public Observer
+    template <class Simulation_ = TestSimulation>
+    class CheckingObserverT final : public simulation::Observer<Simulation_>, public EventObserver
     {
     public:
-        explicit CheckingObserverT(Step target, TestProcesses processes = {}, Step initial_step = 0)
-            : Observer{ Resolution{ 1, 1.0 } }, target_{ target },
-              last_step_{ initial_step }, processes_{ processes }
-        { }
+        explicit CheckingObserverT(simulation::Step target, TestProcesses processes = {}, simulation::Step initial_step = 0)
+            : target_{ target }, last_step_{ initial_step }, processes_{ processes }
+        { this->set({1, 1.0}); }
 
         std::string_view name() const override { return "kmc-integration-test"; }
-        bool requires_class_counts() const override { return true; }
-        bool stop_requested(Simulation const&) const override { return last_step_ >= target_; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
+        bool observes_stopping() const override { return true; }
+        bool stop_requested(Simulation_ const&) const override { return last_step_ >= target_; }
 
-        void observe_started(Simulation const& simulation) override
+        void initialize(Simulation_ const& simulation) override
         {
-            crystal_ = &dynamic_cast<SimulationT const&>(simulation).microstate();
-            expect_reference_state(dynamic_cast<SimulationT const&>(simulation), processes_, simulation.step());
+            crystal_ = &simulation.microstate();
+            expect_reference_state(simulation, processes_, simulation.step());
         }
 
+        bool observes_selected() const override { return true; }
         void observe_selected(event::Record const& record) override
         {
             ++selections_;
@@ -394,6 +385,7 @@ namespace test::simulation_fixture
                 ++rejections_;
         }
 
+        bool observes_processed() const override { return true; }
         void observe_processed(event::Record const& record) override
         {
             ut::expect(record.outcome == event::Outcome::accepted);
@@ -404,18 +396,18 @@ namespace test::simulation_fixture
                 ++accepted_cluster_events_;
         }
 
-        void take_snapshot(Simulation const& simulation) override
+        void snapshot(Simulation_ const& simulation) override
         {
             if (simulation.step() == last_step_)
                 return;
             ut::expect(ut::eq(simulation.step(), last_step_ + 1))
                 << "one accepted event per validated snapshot";
             last_step_ = simulation.step();
-            expect_reference_state(dynamic_cast<SimulationT const&>(simulation),
+            expect_reference_state(simulation,
                 processes_, last_step_);
         }
 
-        Step last_step() const { return last_step_; }
+        simulation::Step last_step() const { return last_step_; }
         std::size_t selected_count() const { return selections_; }
         std::size_t rejected_count() const { return rejections_; }
         std::size_t processed_count() const { return processed_; }
@@ -425,9 +417,9 @@ namespace test::simulation_fixture
         std::size_t cluster_selections() const { return cluster_selections_; }
 
     private:
-        Atomic const* crystal_{};
-        Step target_{};
-        Step last_step_{};
+        Elements const* crystal_{};
+        simulation::Step target_{};
+        simulation::Step last_step_{};
         TestProcesses processes_;
         std::size_t selections_{};
         std::size_t rejections_{};
@@ -440,57 +432,67 @@ namespace test::simulation_fixture
 
     using CheckingObserver = CheckingObserverT<>;
 
-    struct TrackClassCounts final : Observer
+    template <class Simulation_>
+    struct TrackClassCounts final : kmc::Observer<Simulation_>
     {
-        bool requires_class_counts() const override { return true; }
-        Subscription subscriptions() const override { return Subscription::none; }
+        bool requires_class_counts(kmc::ProcessId) const override { return true; }
+        bool observes_snapshots() const override { return false; }
         std::string_view name() const override { return "track-class-counts"; }
     };
 
-    struct StopWithoutStepping final : Observer
+    template <class Simulation_>
+    struct StopWithoutStepping final : kmc::Observer<Simulation_>
     {
-        explicit StopWithoutStepping(bool track_counts) : track_counts_{ track_counts } { }
+        explicit StopWithoutStepping(bool track_counts, kmc::ProcessId process = {})
+            : track_counts_{track_counts}, process_{process} {}
 
-        bool requires_class_counts() const override { return track_counts_; }
-        bool stop_requested(Simulation const&) const override { return true; }
+        bool requires_class_counts(kmc::ProcessId id) const override
+        {
+            return track_counts_ and (process_ == kmc::ProcessId{} or process_ == id);
+        }
+        bool observes_stopping() const override { return true; }
+        bool stop_requested(Simulation_ const&) const override { return true; }
         std::string_view name() const override { return "stop-without-stepping"; }
 
     private:
         bool track_counts_{};
+        kmc::ProcessId process_{};
     };
 
-    class FirstAcceptedObserver final : public Observer
+    template <class Simulation_>
+    class FirstAcceptedObserver final : public kmc::Observer<Simulation_>
     {
     public:
         std::string_view name() const override { return "first-accepted-event"; }
-        bool stop_requested(Simulation const&) const override { return accepted_; }
+        bool observes_stopping() const override { return true; }
+        bool stop_requested(Simulation_ const&) const override { return accepted(); }
 
+        bool observes_processed() const override { return true; }
         void observe_processed(event::Record const& record) override
         {
-            accepted_ = true;
-            source_index_ = record.sites()[0];
+            location_ = record.location();
         }
 
-        lattice::Index source_index() const { return source_index_; }
-        bool accepted() const { return accepted_; }
+        lattice::Index source_index() const { return location_->source(); }
+        event::Location const& location() const { return *location_; }
+        bool accepted() const { return location_.has_value(); }
 
     private:
-        bool accepted_{};
-        lattice::Index source_index_{};
+        std::optional<event::Location> location_;
     };
 
-    template <class SimulationT>
-    std::vector<RateClassKey> logical_slot_keys(SimulationT const& simulation)
+    template <class Simulation_>
+    std::vector<RateClassKey> logical_slot_keys(Simulation_ const& simulation)
     {
         std::vector<RateClassKey> keys;
         for (auto const& site : simulation.microstate().sites())
-            for (SlotId slot{}; slot < SimulationT::ModelType::slots_per_site; ++slot)
+            for (SlotId slot{}; slot < Simulation_::Model::slots_per_site; ++slot)
                 keys.push_back(simulation.slot_class_key(site.index(), slot));
         return keys;
     }
 
-    template <class FirstSimulation, class SecondSimulation>
-    void expect_same_state(FirstSimulation const& a, SecondSimulation const& b)
+    template <class FirstSimulation_, class SecondSimulation_>
+    void expect_same_state(FirstSimulation_ const& a, SecondSimulation_ const& b)
     {
         ut::expect(ut::eq(a.step(), b.step())) << "step after resume";
         ut::expect(ut::eq(a.time().value(), b.time().value())) << "time after resume";

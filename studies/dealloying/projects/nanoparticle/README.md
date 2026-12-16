@@ -29,11 +29,11 @@ The radii correspond to nominal particle diameters of approximately 4.6, 6.3, 10
 #include "viewer/viewer.h"
 
 using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace study::dealloying;
 
 viewer::Viewer window;
-auto setup = setups::nanoparticle(0.25, 0.98_V, 300_K, 8.64_nm);
-window.create_simulation(setup, analysis::plans::statistics);
+auto setup = setup::nanoparticle(0.25, 0.98_V, 300_K, 8.64_nm);
+window.create<Simulation>(setup, analysis::plan::statistics);
 return window.run().exec();
 ~~~
 
@@ -45,7 +45,7 @@ The example displays a particle with 25 at.% Au and nominal radius 8.64 nm.
 #include "dealloying/projects/nanoparticle/campaigns.h"
 
 // Given a batch runner for the default dealloying model:
-runner.run(studies::dealloying::projects::nanoparticle::size_scan);
+runner.run<study::dealloying::Simulation>(study::dealloying::project::nanoparticle::size_scan);
 ~~~
 
 This exploratory campaign uses illustrative kinetic parameters to investigate geometry effects. Quantitative comparison with the cited work requires matching its kinetic calibration, measurement protocol and ensemble statistics.

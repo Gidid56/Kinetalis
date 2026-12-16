@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <ranges>
 #include "enums.h"
 
@@ -13,6 +14,7 @@
 #include <stdexcept>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace utility::file
@@ -24,30 +26,35 @@ namespace utility::file
         xyz, // XYZ coordinate format
     };
 
-    template <typename Stream>
-    concept IsFileStream = std::same_as<Stream, std::ifstream> or std::same_as<Stream, std::ofstream>;
+    inline std::string snapshot_name(std::size_t index, std::uint64_t step, std::string_view coordinate = "step")
+    {
+        return std::format("{:06} {}_{}", index, coordinate, step);
+    }
 
-    template <IsFileStream Stream>
+    template <typename Stream_>
+    concept IsFileStream = std::same_as<Stream_, std::ifstream> or std::same_as<Stream_, std::ofstream>;
+
+    template <IsFileStream Stream_>
     [[nodiscard]]
-    Stream wait_for_open(std::filesystem::path const& path, std::ios_base::openmode mode,
+    Stream_ wait_for_open(std::filesystem::path const& path, std::ios_base::openmode mode,
         std::chrono::steady_clock::duration timeout = std::chrono::minutes{ 10 })
     {
         using Clock = std::chrono::steady_clock;
         const auto deadline{ Clock::now() + timeout };
 
-        if constexpr (std::same_as<Stream, std::ofstream>)
+        if constexpr (std::same_as<Stream_, std::ofstream>)
             if (auto const parent{ path.parent_path() }; not parent.empty())
                 std::filesystem::create_directories(parent);
 
         for (auto retry_delay{ std::chrono::seconds{ 2 } };;
             retry_delay = std::min(2 * retry_delay, std::chrono::seconds{ 30 }))
         {
-            Stream file{ path, mode };
+            Stream_ file{ path, mode };
 
             if (file)
                 return file;
 
-            if constexpr (std::same_as<Stream, std::ifstream>)
+            if constexpr (std::same_as<Stream_, std::ifstream>)
                 if (not std::filesystem::exists(path))
                     throw std::runtime_error{
                         std::format("Input file '{}' does not exist.", path.string())
@@ -72,10 +79,19 @@ namespace utility::file
         return wait_for_open<std::ifstream>(path, std::ios_base::in);
     }
 
+    // Preserve dotted basenames and accept paths already carrying the requested extension.
+    inline std::filesystem::path with_extension(std::filesystem::path path, Type type)
+    {
+        const auto extension{ std::format(".{}", type) };
+        if (path.extension() != extension)
+            path += extension;
+        return path;
+    }
+
     template <Type type>
     void save(std::filesystem::path path, std::ios_base::openmode mode, std::string_view output)
     {
-        path.replace_extension(magic_enum::enum_name(type));
+        path = with_extension(std::move(path), type);
 
         auto file{ wait_for_open<std::ofstream>(path, mode) };
         file << output;
@@ -115,7 +131,7 @@ namespace utility::file
     {
         std::vector<std::filesystem::path> result;
 
-        auto const extension{ std::format(".{}", magic_enum::enum_name(type)) };
+        auto const extension{ std::format(".{}", type) };
 
         for (auto const& entry : std::filesystem::recursive_directory_iterator{ root })
             if (entry.is_regular_file() and entry.path().extension() == extension)

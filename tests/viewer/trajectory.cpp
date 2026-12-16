@@ -1,6 +1,8 @@
-#include "viewer/trajectory_record.h"
+#include "viewer/microstate/atomic_record.h"
 
 #include <array>
+#include <limits>
+#include <type_traits>
 #include <boost/ut.hpp>
 
 namespace ut = boost::ut;
@@ -10,13 +12,16 @@ using namespace physics::unit::literals;
 namespace
 {
     using namespace lattice;
-    using namespace viewer::detail;
+    using namespace viewer::atomic;
     using enum chemistry::Element;
 
-    viewer::Atomic make_crystal()
+    static_assert(sizeof(Record) == 12);
+    static_assert(std::same_as<Record::Index, std::uint32_t>);
+
+    Microstate make_crystal()
     {
         using enum math::Axis;
-        viewer::Atomic crystal{ Specification{
+        Microstate crystal{ Specification{
             .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
             .scale = Parameters::all(1600_pm),
             .periodic_boundaries = x | y | z
@@ -25,7 +30,7 @@ namespace
         return crystal;
     }
 
-    void expect_same_state(viewer::Atomic const& actual, viewer::Atomic const& expected)
+    void expect_same_state(Microstate const& actual, Microstate const& expected)
     {
         ut::expect(actual.size() == expected.size());
         for (auto site : actual.sites())
@@ -37,25 +42,54 @@ namespace
     }
 
     ut::suite<"viewer.trajectory"> trajectory_tests = [] {
+        "trajectory history rejects zero capacity"_test = [] {
+            ut::expect(ut::throws<std::invalid_argument>([] { viewer::TrajectoryHistory<unsigned> history{0}; }));
+        };
+
+        "trajectory capture rejects indices exceeding 32 bits"_test = [] {
+            if constexpr (std::numeric_limits<Index>::digits > 32)
+            {
+                auto crystal{make_crystal()};
+                std::array<Index, 1> const sites{
+                    static_cast<Index>(std::uint64_t{1} << 32)};
+                ut::expect(ut::throws<std::out_of_range>([&] {
+                    (void)Record::capture(sites, crystal, false);
+                }));
+            }
+        };
+
+        "trajectory capacity is validated once against lattice size"_test = [] {
+            Record::validate_size(0);
+            Record::validate_size(1);
+            if constexpr (std::numeric_limits<std::size_t>::digits > 32)
+            {
+                const auto capacity{static_cast<std::size_t>(std::uint64_t{1} << 32)};
+                Record::validate_size(capacity);
+                ut::expect(ut::throws<std::out_of_range>([&] {
+                    Record::validate_size(capacity + 1);
+                }));
+            }
+        };
+
         "one-site and two-site changes replay exactly in both directions"_test = [] {
             auto live{ make_crystal() };
             auto const destination{ (*live.neighbors(live.site(0)).begin()).index() };
             auto const initial{ live };
             std::array<Index, 1> const single{ destination };
-            auto dissolution{ TrajectoryRecord::capture(single, live, false) };
+            auto dissolution{ Record::capture(single, live, false) };
             live.set_element(destination, none);
             dissolution.finish(live);
             auto const dissolved{ live };
 
             std::array<Index, 2> const pair{ 0, destination };
-            auto diffusion{ TrajectoryRecord::capture(pair, live, true) };
+            auto diffusion{ Record::capture(pair, live, true) };
             live.exchange(0, destination);
             diffusion.finish(live);
             auto const diffused{ live };
 
             // A change of species without changing occupancy is reversible too.
             std::array<Index, 1> const source{ destination };
-            auto substitution{ TrajectoryRecord::capture(source, live, false) };
+            auto substitution{ Record::capture(source, live, false) };
             live.set_element(destination, Ag);
             substitution.finish(live);
             auto const final{ live };
@@ -82,18 +116,33 @@ namespace
             expect_same_state(live, final);
         };
 
+        "rolling history retains an exact bounded window across blocks"_test = [] {
+            viewer::TrajectoryHistory<unsigned> history{3};
+            const auto end = history.block_size + 4;
+            for (std::size_t i{}; i < end; ++i)
+            {
+                history.prepare_append();
+                history.append(static_cast<unsigned>(i));
+            }
+            ut::expect(history.size() == std::size_t{3});
+            ut::expect(history.first() == end - 3);
+            ut::expect(history.end() == end);
+            ut::expect(history[history.first()] == static_cast<unsigned>(end - 3));
+            ut::expect(history[end - 1] == static_cast<unsigned>(end - 1));
+        };
+
         "compact history keeps records across block boundaries"_test = [] {
             auto crystal{ make_crystal() };
             std::array<Index, 1> const first{ 0 }, second{ 1 };
-            auto a{ TrajectoryRecord::capture(first, crystal, false) };
+            auto a{ Record::capture(first, crystal, false) };
             crystal.set_element(0, Ag);
             a.finish(crystal);
-            auto b{ TrajectoryRecord::capture(second, crystal, false) };
+            auto b{ Record::capture(second, crystal, false) };
             crystal.set_element(1, none);
             b.finish(crystal);
 
-            TrajectoryHistory history;
-            constexpr auto boundary{ TrajectoryHistory::block_size };
+            viewer::TrajectoryHistory<Record> history;
+            constexpr auto boundary{ viewer::TrajectoryHistory<Record>::block_size };
             for (std::size_t i{}; i <= boundary; ++i)
             {
                 history.prepare_append();

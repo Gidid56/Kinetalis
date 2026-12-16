@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <vector>
 
-using studies::dealloying::kinetics::gtc::FccEnvironment;
+using study::dealloying::kinetics::gtc::FccEnvironment;
 
 namespace
 {
@@ -124,8 +124,8 @@ namespace
 
     using Vector = std::array<double, 3>;
 
-    template <typename T>
-    Vector coordinates(math::Vector<3, T> const& position)
+    template <typename T_>
+    Vector coordinates(math::Vector<3, T_> const& position)
     {
         return {position.x().value(), position.y().value(), position.z().value()};
     }
@@ -287,7 +287,7 @@ std::uint8_t FccEnvironment::direction_of(lattice::DisplacementVector const& dis
 }
 
 FccEnvironment::Mask FccEnvironment::classify(
-    lattice::Index source, lattice::Index target, microstate::Atomic<> const& crystal) const
+    lattice::Index source, lattice::Index target, microstate::Elements<> const& crystal) const
 {
     if (not belongs_to(crystal.geometry()))
         throw std::invalid_argument{"GTC environment belongs to another geometry."};
@@ -309,4 +309,23 @@ FccEnvironment::Mask FccEnvironment::classify(
             mask |= Mask{1} << bit;
     }
     return mask;
+}
+
+lattice::Position FccEnvironment::world_position(
+    lattice::Index source, lattice::Index target, std::array<double, 3> const& point) const
+{
+    const auto direction{direction_of(geometry_->displacement(source, target))};
+    const auto rotation{to_reference(fcc_directions[direction])};
+    std::array<double, 3> local{};
+    for (std::size_t i{}; i < 3; ++i)
+        local[rotation.permutation[i]] = rotation.signs[i] * point[i];
+
+    std::array<double, 3> world{};
+    const auto scale{nearest_neighbor_distance_ / std::numbers::sqrt2};
+    for (std::size_t i{}; i < 3; ++i)
+        for (std::size_t j{}; j < 3; ++j)
+            world[j] += local[i] * cubic_axes_[i][j] * scale;
+
+    return geometry_->position(source) + lattice::DisplacementVector{
+        lattice::Displacement{world[0]}, lattice::Displacement{world[1]}, lattice::Displacement{world[2]}};
 }

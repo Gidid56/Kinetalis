@@ -1,174 +1,105 @@
 # Viewer
 
-**Interactive visualization and exploration of lattice-based atomistic simulations.**
+An interactive scientific environment for physical microstates and simulation observables. The viewer uses Magnum/OpenGL, ImGui and ImPlot. Its core does not depend on KMC, chemical occupations or a particular physical clock.
 
-The viewer connects the simulation framework to a three-dimensional scientific visualization environment. It is designed for inspecting local atomic environments, observing structural evolution in real time and revisiting individual events that would be difficult to identify from ensemble statistics alone.
+## Three independent responsibilities
 
-The viewer also supports standalone inspection of static atomic microstates. Rendering uses Magnum/OpenGL, with ImGui controls and ImPlot for scientific plots.
+| Component | Responsibility |
+| --- | --- |
+| [Viewer and controller](viewer.h) | Window, input, camera, selection, worker execution and scene lifetime |
+| [Physical visualization](physical.h) | Convert a microstate into graphical primitives, synchronize affected sites and supply inspection controls |
+| [Scientific visualization](scientific/) | Consume value-owned observer snapshots, retain display histories and render configurable plots |
 
-## Getting started
+A typed [session](session.h) owns the simulation and its analysis plan. The viewer interacts with its narrow type-erased execution interface. Any compatible simulation can be run and plotted without a physical scene. Physical visualization can be disabled through adapter-specific options; the default simulation-visualization trait is empty. A physical adapter can be added without changing the viewer core.
 
-Build the optional viewer target using the instructions in the [root README](../../README.md#interactive-viewer). The [viewer application](../../apps/viewer/) selects a physical setup and an analysis-plan factory before entering the graphical event loop.
+## Usage
 
 ~~~cpp
 #include "viewer/viewer.h"
+#include "viewer/kmc/atomic.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
-#include "dealloying/visualization/visualization.h"
 
 using namespace physics::unit::literals;
-using namespace studies::dealloying;
+using namespace study::dealloying;
 
-// Inside a function:
-viewer::Viewer window;
-
-auto setup = setups::internal_cavity(0.10, 0.85_V, 300_K);
-window.create_simulation(setup, analysis::plans::basic,
-    std::make_unique<visualization::Visualization>(
-        setup.model.processes().get<process::Diffusion>()));
-
+auto setup = setup::internal_cavity(0.10, 0.85_V, 300_K);
+viewer::Application window{setup, analysis::plan::statistics};
 return window.run().exec();
 ~~~
 
-The viewer constructs the same KMC simulation used for batch execution, attaches visualization and trajectory observers, and starts the simulation on a worker thread.
-
-## Key features
-
-### 1. Three-dimensional atomic visualization
-
-The lattice is rendered as an interactive atomic microstate, with selectable representations of its physical state.
-
-| View mode | Use |
-| --- | --- |
-| Element | Distinguish species and chemical redistribution. |
-| Coordination | Identify terraces, edges, defects and undercoordinated surface atoms. |
-| Site index (Debug builds) | Visualize the site-index representation. |
-
-Bulk sites can be hidden to expose interfaces and pore surfaces. The simulation frame and coordinate axes can be displayed independently. The camera supports interactive rotation, zoom and alignment with Cartesian axes.
+The typed application constructs its simulation and analysis plan at initialization, using the default visualization adapter. Supply adapter options as the third constructor argument to customize visualization:
 
 ~~~cpp
-window.atoms().set(viewer::ViewMode::elements);
-window.atoms().set_show_bulk(false);
-window.align_camera_to(math::Vector<3>::unit_z());
+viewer::Application<Simulation> window{setup, analysis::plan::statistics,
+    { .trajectory_limit = 500'000 }};
 ~~~
 
-Include [`viewer/scene/atoms.h`](scene/atoms.h) for direct access to the atomic rendering interface. These operations require a loaded lattice or configured simulation.
+The atomic adapter automatically enumerates eligible process locations at highlighted sites while paused. It shows their endpoints and renders optional physical transition paths supplied by the process. A process can expose `transition_paths(location, state)` or `transition_paths(location, state, kinetics)` returning a range of paths, each an ordered sequence of world positions. For a new simulation algorithm, implement `SimulationVisualization<Simulation_>` with an `Options` type and a `connect(simulation, plan, options)` function. A study can select a different adapter explicitly via `Application<Simulation_, Adapter_>`, or use the default adapter with `Application<Simulation_>`. A typed application takes `(setup, factory, options = {})` in its constructor. For a plan factory function or a typed `simulation::PlanFactory`, the simulation type can be deduced from the returned analysis plan. Explicit template arguments remain available for custom adapters and other callables; the atomic adapter enables physical visualization by default. Set `.physical = false` for scientific observables only. See [the dealloying viewer](../../studies/dealloying/README.md#interactive-visualization) for a study-specific alias.
 
-**Explore:** [atomic rendering](scene/atoms.h) · [view modes](state.h) · [viewer interface](viewer.h).
+For a static atomic microstate, include `viewer/microstate/atomic.h` and `viewer/viewer.h`, then use `window.load(crystal)`. Only lvalue microstates can be loaded; the external static microstate must outlive its scene. New physical scenes are initially viewed along the z axis.
 
-### 2. Inspect local atomic environments
+## Physical visualization
 
-Double-click a site to highlight it and inspect its chemical identity, coordination and physical position. Debug builds additionally display the site index and geometric neighbor count.
+The atomic view supplies a color dropdown for elements and coordination, an element legend in element-color mode (including elements encountered during the session), bulk visibility, debug-only adjustable sphere diameter and slab slicing, site inspection, selection/highlighting, XYZ export and automatic process overlays. Read-only site inspection is available during execution. While paused, selection also toggles atom tracking and XYZ export is available. Distinct two-site events are interpreted as atomic moves for tracking and replay. This convention is appropriate for the current atomic models; multi-site reactions will require more specific transport semantics. Geometry and the camera remain independent of chemical state.
 
-This makes the viewer useful for connecting local kinetic rules to the actual atomic configurations that give rise to them. For example, a coordination-colored surface can reveal which sites satisfy a model's dissolution or diffusion predicates.
+The sphere renderer accepts only graphical position, radius, color and object ID. Local updates are uploaded as a dirty range rather than unconditionally replacing the entire GPU buffer. Picking uses a separate unsigned 32-bit integer framebuffer and shader; zero denotes no selectable object. Mesh draw-count and hardware memory limits still apply. Generic line and wire-arrow rendering remains available for overlays. The coordinate axes reuse the solid arrow renderer, with X/Y/Z in red/green/blue, anchored at the origin and with a common length of 25% of the longest box extent. They are not pickable. The [orientation glyph renderer](rendering/arrows.h) draws selectable solid arrows or sphere impostors for spin configurations. Both modes share a static 12-byte position and a dynamic four-byte packed orientation per site. A single eight-sided cylinder-and-cone mesh (48 triangles) is instanced for arrows; the GPU decodes and rotates each orientation, colors it and derives the picking ID from the instance/site index.
 
-The dealloying-specific GTC visualization can additionally depict geometric candidate path segments. These depict geometric candidate path proposals.
+The [state buffer](synchronization/state_buffer.h) coalesces updates per site. It publishes the latest compact state through lock-free atomics and dirty bits (16-bit packed atomic states and molecular species IDs, 32-bit spin states). The atomic adapter skips unchanged packed physical states while explicitly marking highlight changes. Immutable maximum coordination is read from geometry on the rendering thread. The spin adapter uses three signed 10-bit components, with two spare bits, and renormalizes the decoded direction. Packing changes graphical data only, never the physical microstate. Accepted spin moves publish only the affected site; neighboring sites do not need updates. The renderer uploads a contiguous dirty range of packed orientations, not lattice positions. Dispersed changes can span the whole orientation buffer. The rendering thread never reads a live mutable microstate. Paused physical inspection and overlays may access the displayed state after the worker has stopped.
 
-**Explore:** [selection and controls](gui.cpp) · [scene rendering](scene/atoms.cpp) · [atomic microstate](../microstate/atomic/atomic.h).
+## Spin visualization
 
-### 3. Live simulation and bidirectional trajectory replay
+Include `viewer/microstate/spin.h` for static spin states and use `window.load(state)` with an external lvalue state that outlives its view. Include `viewer/metropolis/spin.h` for live single-site spin proposals in Metropolis. The same adapter supports Ising, XY and Heisenberg models; the latter two retain their exact stored orientation in the physical state.
 
-The interface provides three modes:
+The view supports solid arrows, orientation-colored spheres, debug-only adjustable glyph size with fixed arrow proportions, projection (inline X/Y/Z selection), azimuth and Cartesian RGB coloring, and axis-aligned slab slicing. The slice toggle and axis share a row. All lattice-based views hide slicing when the smallest Cartesian extent of the lattice sites is less than half the nearest-neighbor distance. This uses the immutable lattice positions, not the box dimensions or current occupations. Element and spin views share slab controls and debug-only size sliders; release builds use the default dimensions. Sphere diameter defaults to nearest-neighbor spacing (independent of chemical species), arrow length to 85% of that spacing. Spin arrow and sphere sizes are stored independently. Size and slice center/width sliders snap within 1% of their range to defaults (center 0.5, width 0.1). Right-click a slider to reset or Ctrl-click to enter a precise value. These controls are shader uniforms; changing them does not upload site data. Slicing clips glyphs whose centers lie outside the slab in both rendering and picking, reducing rasterization but not the number of submitted instances. Atomic process-path lines are hidden while slicing; annotation spheres retain their own radii and are filtered by position. Double-click a glyph to inspect it; right-click clears selection. Running inspection uses the quantized display state, paused inspection uses the original spin. XYZ export is available while paused.
 
-| Mode | Behavior |
-| --- | --- |
-| Run | Execute new KMC events and display the evolving microstate. |
-| Pause | Stop the worker and inspect the current microstate. |
-| Replay | Move forwards or backwards through accepted events at a configurable playback rate. |
+The shared application `kinetalis_viewer` selects a study in `apps/viewer/main.cpp`. The magnetism entry point uses the standard scientific plots for magnetization, energy and acceptance. The physical scene can be disabled with `.physical = false`. Spin replay is not implemented.
 
-The trajectory observer records only accepted events in compact 12-byte records containing site indices, reversible changes in element identities, and whether atom highlights move. Records are allocated in fixed-size blocks to avoid copying the history as it grows. Replay applies these changes on an independent physical microstate sharing the immutable geometry, with coordination maintained by its occupation-update interface. Replay restores recorded occupations directly.
+## Molecular visualization
 
-When continuing an unfinished simulation, the worker returns playback to the latest recorded microstate and discards the replay copy before resuming KMC. Replay operates on the independent physical microstate.
+Include `viewer/microstate/molecular.h` to load a standalone `microstate::Molecules` state using `window.load(state)`. The external lvalue state must outlive the view. The [catalysis species schematic](../../studies/catalysis/schematics/README.md) can be displayed directly, without a simulation setup or analysis plan. Select `run_catalysis()` in `apps/viewer/main.cpp` to open the ZGB model, or `run_magnetism()` for spin simulations. The default entry point is `run_dealloying()`.
 
-Replay displays recorded configurations, at a playback rate measured in accepted events per computational second. Physical time, RNG state, kinetic caches and measurement accumulators continue to describe the live simulation, as do the analysis plots.
+Three display modes are available:
 
-**Explore:** [trajectory recorder](trajectory.h) · [replay implementation](trajectory.cpp) · [worker control](viewer.cpp).
+- **Ball and stick:** reduced atomic spheres and solid cylinders connecting bonded atoms.
+- **Space filling (default):** full atomic display radii, without bonds.
+- **Species:** one colored sphere per occupied site, with a species legend.
 
-### 4. Live scientific measurements
+Both atom-based display modes include an element legend for all elements in the species table, ordered by atomic number. Vacant adsorption sites are not rendered. All constituent atoms and bonds of a molecule share the same picking ID. Double-click inspects the adsorption site, including species, formula, atom count, bond count and charge. Selection remains at the same site as reactions change its occupation. Right-click clears selection. Debug-only size and shared slab controls select complete molecules by their lattice anchors. XYZ export is available while paused.
 
-The viewer can reuse the same analysis plans and observers as batch simulations. For example, select the dealloying statistics plan to make additional kinetic and structural measurements available:
+The initial implementation allocates fixed sphere slots per site, equal to the maximum species atom count (at least one). Unused slots have zero radius. The generic cylinder renderer instances a capped twelve-sided mesh between bond endpoints, with fixed bond-radius proportions and lighting. Its instance buffer is rebuilt after occupation or display changes in ball-and-stick mode; sphere updates remain local to changed sites. Both rendering and picking use the same cylinder geometry.
 
-~~~cpp
-viewer::Viewer window;
-window.create_simulation(setup, analysis::plans::statistics,
-    std::make_unique<visualization::Visualization>(
-        setup.model.processes().get<process::Diffusion>()));
-return window.run().exec();
-~~~
+Include `viewer/kmc/molecular.h` for live KMC with `microstate::Molecules`. Its event observer publishes updated species IDs at accepted event locations. The rendering thread owns the displayed occupations. Two-site reactions are not interpreted as particle transport. Molecular replay and reaction-specific overlays are not implemented.
 
-The GUI separates Simulation, Model, Geometry, Microstate, View and Observables. Simulation contains execution controls and progress; Model contains temperature; Geometry describes the immutable lattice; Microstate provides XYZ export; View contains rendering and camera controls. The left panel contains simulation controls and system information, followed by a compact Inspection table for selected-site properties when a site is selected. The left panel sizes its property column to the labels and its value column to typical formatted values. The wider right-hand Observables panel displays scientific measurements from the optional dealloying extension depending on the configured observers. Plots fit the available panel width:
+## Scientific visualization
 
-- Phase fractions and nearest-neighbor correlation-length proxies.
-- Event fluxes as functions of physical time.
-- Kinetic counts for active candidates, accepted events and rejected selections, grouped by element and coordination.
-- Dealloying regime classifications where the corresponding analysis is configured.
+Observers implement the graphics-independent [observable contract](../simulation/observable.h) as needed. The analysis plan calls the viewer's snapshot consumer immediately after each observer computes its own snapshot; configured sampling intervals are preserved.
 
-The viewer passes an empty filesystem destination to the analysis-plan factory and sets the snapshot resolution to its interactive defaults. Compatible writers capture measurements in memory. The dealloying extension supports selected observers. Other atomic models supply scientific panels through the same extension interface.
+- Named status values and scalar history curves.
+- Multi-series history plots with accepted steps by default, or attempts, physical time, sweeps (when provided) or computational runtime on the horizontal axis. Observers may specify a different default using `observable::Plot::default_coordinate`. Explicit profile and distribution coordinates are unchanged.
+- Profiles and distributions with independent coordinates.
+- Individually collapsible plots, initially closed, with logarithmic X and linear Y axes by default, configurable log/linear scales and observer-defined units. Nonpositive coordinates are omitted on logarithmic axes. Time coordinates are shown in seconds.
 
-**Explore:** [GUI data structures](sample.h) · [extension interface](extension.h) · [dealloying plots](../../studies/dealloying/visualization/visualization.cpp) · [output library](../output/README.md) · [measurement definitions](../output/README.md).
+Performance is reported per sampling step: ns/attempt for Metropolis and ns/step for KMC.
 
-### 5. Display static structures
+Scientific samples are copied through a synchronized queue. The render thread owns all plot histories. The default pending queue retains 8,192 samples, and each history curve retains up to 20,000 display samples using decimation. The interface reports discarded queue samples and decimated display points; this does not change measurement algorithms or any configured file output. For complete research data, use a batch run with persistent output rather than display history.
 
-The viewer can load any already constructed and populated lattice, making it useful for inspecting initial geometries, crystal orientations and scientific illustrations.
+## Execution and replay
 
-~~~cpp
-#include "dealloying/schematics/schematics.h"
+The controller owns the worker and stops/joins it before a scene is replaced. It handles run, pause, resume and replay, and reports worker exceptions in the GUI. A completed session cannot restart. The replay controller restores the latest recorded configuration before resuming an unfinished live run.
 
-auto crystal = studies::dealloying::schematics::passivation(2);
+[Trajectory storage](trajectory/history.h) is independent of the record representation. Only the atomic adapter currently supports replay. It stores compact 12-byte reversible occupation records containing two 32-bit site indices and four bytes of change data. The immutable lattice size is validated against the record index range when replay is enabled; endpoint checks in the trusted recording path are assertions. The append cursor advances directly through uninitialized blocks of trivial records, allocated before the event executes. Replay widens indices when publishing changes. The default window retains the latest one billion accepted events; records are allocated on demand, and the full window requires 12 GB (about 11.2 GiB). Set a different limit or zero to disable recording. Old blocks are released as their records leave the retained window. Replay uses an independent physical microstate sharing immutable geometry and does not restore or change the live simulation clock, RNG, rate caches or scientific accumulators.
 
-viewer::Viewer window;
-window.load(crystal);
-window.align_camera_to(math::Vector<3>::unit_z());
+## Verification
 
-return window.exec();
-~~~
+Graphics-independent tests cover packed orientation precision, state coalescing, observer sampling, generic session execution, bounded scientific display histories and reversible trajectory records. Build and exercise the optional graphics application on a supported OpenGL system to verify shader compilation, picking, rendering, controls, replay, export and presentation.
 
-Standalone mode provides camera, visualization and site inspection controls. The external lattice must outlive the viewer or remain valid until the next load.
+## Code organization
 
-The Microstate section provides XYZ export through the Windows save-file dialog. Export is available while paused and respects the bulk-atom visibility setting.
-
-**Explore:** [standalone loading](viewer.cpp) · [schematic examples](../../studies/dealloying/schematics/) · [lattice library](../lattice/README.md).
-
-### 6. Responsive rendering and incremental synchronization
-
-The simulation and rendering operate on separate threads. The worker executes KMC or replay, while the main thread handles rendering and user interaction.
-
-The bridge publishes packed atomic site states and dirty-index bits for changed sites and their affected neighborhoods. The renderer updates affected sites from these changes. Scientific snapshots are transferred through a separate synchronized GUI buffer.
-
-Incremental rendering and synchronized scientific snapshots support interactive exploration of large atomic configurations. Performance depends on system size, hardware and the selected measurements.
-
-**Explore:** [bridge](bridge.h) · [synchronization](bridge.cpp) · [atomic scene](scene/atoms.cpp).
-
-## Design principles and scope
-
-- **Shared simulation machinery:** interactive and batch execution use the same physical models and KMC core.
-- **Scientific inspection:** display local atomic state and measured observables.
-- **Nonintrusive visualization:** communicate changes through observers and synchronized snapshots.
-- **Reversible microstate playback:** restore recorded physical site states directly.
-- **Independent geometry exploration:** inspect standalone atomic microstates.
-
-The reusable viewer supports `microstate::Atomic<>` through a study-independent interface. Applications may provide an optional, scene-owned `viewer::Extension` when creating a simulation or loading a static microstate. Scientific status rows, plots, moving-atom highlighting and candidate holograms are supplied by that extension. The optional `Kinetalis::dealloying_viewer` target provides the dealloying implementation, while `Kinetalis::viewer` links only core and graphics libraries. The rendering and trajectory interfaces target atomic microstates. Trajectory recording retains the full accepted-event history in memory, with storage proportional to the event count. Use the batch application for long production campaigns.
-
-## Synchronization and replay contracts
-
-Inspect live microstate only while the worker is paused; use synchronized bridge snapshots during execution. Replay uses recorded occupations; physical time, RNG, rate caches and measurement accumulators describe the live simulation. The full history is stored in independently allocated blocks of 65,536 records. Resuming an unfinished session restores the latest displayed state and discards the replay copy; continuing after plan completion requires a fresh analysis plan.
-
-The viewer overrides the snapshot resolution with a minimum step interval of 100 and scale factor of 1.05, appending its own trajectory and bridge observers. When replacing a scene, the worker is stopped before the old rendering objects and analysis plan are destroyed.
-
-## Optional scientific extensions
-
-`Viewer::create_simulation(setup, factory, extension)` and `Viewer::load(crystal, extension)` take an optional `std::unique_ptr<viewer::Extension>`. The viewer owns the extension for the loaded scene; replacing the scene stops the worker, destroys the rendering objects and analysis plan, then releases the extension.
-
-- `collect()` executes on the simulation worker for each observer at GUI snapshot or completion. It may populate the value-owned `std::any` payloads in the status and sample. Payloads own their values; GUI mutation belongs to the rendering thread.
-- `synchronize()` executes on the rendering thread when a new synchronized batch is received; it consumes the copied payloads. `show_status()` appends rows to the observable status table, and `draw()` appends scientific panels within Observables.
-- `moves_atom()` identifies process names whose two-site events transfer atom highlights. Names are resolved to process IDs at setup time.
-- `append_holograms()` executes on the rendering thread only while paused, using the displayed microstate (live or replay). It appends non-pickable hologram points independently of the atomic point collection.
-
-These holograms visualize geometric segment proposals. Determining physical transition states requires independent energetic validation.
-
-## Further documentation
-
-- [Viewer application](../../apps/viewer/README.md) — executable entry point and example microstate.
-- [KMC](../kmc/README.md) — simulation and observer architecture.
-- [Output](../output/README.md) — scientific measurements.
-- [Batch](../batch/README.md) — production ensembles and automated output.
+- `session.h`, `controller.h`, `viewer.h`: independent execution and window interfaces.
+- `rendering/`: graphical sphere, line and arrow primitives.
+- `microstate/`: physical state visualization and reversible atomic records.
+- `kmc/`: event-to-physical-view bindings.
+- `synchronization/`: coalesced physical state and scientific sample transfer.
+- `scientific/`: histories and generic plotting.
+- `scene/`: camera, geometric boundary and axes.

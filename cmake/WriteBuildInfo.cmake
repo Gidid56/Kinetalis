@@ -30,6 +30,6 @@ string(REPLACE "\"" "\\\"" settings "${settings}")
 string(REPLACE "\r" "\\r" settings "${settings}")
 string(REPLACE "\n" "\\n" settings "${settings}")
 string(REPLACE "\t" "\\t" settings "${settings}")
-set(content "#include \"utility/build_info.h\"\n\nstd::string_view kinetalis::build_info() noexcept\n{\n    return \"${settings}\";\n}\n")
+set(content "#include \"utility/process.h\"\n\nstd::string_view utility::process::build_info() noexcept\n{\n    return \"${settings}\";\n}\n")
 # file(CONFIGURE) updates the output timestamp only on a content change.
 file(CONFIGURE OUTPUT "${OUTPUT_FILE}" CONTENT "${content}" @ONLY)

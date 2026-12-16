@@ -50,9 +50,9 @@ These workflows target the published morphological mechanisms and provide starti
 #include "dealloying/projects/film_detachment/campaigns.h"
 
 // Given a batch runner for the default dealloying model:
-runner.run(studies::dealloying::projects::film_detachment::composition_profiles);
+runner.run<study::dealloying::Simulation>(study::dealloying::project::film_detachment::composition_profiles);
 ~~~
 
 Use the [batch application](../../../../apps/batch/README.md). The published-scale campaigns can be expensive; reduce dimensions, replication and step limits for smoke tests.
 
-**Explore:** [campaigns](campaigns.cpp) · [setup factories](setups.h) · [composition profiles](profiles.h) · [current measurement](../../analysis/README.md) · [layer-resolved composition](../../../../source/output/README.md).
+**Explore:** [campaigns](campaigns.cpp) · [setup factories](setups.h) · [composition profiles](profiles.h) · [current measurement](../../analysis/README.md) · [layer-resolved composition](../../../../source/kmc/observers/README.md).

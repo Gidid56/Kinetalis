@@ -1,6 +1,6 @@
 #include "dealloying/projects/film_detachment/profiles.h"
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <boost/ut.hpp>
 #include <stdexcept>
 #include "physics/physics.h"
@@ -13,8 +13,8 @@ using namespace physics::unit::literals;
 
 namespace
 {
-    namespace gradient = studies::dealloying::projects::film_detachment;
-    namespace setups = studies::dealloying::setups;
+    namespace gradient = study::dealloying::project::film_detachment;
+    namespace setup = study::dealloying::setup;
 
     ut::suite<"dealloying.composition_gradient"> gradient_tests = [] {
         "all archived profiles grade the alloy without modifying the substrate or vacuum"_test = [] {
@@ -23,9 +23,9 @@ namespace
                     gradient::exponential(0, -3_nm, 2_nm),
                     gradient::stepped(-3_nm, 2_nm) })
             {
-                simulation::RandomEngine rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
-                auto film{ setups::thin_film(0, 12_nm, 10_nm, 1_nm,
-                    lattice::Indices::unit_z(), profile).create_microstate(rng) };
+                simulation::RNG rng{ simulation::Seed{ 1,2,3,4,5,6,7,8 } };
+                auto film{ setup::thin_film(0, 12_nm, 10_nm, 1_nm,
+                    lattice::MillerIndices::unit_z(), profile).create_microstate(rng) };
                 const auto half_height{ film.geometry().shape().parameters().z().value() / 2 };
                 std::size_t lower{}, upper{}, lower_au{}, upper_au{};
                 for (auto const& site : film.sites())

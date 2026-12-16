@@ -2,21 +2,26 @@
 
 **Physical models and research workflows built on the Kinetalis framework.**
 
-The studies layer specifies the physics and scientific questions that the general-purpose core deliberately leaves open. A study defines elementary processes, kinetic laws, initial configurations, analysis protocols and campaigns. The applications select these definitions and execute them using the shared simulation libraries.
+The studies layer specifies the physics and scientific questions that the general-purpose core deliberately leaves open. A study defines a physical model, initial configurations, analysis protocols and campaigns. The applications select these definitions and execute them using shared lattice, simulation and analysis libraries.
 
-The reference study is [electrochemical dealloying](dealloying/README.md).
+| Study | Microstate | Algorithm | Physical models |
+| --- | --- | --- | --- |
+| [Dealloying](dealloying/README.md) | Elements | Kinetic Monte Carlo | Selective dissolution, surface diffusion and nanoporous morphology evolution |
+| [Catalysis](catalysis/README.md) | Molecules and atomic species | Kinetic Monte Carlo | Adsorption, surface reactions and desorption; ZGB, RuO₂(110) and PdO(101) |
+| [Magnetism](magnetism/README.md) | Spins | Metropolis Monte Carlo | Ising, XY and Heisenberg models, exchange, anisotropy, DMI and magnetic fields |
+
+Dealloying is the original research application; catalysis and magnetism provide additional physical models and reference workloads for the general framework. See each study's documentation for its assumptions and validation scope.
 
 ## Building a new study
 
 | Component | Responsibility |
 | --- | --- |
-| Processes | Define eligible atomic events, rejection conditions and occupancy changes. |
-| Kinetics | Classify environments and evaluate physical event rates. |
-| Configurations | Construct lattice geometry and specify seeded initial occupations. |
-| Setups | Combine a model and lattice generator with physical parameters. |
-| Analysis | Define scientific observables and stopping conditions. |
+| Processes and kinetics | Define eligible events and evaluate their rates for KMC. |
+| Hamiltonian and proposals | Define the energy and candidate moves for Metropolis sampling. |
+| Setups | Combine a physical model, lattice specification and seeded initializer. |
+| Analysis | Compose scientific observables and stopping conditions. |
 | Projects | Organize research-specific parameter scans, calibration and postprocessing. |
 
-For a working example, see [the dealloying model](dealloying/model.h). The [KMC library](../source/kmc/README.md) documents the process and rate-law interfaces; the [batch](../source/batch/README.md) and [output](../source/output/README.md) libraries provide reusable research infrastructure.
+For concrete implementations, see the [dealloying model](dealloying/model.h), [catalysis models](catalysis/README.md) and [magnetism model](magnetism/model.h). The [KMC](../source/kmc/README.md) and [Metropolis](../source/metropolis/README.md) libraries document their respective model interfaces; [simulation](../source/simulation/README.md) and [batch](../source/batch/README.md) provide reusable research infrastructure.
 
-A new study should keep generally useful numerical code in the core and system-specific physical assumptions in its own directory. The present scheduler targets one- and two-site events on a fixed lattice graph; new classes of physical systems may require extending these abstractions.
+Keep generally useful numerical code in the core and system-specific physical assumptions in the study. KMC supports one- and two-site events on a fixed lattice graph, while Metropolis supports symmetric proposals evaluated through local energy differences.

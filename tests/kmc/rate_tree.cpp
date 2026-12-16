@@ -16,8 +16,11 @@
 
 #include "kmc/rate_tree.h"
 
-static_assert(kmc::rate_tree::baseLevel <= kmc::rate_tree::maxHeight);
-static_assert(kmc::rate_tree::allocationBlockLevels > 0);
+static_assert(kmc::rate_tree::base_level <= kmc::rate_tree::max_height);
+static_assert(kmc::rate_tree::max_height == std::numeric_limits<lattice::Index>::digits - 1);
+static_assert(kmc::rate_tree::Branch<kmc::rate_tree::max_height>::span ==
+    (lattice::Index{1} << kmc::rate_tree::max_height));
+static_assert(kmc::rate_tree::allocation_block_levels > 0);
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -28,7 +31,7 @@ namespace
     using kmc::rate_tree::BlockUpdate;
     using kmc::rate_tree::Index;
 
-    constexpr auto block_size{ std::size_t{ 1 } << kmc::rate_tree::baseLevel };
+    constexpr auto block_size{ std::size_t{ 1 } << kmc::rate_tree::base_level };
 
     // Independent reference: store the block rates and reduce a complete binary tree
     // bottom-up. This preserves the production tree's summation order without using
@@ -77,17 +80,6 @@ namespace
     }
 
     ut::suite<"kmc.rate_tree"> rate_tree_tests = [] {
-        "memory accounting includes allocated branches only"_test = [] {
-            using namespace kmc::rate_tree;
-            auto small{ make_entry(block_size) };
-            ut::expect(small->memory_bytes() == sizeof(Entry<baseLevel>));
-
-            constexpr auto pointer_level{ baseLevel + allocationBlockLevels };
-            auto large{ make_entry(std::size_t{1} << pointer_level) };
-            ut::expect(large->memory_bytes() ==
-                sizeof(Entry<pointer_level>) + 2 * sizeof(Branch<pointer_level - 1>));
-        };
-
         "constructs empty and partially filled trees at boundary sizes"_test = [] {
             constexpr std::array site_counts{
                 0u, 1u, 15u, 16u, 17u, 31u, 32u, 33u, 63u, 64u, 65u,
@@ -270,11 +262,16 @@ namespace
         "endpoint residual never selects zero or unallocated blocks"_test = [] {
             auto tree{ kmc::rate_tree::make_entry(4097) };
             tree->update_rate(0, Rate{1.0});
+            for (auto invalid : {Rate{-1.0}, Rate{std::numeric_limits<double>::quiet_NaN()}})
+                ut::expect(ut::throws<std::domain_error>([&] { (void)tree->index(invalid); }));
             for (double draw : {0.0, std::nextafter(1.0, 0.0), 1.0})
             {
-                Rate residual{draw};
-                ut::expect(tree->index(residual) == 0u);
+                Rate residual{draw}, validated_residual{draw};
+                const auto selected{ tree->index(residual) };
+                ut::expect(selected == 0u);
                 ut::expect(residual < Rate{1.0});
+                ut::expect(tree->index_unchecked(validated_residual, tree->rate_sum()) == selected);
+                ut::expect(validated_residual == residual);
             }
             tree->update_rate(0, Rate{});
             tree->update_rate(4096, Rate{1e-200});

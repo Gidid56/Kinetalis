@@ -6,15 +6,16 @@ add_library(Kinetalis::core ALIAS kinetalis_core)
 target_sources(
     kinetalis_core
     PRIVATE
+        chemistry/species.cpp
         lattice/geometry.cpp
-
-        kmc/control.cpp
-
-        output/writer.cpp
-        output/diagnostics.cpp
+        lattice/topology.cpp
+        microstate/element/elements.cpp
+        microstate/molecule/molecules.cpp
+        microstate/spin/spins.cpp
+        microstate/xyz.cpp
+        simulation/rng.cpp
         utility/csv.cpp
-
-        "simulation/random_engine.cpp"
+        utility/process.cpp
 )
 
 target_include_directories(
@@ -30,6 +31,10 @@ target_link_libraries(
         Threads::Threads
 )
 
+if(WIN32)
+    target_link_libraries(kinetalis_core PRIVATE Psapi PowrProf)
+endif()
+
 kinetalis_target_defaults(kinetalis_core)
 include(KinetalisBuildInfo)
 kinetalis_embed_build_info(kinetalis_core)
@@ -43,6 +48,7 @@ target_sources(
         batch/statistics/aggregate.cpp
         batch/statistics/merge.cpp
         batch/terminal.cpp
+        batch/runner.cpp
 )
 
 target_link_libraries(
@@ -95,17 +101,21 @@ if(KINETALIS_BUILD_VIEWER)
     target_sources(
         kinetalis_viewer_runtime
         PRIVATE
-            viewer/bridge.cpp
             viewer/gui.cpp
-            viewer/trajectory.cpp
             viewer/viewer.cpp
+            viewer/microstate/atomic.cpp
+            viewer/microstate/molecular.cpp
+            viewer/microstate/spin.cpp
+            viewer/scientific/plots.cpp
+            viewer/rendering/spheres.cpp
+            viewer/rendering/arrows.cpp
+            viewer/rendering/cylinders.cpp
+            viewer/rendering/lines.cpp
+            viewer/rendering/sphere_shaders.cpp
 
-            viewer/scene/atoms.cpp
             viewer/scene/axes.cpp
             viewer/scene/camera.cpp
             viewer/scene/frame.cpp
-            viewer/scene/point.cpp
-            viewer/scene/shaders.cpp
 
             "${PROJECT_SOURCE_DIR}/resources/shaders/shader.frag"
             "${PROJECT_SOURCE_DIR}/resources/shaders/shader.vert"

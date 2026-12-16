@@ -1,112 +1,223 @@
 #pragma once
 #include "model.h"
+#include "simulation/types.h"
 
 #include <array>
 #include <cassert>
 #include <bit>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 #include <tuple>
 #include <type_traits>
 #include <vector>
 
 namespace kmc
 {
-    template <class Key, std::size_t N>
-    struct IndependentSlots
+    struct SlotSelection
     {
-        static constexpr auto slot_count{ N };
-        std::array<Key, N> keys{};
+        SlotId slot{};
+        RateClassKey key{};
+    };
 
-        Key key(SlotId slot) const noexcept { return keys[slot]; }
-        void set(SlotId slot, Key key) noexcept { keys[slot] = key; }
+    template <class Key_, std::size_t slots>
+    class IndependentSlots
+    {
+    public:
+        static constexpr auto slot_count{ slots };
+        static constexpr bool shares_class{ false };
+        bool operator==(IndependentSlots const&) const noexcept = default;
+        Key_ key(SlotId slot) const noexcept { return keys_[slot]; }
+        void set(SlotId slot, Key_ key) noexcept { keys_[slot] = key; }
+        void clear(SlotId slot) noexcept { keys_[slot] = {}; }
+
+        // Report signed population changes, not physical slot changes.
+        void population_changes(IndependentSlots const& next, auto&& change) const
+        {
+            for (SlotId slot{}; slot < slot_count; ++slot)
+            {
+                const auto old_key{ keys_[slot] }, new_key{ next.keys_[slot] };
+                if (old_key == new_key)
+                    continue;
+                if (old_key != Key_{})
+                    change(old_key, std::ptrdiff_t{ -1 });
+                if (new_key != Key_{})
+                    change(new_key, std::ptrdiff_t{ 1 });
+            }
+        }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
             Rate total{};
-            for (auto key : keys)
-                if (key != Key{})
+            for (auto key : keys_)
+                if (key != Key_{})
                     total += classes[key].rate;
             return total;
         }
+
+        // Scan positive intervals in logical slot order, preserving subtraction
+        // order and the last positive interval for rounding at the endpoint.
+        bool select(Rate& residual, std::vector<KineticClass> const& classes,
+            SlotId offset, SlotSelection& last) const
+        {
+            for (SlotId slot{}; slot < slot_count; ++slot)
+            {
+                const auto key{ keys_[slot] };
+                if (key == Key_{})
+                    continue;
+                const auto rate{ classes[key].rate };
+                if (rate <= Rate{})
+                    continue;
+                last = { offset + slot, key };
+                if (residual < rate)
+                    return true;
+                residual = (residual - rate).template as<Rate>();
+            }
+            return false;
+        }
+
+    private:
+        std::array<Key_, slot_count> keys_{};
     };
 
     // All eligible slots share one class. The mask identifies those slots.
-    // Build a fresh record when reclassifying a process.
-    template <class Key, std::size_t N>
-    struct SharedSlots
+    // Rebuild if the shared class may change; individual bits can be updated
+    // when the source class is unchanged.
+    template <class Key_, std::size_t slots>
+    class SharedSlots
     {
-        static constexpr auto slot_count{ N };
-        static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key>::digits) };
-        static constexpr auto words{ (N + bits - 1) / bits };
+    public:
+        static constexpr auto slot_count{ slots };
+        static constexpr bool shares_class{ true };
+        bool operator==(SharedSlots const&) const noexcept = default;
+        static constexpr auto bits{ static_cast<std::size_t>(std::numeric_limits<Key_>::digits) };
+        static constexpr auto words{ (slot_count + bits - 1) / bits };
 
-        Key class_key{};
-        std::array<Key, words> masks{};
-
-        Key key(SlotId slot) const noexcept
+        Key_ key(SlotId slot) const noexcept
         {
-            return (masks[slot / bits] & bit(slot)) != 0 ? class_key : Key{};
+            return (masks_[slot / bits] & bit(slot)) != 0 ? class_key_ : Key_{};
         }
 
-        void set(SlotId slot, Key key) noexcept
+        void set(SlotId slot, Key_ key) noexcept
         {
-            if (key == Key{})
+            if (key == Key_{})
                 return;
 
-            assert(class_key == Key{} or class_key == key);
-            class_key = key;
-            masks[slot / bits] |= bit(slot);
+            assert(class_key_ == Key_{} or class_key_ == key);
+            class_key_ = key;
+            masks_[slot / bits] |= bit(slot);
+        }
+
+        void clear(SlotId slot) noexcept
+        {
+            masks_[slot / bits] &= static_cast<Key_>(~bit(slot));
+            for (auto mask : masks_)
+                if (mask != Key_{})
+                    return;
+            class_key_ = {};
+        }
+
+        void population_changes(SharedSlots const& next, auto&& change) const
+        {
+            if (class_key_ == next.class_key_)
+            {
+                if (masks_ == next.masks_)
+                    return;
+                const auto delta{static_cast<std::ptrdiff_t>(next.population()) -
+                    static_cast<std::ptrdiff_t>(population())};
+                if (delta != 0)
+                    change(class_key_, delta);
+            }
+            else
+            {
+                if (class_key_ != Key_{})
+                    change(class_key_, -static_cast<std::ptrdiff_t>(population()));
+                if (next.class_key_ != Key_{})
+                    change(next.class_key_, static_cast<std::ptrdiff_t>(next.population()));
+            }
         }
 
         Rate rate(std::vector<KineticClass> const& classes) const
         {
-            if (class_key == Key{})
+            if (class_key_ == Key_{})
                 return {};
+            return classes[class_key_].rate * population();
+        }
 
-            std::size_t count{};
-            for (auto mask : masks)
-                count += static_cast<std::size_t>(std::popcount(mask));
+        bool select(Rate& residual, std::vector<KineticClass> const& classes,
+            SlotId offset, SlotSelection& last) const
+        {
+            if (class_key_ == Key_{})
+                return false;
+            const auto rate{ classes[class_key_].rate };
+            if (rate <= Rate{})
+                return false;
 
-            return classes[class_key].rate * count;
+            // Visit only set bits, in the same order as the logical slot scan.
+            for (auto mask : masks_)
+            {
+                while (mask != Key_{})
+                {
+                    last = { offset + static_cast<SlotId>(std::countr_zero(mask)), class_key_ };
+                    if (residual < rate)
+                        return true;
+                    residual = (residual - rate).template as<Rate>();
+                    mask &= static_cast<Key_>(mask - 1);
+                }
+                offset += bits;
+            }
+            return false;
         }
 
     private:
-        static constexpr Key bit(SlotId slot) noexcept
+        Key_ class_key_{};
+        std::array<Key_, words> masks_{};
+
+        std::size_t population() const noexcept
         {
-            return static_cast<Key>(Key{ 1 } << (slot % bits));
+            std::size_t count{};
+            for (auto mask : masks_)
+                count += static_cast<std::size_t>(std::popcount(mask));
+            return count;
+        }
+
+        static constexpr Key_ bit(SlotId slot) noexcept
+        {
+            return static_cast<Key_>(Key_{ 1 } << (slot % bits));
         }
     };
 
-    template <class ModelT, class ProcessesT = typename ModelT::ProcessesType>
+    template <class Model_, simulation::Policy policy_ = simulation::Policy::performance,
+        class Processes_ = typename Model_::Processes>
     class SlotStorage;
 
     // One vector of typed site records per process, plus optional cached site rates.
-    template <class ModelT, class... Ps>
-    class SlotStorage<ModelT, Processes<Ps...>>
+    template <class Model_, simulation::Policy policy_, class... ProcessesPack_>
+    class SlotStorage<Model_, policy_, Processes<ProcessesPack_...>>
     {
-        using Key = typename ModelT::KineticsType::SlotKey;
+        using Key = typename Model_::Kinetics::SlotKey;
 
-        template <class P>
-        using Independent = IndependentSlots<Key, P::slot_count>;
+        template <class Process_>
+        using Independent = IndependentSlots<Key, Process_::slot_count>;
 
-        template <class P>
-        using Shared = SharedSlots<Key, P::slot_count>;
+        template <class Process_>
+        using Shared = SharedSlots<Key, Process_::slot_count>;
 
-        template <class P>
+        template <class Process_>
         using Record = std::conditional_t<
-            ModelT::KineticsType::classification == Classification::source and
-                (sizeof(Shared<P>) < sizeof(Independent<P>)),
-            Shared<P>, Independent<P>>;
+            Model_::Kinetics::classification == Classification::source and
+                (sizeof(Shared<Process_>) < sizeof(Independent<Process_>)),
+            Shared<Process_>, Independent<Process_>>;
 
-        template <class P>
+        template <class Process_>
         struct ProcessStorage
         {
-            std::vector<Record<P>> sites;
+            std::vector<Record<Process_>> sites;
         };
 
     public:
-        static constexpr std::size_t bytes_per_site{ (sizeof(Record<Ps>) + ... + std::size_t{}) };
-        static constexpr bool caches_site_rates{ ModelT::cache_site_rates };
+        static constexpr std::size_t bytes_per_site{ (sizeof(Record<ProcessesPack_>) + ... + std::size_t{}) };
+        static constexpr bool caches_site_rates{ policy_ == simulation::Policy::performance };
         static constexpr std::size_t site_rate_cache_bytes_per_site{ caches_site_rates ? sizeof(Rate) : 0 };
 
         void resize(std::size_t site_count)
@@ -116,20 +227,10 @@ namespace kmc
                 site_rates_.resize(site_count);
         }
 
-        std::size_t dynamic_memory_bytes() const noexcept
-        {
-            return site_rates_.capacity() * sizeof(Rate) +
-                std::apply([](auto const&... storage) {
-                    return ((storage.sites.capacity() *
-                        sizeof(typename std::remove_cvref_t<decltype(storage.sites)>::value_type)) +
-                        ... + std::size_t{});
-                }, processes_);
-        }
-
-        template <class P>
+        template <class Process_>
         auto& get(this auto& self, lattice::Index index) noexcept
         {
-            return std::get<ProcessStorage<P>>(self.processes_).sites[index];
+            return std::get<ProcessStorage<Process_>>(self.processes_).sites[index];
         }
 
         Rate rate(lattice::Index index, std::vector<KineticClass> const& classes) const
@@ -144,28 +245,44 @@ namespace kmc
         Rate refresh_rate(lattice::Index index, std::vector<KineticClass> const& classes)
         {
             const auto rate{ calculate_rate(index, classes) };
+            cache_rate(index, rate);
+            return rate;
+        }
+
+        void cache_rate(lattice::Index index, Rate rate)
+        {
             if constexpr (caches_site_rates)
                 site_rates_[index] = rate;
-            return rate;
+        }
+
+        SlotSelection select(lattice::Index index, Rate residual,
+            std::vector<KineticClass> const& classes) const
+        {
+            SlotSelection last{};
+            SlotId offset{};
+            auto scan = [&](auto const& record) {
+                if (record.select(residual, classes, offset, last))
+                    return true;
+                offset += std::remove_cvref_t<decltype(record)>::slot_count;
+                return false;
+            };
+
+            std::apply([&](auto const&... storage) {
+                return (scan(storage.sites[index]) or ...);
+            }, processes_);
+
+            if (last.key == RateClassKey{})
+                throw std::logic_error{"Selected site contains no positive event rates."};
+            return last;
         }
 
         // Decode the global logical slot in process order, not physical offsets.
         RateClassKey key(lattice::Index index, SlotId slot) const noexcept
         {
             RateClassKey result{};
-            auto read = [&](auto const& storage) {
-                using SiteRecord = typename std::remove_cvref_t<decltype(storage.sites)>::value_type;
-                if (slot < SiteRecord::slot_count)
-                {
-                    result = storage.sites[index].key(slot);
-                    return true;
-                }
-                slot -= SiteRecord::slot_count;
-                return false;
-            };
-            [[maybe_unused]] const bool found{ std::apply(
-                [&](auto const&... storage) { return (read(storage) or ...); }, processes_) };
-            assert(found);
+            Processes<ProcessesPack_...>::visit_slot(slot, [&](auto process, SlotId local, ProcessId) {
+                result = std::get<decltype(process)::value>(processes_).sites[index].key(local);
+            });
             return result;
         }
 
@@ -179,7 +296,7 @@ namespace kmc
             return total;
         }
 
-        std::tuple<ProcessStorage<Ps>...> processes_;
+        std::tuple<ProcessStorage<ProcessesPack_>...> processes_;
         Rates site_rates_;
     };
 }

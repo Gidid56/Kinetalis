@@ -1,53 +1,67 @@
 #pragma once
 #include <optional>
+#include <array>
 #include <string_view>
 #include "kmc/event.h"
-#include "output/writer.h"
+#include "kmc/observer.h"
+#include <filesystem>
+#include "dealloying/types.h"
 #include "dealloying/model.h"
-#include "utility/enums.h"
+#include "fluxes.h"
 
-namespace studies::dealloying::analysis { class EventFlux; }
-
-class studies::dealloying::analysis::EventFlux : public output::Writer
+class study::dealloying::analysis::EventFlux : public kmc::Observer<Simulation>
 {
 public:
-    using ModelType = Model;
-    struct FluxData
+
+    using Model = dealloying::Model;
+    using FluxData = Flux;
+    using Data = Fluxes::Data;
+
+    explicit EventFlux(std::filesystem::path const& root = {}) : root_{ root } {}
+
+    using kmc::Observer<Simulation>::set;
+    auto& set(Event event) { fluxes_.set(event); return *this; }
+    auto& set_root_path(std::filesystem::path const& root) { root_ = root; return *this; }
+
+    bool requires_class_counts(kmc::ProcessId id) const override
     {
-        physics::SignedNumber integral{}; // Integrated expected event count.
-        std::optional<kmc::Rate> value;
-        kmc::Rate maximum{};
-    };
-
-    using Data = enums::array<Event, FluxData>;
-
-    using Writer::Writer;
-
-    Subscription subscriptions() const override
-    {
-        return Writer::subscriptions() | Subscription::selected;
+        return fluxes_.tracks(Model::Processes::categories()[id - 1]);
     }
 
-    void observe_selected(kmc::event::Record const&) override;
+    bool observes_processed() const override { return true; }
 
-    void capture_init(kmc::Simulation const&) override;
-    void capture_snapshot(kmc::Simulation const&) override;
+    void observe_processed(kmc::event::Record const&) override;
 
-    void write_init(kmc::Simulation const&) override;
-    void write_snapshot(kmc::Simulation const&) override;
+    template <Event selected>
+    void update() { fluxes_.update<selected>(); }
+
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
 
     std::optional<double> relative_flux(Event event) const;
 
-    auto& last_data() const { return data_; }
+    auto& last_data() const { return fluxes_.data(); }
+
+    void describe(simulation::Observables& out) const override
+    {
+        auto& plot = out.history("Event fluxes", "Rate", "Hz");
+        plot.log_x = true;
+        plot.log_y = true;
+        for (auto event : magic_enum::enum_values<Event>())
+            if (fluxes_.tracks(event))
+                plot.curves.push_back({std::string{ magic_enum::enum_name(event) }, {},
+                { fluxes_[event].value ? fluxes_[event].value->value() : std::numeric_limits<double>::quiet_NaN() }});
+    }
+
 
 private:
-    bool requires_class_counts() const override { return true; }
-
     std::string_view name() const override { return "event_flux"; }
+    std::string settings() const override
+    {
+        const auto event{ fluxes_.selected() };
+        return std::format("event = {}\n", event == Event::none ? "all" : magic_enum::enum_name(event));
+    }
 
-    kmc::Simulation const* simulation_{};
-    physics::quantity::Time last_time_{};
-    physics::quantity::TimeDifference residence_time_{};
-
-    Data data_{};
+    Fluxes fluxes_;
+    std::filesystem::path root_;
 };

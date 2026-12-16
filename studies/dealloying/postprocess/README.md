@@ -7,7 +7,7 @@ The outcome helpers merge setup-level condition tables and summarize contributin
 ~~~cpp
 #include "dealloying/postprocess/outcomes.h"
 
-using namespace studies::dealloying::postprocess;
+using namespace study::dealloying::postprocess;
 summarize_regimes("results/my-campaign");
 ~~~
 

@@ -15,14 +15,18 @@
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
 
+static_assert(min(math::Vector{1, 5, -2}, math::Vector{3, 2, -2}) == math::Vector{1, 2, -2});
+static_assert(max(math::Vector{1, 5, -2}, math::Vector{3, 2, -2}) == math::Vector{3, 5, -2});
+static_assert(min(math::Vector{1., 5., -2.}, math::Vector{0., 8., -3.}) == math::Vector{0., 5., -3.});
+
 namespace
 {
     using namespace math;
 
-    template <std::size_t N, typename Actual, typename Expected>
+    template <std::size_t N, typename Actual_, typename Expected_>
     void expect_vector_equal(
-        Vector<N, Actual> const& actual,
-        Vector<N, Expected> const& expected,
+        Vector<N, Actual_> const& actual,
+        Vector<N, Expected_> const& expected,
         std::string_view context)
     {
         for (std::size_t i{}; i < N; ++i)
@@ -145,6 +149,22 @@ namespace
             vector.data()[0] = 9;
             ut::expect(ut::that % vector.x() == 9)
                 << "mutating data() should mutate the vector";
+        };
+
+        "Cartesian ranges traverse half-open integer boxes lazily"_test = [] {
+            constexpr Vector<3, int> upper{2, 1, 2};
+            constexpr Vector<3, int> lower{-1, 0, 0};
+            const std::array expected{
+                Vector{-1, 0, 0}, Vector{0, 0, 0}, Vector{1, 0, 0},
+                Vector{-1, 0, 1}, Vector{0, 0, 1}, Vector{1, 0, 1}
+            };
+            const std::array reverse{
+                Vector{-1, 0, 0}, Vector{-1, 0, 1}, Vector{0, 0, 0},
+                Vector{0, 0, 1}, Vector{1, 0, 0}, Vector{1, 0, 1}
+            };
+            ut::expect(std::ranges::equal(upper.cartesian_range(lower), expected));
+            ut::expect(std::ranges::equal(upper.cartesian_range<false>(lower), reverse));
+            ut::expect(std::ranges::empty(Vector{2, 0, 2}.cartesian_range()));
         };
 
         "reductions produce familiar sums products means and extrema"_test = [] {

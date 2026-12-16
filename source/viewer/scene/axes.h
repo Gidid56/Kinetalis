@@ -1,15 +1,15 @@
 #pragma once
-#include "viewer/core.h"
+#include "viewer/rendering/arrows.h"
 
 class viewer::scene::Axes
 {
 public:
-    explicit Axes();
+    explicit Axes(lattice::Shape const&);
 
     void draw(Camera3D&);
 
 private:
-    Magnum::Matrix4 transformation_;
-    FlatGL3D shader_{};
-    Mesh mesh_;
+    static float length(lattice::Shape const&);
+    rendering::ArrowStyle style_;
+    rendering::Arrows arrows_;
 };

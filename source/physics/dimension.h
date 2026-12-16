@@ -133,21 +133,21 @@ namespace physics
         using Angle = Dimensions<0, 0, 0, 0, 0, 0, 0, 1>;
     }
 
-    template <typename T>
-    concept IsDimension = requires { typename std::remove_cvref_t<T>::dimension_type; };
+    template <typename Dimension_>
+    concept IsDimension = requires { typename std::remove_cvref_t<Dimension_>::dimension_type; };
 
-    template <typename T>
+    template <typename Dimension_>
     concept IsDimensionless =
-        IsDimension<T> and std::same_as<std::remove_cvref_t<T>, Dimensionless>;
+        IsDimension<Dimension_> and std::same_as<std::remove_cvref_t<Dimension_>, Dimensionless>;
 
-    template <auto root, typename T>
-    concept IsRootable = IsDimension<T> and T::template is_multiple<root>() and root > 0;
+    template <auto root, typename Dimension_>
+    concept IsRootable = IsDimension<Dimension_> and Dimension_::template is_multiple<root>() and root > 0;
 
     namespace dimension
     {
-        template <typename D1, typename D2>
-        concept Same = IsDimension<D1> and IsDimension<D2> and
-                       std::same_as<std::remove_cvref_t<D1>, std::remove_cvref_t<D2>>;
+        template <typename First_, typename Second_>
+        concept IsSame = IsDimension<First_> and IsDimension<Second_> and
+                       std::same_as<std::remove_cvref_t<First_>, std::remove_cvref_t<Second_>>;
 
         namespace detail
         {
@@ -169,18 +169,18 @@ namespace physics
             };
         }
 
-        template <IsDimension D>
-        using SI_type = typename detail::SIDimensions<std::remove_cvref_t<D>>::type;
+        template <IsDimension Dimension_>
+        using SI_type = typename detail::SIDimensions<std::remove_cvref_t<Dimension_>>::type;
 
-        template <typename D1, typename D2>
-        concept SameSI =
-            IsDimension<D1> and IsDimension<D2> and std::same_as<SI_type<D1>, SI_type<D2>>;
+        template <typename First_, typename Second_>
+        concept IsSameSI =
+            IsDimension<First_> and IsDimension<Second_> and std::same_as<SI_type<First_>, SI_type<Second_>>;
 
-        template <typename D1, typename D2>
-        concept Equivalent = Same<D1, D2> or (config::allow_angle_decay and SameSI<D1, D2>);
+        template <typename First_, typename Second_>
+        concept IsEquivalent = IsSame<First_, Second_> or (config::allow_angle_decay and IsSameSI<First_, Second_>);
 
-        template <typename From, typename To>
-        concept Convertible = Same<From, To> or (config::allow_angle_decay and SameSI<From, To> and
-                                                    std::remove_cvref_t<To>::angle_exponent == 0);
+        template <typename From_, typename To_>
+        concept IsConvertible = IsSame<From_, To_> or (config::allow_angle_decay and IsSameSI<From_, To_> and
+                                                    std::remove_cvref_t<To_>::angle_exponent == 0);
     }
 }

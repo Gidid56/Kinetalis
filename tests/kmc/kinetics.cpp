@@ -1,5 +1,6 @@
 #include "kmc/kinetics.h"
-#include "kmc/process.h"
+#include "kmc/class_populations.h"
+#include "kmc/processes.h"
 #include <boost/ut.hpp>
 #include <algorithm>
 #include <array>
@@ -28,18 +29,14 @@ namespace
 
     struct Probe
     {
+        static constexpr auto slot_layout{ SlotLayout::site };
         static constexpr std::size_t slot_count{ 2 };
         static constexpr std::string_view name{ "probe" };
 
-        event::Location location(lattice::Index source, SlotId, ProbeState const&) const
-        {
-            return event::Location{ source };
-        }
-
         bool is_candidate(lattice::Index) const { return true; }
-        void execute(event::Location const& location, ProbeState& state) const
+        void execute(std::span<lattice::Neighborhood const> sites, ProbeState& state) const
         {
-            state.changed = location.source();
+            state.changed = sites[0].index();
         }
         std::string settings() const { return {}; }
     };
@@ -54,20 +51,58 @@ namespace
     static_assert(Processes<Probe, SecondProbe>::compatible<ProbeState>);
 
     ut::suite<"kmc.kinetics"> tests = [] {
+        "class populations retain only net changes and reset subscriptions"_test = [] {
+            ClassPopulations<2> populations;
+            populations.resize(3);
+            ut::expect(populations.configure({ false, true, false }));
+            ut::expect(populations.enabled(1) and not populations.enabled(2));
+            populations.count(1);
+            populations.count(1);
+            populations.count(2);
+
+            populations.begin_event();
+            populations.update(1, -1);
+            populations.update(2, 2);
+            populations.update(1, 1);
+            populations.resize(4);
+            populations.update(3, 1);
+            populations.finish_event();
+
+            ut::expect(populations.counts() == std::vector<std::size_t>{ 0, 2, 3, 1 });
+            ut::expect(populations.changes() == RateClassKeys{ 2, 3 });
+
+            populations.begin_event();
+            populations.update(1, -1);
+            populations.finish_event();
+            ut::expect(populations.changes() == RateClassKeys{ 1 });
+            ut::expect(not populations.configure({ false, true, false }));
+            ut::expect(populations.counts()[1] == 1u);
+            ut::expect(populations.configure({ false, false, true }));
+            ut::expect(populations.counts() == std::vector<std::size_t>{ 0, 0, 0, 0 });
+            ut::expect(populations.changes().empty());
+        };
+
+
         "process IDs are independent of slot offsets and event locations use indices"_test = [] {
             Processes<Probe, SecondProbe> processes;
             ProbeState state;
             constexpr lattice::Index source{ 7 };
 
-            auto first{ processes.make_record(0, source, state, 1) };
-            auto second_slot{ processes.make_record(1, source, state, 1) };
-            auto other{ processes.make_record(2, source, state, 2) };
-            ut::expect(first.process == ProcessId{1});
-            ut::expect(second_slot.process == first.process);
-            ut::expect(other.process == ProcessId{2});
-            ut::expect(other.location().source() == source);
-            ut::expect(other.sites().size() == 1u);
-            processes.execute(2, other.location(), state);
+            const lattice::Neighborhood neighbors{ source, {} };
+            const std::array sites{ neighbors };
+            std::size_t visits{};
+            for (SlotId slot{}; slot < processes.slot_count; ++slot)
+                processes.visit(slot, [&](auto const& process, SlotId local, ProcessId id) {
+                    ++visits;
+                    const auto record{ kmc::make_record(process, local, id, neighbors, state,
+                        slot < 2 ? RateClassKey{1} : RateClassKey{2}) };
+                    ut::expect(record.process == (slot < 2 ? ProcessId{1} : ProcessId{2}));
+                    ut::expect(record.location().source() == source);
+                    ut::expect(record.sites().size() == 1u);
+                    if (slot == 2)
+                        process.execute(sites, state);
+                });
+            ut::expect(visits == processes.slot_count);
             ut::expect(state.changed == source);
         };
 

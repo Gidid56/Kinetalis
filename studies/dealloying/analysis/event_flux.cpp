@@ -8,101 +8,50 @@
 using namespace utility;
 using enum file::Type;
 
-using namespace studies::dealloying::analysis;
-using studies::dealloying::Event;
+using namespace study::dealloying::analysis;
+using study::dealloying::Event;
 
-void EventFlux::capture_init(kmc::Simulation const& simulation)
+void EventFlux::initialize(Simulation const& simulation)
 {
-    simulation_ = &simulation;
-    last_time_ = simulation.time();
-    residence_time_ = {};
-    data_ = {};
-}
+    fluxes_.initialize(simulation);
 
-void EventFlux::observe_selected(kmc::event::Record const&)
-{
-    auto const& simulation{ *simulation_ };
-    auto const time_delta{ simulation.time() - last_time_ };
-
-    last_time_ = simulation.time();
-    residence_time_ += time_delta;
-
-    auto const& classes{ simulation.kinetics().kinetic_classes() };
-    auto const& counts{ simulation.class_counts() };
-    for (std::size_t key{ 1 }; key < classes.size(); ++key)
-    {
-        auto const& kinetic_class{ classes[key] };
-        if (counts[key] != 0 and kinetic_class.is_initialized())
-            data_[Model::ProcessesType::categories().at(kinetic_class.process - 1)].integral +=
-                counts[key] * kinetic_class.rate * time_delta;
-    }
-}
-
-void EventFlux::capture_snapshot(kmc::Simulation const&)
-{
-    for (auto& flux : data_)
-        flux.value.reset();
-
-    if (residence_time_ <= physics::quantity::TimeDifference{})
+    if (root_.empty())
         return;
+    std::string header{ "key:step,time/s" };
 
     for (auto event : magic_enum::enum_values<Event>())
-    {
-        if (event == Event::none)
-            continue;
-
-        auto& flux{ data_[event] };
-        flux.value = (flux.integral / residence_time_).as<kmc::Rate>();
-        flux.maximum = std::max(flux.maximum, *flux.value);
-        flux.integral = {};
-    }
-
-    residence_time_ = {};
-}
-
-std::optional<double> EventFlux::relative_flux(Event event) const
-{
-    if (event == Event::none or not magic_enum::enum_contains(event))
-        return std::nullopt;
-
-    auto const& flux{ data_[event] };
-
-    if (not flux.value or flux.maximum <= kmc::Rate{})
-        return std::nullopt;
-
-    return (*flux.value / flux.maximum).value();
-}
-
-void EventFlux::write_init(kmc::Simulation const&)
-{
-    std::string header{ Writer::default_header };
-
-    for (auto event : magic_enum::enum_values<Event>())
-        if (event != Event::none)
+        if (fluxes_.tracks(event))
             std::format_to(
                 std::back_inserter(header),
-                ",{}_flux/Hz,{}_relative_flux",
-                magic_enum::enum_name(event),
-                magic_enum::enum_name(event));
+                ",{0}_flux/Hz,{0}_relative_flux", event);
 
     header += '\n';
 
-    file::write<csv>(writer_path(), header);
+    file::write<csv>((root_ / name()), header);
 }
 
-void EventFlux::write_snapshot(kmc::Simulation const& simulation)
+void EventFlux::observe_processed(kmc::event::Record const&)
 {
-    if (not data_[Event::diffusion].value)
+    fluxes_.update();
+}
+
+void EventFlux::snapshot(Simulation const& simulation)
+{
+    fluxes_.snapshot();
+
+    if (root_.empty())
+        return;
+    if (std::ranges::none_of(fluxes_.data(), [](auto const& flux) { return flux.value.has_value(); }))
         return;
 
     std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
 
     for (auto event : magic_enum::enum_values<Event>())
     {
-        if (event == Event::none)
+        if (not fluxes_.tracks(event))
             continue;
 
-        auto const& flux{ data_[event] };
+        auto const& flux{ fluxes_[event] };
         auto const relative{ relative_flux(event) };
 
         std::format_to(
@@ -114,5 +63,14 @@ void EventFlux::write_snapshot(kmc::Simulation const& simulation)
 
     text += '\n';
 
-    file::append<csv>(writer_path(), text);
+    file::append<csv>((root_ / name()), text);
 }
+
+std::optional<double> EventFlux::relative_flux(Event event) const
+{
+    if (event == Event::none or not magic_enum::enum_contains(event))
+        return std::nullopt;
+
+    return fluxes_[event].relative();
+}
+

@@ -3,54 +3,39 @@
 Prioritize productive research use, verification and measured performance improvements.
 Versions before 1.0 are development milestones, not fixed release dates.
 
-## 0.7.1 — Architectural consolidation
+## 0.8.0 — Architecture and model expansion
 
-- [x] Separate immutable lattice geometry from mutable physical state and share geometry across independent samples.
-- [x] Introduce model-defined processes, kinetic classification and microstate environments; separate physical descriptors from scheduler bookkeeping.
-- [x] Adapt setup, analysis, output and viewer interfaces to the separated architecture.
-- [x] Reduce retained memory through compact topology and site storage, compact event slots, optional site-rate caching and optional geometry data.
-- [ ] Complete production validation and regression testing; resolve remaining correctness, numerical and build issues.
-- [ ] Verify memory accounting and sharing on parallel production workloads, including the current critical-potential validation.
-- [ ] Audit index and offset limits and construction peaks; demonstrate construction, initialization and KMC execution close to the 32-bit site-index limit (target: four billion sites, four independent replicates).
-- [ ] Document the current implementation and tag v0.7.1 as a reproducible reference revision.
+- [x] Separate immutable lattice geometry, mutable physical microstates, simulation algorithms and model-specific physics; share geometry across independent samples.
+- [x] Introduce compact event slots, model-defined processes and kinetic classes, optional site-rate caching and optional geometry data retention.
+- [x] Separate shared simulation infrastructure, setup, analysis sessions, stopping criteria and batch execution from KMC; remove the output inheritance hierarchy.
+- [x] Introduce generic viewer sessions, physical and scientific visualization, snapshot publication, state synchronization and bounded replay.
+- [x] Implement spin microstates, classical magnetic Hamiltonians and Metropolis Monte Carlo, including attempt-based equilibrium sampling and spin visualization.
+- [x] Implement molecular species, adsorption-site microstates and representative catalysis models (adsorption, lateral interactions, ZGB, RuO2 and PdO).
+- [x] Construct topology from shared linear neighbor-offset stencils and compact per-site stencil identifiers, including oriented cubic supercells, multibasis cells, periodic wrapping and fractional open boundaries.
+- [x] Retain Cartesian positions, basis indices and bond directions only when requested by the model, initializer, analysis plan or viewer; share immutable geometry across independent samples.
+- [x] Simplify process composition, resolved-neighborhood execution and observer composition while preserving local updates and compact storage.
+- [x] Record the final [reference benchmark](apps/benchmark/RESULTS.md) and consolidate release documentation and version metadata.
+- [ ] Confirm release CI and tag v0.8.0 as a development milestone.
 
-**Goal:** A verified architectural and scalability baseline. Current storage choices are provisional, not final performance defaults.
+**Goal:** Demonstrate a common framework across physical microstates, models and simulation algorithms.
 
-## 0.7.2 — Simulation infrastructure, performance and API stabilization
+## 0.8.1 — API consolidation and physical verification
 
-- [ ] Run the [comparative performance tests](apps/benchmark/PLAN.md) on the tagged baseline and candidate implementations. Measure individual changes before testing combined configurations.
-- [ ] Select throughput-oriented defaults and a memory-efficiency configuration from the measurements; preserve independent control where useful. Keep geometry data retention separate from computational storage policy.
-- [ ] Separate general simulation infrastructure from KMC-specific functionality, including setup, microstate access, analysis sessions, observers and stopping criteria. Generalize batch, output and viewer integration without imposing KMC-specific event or physical-time semantics on other algorithms.
-- [ ] Introduce an observer-driven visualization interface: discover observable data and presentation metadata from the analysis plan, without dependencies on the viewer or ImPlot. Provide reusable scalar displays, line and bar plots with physical units, independent sampling coordinates, and synchronized data transfer to the rendering thread.
-- [ ] Distinguish attempted and accepted moves where required for equilibrium sampling; preserve existing KMC behavior. Introduce a provisional Metropolis implementation if useful for validating the shared interfaces.
-- [ ] Perform a final, focused API review across lattice, microstate, KMC, setup, analysis, output, batch, viewer and foundational libraries. Define public interfaces and model-extension contracts separately from replaceable implementation details.
-- [ ] Strengthen end-to-end and independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay restoration, seed provenance and geometry sharing.
-- [ ] Calibrate numerical tolerances against independent geometric references: coordinate transformations, topology, plane grouping, monolayer selection, curved boundaries and GTC geometry across representative scales, orientations and builds.
-- [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows.
+- [ ] Define public extension contracts and review interfaces across lattice, microstate, simulation, KMC, Metropolis, analysis, batch, viewer and foundational libraries.
+- [ ] Generalize elementary reaction and Hamiltonian composition where concrete models justify it; keep implementation details replaceable.
+- [ ] Resolve KMC classification scope at compile time for each process–kinetics combination, rather than globally for the kinetic model. Support mixed source- and location-classified processes in one model; select shared-key or independent slot records accordingly, and dispatch classification and partial invalidation consistently. Validate source-classification compatibility for packed transformations, preserve existing defaults and verify event rates, class populations, memory and throughput against the reference scheduler.
+- [ ] Strengthen independent reference-scheduler checks for event eligibility, local updates, rate sums and class populations; verify replay, seed provenance and geometry sharing.
+- [ ] Validate equilibrium spin sampling against analytical or exactly enumerated systems and add representative magnetic ensemble studies.
+- [ ] Extend equilibrium analysis with reusable moments, distributions, autocorrelation, uncertainty and derived heat capacity and susceptibility after defining production sampling.
+- [ ] Validate adsorption and catalysis against analytical or published reference results, including matched ZGB and oxide reaction protocols, topology and physical parameters.
+- [ ] Benchmark matched workloads against kmos on the same hardware; record time per accepted event, rejection fractions, lattice size, memory use and local update costs.
+- [ ] Compare KMC performance against tagged baselines; select measured throughput and memory-efficiency defaults while keeping geometry retention independent of computational storage policy.
+- [ ] Audit study-specific geometry-data requirements and direct setup usage; extend independent topology checks for oriented cells, open and periodic boundaries, and stored bond directions.
+- [ ] Verify production memory use and geometry sharing; audit index and offset limits, construction time and peak memory (target: four billion sites, four independent replicates).
+- [ ] Calibrate numerical tolerances against independent geometric references, including coordinate transformations, topology, plane grouping, monolayers, curved boundaries and GTC geometry.
+- [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows; validate viewer rendering, picking, slicing, replay, synchronization and overhead.
 
-**Goal:** Algorithm-independent simulation infrastructure, an intentionally stable public API and evidence-based computational defaults. Subsequent development should be primarily additive; internal optimization remains possible without changing public interfaces.
-
-## 0.8.0 — Spin systems and Metropolis Monte Carlo
-
-- [ ] Implement spin microstates and representative magnetic models.
-- [ ] Complete the generic Metropolis implementation and integrate it with shared simulation, analysis, output and batch infrastructure.
-- [ ] Extend the viewer to render and inspect spin configurations and display magnetic observables.
-- [ ] Validate equilibrium sampling against analytical or exactly enumerated reference systems; include representative magnetic ensemble studies and regression tests.
-- [ ] Document the new models and their use of the common framework.
-
-**Goal:** Demonstrate extensibility across physical microstates and simulation algorithms.
-
-## 0.8.1 and later — Molecular systems and independent KMC validation
-
-- [ ] Implement a minimal lattice-gas model with known equilibrium or kinetic reference results.
-- [ ] Extend chemical species and occupation representations to molecules and adsorbates (e.g. CO, O₂, O), including distinct adsorption sites and multi-site occupations where required.
-- [ ] Generalize elementary reactions as needed for adsorption, desorption, dissociative adsorption, surface reactions and molecular diffusion. Review event size and dependency footprints using concrete models rather than speculative abstractions.
-- [ ] Implement and validate a published kmos example, preferably ZGB CO oxidation, matching the reaction protocol, topology and physical parameters. Consider RuO₂(110) CO oxidation as a second, more demanding example.
-- [ ] Reproduce representative published observables and statistical behavior; exact random trajectories need not match between independent engines.
-- [ ] Benchmark matched workloads against kmos on the same hardware. Record time per accepted event, rejection fractions, lattice size, memory use and local update costs. Include different event densities and descriptor complexities; evaluate alternative event storage only if measurements justify it.
-- [ ] Document the new studies, add regression tests and integrate representative workloads into the benchmark application.
-
-**Goal:** Extend KMC to more complex physical systems and establish independent evidence of numerical correctness, physical validity and computational performance.
+**Goal:** Establish evidence of numerical correctness, physical validity, computational performance and a stable public API.
 
 ## 1.0 — Release maturity
 
@@ -61,9 +46,10 @@ Address remaining deficiencies as needed rather than planning additional version
 
 ## Ongoing and deferred development
 
+- Refactor the internal KMC scheduler (`simulation.h`, `simulation_impl.hpp`) for clarity and separation of responsibilities. Move model-independent implementation into compiled source files where practical; preserve behavior and measured performance.
 - Maintain and extend mathematics, physics and chemistry libraries as scientific needs arise.
 - Improve lattice geometry, state storage and execution efficiency based on measured workloads.
-- Evaluate further geometry-pool optimizations and checkpoint/restart support if production workloads justify them.
-- Consider additional catalysis systems (e.g. PdO with lateral interactions) after the initial non-dealloying models are established.
+- Evaluate geometry-pool optimizations, seed hierarchy and checkpoint/restart support if production workloads justify them.
+- Extend molecular occupations and reaction footprints only when supported by concrete physical models.
 
 Avoid adding generality without a concrete use case. Preserve scientific reproducibility through tagged revisions and explicit model, seed and build provenance.

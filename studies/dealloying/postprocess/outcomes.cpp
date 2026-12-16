@@ -2,7 +2,7 @@
 #include "outcomes.h"
 #include "batch/campaign.h"
 
-namespace studies::dealloying::postprocess
+namespace study::dealloying::postprocess
 {
     void summarize_regimes(std::filesystem::path const& campaignPath)
     {

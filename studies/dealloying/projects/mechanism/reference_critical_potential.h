@@ -10,14 +10,14 @@
 #include <stdexcept>
 #include <limits>
 
-namespace studies::dealloying::projects::mechanism
+namespace study::dealloying::project::mechanism
 {
     constexpr ElectricPotential reference_critical_potential(
         physics::Fraction x0,
-        physics::quantity::AbsoluteTemperature temperature = 300_K,
+        physics::quantity::Temperature temperature = 300_K,
         physics::quantity::Voltage resolution = 2_mV)
     {
-        static constexpr std::array<physics::quantity::AbsoluteTemperature, 3> temperatures{
+        static constexpr std::array<physics::quantity::Temperature, 3> temperatures{
             250_K,
             300_K,
             350_K,
@@ -35,6 +35,7 @@ namespace studies::dealloying::projects::mechanism
             std::array<ElectricPotential, temperatures.size()> potentials;
         };
         static constexpr std::array calibration{
+            Calibration{ 0.01, { 0.6900_V, 0.6600_V, 0.6400_V } },
             Calibration{ 0.02, { 0.7500_V, 0.7300_V, 0.7000_V } },
             Calibration{ 0.04, { 0.7950_V, 0.7794_V, 0.7500_V } },
             Calibration{ 0.07, { 0.8450_V, 0.8219_V, 0.8050_V } },

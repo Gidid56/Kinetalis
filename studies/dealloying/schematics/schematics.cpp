@@ -1,14 +1,14 @@
 #include "pch.h"
 #include "schematics.h"
 #include "dealloying/setups/setups.h"
-#include "simulation/random_engine.h"
+#include "simulation/rng.h"
 #include <stdexcept>
 
 using namespace physics::unit::literals;
 
-namespace studies::dealloying::schematics
+namespace study::dealloying::schematic
 {
-    microstate::Atomic<> passivation(int dissolved_layers, int total_layers, int noble_factor)
+    microstate::Elements<> passivation(int dissolved_layers, int total_layers, int noble_factor)
     {
         using namespace lattice;
         using enum chemistry::Element;
@@ -17,13 +17,13 @@ namespace studies::dealloying::schematics
             dissolved_layers > total_layers or dissolved_layers > noble_factor)
             throw std::invalid_argument{ "Invalid passivation schematic layer counts." };
 
-        microstate::Atomic<> crystal{ lattice::Specification{
-            .unit_cell = setups::fcc_unit_cell(),
+        microstate::Elements<> crystal{ lattice::Specification{
+            .unit_cell = setup::fcc_unit_cell(),
             .scale = Parameters::all(1.5_nm),
             .periodic_boundaries = math::Axis::x | math::Axis::y | math::Axis::z
         } };
 
-        simulation::RandomEngine rng{
+        simulation::RNG rng{
             "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d"
         };
 

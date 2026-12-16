@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "dealloying/kinetics/parameters.h"
 #include "composition_dependent.h"
 #include "physics/constants.h"
 
@@ -7,12 +8,12 @@
 using namespace physics::unit::literals;
 
 using namespace kmc;
-using studies::dealloying::Event;
-using studies::dealloying::Coordination;
+using study::dealloying::Event;
+using study::dealloying::Coordination;
 using chemistry::Element;
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 
-namespace studies::dealloying::kinetics::composition_dependent
+namespace study::dealloying::kinetics::composition_dependent
 {
     using enum chemistry::Element;
 
@@ -74,27 +75,33 @@ namespace studies::dealloying::kinetics::composition_dependent
 }
 
 
-CompositionDependent::CompositionDependent()
+ElectrochemicalInterface::Parameters study::dealloying::kinetics::parameters::composition_dependent_tst()
 {
     // Calibrate the all-Ag, ninefold coordinated dissolution rate to the
     // LinearBondBreaking v0.6.1 reference (0.15 eV per bond, alpha = 1).
     // The z=0 offset only changes the dissolution reference, not diffusion.
-    using physics::constant::symbols::e;
+    using physics::constant::symbol::e;
     constexpr int coordination{ 9 };
-    auto parameters{ electrochemical_parameters() };
-    const auto old_barrier{ coordination * 0.15_eV };
+    auto calibration{ parameters::tst };
+    const auto old_barrier{ coordination * parameters::ideal_alloy.bond_energy };
     const auto new_barrier{ coordination * composition_dependent::bond_energy(Element::Ag) -
         composition_dependent::zero_bond_energy(Element::Ag) };
-    parameters.reference_potential +=
-        (old_barrier - new_barrier) / (parameters.charge_transfer_coefficient * e);
-    set_electrochemical_parameters(parameters);
-    set_potential(parameters.reference_potential);
+    calibration.reference_potential +=
+        (old_barrier - new_barrier) / (calibration.charge_transfer_coefficient * e);
+    return calibration;
+}
+
+CompositionDependent::CompositionDependent()
+{
+    const auto calibration{ parameters::composition_dependent_tst() };
+    set(calibration);
+    set_potential(calibration.reference_potential);
 }
 
 CompositionDependent::Descriptor CompositionDependent::classify(
     Event type,
     event::Location const& location,
-    MicrostateType const& crystal) const
+    Microstate const& crystal) const
 {
     auto const source{ crystal.site(location.source()) };
     Descriptor desc{ type, source.element(), source.coordination(), {} };

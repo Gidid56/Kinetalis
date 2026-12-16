@@ -1,23 +1,24 @@
 #pragma once
-#include "process.h"
+#include "processes.h"
 #include "kinetics/linear_bond_breaking.h"
 #include "kmc/model.h"
-#include "kmc/setup.h"
+#include "kmc/simulation.h"
+#include "simulation/setup.h"
 #include "batch/campaign.h"
 
-namespace studies::dealloying
+namespace study::dealloying
 {
-    using Processes = kmc::Processes<process::Dissolution, process::Diffusion>;
-    using BaseModel = kmc::Model<kinetics::LinearBondBreaking::MicrostateType,
+    inline constexpr auto policy{ simulation::Policy::performance };
+
+    using Processes = kmc::Processes<
+        process::Dissolution<chemistry::Element::Ag>,
+        process::Diffusion<>>;
+
+    using Model = kmc::Model<kinetics::LinearBondBreaking::Microstate,
         kinetics::LinearBondBreaking, Processes>;
 
-    struct Model : BaseModel
-    {
-        using BaseModel::BaseModel;
-
-        static constexpr bool cache_site_rates{ true };
-    };
-
-    using Setup = kmc::Setup<Model>;
-    using Campaign = batch::Campaign<Model>;
+    using Setup = simulation::Setup<Model>;
+    using Simulation = kmc::Simulation<Model, policy>;
+    using AnalysisPlan = simulation::AnalysisPlan<Simulation>;
+    using Campaign = batch::Campaign<Simulation>;
 }

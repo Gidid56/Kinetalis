@@ -4,7 +4,7 @@
 
 #include "frame.h"
 
-#include "lattice/shape.h"
+#include "lattice/shapes.h"
 
 #include <Magnum/MeshTools/Transform.h>
 #include <Magnum/Primitives/Cone.h>

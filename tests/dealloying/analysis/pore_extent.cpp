@@ -1,5 +1,4 @@
 #include "../../support/simulation_fixture.h"
-#include "output/diagnostics.h"
 #include "dealloying/model.h"
 #include "dealloying/analysis/pore_extent.h"
 #include <boost/ut.hpp>
@@ -22,27 +21,28 @@ namespace
 
     ut::suite<"dealloying.pore_extent"> tests = [] {
         "pore extent measures directional support and permanently invalidates at a periodic face"_test = [] {
-            using studies::dealloying::analysis::PoreExtent;
-            using Model = studies::dealloying::Model;
-            Setup<Model> setup;
+            using study::dealloying::analysis::PoreExtent;
+            using Model = study::dealloying::Model;
+            simulation::Setup<Model> setup;
             setup.geometry.emplace(*make_setup().geometry);
-            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RandomEngine&) {
-                Atomic crystal{ std::move(geometry) };
+            setup.initializer_geometry_storage = lattice::geometry::Storage::positions;
+            setup.initialize = [](lattice::SharedGeometry geometry, simulation::RNG&) {
+                Elements crystal{ std::move(geometry) };
                 crystal.fill(Element::Au);
                 crystal.set_element(crystal.center_site().index(), Element::none);
                 return crystal;
             };
-            RejectionTreeSimulation<Model> simulation{ setup };
+            kmc::Simulation<Model> simulation{ setup };
             // Test-only mutation; the modified state is never stepped.
-            auto& lattice{ const_cast<Atomic&>(simulation.microstate()) };
+            auto& lattice{ const_cast<Elements&>(simulation.microstate()) };
             auto seed{ lattice.center_site() };
             auto const origin{ seed.position() };
             PoreExtent extent;
-            // Invoke the writer capture interface without stepping the simulation.
+            // Invoke the observer hooks without stepping the simulation.
             // The manually modified lattice is never used for KMC event selection.
-            output::Writer& writer{ extent };
-            writer.capture_init(simulation);
-            writer.capture_snapshot(simulation);
+            kmc::Observer<study::dealloying::Simulation>& observer{ extent };
+            observer.initialize(simulation);
+            observer.snapshot(simulation);
             ut::expect(extent.last_data().valid);
             for (auto const& radius : extent.last_data().radii)
                 ut::expect(radius.value() == 0.0);
@@ -59,7 +59,7 @@ namespace
             if (neighbor == sites.end())
                 return;
             lattice.set_element((*neighbor).index(), Element::none);
-            writer.capture_snapshot(simulation);
+            observer.snapshot(simulation);
             ut::expect(extent.last_data().valid);
             for (std::size_t i{}; i < PoreExtent::directions.size(); ++i)
             {
@@ -74,21 +74,21 @@ namespace
                 return site.position()[0].value();
             }) };
             lattice.set_element((*edge).index(), Element::none);
-            writer.capture_snapshot(simulation);
+            observer.snapshot(simulation);
             ut::expect(not extent.last_data().valid);
             lattice.set_element((*edge).index(), Element::Au);
-            writer.capture_snapshot(simulation);
+            observer.snapshot(simulation);
             ut::expect(not extent.last_data().valid);
 
             // Multiple vacancies, no vacancy, and nonperiodic boxes are unsupported.
-            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
+            ut::expect(ut::throws<std::invalid_argument>([&] { observer.initialize(simulation); }));
             lattice.set_element((*neighbor).index(), Element::Au);
             lattice.set_element(seed.index(), Element::Au);
-            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(simulation); }));
+            ut::expect(ut::throws<std::invalid_argument>([&] { observer.initialize(simulation); }));
             lattice.set_element(seed.index(), Element::none);
             setup.geometry->periodic_boundaries = math::Axis::none;
-            RejectionTreeSimulation<Model> nonperiodic{ setup };
-            ut::expect(ut::throws<std::invalid_argument>([&] { writer.capture_init(nonperiodic); }));
+            kmc::Simulation<Model> nonperiodic{ setup };
+            ut::expect(ut::throws<std::invalid_argument>([&] { observer.initialize(nonperiodic); }));
         };
     };
 }

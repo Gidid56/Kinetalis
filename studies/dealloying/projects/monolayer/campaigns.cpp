@@ -1,21 +1,26 @@
 #include "pch.h"
+#include "dealloying/kinetics/parameters.h"
 #include "campaigns.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/descriptor_format.h"
-#include "simulation/random_engine.h"
-#include "kmc/control.h"
-#include "output/diagnostics.h"
-#include "output/rate_classes.h"
+#include "simulation/rng.h"
+#include "simulation/limits.h"
+#include "kmc/observers/settings.h"
+#include "simulation/performance.h"
+#include "microstate/recorder.h"
+#include "kmc/observers/time.h"
+#include "kmc/observers/rate_classes.h"
 #include <stdexcept>
 
 using namespace physics::unit::literals;
+using microstate::format::XYZ;
 
-namespace studies::dealloying::projects::monolayer
+namespace study::dealloying::project::monolayer
 {
     namespace
     {
         Setup layer(physics::Fraction x0, ElectricPotential potential,
-            Length side, bool gas, lattice::Indices surface_orientation)
+            Length side, bool gas, lattice::MillerIndices surface_orientation)
         {
             if (not std::isfinite(x0.value()) or x0 < 0 or x0 > 1)
                 throw std::invalid_argument{"Monolayer Au fraction must be between 0 and 1."};
@@ -25,12 +30,13 @@ namespace studies::dealloying::projects::monolayer
             const auto composition = gas
                 ? chemistry::Composition{ { Au, x0 } }
                 : chemistry::Composition{ { Au, x0 }, { Ag, physics::complement(x0) } };
-            auto initial{ setups::monolayer(composition, side, surface_orientation) };
+            auto initial{ setup::monolayer(composition, side, surface_orientation) };
             setup.geometry.emplace(*initial.geometry);
             setup.initialize = std::move(initial.initialize);
-            setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::tst)
+            setup.initializer_geometry_storage = initial.initializer_geometry_storage;
+            setup.model.kinetics().set(kinetics::parameters::tst)
                 .set_temperature(300_K).set_potential(potential).set_bond_energy(0.15_eV);
-            const auto spacing{ setups::monolayer_spacing(surface_orientation) };
+            const auto spacing{ setup::monolayer_spacing(surface_orientation) };
             auto& dissolution{ setup.model.processes().get<Dissolution>() };
             dissolution.max_coordination = 9;
             dissolution.spacing = spacing;
@@ -42,33 +48,34 @@ namespace studies::dealloying::projects::monolayer
 
         Campaign make_campaign(std::string name)
         {
-            return Campaign{
-                .name = std::move(name),
-                .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                .replicate_count = 1,
-                .analysis_plan = [](std::filesystem::path const& path) {
-                    kmc::AnalysisPlan<Model> plan;
-                    plan.add<output::Settings<>>(path);
-                    plan.add<output::RateClasses<Model>>(path);
-                    plan.add<output::Time>(path);
-                    plan.add<output::Performance>(path);
-                    plan.add<control::StepLimit>(1'000'000);
-                    plan.set_resolution({1000,1.5});
-                    plan.add<output::Microstate<>>(path).set_resolution({10000,2.0});
-                    return plan;
-                },
+            Campaign campaign;
+            campaign.name = std::move(name);
+            campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+            campaign.replicate_count = 1;
+            campaign.analysis_plan = [](std::filesystem::path const& path) {
+                AnalysisPlan plan;
+                plan.add<kmc::observer::Settings>(path);
+                plan.add<kmc::observer::RateClasses>(path);
+                plan.add<kmc::observer::Time>(path);
+                plan.add<simulation::Performance>(path);
+                plan.add<simulation::limit::Steps>().set_limit(1'000'000);
+                plan.set({1000,1.5});
+                plan.add<microstate::Recorder>(path, XYZ{}).set({10000,2.0});
+                return plan;
             };
+
+            return campaign;
         }
     }
 
     Setup alloy(physics::Fraction x0, ElectricPotential potential, Length side,
-        lattice::Indices surface_orientation)
+        lattice::MillerIndices surface_orientation)
     {
         return layer(x0,potential,side,false,surface_orientation);
     }
 
     Setup gas(physics::Fraction coverage, Length side,
-        lattice::Indices surface_orientation)
+        lattice::MillerIndices surface_orientation)
     {
         return layer(coverage,0_V,side,true,surface_orientation);
     }

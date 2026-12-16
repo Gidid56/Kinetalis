@@ -3,6 +3,7 @@
 #include "event.h"
 
 #include <cmath>
+#include <cassert>
 #include <cstddef>
 #include <stdexcept>
 #include <vector>
@@ -42,11 +43,14 @@ namespace kmc
         auto temperature() const { return temperature_; }
         static constexpr std::size_t invalidation_hops{ 1 };
 
+        // Models with derived rate parameters may override this before class refresh.
+        void refresh_rates() noexcept { }
+
         auto const& kinetic_classes() const noexcept { return kinetic_classes_; }
         void resize_classes(std::size_t count) { kinetic_classes_.resize(count); }
 
-        template <class Calculate>
-        RateClassKey register_class(RateClassKey key, ProcessId process, Calculate&& calculate)
+        template <class Calculate_>
+        RateClassKey register_class(RateClassKey key, ProcessId process, Calculate_&& calculate)
         {
             if (process == ProcessId{})
                 throw std::logic_error{ "Process ID zero is reserved." };
@@ -66,8 +70,8 @@ namespace kmc
             return key;
         }
 
-        template <class Calculate>
-        void refresh_classes(Calculate&& calculate)
+        template <class Calculate_>
+        void refresh_classes(Calculate_&& calculate)
         {
             for (std::size_t key{ 1 }; key < kinetic_classes_.size(); ++key)
                 if (kinetic_classes_[key].is_initialized())
@@ -78,6 +82,26 @@ namespace kmc
         Temperature temperature_{ standard_temperature };
 
     private:
+        template <class, simulation::Policy> friend class Simulation;
+
+        // A fixed catalogue has already been sized and its key width checked.
+        // Rates remain lazily initialized and are validated on first use.
+        template <class Calculate_>
+        RateClassKey register_fixed_class(RateClassKey key, ProcessId process, Calculate_&& calculate)
+        {
+            assert(key != RateClassKey{} and key < kinetic_classes_.size());
+            assert(process != ProcessId{});
+            auto& entry{ kinetic_classes_[key] };
+            if (not entry.is_initialized())
+            {
+                entry.rate = checked_rate(calculate());
+                entry.process = process;
+            }
+            else
+                assert(entry.process == process);
+            return key;
+        }
+
         static Rate checked_rate(Rate rate)
         {
             rate.validate();

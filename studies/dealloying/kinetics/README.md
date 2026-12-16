@@ -14,15 +14,16 @@ Dissolution lowers the lattice barrier by $\alpha e(E-E_0)$; diffusion is potent
 
 ~~~cpp
 #include "dealloying/kinetics/linear_bond_breaking.h"
+#include "dealloying/kinetics/parameters.h"
 
-using namespace studies::dealloying::kinetics;
+using namespace study::dealloying::kinetics;
 using namespace physics::unit::literals;
 
 LinearBondBreaking law;
 law.set_temperature(300_K)
     .set_potential(0.85_V)
     .set_bond_energy(0.15_eV)
-    .set_electrochemical_parameters(rate_laws::erlebacher);
+    .set(parameters::erlebacher);
 ~~~
 
 | Preset | Prefactors | Reference | Clamping |
@@ -30,9 +31,9 @@ law.set_temperature(300_K)
 | `tst` | $k_BT/h$ unless overridden | 0.53574 V | Enabled |
 | `erlebacher` | Diffusion $10^{13}$ Hz; dissolution $10^4$ Hz | 0 V | Disabled |
 
-The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
+`ElectrochemicalInterface::Parameters` is an uncalibrated parameter aggregate; its physical quantities are value-initialized. The named `parameters::tst` preset in `kinetics/parameters.h` owns the calibration, including the positive solvation energy and charge-transfer coefficient. The interface selects this preset on construction to retain its existing default behavior. For custom parameters, start from a named preset. Zero solvation energy is permitted for diffusion and dissolution-only models, but evaluating a deposition rate requires a positive solvation energy. The Erlebacher preset leaves it unspecified (zero). The conventions can be calibrated to match relative rates at a reference temperature under specific assumptions. Each defines its own temperature dependence and absolute rate scale. Model potentials require their associated convention and energetic calibration.
 
-**Explore:** [interface and presets](electrochemical_interface.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
+**Explore:** [interface](electrochemical_interface.h) · [presets](parameters.h) · [rate-law derivation](#transition-state-rate-framework) · [preset comparison](#historical-and-tst-presets).
 
 ## 2. A hierarchy of physical approximations
 
@@ -43,11 +44,11 @@ The conventions can be calibrated to match relative rates at a reference tempera
 | [PowerLawBondEnergy](power_law_bond_energy.h) | Nonlinear species-specific binding energy | Initial coordination and fixed effective saddle |
 | [GTC](gtc/README.md) | Geometry-dependent diffusion saddle | Canonical FCC spectator occupancy |
 
-The default ideal-alloy baseline uses $B=nb$ with $b=0.15$ eV. Evaluate individual rate classes directly:
+All four concrete models derive directly from `ElectrochemicalInterface`. The [coordination utilities](coordination.h) define the shared source descriptor, fixed key mapping and modulation helpers; the linear and fixed-saddle power-law models call these functions directly. GTC maintains its own dynamic catalogue. Both power-law models share binding-energy functions declared in [power_law_bond_energy.h](power_law_bond_energy.h), rather than inheriting one model from another. Only the linear model exposes a constant bond energy. The named `parameters::ideal_alloy` preset provides the default ideal-alloy baseline $B=nb$ with $b=0.15$ eV. The nested `LinearBondBreaking::Parameters` aggregate has a zero bond-energy default; the model initializes from the preset. Evaluate individual rate classes directly:
 
 ~~~cpp
 LinearBondBreaking::Descriptor descriptor{
-    studies::dealloying::Event::dissolution,
+    study::dealloying::Event::dissolution,
     chemistry::Element::Ag,
     9
 };
@@ -62,12 +63,12 @@ The alternative models introduce chemistry-dependent or nonlinear energetics mot
 ## 3. Targeted kinetic perturbations
 
 ~~~cpp
-law.set_modulation({descriptor, 2.0});
+law.set(coordination::Modulation{descriptor, 2.0});
 ~~~
 
 This multiplies the selected linear-model rate class by two, providing a controlled way to investigate sensitivity to individual atomic processes.
 
-**Explore:** [modulation interface](linear_bond_breaking.h) · [rate sensitivity campaign](../projects/mechanism/campaigns.cpp).
+**Explore:** [modulation interface](coordination.h) · [rate sensitivity campaign](../projects/mechanism/campaigns.cpp).
 
 ## 4. Exchange kinetic models
 
@@ -76,9 +77,9 @@ This multiplies the selected linear-model rate class by two, providing a control
 #include "dealloying/kinetics/power_law_bond_energy.h"
 
 using AlternativeModel = kmc::Model<
-    studies::dealloying::kinetics::PowerLawBondEnergy::MicrostateType,
-    studies::dealloying::kinetics::PowerLawBondEnergy,
-    studies::dealloying::Processes>;
+    study::dealloying::kinetics::PowerLawBondEnergy::Microstate,
+    study::dealloying::kinetics::PowerLawBondEnergy,
+    study::dealloying::Processes>;
 ~~~
 
 Construct a matching setup with a geometry specification, physical initializer and model parameters. The default setup factories use LinearBondBreaking; select the calibration and observers appropriate to the chosen model.
@@ -147,7 +148,7 @@ $$B_{\rm dif}=\max(0,C_M[n^{a_M}-2^{a_M}]),\qquad B_{\rm dis}=C_M n^{a_M}.$$
 
 [GTC](gtc/README.md) replaces this universal diffusion saddle with a path-dependent coordination.
 
-The composition-dependent and power-law constructors shift their default reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). Replacing their constants with a preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
+The named `parameters::composition_dependent_tst()` and `parameters::power_law_tst()` presets shift the TST reference potential to preserve the all-Ag, ninefold-coordinated dissolution barrier of LinearBondBreaking at the same applied potential (for the default TST constants). The respective constructors select these presets. Replacing their parameters with an unshifted preset overwrites that calibration. The model alias in [model.h](../model.h) selects the kinetic model at compile time; alternative models also require checking the setup and the [mechanism calibration](../projects/mechanism/README.md).
 
 ## Electrochemical extensions and scope
 

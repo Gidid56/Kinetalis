@@ -1,10 +1,10 @@
 #pragma once
-#include "kmc/analysis_plan.h"
+#include "simulation/analysis_plan.h"
 #include "dealloying/model.h"
 #include <filesystem>
 
-namespace studies::dealloying::analysis::plans
+namespace study::dealloying::analysis::plan
 {
-    kmc::AnalysisPlan<Model> basic(std::filesystem::path const& path);
-    kmc::AnalysisPlan<Model> statistics(std::filesystem::path const& path);
+    AnalysisPlan basic(std::filesystem::path const& path);
+    AnalysisPlan statistics(std::filesystem::path const& path);
 }

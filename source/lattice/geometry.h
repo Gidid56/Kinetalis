@@ -1,16 +1,29 @@
 #pragma once
 #include <format>
 #include <ranges>
-#include <stdexcept>
+#include <cassert>
 #include <string_view>
+#include <utility>
 #include "site.h"
 #include "topology.h"
 #include "specification.h"
+#include "utility/compact_indices.h"
+
+namespace lattice::geometry
+{
+    // Consumers opt in to site data; connectivity is always available.
+    template <class T_>
+    inline constexpr Storage storage_of = Storage::none;
+
+    template <class T_>
+    requires requires { T_::geometry_storage; }
+    inline constexpr Storage storage_of<T_> = T_::geometry_storage;
+}
 
 class lattice::Geometry
 {
 public:
-    explicit Geometry(Specification);
+    explicit Geometry(Specification, geometry::Storage = geometry::Storage::all);
 
     Geometry(Geometry const&) = delete;
     Geometry(Geometry&&) = delete;
@@ -24,50 +37,51 @@ public:
     auto periodic_boundaries() const noexcept { return specification_.periodic_boundaries; }
     auto neighbor_cutoff() const noexcept { return specification_.neighbor_cutoff; }
 
-    using BasisIndex = std::uint8_t;
-
     std::size_t size() const noexcept { return topology_.size(); }
-    bool has_positions() const noexcept { return specification_.retain_positions; }
-    bool has_basis_indices() const noexcept { return specification_.retain_basis_indices; }
+    geometry::Storage storage() const noexcept { return storage_; }
+    bool has_storage(geometry::Storage required) const noexcept { return (storage() & required) == required; }
+    bool has_positions() const noexcept { return has_storage(geometry::Storage::positions); }
+    bool has_basis_indices() const noexcept { return has_storage(geometry::Storage::basis_indices); }
+    bool has_bond_directions() const noexcept { return has_storage(geometry::Storage::bond_directions); }
+    std::size_t stored_position_count() const noexcept { return positions_.size(); }
+    std::size_t stored_basis_count() const noexcept { return basis_indices_.size(); }
 
-    auto const& positions() const
+    Positions const& positions() const
     {
-        if (not has_positions())
-            throw std::logic_error{ "Geometry does not retain site positions." };
+        assert(has_positions());
         return positions_;
     }
     Site site(Index index) const
     {
-        if (index >= size())
-            throw std::out_of_range{ "Invalid geometry site index." };
+        assert(index < size());
         return Site{ *this, index };
     }
 
     auto sites() const
     {
-        return std::views::iota(Index{}, static_cast<Index>(size())) |
+        return site_indices(size()) |
             std::views::transform([this](Index index) {
                 return Site{ *this, index };
             });
     }
 
-    Position const& position(Index index) const { return positions().at(index); }
+    Position const& position(Index index) const
+    {
+        assert(index < positions_.size());
+        return positions_[index];
+    }
     Index basis_index(Index index) const
     {
-        if (not has_basis_indices())
-            throw std::logic_error{ "Geometry does not retain site basis indices." };
-        return basis_indices_.at(index);
+        assert(index < basis_indices_.size());
+        return static_cast<Index>(basis_indices_[index]);
     }
     auto const& topology() const noexcept { return topology_; }
     auto neighbors(Index index) const { return topology_.neighbors(index); }
     auto neighbor_count(Index index) const { return topology_.degree(index); }
-
-    // Retained geometry storage, excluding allocator and shared_ptr control overhead.
-    std::size_t memory_bytes() const noexcept
+    auto neighbors_with_directions(Index index) const
     {
-        return sizeof(*this) + positions_.capacity() * sizeof(Position) +
-            basis_indices_.capacity() * sizeof(BasisIndex) +
-            topology_.dynamic_memory_bytes() + unit_cell().dynamic_memory_bytes();
+        assert(has_bond_directions());
+        return topology_.neighbors_with_directions(index);
     }
 
     Site center_site() const;
@@ -78,26 +92,34 @@ public:
     }
 
 private:
-    void construct_sites();
-    void rotate_up();
-    void sort_sites_by_hilbert();
-    void construct_topology();
-    Index center_index() const;
-    struct ImageSite
-    {
-        Position position;
-        Index source_index;
-    };
-
-    std::vector<ImageSite> periodic_images(Distance cutoff) const;
+    Cell cell_counts(Coordinate& factors, bool rectangular, Distance cutoff) const;
+    struct SiteMapping;
+    SiteMapping construct_sites(shape::Parallelepiped const& tile,
+        Cell const& cells, Coordinate const& factors, std::span<Coordinate const> basis,
+        std::span<Index const> originals);
+    CoordinateBasis align();
 
     Specification const specification_;
+    geometry::Storage const storage_;
     shape::Parallelepiped shape_;
 
     Positions positions_;
-    std::vector<BasisIndex> basis_indices_;
+    utility::CompactIndices basis_indices_;
     Topology topology_;
 };
+
+namespace lattice
+{
+    inline Neighborhood Site::neighbors() const { return geometry_->neighbors(index_); }
+
+    // Traverse each undirected bond once, in increasing site-index order.
+    // Use inside a source-site loop to retain the source's local data.
+    inline auto forward_neighbors(Geometry const& geometry, Index source)
+    {
+        return geometry.neighbors(source) |
+            std::views::filter([source](Index target) { return target > source; });
+    }
+}
 
 template <>
 struct std::formatter<lattice::Geometry> : std::formatter<std::string_view>

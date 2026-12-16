@@ -1,38 +1,48 @@
 #include "pch.h"
 
-#include "dealloying/analysis/plans.h"
-#include "dealloying/setups/setups.h"
-#include "dealloying/schematics/schematics.h"
-#include "dealloying/visualization/visualization.h"
 #include "dealloying/projects/mechanism/plans.h"
-#include "viewer/core.h"
-#include "viewer/viewer.h"
+#include "dealloying/setups/setups.h"
+#include "dealloying/viewer.h"
+#include "magnetism/analysis/plans.h"
+#include "magnetism/hamiltonian/classical.h"
+#include "magnetism/parameters.h"
+#include "magnetism/setups/setups.h"
+#include "magnetism/viewer.h"
+#include "catalysis/analysis/plans.h"
+#include "catalysis/setups/setups.h"
+#include "catalysis/viewer.h"
+#include "catalysis/schematics/schematics.h"
 
-using viewer::Viewer;
 using namespace physics::unit::literals;
 
-using namespace studies::dealloying;
-
-int run_viewer()
+int run_dealloying()
 {
-    Viewer viewer;
+    using namespace study::dealloying;
 
-    //auto schematic = schematics::passivation(0);
-    //viewer.load(schematic, std::make_unique<visualization::Visualization>());
+    Viewer viewer{ setup::internal_cavity(0.10, 0.88_V, 300_K, 40_nm),
+        project::mechanism::plan::regime_outcome };
+    return viewer.run().exec();
+}
 
-    auto setup = setups::internal_cavity(
-        0.10,  // Au site fraction of master alloy
-        0.85_V,         // Model potential
-        300_K           // Temperature
-    );
-    //setup.seed = simulation::RandomEngine::parse_seed();
+int run_magnetism()
+{
+    using namespace study::magnetism;
+    using SpinModel = Model<microstate::spin::Heisenberg, hamiltonian::Classical>;
 
-    viewer.create_simulation(setup,
-        projects::mechanism::plans::regime_outcome,
-        //analysis::plans::statistics,
-        std::make_unique<visualization::Visualization>(
-            setup.model.processes().get<process::Diffusion>()));
+    SpinModel model{ 20_K };
+    model.hamiltonian().set(hamiltonian::chiral);
+    model.hamiltonian().set_magnetic_field(1_T);
 
+    Viewer viewer{ setup::random(model, setup::fcc(10_nm)),
+        analysis::plan::statistics<SpinModel> };
+    return viewer.run().exec();
+}
+
+int run_catalysis()
+{
+    using namespace study::catalysis;
+
+    ZGBViewer viewer{ setup::zgb(.45, 200), analysis::plan::zgb };
     return viewer.run().exec();
 }
 
@@ -40,9 +50,9 @@ int main()
 {
     try
     {
-        return run_viewer();
+        return run_dealloying();
     }
-    catch (const std::exception& exception)
+    catch (std::exception const& exception)
     {
         std::print("\nError: {}\n\n", exception.what());
         return EXIT_FAILURE;

@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.25)
 
 project(
     Kinetalis
-    VERSION 0.7.1
-    DESCRIPTION "Kinetic Monte Carlo simulation framework"
+    VERSION 0.8.0
+    DESCRIPTION "Lattice-based Monte Carlo simulation framework"
     LANGUAGES C CXX
 )
 

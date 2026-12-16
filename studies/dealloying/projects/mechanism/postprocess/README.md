@@ -9,7 +9,7 @@ These reductions operate on completed campaign data, complementing step-aligned 
 ~~~cpp
 #include "dealloying/projects/mechanism/postprocess/pore_growth.h"
 
-namespace reduction = studies::dealloying::projects::mechanism::postprocess;
+namespace reduction = study::dealloying::project::mechanism::postprocess;
 reduction::generate_pore_growth("results/pore-growth", 0.1);
 ~~~
 

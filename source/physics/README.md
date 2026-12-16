@@ -27,7 +27,7 @@ Named quantities cover mechanics, thermodynamics, transport, electromagnetism, o
 ~~~cpp
 Length distance = 5_nm;
 Duration duration = 2_ms;
-AbsoluteTemperature temperature = 300_K;
+Temperature temperature = 300_K;
 Pressure pressure = 2_bar;
 Energy barrier = 0.85_eV;
 
@@ -49,7 +49,7 @@ constexpr auto thickness = 5_nm + 0.02_um; // 25 nm
 constexpr Pressure pressure = 2_bar + 0.3_MPa; // 0.5 MPa
 constexpr Duration duration = 1_h + 30_min; // 5400 s
 
-constexpr AbsoluteTemperature room = 20_degC; // 293.15 K
+constexpr Temperature room = 20_degC; // 293.15 K
 constexpr TemperatureDifference change = -20_degC; // -20 K
 ~~~
 
@@ -73,7 +73,7 @@ The formatting library integrates with `std::format` and `std::print`. Specify t
 
 Length radius = 5_nm;
 Energy barrier = 0.85_eV;
-AbsoluteTemperature room = 20_degC;
+Temperature room = 20_degC;
 Speed speed = 10_m / 1_s;
 
 std::format("{:nm}", radius);       // 5 nm
@@ -94,7 +94,7 @@ SI defining constants, CODATA 2022 recommended values, derived physical constant
 ~~~cpp
 using namespace physics::constant;
 
-constexpr auto thermal_energy = k_B * AbsoluteTemperature{300_K};
+constexpr auto thermal_energy = k_B * Temperature{300_K};
 constexpr auto photon_energy = h * 500_THz;
 constexpr auto electrical_energy = e * 0.85_V;
 constexpr auto rest_energy = m_e * math::square(c);
@@ -110,8 +110,8 @@ Constants retain their dimensions, so their use in equations is checked by the s
 A position and a displacement have the same dimension but different meanings. Likewise, a fraction carries more information than an unrestricted dimensionless value.
 
 ~~~cpp
-AbsoluteTemperature cold = 0_degC;
-AbsoluteTemperature hot = 100_degC;
+Temperature cold = 0_degC;
+Temperature hot = 100_degC;
 auto difference = hot - cold; // TemperatureDifference
 
 Fraction x = 0.25;
@@ -137,7 +137,7 @@ constexpr auto radius = physics::sqrt(area);
 constexpr auto volume = math::power<3>(5_nm);
 
 const auto factor = physics::exp(
-    -Energy{0.85_eV} / (constant::k_B * AbsoluteTemperature{300_K}));
+    -Energy{0.85_eV} / (constant::k_B * Temperature{300_K}));
 
 bool close = physics::is_close(1_nm, 1.000001_nm, 2_fm, 0.0);
 ~~~
@@ -155,11 +155,11 @@ The equation library provides reusable, named and dimensionally checked implemen
 #include "physics/equations/mechanics.h"
 #include "physics/equations/kinetics.h"
 
-constexpr auto volume = equations::sphere::volume(5_nm);
-constexpr auto energy = equations::mechanics::kinetic_energy(
+constexpr auto volume = equation::sphere::volume(5_nm);
+constexpr auto energy = equation::mechanics::kinetic_energy(
     2_kg, 3_m / 1_s);
 
-const auto rate = equations::kinetics::tst_rate(
+const auto rate = equation::kinetics::tst_rate(
     0.85_eV, 300_K);
 ~~~
 
@@ -169,7 +169,8 @@ The equation catalogue includes:
 | --- | --- |
 | [Geometry](equations/geometry.h) | Sphere, circle and cylinder measures |
 | [Mechanics](equations/mechanics.h) | Momentum, force, work, power and kinetic energy |
-| [Kinetics](equations/kinetics.h) | Thermal energy and voltage, Boltzmann factors, transition-state-theory rates |
+| [Magnetism](equations/magnetism.h) | Zeeman energy from magnetic moment and flux density |
+| [Kinetics](equations/kinetics.h) | Thermal energy and voltage, Boltzmann factors, transition-state-theory rates, molecular impingement, thermal wavelength and equilibrium occupation |
 
 Evaluate physical equations using their domain assumptions and model applicability. Reference solutions and physical validation complement dimensional consistency.
 
@@ -235,7 +236,7 @@ All quantities default to numerical zero, including ratios. Use `Factor{1.0}` wh
 Construction, assignment and arithmetic are unchecked; validation is performed at meaningful invariant boundaries.
 
 ~~~cpp
-AbsoluteTemperature temperature = 300_K;
+Temperature temperature = 300_K;
 temperature.validate<Domain::positive>(); // required before dividing by kT
 
 Ratio measured = 0.8;
@@ -285,7 +286,7 @@ Approximate comparison requires compatible dimensions and references, with a dim
 
 Logarithms return reference-independent dimensionless values. Trigonometric functions accept angles, and inverse trigonometric functions return angles. `log1p` and `expm1` support stable transformations between small ratio increments and logarithmic values.
 
-Mathematical constants such as `constant::pi` are typed ratios. Physical constants are represented by their nominal values.
+Mathematical constants such as `constant::pi` are typed ratios. `constant::full_turn` is a typed angle magnitude equal to one revolution. `SignedFraction` represents a signed ratio in [-1, 1], for example a component of a normalized direction. Physical constants are represented by their nominal values.
 
 Equation functions assume physically admissible arguments.
 
@@ -303,7 +304,7 @@ Equation functions assume physically admissible arguments.
 - Use the canonical named quantity where dimensions, reference and domain already convey the intended meaning. Use variable names or module-local aliases for contextual concepts such as radius or thickness.
 - Keep named physical concepts such as pressure, stress and energy density even when their C++ types coincide.
 - Define physical constants with `auto` when their defining expressions supply the correct type; avoid introducing an alias solely for one constant.
-- Prefer concrete quantity parameters and readable equations to unnecessarily restrictive concepts and conversions. The `quantity::Like` concept checks dimensions and references, not domains.
+- Prefer concrete quantity parameters and readable equations to unnecessarily restrictive concepts and conversions. The `quantity::IsLike` concept checks dimensions and references, not domains.
 
 ## Further documentation
 

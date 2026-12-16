@@ -1,12 +1,12 @@
 #pragma once
-#include "microstate/atomic/atomic.h"
+#include "microstate/element/elements.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
-namespace studies::dealloying::kinetics::gtc
+namespace study::dealloying::kinetics::gtc
 {
     // Crystallographic bit indices are independent of neighbor storage order.
     class FccEnvironment
@@ -19,7 +19,10 @@ namespace studies::dealloying::kinetics::gtc
         explicit FccEnvironment(lattice::SharedGeometry geometry);
 
         Mask classify(lattice::Index source, lattice::Index target,
-            microstate::Atomic<> const& crystal) const;
+            microstate::Elements<> const& crystal) const;
+        // Convert canonical half-cell coordinates to the actual hop's world frame.
+        lattice::Position world_position(lattice::Index source, lattice::Index target,
+            std::array<double, 3> const& point) const;
         bool belongs_to(lattice::Geometry const& geometry) const noexcept
         {
             return geometry_.get() == &geometry;

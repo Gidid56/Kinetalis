@@ -1,8 +1,8 @@
 #include "../../support/simulation_fixture.h"
-#include "kmc/control.h"
+#include "simulation/limits.h"
 #include "dealloying/kinetics/composition_dependent.h"
-#include "dealloying/process.h"
-#include "output/site_population.h"
+#include "dealloying/model.h"
+#include "kmc/observers/site_population.h"
 #include <map>
 
 namespace ut = boost::ut;
@@ -17,29 +17,29 @@ namespace
     ut::suite<"dealloying.site_population"> tests = [] {
         "site populations are independent of composition-dependent kinetic classes"_test = [] {
             auto base_setup{ make_setup() };
-            using Kinetics = studies::dealloying::kinetics::CompositionDependent;
-            using C = Kinetics::MicrostateType;
-            using CompositionModel = kmc::Model<C, Kinetics, kmc::Processes<studies::dealloying::process::Dissolution, studies::dealloying::process::Diffusion>>;
-            Setup<CompositionModel> setup;
+            using Kinetics = study::dealloying::kinetics::CompositionDependent;
+            using C = Kinetics::Microstate;
+            using CompositionModel = kmc::Model<C, Kinetics, study::dealloying::Processes>;
+            simulation::Setup<CompositionModel> setup;
             setup.name = base_setup.name;
             setup.seed = base_setup.seed;
             setup.geometry.emplace(*base_setup.geometry);
-            setup.initialize = [initialize = base_setup.initialize](lattice::SharedGeometry geometry, simulation::RandomEngine& rng) {
+            setup.initialize = [initialize = base_setup.initialize](lattice::SharedGeometry geometry, simulation::RNG& rng) {
                 auto initial{ initialize(geometry, rng) };
                 C crystal{ std::move(geometry) };
                 for (auto site : initial.sites())
                     crystal.set_element(site.index(), site.element());
                 return crystal;
             };
-            RejectionTreeSimulation<CompositionModel> simulation{ setup };
-            AnalysisPlan<CompositionModel> plan;
-            auto& site_population{ plan.add<output::SitePopulation<C>>() };
-            plan.add<control::StepLimit>(25);
-            plan.add<control::RejectionLimit>(4096);
+            kmc::Simulation<CompositionModel> simulation{ setup };
+            simulation::AnalysisPlan<kmc::Simulation<CompositionModel>> plan;
+            auto& site_population{ plan.add<kmc::observer::SitePopulation>() };
+            plan.add<simulation::limit::Steps>().set_limit(25);
+            plan.add<simulation::limit::Rejections>().set_limit(4096);
 
             ut::expect(simulation.run(plan) == simulation::Status::analysed);
-            ut::expect(not plan.get<control::RejectionLimit>().stop_requested(simulation));
-            std::map<output::SitePopulation<C>::SiteKey, std::size_t> expected_sites;
+            ut::expect(not plan.get<simulation::limit::Rejections>().stop_requested(simulation));
+            std::map<kmc::observer::SitePopulation<kmc::Simulation<CompositionModel>>::SiteKey, std::size_t> expected_sites;
             for (auto const& site : simulation.microstate().sites())
                 if (site.is_occupied() and site.is_surface())
                     ++expected_sites[{ site.element(), site.coordination() }];

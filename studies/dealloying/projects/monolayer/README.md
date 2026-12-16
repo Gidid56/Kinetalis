@@ -26,9 +26,9 @@ The lattice-gas run illustrates phase separation. A thermodynamic spinodal assig
 #include "batch/runner.h"
 #include "dealloying/projects/monolayer/campaigns.h"
 
-namespace monolayer = studies::dealloying::projects::monolayer;
-batch::Runner<monolayer::Model> runner{"results", 4};
-runner.run(monolayer::dealloying);
+namespace monolayer = study::dealloying::project::monolayer;
+batch::Runner runner{"results", 4};
+runner.run<monolayer::Simulation>(monolayer::dealloying);
 ~~~
 
 Select `monolayer::coarsening` to study the pure-Au lattice gas. Both campaigns use the project-local model with plane-restricted processes.

@@ -1,18 +1,20 @@
 #include "pch.h"
+#include "dealloying/kinetics/parameters.h"
 #include "campaigns.h"
 #include "setups.h"
 #include "profiles.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/analysis/plans.h"
 #include "dealloying/analysis/electrochemistry.h"
-#include "output/composition_profile.h"
-#include "kmc/control.h"
-#include "output/diagnostics.h"
+#include "kmc/observers/composition_profile.h"
+#include "simulation/limits.h"
+#include "microstate/recorder.h"
 #include <cmath>
 
 using namespace physics::unit::literals;
+using microstate::format::XYZ;
 
-namespace studies::dealloying::projects::film_detachment
+namespace study::dealloying::project::film_detachment
 {
     namespace
     {
@@ -21,8 +23,8 @@ namespace studies::dealloying::projects::film_detachment
         Setup film(Length side, Length height, Length base, Profile profile, Length decay = 18.8_nm)
         {
             // Bounds use the rounded cell dimensions, not nominal dimensions.
-            auto setup{ setups::thin_film(0.25, side, height, base, {1,1,1},
-                [=](setups::Atomic& lattice, simulation::RandomEngine& rng) {
+            auto setup{ setup::thin_film(0.25, side, height, base, {1,1,1},
+                [=](setup::Elements& lattice, simulation::RNG& rng) {
                     const auto half_height{ lattice.geometry().shape().parameters().z() / 2u };
                     const auto substrate{ base };
                     const auto bottom{ substrate - half_height };
@@ -44,9 +46,9 @@ namespace studies::dealloying::projects::film_detachment
                             break;
                     }
                 }) };
-            setup.model.kinetics().set_electrochemical_parameters(kinetics::rate_laws::erlebacher)
+            setup.model.kinetics().set(kinetics::parameters::erlebacher)
                 .set_temperature(300_K).set_potential(1.1_V).set_bond_energy(0.15_eV);
-            setup.model.processes().get<process::Dissolution>().max_coordination = 9;
+            setup.model.processes().get<process::Dissolution<chemistry::Element::Ag>>().max_coordination = 9;
             setup.name = std::format("film; side = {:nm}; height = {:nm}; substrate = {:nm}; profile = {}",
                 side, height, base, magic_enum::enum_name(profile));
             if (profile == Profile::exponential)
@@ -54,24 +56,25 @@ namespace studies::dealloying::projects::film_detachment
             return setup;
         }
 
-        Campaign make_campaign(std::string name, std::size_t replicates, kmc::Step steps, bool snapshots)
+        Campaign make_campaign(std::string name, std::size_t replicates, simulation::Step steps, bool snapshots)
         {
-            return Campaign{
-                .name = std::move(name),
-                .seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d",
-                .replicate_count = replicates,
-                .analysis_plan = [=](std::filesystem::path const& path) {
-                    auto plan{ analysis::plans::basic(path) };
-                    plan.add<output::CompositionProfile<>>(path, math::Axis::z)
-                         .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
-                    plan.add<analysis::Electrochemistry>(path);
-                    plan.add<control::StepLimit>(steps);
-                    plan.set_resolution({1000,1.5});
-                    if (snapshots)
-                        plan.add<output::Microstate<>>(path).set_save_bulk(true).set_resolution({1000,1.5});
-                    return plan;
-                },
+            Campaign campaign;
+            campaign.name = std::move(name);
+            campaign.seed = "6cdcdd54-fb64f488-b620a9dc-c5bb7f71-cdff365b-3c80e0a6-b73997c2-274f505d";
+            campaign.replicate_count = replicates;
+            campaign.analysis_plan = [=](std::filesystem::path const& path) {
+                auto plan{ analysis::plan::basic(path) };
+                plan.add<kmc::observer::CompositionProfile>(path).set_axis(math::Axis::z)
+                     .set_elements({ chemistry::Element::Ag, chemistry::Element::Au });
+                plan.add<analysis::Electrochemistry>(path);
+                plan.add<simulation::limit::Steps>().set_limit(steps);
+                plan.set({1000,1.5});
+                if (snapshots)
+                    plan.add<microstate::Recorder>(path, XYZ{ .save_bulk = true }).set({1000,1.5});
+                return plan;
             };
+
+            return campaign;
         }
     }
 

@@ -23,12 +23,9 @@ namespace kmc::event
     public:
         static constexpr std::size_t capacity{ 2 };
 
-        template <class... IndexT>
-        requires(sizeof...(IndexT) > 0 and sizeof...(IndexT) <= capacity and
-                    (std::same_as<IndexT, lattice::Index> and ...))
-        explicit Location(IndexT... sites) noexcept : sites_{ sites... },
-                                                     size_{ sizeof...(IndexT) }
-        { }
+        explicit Location(lattice::Index source) noexcept : sites_{source}, size_{1} {}
+        Location(lattice::Index source, lattice::Index target) noexcept
+            : sites_{source, target}, size_{2} {}
 
         std::span<lattice::Index const> sites() const noexcept { return { sites_.data(), size_ }; }
         lattice::Index source() const noexcept { return sites_[0]; }

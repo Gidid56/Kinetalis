@@ -1,4 +1,5 @@
 #include "math/functions.h"
+#include <array>
 
 #include <boost/ut.hpp>
 
@@ -17,10 +18,10 @@ namespace
 {
     using namespace math;
 
-    template <std::floating_point Actual, std::floating_point Expected>
+    template <std::floating_point Actual_, std::floating_point Expected_>
     void expect_close(
-        Actual actual,
-        Expected expected,
+        Actual_ actual,
+        Expected_ expected,
         long double tolerance,
         std::string_view context)
     {
@@ -56,15 +57,15 @@ namespace
 
     ut::suite<"math.functions"> function_tests = [] {
         "Arithmetic identifies built-in arithmetic values"_test = [] {
-            static_assert(Arithmetic<bool>);
-            static_assert(Arithmetic<char>);
-            static_assert(Arithmetic<int>);
-            static_assert(Arithmetic<float>);
-            static_assert(Arithmetic<double>);
-            static_assert(Arithmetic<long double>);
+            static_assert(IsArithmetic<bool>);
+            static_assert(IsArithmetic<char>);
+            static_assert(IsArithmetic<int>);
+            static_assert(IsArithmetic<float>);
+            static_assert(IsArithmetic<double>);
+            static_assert(IsArithmetic<long double>);
 
             static_assert(
-                not Arithmetic<std::string_view>,
+                not IsArithmetic<std::string_view>,
                 "text should not satisfy the Arithmetic concept");
         };
 
@@ -222,6 +223,14 @@ namespace
                     1.0,
                     std::numeric_limits<double>::infinity());
             })) << "non-finite precision should fail";
+        };
+
+        "axes enumerates the Cartesian axes of a dimension"_test = [] {
+            static_assert(std::ranges::equal(axes<0>(), std::array<Axis, 0>{}));
+            static_assert(std::ranges::equal(axes<1>(), std::array{Axis::x}));
+            static_assert(std::ranges::equal(axes<2>(), std::array{Axis::x, Axis::y}));
+            static_assert(std::ranges::equal(axes<3>(), std::array{Axis::x, Axis::y, Axis::z}));
+            static_assert(std::ranges::equal(axes<4>(), std::array{Axis::x, Axis::y, Axis::z, Axis::w}));
         };
 
         "Axis reports whether a Cartesian coordinate exists in a dimension"_test = [] {

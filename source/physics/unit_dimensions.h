@@ -5,7 +5,7 @@
 
 #include <stdexcept>
 
-namespace physics::unit::dimensions
+namespace physics::unit::dimension
 {
     template <Unit unit>
     consteval auto get()
@@ -15,125 +15,125 @@ namespace physics::unit::dimensions
 
         // Base units
         else if constexpr (unit == Unit::second)
-            return dimension::Time{};
+            return physics::dimension::Time{};
         else if constexpr (unit == Unit::meter)
-            return dimension::Length{};
+            return physics::dimension::Length{};
         else if constexpr (unit == Unit::gram)
-            return dimension::Mass{};
+            return physics::dimension::Mass{};
         else if constexpr (unit == Unit::ampere)
-            return dimension::ElectricCurrent{};
+            return physics::dimension::ElectricCurrent{};
         else if constexpr (unit == Unit::kelvin)
-            return dimension::Temperature{};
+            return physics::dimension::Temperature{};
         else if constexpr (unit == Unit::mole)
-            return dimension::AmountOfSubstance{};
+            return physics::dimension::AmountOfSubstance{};
         else if constexpr (unit == Unit::candela)
-            return dimension::LuminousIntensity{};
+            return physics::dimension::LuminousIntensity{};
         else if constexpr (unit == Unit::radian)
-            return dimension::Angle{};
+            return physics::dimension::Angle{};
 
         // Derived SI units
         else if constexpr (unit == Unit::steradian)
-            return dimension::SolidAngle{};
+            return physics::dimension::SolidAngle{};
         else if constexpr (unit == Unit::hertz)
-            return dimension::Frequency{};
+            return physics::dimension::Frequency{};
         else if constexpr (unit == Unit::newton)
-            return dimension::Force{};
+            return physics::dimension::Force{};
         else if constexpr (unit == Unit::pascal)
-            return dimension::Pressure{};
+            return physics::dimension::Pressure{};
         else if constexpr (unit == Unit::joule)
-            return dimension::Energy{};
+            return physics::dimension::Energy{};
         else if constexpr (unit == Unit::watt)
-            return dimension::Power{};
+            return physics::dimension::Power{};
         else if constexpr (unit == Unit::coulomb)
-            return dimension::ElectricCharge{};
+            return physics::dimension::ElectricCharge{};
         else if constexpr (unit == Unit::volt)
-            return dimension::ElectricPotential{};
+            return physics::dimension::ElectricPotential{};
         else if constexpr (unit == Unit::farad)
-            return dimension::Capacitance{};
+            return physics::dimension::Capacitance{};
         else if constexpr (unit == Unit::ohm)
-            return dimension::ElectricalResistance{};
+            return physics::dimension::ElectricalResistance{};
         else if constexpr (unit == Unit::siemens)
-            return dimension::ElectricalConductance{};
+            return physics::dimension::ElectricalConductance{};
         else if constexpr (unit == Unit::weber)
-            return dimension::MagneticFlux{};
+            return physics::dimension::MagneticFlux{};
         else if constexpr (unit == Unit::tesla)
-            return dimension::MagneticFluxDensity{};
+            return physics::dimension::MagneticFluxDensity{};
         else if constexpr (unit == Unit::henry)
-            return dimension::Inductance{};
+            return physics::dimension::Inductance{};
         else if constexpr (unit == Unit::degree_celsius)
-            return dimension::Temperature{};
+            return physics::dimension::Temperature{};
         else if constexpr (unit == Unit::lumen)
-            return dimension::LuminousFlux{};
+            return physics::dimension::LuminousFlux{};
         else if constexpr (unit == Unit::lux)
-            return dimension::Illuminance{};
+            return physics::dimension::Illuminance{};
         else if constexpr (unit == Unit::becquerel)
-            return dimension::Frequency{};
+            return physics::dimension::Frequency{};
         else if constexpr (unit == Unit::gray)
-            return dimension::SpecificEnergy{};
+            return physics::dimension::SpecificEnergy{};
         else if constexpr (unit == Unit::sievert)
-            return dimension::SpecificEnergy{};
+            return physics::dimension::SpecificEnergy{};
         else if constexpr (unit == Unit::katal)
-            return dimension::CatalyticActivity{};
+            return physics::dimension::CatalyticActivity{};
 
         // Time
         else if constexpr (unit == Unit::minute)
-            return dimension::Time{};
+            return physics::dimension::Time{};
         else if constexpr (unit == Unit::hour)
-            return dimension::Time{};
+            return physics::dimension::Time{};
         else if constexpr (unit == Unit::day)
-            return dimension::Time{};
+            return physics::dimension::Time{};
 
         // Angle
         else if constexpr (unit == Unit::degree)
-            return dimension::Angle{};
+            return physics::dimension::Angle{};
         else if constexpr (unit == Unit::turn)
-            return dimension::Angle{};
+            return physics::dimension::Angle{};
         else if constexpr (unit == Unit::arcminute)
-            return dimension::Angle{};
+            return physics::dimension::Angle{};
         else if constexpr (unit == Unit::arcsecond)
-            return dimension::Angle{};
+            return physics::dimension::Angle{};
 
         // Length
         else if constexpr (unit == Unit::angstrom)
-            return dimension::Length{};
+            return physics::dimension::Length{};
         else if constexpr (unit == Unit::astronomical_unit)
-            return dimension::Length{};
+            return physics::dimension::Length{};
         else if constexpr (unit == Unit::nautical_mile)
-            return dimension::Length{};
+            return physics::dimension::Length{};
 
         // Area
         else if constexpr (unit == Unit::are)
-            return dimension::Area{};
+            return physics::dimension::Area{};
         else if constexpr (unit == Unit::hectare)
-            return dimension::Area{};
+            return physics::dimension::Area{};
         else if constexpr (unit == Unit::barn)
-            return dimension::Area{};
+            return physics::dimension::Area{};
 
         // Volume
         else if constexpr (unit == Unit::liter)
-            return dimension::Volume{};
+            return physics::dimension::Volume{};
 
         // Mass
         else if constexpr (unit == Unit::tonne)
-            return dimension::Mass{};
+            return physics::dimension::Mass{};
         else if constexpr (unit == Unit::dalton)
-            return dimension::Mass{};
+            return physics::dimension::Mass{};
 
         // Velocity and acceleration
         else if constexpr (unit == Unit::knot)
-            return dimension::Velocity{};
+            return physics::dimension::Velocity{};
         else if constexpr (unit == Unit::gal)
-            return dimension::Acceleration{};
+            return physics::dimension::Acceleration{};
 
         // Mechanical
         else if constexpr (unit == Unit::bar)
-            return dimension::Pressure{};
+            return physics::dimension::Pressure{};
         else if constexpr (unit == Unit::calorie)
-            return dimension::Energy{};
+            return physics::dimension::Energy{};
         else if constexpr (unit == Unit::electronvolt)
-            return dimension::Energy{};
+            return physics::dimension::Energy{};
         else if constexpr (unit == Unit::var)
-            return dimension::Power{};
+            return physics::dimension::Power{};
 
         // Dimensionless
         else if constexpr (unit == Unit::neper)
@@ -260,34 +260,34 @@ namespace physics::unit::dimensions
             case Unit::pascal:
             case Unit::bar:
             case Unit::watt:
-            case Unit::var: return contains(representation, dimension::Mass::representation());
+            case Unit::var: return contains(representation, physics::dimension::Mass::representation());
 
             case Unit::joule:
             case Unit::electronvolt:
             case Unit::calorie:
-                return contains(representation, dimension::Mass::representation()) or
-                       contains(representation, dimension::SpecificEnergy::representation());
+                return contains(representation, physics::dimension::Mass::representation()) or
+                       contains(representation, physics::dimension::SpecificEnergy::representation());
 
             // Electrical units use the characteristic current exponent to
             // permit compound representations such as V/m and F/m.
             case Unit::volt:
                 return contains(
                     representation,
-                    dimension::ElectricCurrent{}.power<-1>().representation());
+                    physics::dimension::ElectricCurrent{}.power<-1>().representation());
 
             case Unit::farad:
             case Unit::siemens:
                 return contains(
                     representation,
-                    dimension::ElectricCurrent{}.power<2>().representation());
+                    physics::dimension::ElectricCurrent{}.power<2>().representation());
 
             case Unit::ohm:
             case Unit::henry:
                 return contains(
                     representation,
-                    dimension::ElectricCurrent{}.power<-2>().representation());
+                    physics::dimension::ElectricCurrent{}.power<-2>().representation());
 
-            default: return contains(representation, dimensions::representation(unit));
+            default: return contains(representation, physics::unit::dimension::representation(unit));
         }
     }
 }

@@ -1,15 +1,15 @@
 #pragma once
 #include <chrono>
 #include <cstdint>
-#include <format>
 #include <optional>
 #include "types.h"
-#include "random_engine.h"
+#include "run_guard.h"
+#include "rng.h"
 #include "physics/functions.h"
 
 #include "utility/timer.h"
 
-#include <atomic>
+#include <stop_token>
 
 class simulation::Base
 {
@@ -26,38 +26,88 @@ public:
         return physics::from_chrono(timer_.duration());
     }
 
-    Duration tracked_duration() const
+    static constexpr bool supports_rejection{ true };
+    static constexpr std::string_view sampling_coordinate_name{"step"};
+    static constexpr std::string_view algorithm_name{};
+
+    // A step is an accepted transition; attempts include rejected transitions.
+    Step step() const noexcept { return step_; }
+    Step sampling_step() const noexcept { return step(); }
+    Step attempts() const noexcept { return step_ + rejections_; }
+    Step rejections() const noexcept { return rejections_; }
+    Step consecutive_rejections() const noexcept { return consecutive_rejections_; }
+    physics::Fraction rejection_fraction() const
     {
-        return physics::from_chrono(tracked_.duration());
+        return attempts() == 0 ? 0.0 : static_cast<double>(rejections_) / attempts();
     }
 
-    double tracked_fraction() const
+    template <class Self_>
+    Status run(this Self_& self, AnalysisPlan<Self_>& plan, std::stop_token token = {})
     {
-        return static_cast<double>(tracked_.duration().count()) / timer_.duration().count();
+        plan.validate_session(self);
+        plan.refresh_subscriptions();
+        RunGuard<Self_> run_guard{ self, plan };
+
+        plan.observe_started(self);
+        utility::TimerGuard guard{ self.timer_ };
+
+        while (not plan.poll_stopping(self))
+        {
+            if (token.stop_requested())
+            {
+                self.timer_.stop();
+                plan.observe_paused(self);
+                return Status::paused;
+            }
+
+            // False indicates exhaustion, without a new attempted transition.
+            if (not self.iterate())
+            {
+                self.timer_.stop();
+                plan.observe_completed(self);
+                return Status::exhausted;
+            }
+
+            plan.observe_step(self, self.sampling_step());
+        }
+
+        self.timer_.stop();
+        plan.observe_completed(self);
+        return Status::analysed;
     }
 
-    auto step() const { return step_; }
-
-    RandomEngine const& rng() const noexcept { return rng_; }
+    RNG const& rng() const noexcept { return rng_; }
+    static constexpr auto policy{ Policy::performance };
 
 protected:
     explicit Base(std::optional<Seed> seed) : rng_{ seed } {}
 
-    simulation::RandomEngine rng_;
+    simulation::RNG rng_;
 
-    std::uint64_t step_{};
-    std::atomic<Status> status_{};
+    // Algorithms without run-local state inherit these defaults.
+    template <class> friend class RunGuard;
 
-    utility::Timer timer_{}, tracked_{};
-};
+    template <class Self_>
+    void prepare_run(this Self_&, AnalysisPlan<Self_>&) noexcept {}
 
-template <>
-struct std::formatter<utility::Timer> : public std::formatter<simulation::Duration>
-{
-    auto format(utility::Timer const& timer, std::format_context& context) const
+    void finish_run() noexcept {}
+
+    void record_attempt(bool accepted) noexcept
     {
-        const auto elapsed{ physics::from_chrono(timer.duration()) };
-
-        return std::formatter<simulation::Duration>::format(elapsed, context);
+        if (accepted)
+        {
+            ++step_;
+            consecutive_rejections_ = 0;
+        }
+        else
+        {
+            ++rejections_;
+            ++consecutive_rejections_;
+        }
     }
+
+private:
+    Step step_{}, rejections_{}, consecutive_rejections_{};
+    utility::Timer timer_;
 };
+

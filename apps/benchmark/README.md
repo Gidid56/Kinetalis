@@ -1,12 +1,12 @@
 # Benchmark application
 
-**Measure geometry construction, memory footprint and KMC performance under a reproducible workload.**
+`kinetalis_benchmark` measures single-threaded simulation performance across physical models, without graphical rendering or disk output.
 
-The standalone `kinetalis_benchmark` executable provides controlled computational performance measurements independently of unit tests, CTest, graphical rendering and production output. The executable uses the KMC and dealloying libraries directly.
+See the [frozen reference benchmark results](RESULTS.md). Retain the reference workloads, model configuration (including site-rate caching), seeds, sampling limits, timing interval and measurement definitions when assessing performance changes.
 
 ## Build and run
 
-Select **Windows | Benchmark | Release** in Visual Studio, or use an MSVC Developer PowerShell:
+Select **Windows | Benchmark | Release** or **TUHH HPC | Benchmark | Release** in Visual Studio. On Windows, the equivalent commands are:
 
 ~~~powershell
 cmake --preset windows-benchmark-release
@@ -14,53 +14,50 @@ cmake --build --preset build-windows-benchmark-release
 .\build\windows-benchmark-release\Release\bin\kinetalis_benchmark.exe
 ~~~
 
-The target is independently enabled by `KINETALIS_BUILD_BENCHMARK`. See the [root README](../../README.md) for custom CMake configurations. A Release build is essential for meaningful performance comparisons.
+On TUHH:
 
-## Benchmark workload
-
-The [benchmark entry point](main.cpp) defines a fixed-seed Ag–Au internal-cavity workload:
-
-| Parameter | Value |
-| --- | --- |
-| Geometry | Periodic FCC boxes, nominal sides 5, 10 and 20 nm |
-| Composition | 10 at.% Au |
-| Model conditions | 300 K, 0.86 V |
-| Warm-up | One 1,000-accepted-step run in the 5 nm box |
-| Measured runs | Five per box size |
-| Run length | 100,000 accepted KMC steps |
-| Seed | Fixed 256-bit seed, identical for each run |
-| Observers | Accepted-step stopping criterion |
-
-Adjust the workload in `main.cpp` and rebuild:
-
-~~~cpp
-constexpr kmc::Step target_steps{ 100'000 };
-constexpr kmc::Step warmup_steps{ 1'000 };
-constexpr std::size_t measured_runs{ 5 };
-constexpr std::array box_sides{ 5_nm, 10_nm, 20_nm };
-constexpr bool retain_positions{ true };
-constexpr bool retain_basis_indices{ true };
+~~~sh
+cmake --preset tuhh-hpc-benchmark-release
+cmake --build --preset build-tuhh-hpc-benchmark-release
+./build/tuhh-hpc-benchmark-release/Release/bin/kinetalis_benchmark
 ~~~
 
-Both retention switches default to true. The initializer selects the center site when positions are retained and site zero for topology-only geometry. For paired comparisons, use the same initial vacancy index. Configure the benchmark in C++; its header reports both retention options and the site-rate cache setting. Successful runs reach the configured accepted-step limit.
+Use a Release build for performance comparisons. The independent CMake option is `KINETALIS_BUILD_BENCHMARK`; no viewer is required. The executable runs the complete suite and takes no runtime arguments. Modify `main.cpp` and rebuild to change the suite.
 
-## Interpret the measurements
+## Workloads
 
-| Reported metric | What it measures |
-| --- | --- |
-| Lattice construction | Geometry, sites and neighbor lists. |
-| Shared geometry memory | Retained geometry object, site positions, topology and unit-cell basis. |
-| Simulation memory | Retained independent simulation storage, including microstate, event slots, optional site-rate cache, allocated rate tree, class catalogue and update buffers. |
-| KMC time/accepted step | Execution time divided by accepted steps, in nanoseconds. |
+| Model | Setup | Sampling limit per run |
+|---|---|---:|
+| Dealloying | Ag–Au internal cavity, 25³, 50³ and 100³ conventional FCC cells | 100,000 accepted steps each |
+| Heisenberg | Classical chiral Heisenberg, 20 nm FCC | 1,000,000 attempts |
+| ZGB | 200 × 200 square lattice, CO fraction 0.45 | 100,000 accepted steps |
+| RuO₂ | RuO₂(110), 32 × 32 two-site cells | 100,000 accepted steps |
+| PdO | PdO(101), 32 × 32 two-site cells | 100,000 accepted steps |
 
-Timed runs follow the warm-up and use a preconstructed analysis plan. Timings are arithmetic mean ± sample standard deviation across repeated runs of the same seeded workload. Memory is the largest retained footprint measured after execution across those runs, reported in MiB and bytes per lattice site. The estimate sums object sizes and allocated container capacities, including allocated rate-tree branches. Geometry and independent simulation allocations are reported separately. The measurement scope covers retained storage; process RSS, construction peaks, allocator metadata, shared-pointer control blocks, strings, observers and model-specific auxiliary allocations require additional accounting.
+Dealloying uses 10 at.% Au, 300 K and 0.86 V. Heisenberg uses 50 K, a 1 T field and the chiral energy parameters. The oxide cases use their setup defaults (see the [catalysis study](../../studies/catalysis/README.md)).
 
-Execution time includes all event selections; the per-step metric uses accepted events as its denominator.
+The benchmark distinguishes three modes:
 
-## Reproducible comparisons
+- **Minimal:** performance policy, fixed stopping condition, without scientific observers.
+- **Analysis:** performance policy, with the study's statistics plan, including event subscriptions, snapshot calculations and observable construction, without plot-history storage, rendering or file output. Output-only calculations may be skipped.
+- **Memory:** memory policy, otherwise identical to minimal mode.
 
-Use a Release build and match hardware, compiler settings, initial microstate, physical parameters and random seeds across comparisons. Record the software revision and selected retention and rate-cache settings. Repeated runs quantify timing dispersion.
+KMC runs all three modes. Metropolis omits memory mode because it currently has no policy-dependent optimization. Compare memory with minimal to isolate the policy effect, and analysis with minimal to isolate analysis overhead. The frozen results cover all applicable modes using compile-time simulation specializations for KMC policies. Build the benchmark with the study analysis plans configured for the performance policy; memory mode instantiates its own simulation type.
 
-See [reference measurements](RESULTS.md) for an example dataset and its provenance.
+Each mode has three runs with identical initial seeds (1..8). The first 20% of sampling steps are excluded from timing; the remaining 80% are timed within the same simulation and analysis session. Execution order of the modes alternates. The benchmark checks the site count, accepted and attempted transitions, and final simulation time where applicable, for consistency across runs and modes.
 
-**Further documentation:** [KMC scheduler](../../source/kmc/README.md) · [lattice construction](../../source/lattice/README.md) · [batch execution](../batch/README.md).
+## Output
+
+Each row identifies the study, model (setup name followed by the algorithm in parentheses), mode, followed by lattice site count and performance metrics.
+
+The header records the benchmark start timestamp (UTC, ISO 8601), software and build provenance, runtime hardware and sampling limits. Source revision and dirty status are reported when Git metadata is available. Startup and maximum clock frequencies are OS-reported values rather than measured frequencies under benchmark load. Cache capacities are host-wide totals, counting each shared cache once.
+
+| Metric | Definition |
+|---|---|
+| ns/step | Mean ± sample standard deviation of execution time per accepted KMC step or Metropolis attempt over the final 80% of each run, including in-loop scientific analysis. Geometry construction, initialization and callbacks outside the timed loop are excluded. |
+| Reject (%) | Fraction of attempted transitions rejected over the entire run, in percent. |
+| RSS (B/site) | Largest sampled resident process memory across repetitions divided by the lattice site count, measured after execution while the simulation is alive. |
+
+On Linux with glibc, the benchmark calls `malloc_trim(0)` immediately before sampling RSS, outside the timed interval. RSS includes executable and library pages, geometry, simulation state, observers, allocator overhead and any retained allocations that cannot be released. Other platforms retain the original measurement behavior. Small lattices therefore have large apparent per-site costs, and differences between sessions do not necessarily indicate model-specific memory regressions. The frozen reference uses allocator trimming.
+
+Compare the same workload, hardware, compiler configuration and execution environment. Viewer timings are not directly comparable because they include synchronization and rendering.

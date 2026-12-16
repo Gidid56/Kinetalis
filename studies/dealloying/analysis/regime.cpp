@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "regime.h"
+#include <algorithm>
+#include <cassert>
 
 #include "kmc/simulation.h"
 #include "physics/equations/geometry.h"
@@ -11,84 +13,179 @@ using physics::Fraction;
 using namespace utility::file;
 using enum utility::file::Type;
 
-using namespace studies::dealloying;
-using namespace studies::dealloying::analysis;
-using namespace physics::equations;
+using namespace study::dealloying;
+using namespace study::dealloying::analysis;
+using namespace physics::equation;
 using enum Phases::Phase;
+
+Regime::Regime(std::filesystem::path const& root)
+    : phases_{ root }, root_{ root }
+{
+    surface_.set_count_sites(false);
+    event_flux_.set(Event::dissolution);
+}
+
+Regime& Regime::set_save_detailed_history(bool enabled)
+{
+    save_detailed_history_ = enabled;
+    surface_.set_root_path(enabled ? root_ : std::filesystem::path{});
+    event_flux_.set_root_path(enabled ? root_ : std::filesystem::path{});
+    event_flux_.set(enabled ? Event::none : Event::dissolution);
+    return *this;
+}
 
 std::string Regime::settings() const
 {
-    auto format_conditions = [](Condition conditions) {
-        return conditions == Condition::none ? std::string{ magic_enum::enum_name(conditions) }
-                                             : magic_enum::enum_flags_name(conditions);
-    };
-    auto text = std::format(
+    auto text{ std::format(
         "stop_conditions = {}\n"
         "marker_conditions = {}\n",
-        format_conditions(stop_conditions_),
-        format_conditions(marker_conditions_));
+        magic_enum::enum_flags_name(stop_conditions_),
+        magic_enum::enum_flags_name(marker_conditions_)) };
 
     auto append_parameters = [&](std::string_view name, auto const& parameters) {
-        bool first{ true };
+        std::string entries;
         for (auto condition : magic_enum::enum_values<Condition>())
             if (auto const& value{ parameters[condition] })
-            {
-                if (first)
-                {
-                    text += std::format("{}:\n", name);
-                    first = false;
-                }
-                text += std::format("  {} = {}\n", condition, *value);
-            }
+                std::format_to(std::back_inserter(entries), "  {} = {}\n", condition, *value);
+
+        if (not entries.empty())
+            text += std::format("{}:\n{}", name, entries);
     };
 
     append_parameters("thresholds", thresholds_);
     append_parameters("lookback_periods", lookback_periods_);
-    text += std::format("save_lattice = {}\n", save_lattice_);
+    text += std::format("save_lattice = {}\nsave_pore_history = {}\nsave_detailed_history = {}\n",
+        save_lattice_, save_pore_history_, save_detailed_history_);
 
     return text;
 }
 
-void Regime::capture_init(kmc::Simulation const& kmc)
+void Regime::initialize(Simulation const& kmc)
 {
-    phases_.capture_init(kmc);
-    surface_.capture_init(kmc);
-    event_flux_.capture_init(kmc);
-
-    auto const& crystal{ kmc::microstate_of<Model::MicrostateType>(kmc) };
-    master_alloy_fraction_ = crystal.fraction(chemistry::Element::Au);
-    lattice_volume_ = crystal.geometry().shape().volume();
-    max_surface_excess_ = std::numeric_limits<double>::lowest();
-
-    observer_conditions_ = marker_conditions_ | stop_conditions_;
+    simulation_ = &kmc;
+    auto const& crystal{ kmc.microstate() };
     reached_conditions_ = {};
-
     snapshots_ = {};
     history_.clear();
+
+    using History = Phases::History;
+    if (save_detailed_history_)
+    {
+        phases_.set_incremental_correlations({ pore, solid, pristine, silver });
+        phases_.set(History::full);
+    }
+    else
+    {
+        phases_.set_incremental_correlations({ pore, solid });
+        phases_.set(save_pore_history_ ? History::pore : History::none);
+    }
+    surface_.set_count_sites(save_detailed_history_ or
+        ((marker_conditions_ | stop_conditions_) & Condition::passivated) != Condition::none);
+
+    lattice_volume_ = crystal.geometry().shape().volume();
+    phases_.reset(kmc);
+    surface_.reset(kmc);
+
+    Count gold{};
+    for (auto site : crystal.sites())
+    {
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        phases_.accumulate(site, coordination, vacancies);
+        if (site.is_occupied())
+        {
+            gold += site.element() == chemistry::Element::Au;
+            surface_.accumulate(vacancies);
+        }
+    }
+    phases_.finish_initialization();
+    surface_.finish_initialization();
+
+    const double x0{ crystal.size() == 0 ? 0.0 : static_cast<double>(gold) / crystal.size() };
+    passivation_factor_.reset();
+    if (x0 < 1.0)
+        passivation_factor_ = x0 / (1.0 - x0);
+    max_surface_excess_ = std::numeric_limits<double>::lowest();
+    last_snapshot_ = kmc::Snapshot::capture(kmc);
+
+    if (measures_flux())
+        event_flux_.initialize(kmc);
 }
 
 void Regime::observe_selected(kmc::event::Record const& record)
 {
-    phases_.observe_selected(record);
+    if (record.outcome != kmc::event::Outcome::accepted)
+        return;
 
-    surface_.observe_selected(record);
-
-    if ((observer_conditions_ & Condition::arrested) != Condition::none)
-        event_flux_.observe_selected(record);
+    const auto site{ simulation_->microstate().site(record.location().source()) };
+    if (site.is_occupied())
+    {
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        if (save_detailed_history_)
+            phases_.remove<true, true>(site, coordination, vacancies);
+        else
+            phases_.remove<false, false>(site, coordination, vacancies);
+        surface_.remove(site, coordination, vacancies);
+    }
 }
 
 void Regime::observe_processed(kmc::event::Record const& record)
 {
-    phases_.observe_processed(record);
+    if (record.sites().size() == 2)
+    {
+        const auto site{ simulation_->microstate().site(record.sites()[1]) };
+        const auto coordination{ site.coordination() };
+        const auto vacancies{ site.max_neighbors() - coordination };
+        if (save_detailed_history_)
+            phases_.insert<true>(site, coordination, vacancies);
+        else
+            phases_.insert<false>(site, coordination, vacancies);
+        surface_.insert(site, coordination, vacancies);
+    }
 
-    surface_.observe_processed(record);
+    if (save_detailed_history_)
+        event_flux_.update<Event::none>();
+    else if (detects_arrest())
+        event_flux_.update<Event::dissolution>();
+}
+
+std::optional<double> Regime::relative_dissolution_flux() const
+{
+    return event_flux_.relative_flux(Event::dissolution);
+}
+
+Fraction Regime::pore_fraction() const { return phases_.fraction(pore); }
+Fraction Regime::pristine_fraction() const { return phases_.fraction(pristine); }
+Length Regime::pore_length() const { return phases_.last_data().correlation_lengths[pore]; }
+Length Regime::solid_length() const { return phases_.last_data().correlation_lengths[solid]; }
+
+void Regime::describe(simulation::Observables& out) const
+{
+    const auto conditions{ magic_enum::enum_flags_name(reached_conditions_) };
+    out.scalar("Dealloying regime", conditions.empty() ? "None" : conditions);
+    auto& fractions{out.history("Regime phase fractions", "Fraction")};
+    fractions.curves.push_back({"Pore", {}, {pore_fraction().value()}});
+    fractions.curves.push_back({"Pristine", {}, {pristine_fraction().value()}});
+    auto& lengths{out.history("Regime correlation lengths", "Correlation length", "nm")};
+    lengths.curves.push_back({"Pore", {}, {pore_length().value() / 1e-9}});
+    lengths.curves.push_back({"Solid", {}, {solid_length().value() / 1e-9}});
+    out.series("Broken bonds", "", static_cast<double>(broken_bonds()));
+    if (auto sites{ surface_sites() }) out.series("Surface sites", "", static_cast<double>(*sites));
+    if (auto flux{ dissolution_flux() })
+        out.series("Dissolution flux", "Hz", flux->value());
+    if (const auto relative{ relative_dissolution_flux() })
+        out.series("Relative dissolution flux", "", *relative);
+    if (save_detailed_history_)
+    {
+        phases_.describe(out);
+        event_flux_.describe(out);
+    }
 }
 
 auto Regime::lookback_start_step(Condition condition) const
 {
-    auto const fraction{ lookback_periods_.at(condition).value().value() };
-
-    return (1.0 - fraction) * phases_.last_data().step;
+    return physics::complement(lookback_periods_.at(condition).value()).value() * last_snapshot_.step;
 }
 
 bool Regime::has_lookback(Condition condition) const
@@ -100,151 +197,67 @@ auto Regime::lookback(Condition condition) const
 {
     auto const first_step{ lookback_start_step(condition) };
 
-    return history_ | std::views::drop_while([first_step](Phases::Data const& data) {
+    return history_ | std::views::drop_while([first_step](HistoryEntry const& data) {
         return data.step < first_step;
     });
 }
 
-void Regime::capture_snapshot(kmc::Simulation const& kmc)
+void Regime::snapshot(Simulation const& kmc)
 {
-    phases_.capture_snapshot(kmc);
-    event_flux_.capture_snapshot(kmc);
+    last_snapshot_ = kmc::Snapshot::capture(kmc);
+    phases_.snapshot(kmc);
+    surface_.snapshot(kmc);
+    if (measures_flux())
+        event_flux_.snapshot(kmc);
 
-    auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
-    auto const surface_excess{
-        sphere::radius(pore_volume) / phases_.correlation_length(pore) * 4. / 3. - 1.0
-    };
-    if (surface_excess > max_surface_excess_)
-        max_surface_excess_ = surface_excess.value();
+    auto const pore_volume{ lattice_volume_ * pore_fraction() };
+    const auto radius_to_length{ sphere::radius(pore_volume) / pore_length() };
+    const auto surface_excess{ radius_to_length * 4. / 3. - 1.0 };
+    max_surface_excess_ = std::max(max_surface_excess_, surface_excess.value());
 
-    for (auto const condition : magic_enum::enum_values<Condition>())
-        if ((marker_conditions_ & condition) != Condition::none)
-            if (not has_reached(condition) and meets(condition))
-                record(condition);
+    update_conditions(kmc, radius_to_length.value());
+    update_history();
+}
 
-    std::optional<Fraction> max_lookback;
-    for (auto const& period : lookback_periods_)
-        if (period and (not max_lookback or *period > *max_lookback))
-            max_lookback = period;
+void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
+{
+    std::optional<Phases::Data> data;
+    for (auto condition : magic_enum::enum_values<Condition>())
+        if ((marker_conditions_ & condition) != Condition::none and
+            not has_reached(condition) and meets(condition, radius_to_length))
+        {
+            if (not data)
+                data = save_detailed_history_ ? phases_.last_data() : phases_.capture(kmc);
+            record(condition, *data);
+        }
+}
+
+void Regime::update_history()
+{
+    const auto max_lookback{ std::ranges::max(lookback_periods_) };
 
     if (not max_lookback)
         return;
 
-    history_.emplace_back(phases_.last_data());
+    history_.push_back({ last_snapshot_.step, solid_length() });
 
     while (history_.front().step < physics::complement(*max_lookback).value() * history_.back().step)
         history_.pop_front();
 }
 
-void Regime::capture_final(kmc::Simulation const& kmc)
+void Regime::finalize(Simulation const& kmc)
 {
-    if (not has_reached(stop_conditions_))
-        if (not snapshots_[Condition::none])
-        {
-            auto data{ phases_.last_data() };
-            // The geometry is unchanged after a rejected event, but the
-            // terminal time may be later than the last accepted-step snapshot.
-            data.time = kmc.time();
-            snapshots_[Condition::none] = std::move(data);
-        }
-}
+    phases_.finalize(kmc);
+    surface_.finalize(kmc);
+    if (measures_flux())
+        event_flux_.finalize(kmc);
 
-bool Regime::meets(Condition condition) const
-{
-    switch (condition)
-    {
-        case Condition::bifurcated: return is_bifurcated();
-        case Condition::porous: return is_porous();
-        case Condition::coarsening: return is_coarsening();
-        case Condition::passivated: return is_passivated();
-        case Condition::arrested: return is_arrested();
-        default: return false;
-    }
-}
+    // Rejected selections may advance the clock after the last snapshot.
+    if (not has_reached(stop_conditions_) and not snapshots_[Condition::none])
+        snapshots_[Condition::none] = phases_.capture(kmc);
 
-bool Regime::is_bifurcated() const
-{
-    auto const pore_volume{ lattice_volume_ * phases_.fraction(pore) };
-
-    return sphere::radius(pore_volume) / phases_.correlation_length(pore) >
-           thresholds_.at(Condition::bifurcated).value();
-}
-
-bool Regime::is_porous() const
-{
-    return phases_.fraction(pristine) < thresholds_.at(Condition::porous).value();
-}
-
-bool Regime::is_coarsening() const
-{
-    if (not has_reached(Condition::porous) or not has_lookback(Condition::coarsening))
-        return false;
-
-    auto const current_length{ phases_.correlation_length(solid) };
-
-    return std::ranges::all_of(
-        lookback(Condition::coarsening),
-        [current_length](Phases::Data const& previous) {
-            return current_length >= previous.correlation_lengths.at(solid);
-        });
-}
-
-bool Regime::is_passivated() const
-{
-    auto const x0{ master_alloy_fraction_.value() };
-    auto const pore_sites{ static_cast<double>(phases_.count(pore)) };
-    auto const surface_sites{ static_cast<double>(surface_.sites()) };
-
-    if (x0 >= 1.0 or surface_sites == 0.0)
-        return false;
-
-    auto const passivation_fraction{ x0 / (1 - x0) * pore_sites / surface_sites };
-
-    return passivation_fraction >= thresholds_.at(Condition::passivated).value();
-}
-
-bool Regime::is_arrested() const
-{
-    if (auto relative_dissolution_flux{ event_flux_.relative_flux(Event::dissolution) })
-        return *relative_dissolution_flux < thresholds_.at(Condition::arrested).value();
-
-    return false;
-}
-
-void Regime::record(Condition condition)
-{
-    if (has_reached(condition))
+    if (root_.empty())
         return;
-
-    reached_conditions_ |= condition;
-    snapshots_[condition] = phases_.last_data();
-
-    if (save_lattice_)
-        write<xyz>(
-            root_path() / "lattice" / magic_enum::enum_name(condition),
-            phases_.microstate().to_xyz_file(false));
-}
-
-void Regime::write_init(kmc::Simulation const& kmc)
-{
-    phases_.write_init(kmc);
-    surface_.write_init(kmc);
-    event_flux_.write_init(kmc);
-}
-
-void Regime::write_snapshot(kmc::Simulation const& kmc)
-{
-    phases_.write_snapshot(kmc);
-    surface_.write_snapshot(kmc);
-    event_flux_.write_snapshot(kmc);
-}
-
-void Regime::write_final(kmc::Simulation const& kmc)
-{
-    phases_.write_final(kmc);
-    surface_.write_final(kmc);
-    event_flux_.write_final(kmc);
-
     std::string text{ "key:condition,step,time/s" };
 
     for (auto const phase : Phases::active_phases)
@@ -262,7 +275,7 @@ void Regime::write_final(kmc::Simulation const& kmc)
         std::format_to(
             std::back_inserter(text),
             "{},{},{:v:}",
-            magic_enum::enum_name(condition),
+            condition,
             data.step,
             data.time);
 
@@ -276,11 +289,71 @@ void Regime::write_final(kmc::Simulation const& kmc)
         text += '\n';
     }
 
-    write<csv>(root_path() / "regimes", text);
+    write<csv>(root_ / "regimes", text);
 
-    std::string text2{ "key:condition,excess\n" };
-
-    std::format_to(std::back_inserter(text2), "final,{}", max_surface_excess_);
-
-    write<csv>(root_path() / "surface_excess", text2);
+    write<csv>(root_ / "surface_excess",
+        std::format("key:condition,excess\nfinal,{}", max_surface_excess_));
 }
+
+bool Regime::meets(Condition condition, double radius_to_length) const
+{
+    switch (condition)
+    {
+        case Condition::bifurcated: return radius_to_length > thresholds_.at(Condition::bifurcated).value();
+        case Condition::porous: return is_porous();
+        case Condition::coarsening: return is_coarsening();
+        case Condition::passivated: return is_passivated();
+        case Condition::arrested: return is_arrested();
+        default: return false;
+    }
+}
+
+bool Regime::is_porous() const
+{
+    return pristine_fraction() < thresholds_.at(Condition::porous).value();
+}
+
+bool Regime::is_coarsening() const
+{
+    if (not has_reached(Condition::porous) or not has_lookback(Condition::coarsening))
+        return false;
+
+    auto const current_length{ solid_length() };
+
+    return std::ranges::all_of(
+        lookback(Condition::coarsening),
+        [current_length](HistoryEntry const& previous) {
+            return current_length >= previous.solid_length;
+        });
+}
+
+bool Regime::is_passivated() const
+{
+    const auto sites{ surface_sites() };
+    if (not passivation_factor_ or not sites or *sites == 0)
+        return false;
+
+    auto const passivation_fraction{ *passivation_factor_ *
+        static_cast<double>(pore_sites()) / static_cast<double>(*sites) };
+
+    return passivation_fraction >= thresholds_.at(Condition::passivated).value();
+}
+
+bool Regime::is_arrested() const
+{
+    const auto relative{ relative_dissolution_flux() };
+    return relative and *relative < thresholds_.at(Condition::arrested).value();
+}
+
+void Regime::record(Condition condition, Phases::Data const& data)
+{
+    assert(not has_reached(condition));
+    reached_conditions_ |= condition;
+    snapshots_[condition] = data;
+
+    if (save_lattice_ and not root_.empty())
+        write<xyz>(
+            root_ / "lattice" / magic_enum::enum_name(condition),
+            simulation_->microstate().to_xyz_file(false));
+}
+
