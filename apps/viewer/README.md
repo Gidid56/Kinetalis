@@ -27,6 +27,21 @@ Launch `kinetalis_viewer` without arguments to inspect setup 0 of `dealloying.ca
 
 **Copy command** copies the loaded campaign, setup, replicate and resolved campaign seed as a launch command. It reproduces the initial state, so progress and camera settings are excluded.
 
+### Inspect setup parameters
+
+Expand **Campaign → Setup parameters** to inspect the loaded sample. When you change the selection, the table becomes **Preview parameters** and follows the selection without starting a simulation. The simulation status continues to show the loaded sample's temperature and, for dealloying, applied potential in volts. Use **Cancel** to return to its setup details.
+
+The table shows the requested dimensions or cell counts, crystal orientation and neighbor cutoff. **Geometry** shows the actual lattice after construction. Additional rows depend on the model.
+
+| Model | Parameters |
+| --- | --- |
+| Ag–Au dealloying | Applied and reference potentials, temperature, charge transfer coefficient, bond energy, dissolution and diffusion prefactors, activation energy clamping, and any modulated kinetic class and rate multiplier |
+| CO adsorption | Temperature, CO pressure, adsorption free energy, site area and rates |
+| ZGB | CO impingement fraction and adsorption rates in arbitrary time units |
+| Ising and chiral magnets | Temperature, exchange and, where applicable, field strength, anisotropy and DMI |
+
+These values are read-only. Setup names can supply additional preparation details such as nominal alloy composition or particle radius.
+
 ### Launch from the command line
 
 ~~~sh

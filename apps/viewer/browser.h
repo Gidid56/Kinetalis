@@ -1,5 +1,6 @@
 #pragma once
 #include "../launch.h"
+#include "parameters.h"
 #include <optional>
 #include <string>
 #include <vector>
@@ -22,7 +23,7 @@ namespace campaign_browser
         }
     };
 
-    // Browsing retains only the labels for one campaign. Building a lattice
+    // Browsing retains labels and formatted parameters for one campaign. Building a lattice
     // is an explicit operation, independent of changing the preview.
     struct Preview
     {
@@ -30,6 +31,7 @@ namespace campaign_browser
         std::string_view algorithm;
         std::vector<std::string> setups;
         std::size_t replicates{};
+        std::vector<Parameters> values;
     };
 
     class Browser
@@ -50,9 +52,12 @@ namespace campaign_browser
             if (id == preview_.entry.id) return;
             bool found = catalogue::visit(id, [&](catalogue::Entry entry, auto const& campaign) {
                 using Simulation = typename std::remove_cvref_t<decltype(campaign)>::Simulation;
-                Preview next{entry, Simulation::algorithm_name, {}, campaign.replicate_count};
+                Preview next{entry, Simulation::algorithm_name, {}, campaign.replicate_count, {}};
                 for (auto const& setup : campaign.setups)
+                {
                     next.setups.push_back(setup.name);
+                    next.values.push_back(setup_parameters(setup));
+                }
                 selection = active_ && active_->id == id ? *active_ :
                     Selection{std::string{id}, 0, 0, campaign.seed};
                 preview_ = std::move(next);

@@ -53,6 +53,7 @@ namespace study::dealloying::kinetics
         }
 
         auto bond_parameters() const { return bond_parameters_; }
+        auto const& modulation() const noexcept { return modulation_; }
         std::string settings(std::span<const Event> events = magic_enum::enum_values<Event>()) const;
         kmc::Rate rate(Descriptor const&) const;
 

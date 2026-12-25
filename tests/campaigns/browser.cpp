@@ -10,6 +10,13 @@ namespace
     using namespace boost::ut::literals;
     using campaign_browser::Browser;
 
+    std::string value(campaign_browser::Parameters const& rows, std::string_view name)
+    {
+        for (auto const& [key, text] : rows)
+            if (key == name) return text;
+        return {};
+    }
+
     Browser initial()
     {
         auto campaign = study::examples::cavity();
@@ -20,6 +27,41 @@ namespace
     }
 
     ut::suite<"campaigns.browser"> browser_tests = [] {
+        "preview values follow setup selection while simulation status uses the loaded model"_test = [] {
+            using namespace physics::unit::literals;
+            auto browser = initial();
+            auto campaign = study::examples::cavity();
+            auto& setup = campaign.setups.at(1);
+            setup.name = "Unrelated label";
+            setup.model.kinetics().set_potential(0.84915_V);
+            viewer::Session<study::dealloying::Simulation> session{setup, campaign.analysis_plan};
+            browser.selection.setup = 0;
+            auto const& rows = browser.preview().values.at(browser.selection.setup);
+            ut::expect(value(rows, "Applied potential") == "0.82 V");
+            ut::expect(value(rows, "Bond energy") == "150 meV");
+            ut::expect(value(rows, "Temperature") == "300 K");
+            ut::expect(value(rows, "Dissolution prefactor") == "10000 Hz");
+            ut::expect(value(campaign_browser::setup_parameters(setup), "Applied potential") == "0.84915 V");
+            auto snapshot = session.samples().consume();
+            ut::expect(snapshot.progress && value(snapshot.progress->properties, "Applied potential") == "0.84915 V");
+            browser.cancel();
+            ut::expect(value(browser.preview().values.at(browser.selection.setup), "Applied potential") == "0.88 V");
+        };
+
+        "model parameters change with the campaign"_test = [] {
+            auto browser = initial();
+            browser.browse("magnetism.chiral");
+            ut::expect(value(browser.preview().values.at(0), "Magnetic field") == "1 T");
+            ut::expect(value(browser.preview().values.at(0), "DMI") == "2 meV");
+            browser.browse("catalysis.adsorption");
+            ut::expect(value(browser.preview().values.at(0), "CO pressure") == "1 bar");
+            browser.browse("catalysis.zgb");
+            ut::expect(value(browser.preview().values.at(1), "CO impingement fraction") == "0.55");
+            ut::expect(value(browser.preview().values.at(1), "Applied potential").empty());
+            browser.browse("dealloying.rate-sensitivity");
+            ut::expect(value(browser.preview().values.at(0), "Rate multiplier") == "0.5");
+        };
+
         "previewing research setups leaves the current sample unchanged"_test = [] {
             auto browser = initial();
             auto original = browser.selection;

@@ -1,5 +1,6 @@
 #pragma once
 #include "browser.h"
+#include "viewer/property_table.h"
 #include <imgui.h>
 #include <format>
 
@@ -35,7 +36,7 @@ namespace campaign_browser
         PopID();
     }
 
-    inline Request draw_panel(Browser& browser)
+    inline Request draw_panel(Browser& browser, Parameters const& loaded)
     {
         using namespace ImGui;
         if (!CollapsingHeader("Campaign", ImGuiTreeNodeFlags_DefaultOpen)) return Request::none;
@@ -88,6 +89,18 @@ namespace campaign_browser
             if (Button("Copy command"))
                 SetClipboardText(active->command().c_str());
             if (IsItemHovered()) SetTooltip("%s", active->command().c_str());
+        }
+        auto const& rows = browser.changed() ? preview.values.at(selected.setup) : loaded;
+        if (!rows.empty() && TreeNodeEx("parameters", ImGuiTreeNodeFlags_SpanAvailWidth,
+                "%s", browser.changed() ? "Preview parameters" : "Setup parameters"))
+        {
+            if (viewer::ui::begin_properties("Setup values", true))
+            {
+                for (auto const& [name, value] : rows)
+                    viewer::ui::property_row(name, value);
+                EndTable();
+            }
+            TreePop();
         }
         return request;
     }

@@ -2,6 +2,7 @@
 #include "simulation/analysis_plan.h"
 #include "simulation/setup.h"
 #include "physics/format.h"
+#include "physics/quantities.h"
 #include "synchronization/sample_buffer.h"
 #include <stop_token>
 #include <unordered_map>
@@ -88,6 +89,10 @@ namespace viewer
                 result.properties.emplace_back("Attempts", std::format("{}", sim.attempts()));
             if constexpr (requires { sim.temperature(); })
                 result.properties.emplace_back("Temperature", std::format("{}", sim.temperature()));
+            if constexpr (requires {
+                { sim.kinetics().potential() } -> std::convertible_to<physics::quantity::ElectricPotential>;
+            })
+                result.properties.emplace_back("Applied potential", std::format("{:V}", sim.kinetics().potential()));
             samples_.publish(std::move(result));
         }
 
