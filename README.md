@@ -319,6 +319,8 @@ Push-Location .\build\windows-viewer-release\Release\bin
 Pop-Location
 ~~~
 
+The viewer opens paused. In **Campaign**, choose an example, select a setup and click **Load paused**. Press **Run** to start. **Copy command** gives you the command to reproduce the loaded sample.
+
 The viewer uses Magnum/OpenGL, ImGui and ImPlot. It uses the same simulation algorithms and analysis plans as batch simulations; observers expose scientific measurements directly to the generic plotting interface. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 
 ### Unit tests

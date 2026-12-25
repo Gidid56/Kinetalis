@@ -1,0 +1,111 @@
+#include "../../apps/viewer/browser.h"
+#include "viewer/controller.h"
+#include <boost/ut.hpp>
+#include <latch>
+#include <memory>
+
+namespace
+{
+    namespace ut = boost::ut;
+    using namespace boost::ut::literals;
+    using campaign_browser::Browser;
+
+    Browser initial()
+    {
+        auto campaign = study::examples::cavity();
+        cli::Options options;
+        options.id = "dealloying.cavity";
+        options.setup = 1;
+        return Browser{options, campaign.seed};
+    }
+
+    ut::suite<"campaigns.browser"> browser_tests = [] {
+        "previewing research setups leaves the current sample unchanged"_test = [] {
+            auto browser = initial();
+            auto original = browser.selection;
+            study::catalogue::for_each([&](auto entry, auto) {
+                browser.browse(entry.id);
+                ut::expect(browser.preview().entry.id == entry.id);
+                ut::expect(browser.preview().setups.size() > 0u);
+                ut::expect(browser.preview().replicates > 0u);
+                ut::expect(browser.active() == original);
+            });
+            browser.cancel();
+            ut::expect(!browser.changed() && browser.selection == original);
+        };
+
+        "restart preserves the selected replicate until a new seed is requested"_test = [] {
+            auto browser = initial();
+            browser.browse("dealloying.passivation");
+            browser.selection.setup = 1;
+            browser.selection.replicate = 2;
+            simulation::Seed sample{};
+            auto inspect = [&](cli::Options const& options, auto const& campaign) {
+                sample = campaign.setups.at(options.setup).seed.value();
+            };
+            browser.load(false, inspect);
+            auto first = sample;
+            auto command = browser.active()->command();
+            ut::expect(command.starts_with("kinetalis_viewer dealloying.passivation --setup 1 --replicate 2 --seed "));
+            browser.load(false, inspect);
+            ut::expect(first == sample);
+            browser.load(true, inspect);
+            ut::expect(first != sample && command != browser.active()->command());
+            auto randomized = sample;
+            browser.browse("magnetism.ising");
+            browser.cancel();
+            browser.load(false, inspect);
+            ut::expect(randomized == sample);
+        };
+
+        "failed replacement can be retried with another model"_test = [] {
+            auto browser = initial();
+            auto fail = [](auto const&, auto const&) { throw std::runtime_error{"load failed"}; };
+            ut::expect(ut::throws<std::runtime_error>([&] { browser.load(false, fail); }));
+            ut::expect(!browser.active() && browser.changed());
+            browser.browse("catalysis.zgb");
+            browser.load(false, [](auto const&, auto const&) {});
+            ut::expect(!browser.changed() && browser.active()->id == "catalysis.zgb");
+        };
+
+        "rebind stops a running worker and clears queued requests before session replacement"_test = [] {
+            struct Running : viewer::SessionInterface
+            {
+                std::latch entered{1};
+                bool stopped{};
+                void run(std::stop_token token) override
+                {
+                    entered.count_down();
+                    while (!token.stop_requested()) std::this_thread::yield();
+                    stopped = true;
+                }
+                bool completed() const noexcept override { return false; }
+            } running;
+
+            auto browser = initial();
+            std::unique_ptr<viewer::SessionInterface> current;
+            viewer::Controller controller;
+            controller.bind(&running);
+            controller.set(viewer::Task::run);
+            running.entered.wait();
+            controller.request(viewer::Task::run);
+            for (auto id : {"magnetism.ising", "catalysis.adsorption", "dealloying.cavity"})
+            {
+                browser.browse(id);
+                browser.load(false, [&]<class Simulation>(auto const& options,
+                        batch::Campaign<Simulation> const& campaign) {
+                    controller.bind(nullptr);
+                    ut::expect(running.stopped);
+                    current = std::make_unique<viewer::Session<Simulation>>(
+                        campaign.setups.at(options.setup), campaign.analysis_plan);
+                    controller.bind(current.get());
+                });
+                controller.consume_request();
+                ut::expect(controller.task() == viewer::Task::pause);
+                ut::expect(current->algorithm_name() == browser.preview().algorithm);
+                controller.set(viewer::Task::run);
+            }
+            controller.bind(nullptr);
+        };
+    };
+}

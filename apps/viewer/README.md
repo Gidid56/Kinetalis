@@ -17,6 +17,18 @@ Run from the output directory so the shaders and font can be found.
 
 ## Choose a campaign and setup
 
+Launch `kinetalis_viewer` without arguments to inspect setup 0 of `dealloying.cavity` paused. Press **Run** or open **Campaign** to explore the [catalogue](../../studies/campaigns/README.md).
+
+1. Choose a campaign under **Examples** or **Research campaigns**. Start with an example if memory is limited.
+2. Use the arrows or dropdowns to select a setup and, when available, a replicate. Browsing leaves the current simulation running if it was already running. **Cancel** restores the loaded selection.
+3. Click **Load paused** to replace the current simulation. Inspect the initial state, then press **Run**.
+
+**Restart** repeats the loaded sample with the same seed. **New seed** draws a fresh campaign seed. Both open paused. Loading or restarting discards the old simulation, plots and replay history before building the new sample. Save any XYZ export first.
+
+**Copy command** copies the loaded campaign, setup, replicate and resolved campaign seed as a launch command. It reproduces the initial state, so progress and camera settings are excluded.
+
+### Launch from the command line
+
 ~~~sh
 kinetalis_viewer --list
 kinetalis_viewer --info magnetism.ising
@@ -24,7 +36,7 @@ kinetalis_viewer magnetism.ising --setup 1
 kinetalis_viewer catalysis.zgb
 ~~~
 
-The viewer runs one setup from the [campaign catalogue](../../studies/campaigns/README.md). Indices start at zero and match the rows in `--info`. Without arguments it opens setup 0 of `dealloying.cavity`. The viewer selects replicate 0 by default. Use `--replicate N` to select a different zero-based replicate within the campaign. The viewer prints both the campaign seed and the derived sample seed.
+Naming a campaign starts it immediately. Setup and replicate indices start at zero and default to zero. Setup numbers match the rows in `--info`. The viewer prints both the campaign seed and the derived sample seed.
 
 ### Reproduce a batch sample
 

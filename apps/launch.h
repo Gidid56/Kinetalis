@@ -28,7 +28,7 @@ namespace cli
         else
             std::println("  --setup INDEX     Zero-based setup number (default 0)\n"
                          "  --replicate INDEX Zero-based replicate number (default 0)\n"
-                         "  Without arguments the viewer opens dealloying.cavity.");
+                         "  Without arguments the viewer opens dealloying.cavity paused.");
     }
 
     inline void list()

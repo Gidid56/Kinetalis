@@ -26,6 +26,22 @@ public:
         return load(MicrostateVisualization<std::remove_cv_t<Microstate_>>::create(state));
     }
 
+    // Replace a session between frames. Release the old lattice before
+    // constructing its successor, including when the simulation type changes.
+    template <class Simulation_, class Visualization_ = SimulationVisualization<Simulation_>>
+    Viewer& load(typename Simulation_::Setup const& setup, simulation::PlanFactory<Simulation_> factory,
+        typename Visualization_::Options options = {})
+    {
+        reset_scene();
+        std::unique_ptr<PhysicalView> physical;
+        auto session = std::make_unique<Session<Simulation_>>(setup, factory,
+            [&](auto const& simulation, auto& plan) {
+                physical = Visualization_::connect(simulation, plan, std::move(options));
+            });
+        install(std::move(session), std::move(physical));
+        return *this;
+    }
+
     Viewer& set(Task task) { controller_.set(task); return *this; }
     Viewer& run() { return set(Task::run); }
     Viewer& align_camera_to(math::Vector<3> axis);
@@ -36,9 +52,14 @@ public:
     Geometry const* geometry() const noexcept { return physical_ ? &physical_->geometry() : nullptr; }
 
 protected:
-    void install(std::unique_ptr<SessionInterface>, std::unique_ptr<PhysicalView>);
+    // Draw application controls inside the left panel. Apply scene changes
+    // only at the next frame boundary, outside ImGui and its borrowed views.
+    virtual void draw_controls() {}
+    virtual void before_frame() {}
 
 private:
+    friend class GUI;
+    void install(std::unique_ptr<SessionInterface>, std::unique_ptr<PhysicalView>);
     void reset_scene();
     void drawEvent() override;
     void viewportEvent(ViewportEvent&) override;
@@ -78,12 +99,7 @@ namespace viewer
             Options options = {})
             : Viewer{}
         {
-            std::unique_ptr<PhysicalView> physical;
-            auto session = std::make_unique<Session<Simulation_>>(setup, factory,
-                [&](auto const& simulation, auto& plan) {
-                    physical = Visualization_::connect(simulation, plan, std::move(options));
-                });
-            install(std::move(session), std::move(physical));
+            load<Simulation_, Visualization_>(setup, std::move(factory), std::move(options));
         }
     };
 
