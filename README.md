@@ -279,7 +279,7 @@ kinetalis_batch dealloying.cavity --concurrency 2
 kinetalis_viewer dealloying.cavity --setup 1
 ~~~
 
-Start with an example. Research campaigns can require substantial memory and compute time.
+Start with an example. Research campaigns can require substantial memory and compute time. To [add your own campaign](studies/campaigns/README.md#register-an-experiment), edit [custom.h](studies/campaigns/custom.h) and rebuild the applications you use.
 
 ## Applications
 

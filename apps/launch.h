@@ -3,8 +3,10 @@
 #include "batch/seeds.h"
 #include "campaigns/catalogue.h"
 #include "utility/process.h"
+#include <optional>
 #include <print>
 #include <sstream>
+#include <utility>
 
 namespace cli
 {
@@ -31,23 +33,49 @@ namespace cli
                          "  Without arguments the viewer opens dealloying.cavity paused.");
     }
 
+    struct CampaignLabels
+    {
+        char const* name;
+        char const* heading;
+    };
+
+    inline CampaignLabels labels(catalogue::Kind kind)
+    {
+        using enum catalogue::Kind;
+        switch (kind)
+        {
+        case example: return {"example", "Examples"};
+        case custom: return {"custom", "Custom campaigns"};
+        case research: return {"research", "Research campaigns"};
+        }
+        std::unreachable();
+    }
+
+    // The catalogue emits consecutive groups. Skip headings for empty groups.
+    inline void grouped_campaigns(auto heading, auto item)
+    {
+        std::optional<catalogue::Kind> previous;
+        catalogue::for_each([&](catalogue::Entry entry, auto) {
+            if (previous != entry.kind)
+            {
+                heading(labels(entry.kind).heading);
+                previous = entry.kind;
+            }
+            item(entry);
+        });
+    }
+
     inline void list()
     {
-        for (auto kind : {catalogue::Kind::example, catalogue::Kind::research})
-        {
-            std::println("{}", kind == catalogue::Kind::example ? "Examples" : "Research campaigns");
-            catalogue::for_each([&](catalogue::Entry entry, auto) {
-                if (entry.kind == kind)
-                    std::println("  {:38} {}", entry.id, entry.description);
-            });
-        }
+        grouped_campaigns([](char const* title) { std::println("{}", title); },
+            [](catalogue::Entry entry) { std::println("  {:38} {}", entry.id, entry.description); });
     }
 
     template <class Simulation>
     void info(catalogue::Entry entry, batch::Campaign<Simulation> const& campaign)
     {
         std::println("{}  ({})\n{}\nAlgorithm: {}\nSetups: {}  Replicates: {}  Samples: {}",
-            entry.id, entry.kind == catalogue::Kind::example ? "example" : "research",
+            entry.id, labels(entry.kind).name,
             entry.description, Simulation::algorithm_name, campaign.setup_count(), campaign.replicate_count,
             campaign.sample_count());
         std::println("Campaign seed: {}", campaign.seed.empty() ? "random" : campaign.seed);

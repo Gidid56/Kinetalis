@@ -14,6 +14,10 @@ namespace
     using namespace boost::ut::literals;
     namespace catalogue = study::catalogue;
 
+    static_assert(catalogue::valid_id("my.scan-2_A"));
+    static_assert(!catalogue::valid_id("") && !catalogue::valid_id("--list"));
+    static_assert(!catalogue::valid_id("my scan") && !catalogue::valid_id("a;b"));
+
     ut::suite<"campaigns.catalogue"> tests = [] {
         "discover unique runnable campaigns without allocating research lattices"_test = [] {
             std::set<std::string_view> ids;

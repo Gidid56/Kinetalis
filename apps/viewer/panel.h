@@ -45,16 +45,12 @@ namespace campaign_browser
         if (BeginCombo("##campaign", selected.id.c_str(), ImGuiComboFlags_HeightLarge))
         {
             std::string_view choice;
-            for (auto kind : {catalogue::Kind::example, catalogue::Kind::research})
-            {
-                TextDisabled("%s", kind == catalogue::Kind::example ? "Examples" : "Research campaigns");
-                catalogue::for_each([&](catalogue::Entry entry, auto) {
-                    if (entry.kind != kind) return;
+            cli::grouped_campaigns([](char const* title) { TextDisabled("%s", title); },
+                [&](catalogue::Entry entry) {
                     if (Selectable(entry.id.data(), entry.id == selected.id)) choice = entry.id;
                     if (entry.id == selected.id) SetItemDefaultFocus();
                     if (IsItemHovered()) SetTooltip("%s", entry.description.data());
                 });
-            }
             EndCombo();
             if (!choice.empty()) browser.browse(choice);
         }

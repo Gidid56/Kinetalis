@@ -102,9 +102,30 @@ Research entries use existing project factories with their original sizes, stopp
 
 ## Register an experiment
 
-1. Put the construction code in a zero-argument function that returns the campaign. Make the function visible in [catalogue.h](catalogue.h).
-2. Check the setup names and stopping condition. Use the research category for production workloads.
-3. Add one entry in [catalogue.h](catalogue.h) with a unique, stable ID. Keep display names independent of that ID.
-4. Run the `campaigns` test suite. Include new introductory examples in the short execution test.
+Open [custom.h](custom.h) and remove the `/*` and `*/` around the example in `custom_campaigns`. This is the only file you need to edit. Copy the block for each additional campaign.
+
+```cpp
+add("my.ising", "Ising spins at two temperatures", [] {
+    auto campaign = make_campaign("Temperature scan", {
+        magnetism::setup::ising(300_K, 4_nm),
+        magnetism::setup::ising(900_K, 4_nm)
+    });
+    campaign.replicate_count = 3;
+    return campaign;
+});
+```
+
+The first argument is the stable ID used on the command line. The second is the description shown in both applications. Keep the setup code inside `[] { ... }` so listing campaigns only reads their names and descriptions. If you already have a zero-argument factory, you can pass its name as the third argument.
+
+Use a unique ID with ASCII letters, digits, dots, underscores or hyphens. A leading hyphen is reserved for command-line options. The compiler checks IDs against all built-in and custom entries and rejects empty descriptions.
+
+Rebuild each application you use with its [usual build preset](../../BUILDING.md). From the corresponding output directory, inspect the sample count and select a run.
+
+```sh
+kinetalis_batch --info my.ising
+kinetalis_viewer my.ising --setup 1 --replicate 1
+```
+
+You can also launch the viewer without arguments and look under **Campaign → Custom campaigns**. To run all six samples, use `kinetalis_batch my.ising`. The custom section appears only when at least one campaign is registered.
 
 The catalogue deliberately omits postprocessing-only definitions, incomplete plans and the single-replicate pore morphology workflow whose current summary requires aggregated data.

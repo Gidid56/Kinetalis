@@ -39,6 +39,28 @@ namespace
     };
 
     ut::suite<"campaigns.cli"> cli_tests = [] {
+        "CLI and viewer show each nonempty campaign group once"_test = [] {
+            namespace catalogue = study::catalogue;
+            std::vector<std::string_view> headings;
+            std::vector<std::string_view> ids;
+            cli::grouped_campaigns([&](char const* title) { headings.emplace_back(title); },
+                [&](catalogue::Entry entry) {
+                    ut::expect(!headings.empty() && headings.back() == cli::labels(entry.kind).heading);
+                    ids.push_back(entry.id);
+                });
+            std::vector<std::string_view> expected;
+            bool custom{};
+            catalogue::for_each([&](catalogue::Entry entry, auto) {
+                expected.push_back(entry.id);
+                custom |= entry.kind == catalogue::Kind::custom;
+            });
+            ut::expect(ids == expected);
+            std::vector<std::string_view> groups{"Examples"};
+            if (custom) groups.push_back("Custom campaigns");
+            groups.push_back("Research campaigns");
+            ut::expect(headings == groups);
+        };
+
         "empty batch command shows help and viewer defaults to the cavity"_test = [] {
             ut::expect(parse_args(App::batch, {}).action == cli::Action::help);
             auto options = parse_args(App::viewer, {});

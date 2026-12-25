@@ -1,15 +1,17 @@
 #pragma once
 #include "examples.h"
+#include "custom.h"
 #include "dealloying/projects/film_detachment/campaigns.h"
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
 #include "dealloying/projects/nanoparticle/campaigns.h"
 #include "dealloying/projects/nanorod/campaigns.h"
 #include <string_view>
+#include <vector>
 
 namespace study::catalogue
 {
-    enum class Kind { example, research };
+    enum class Kind { example, research, custom };
 
     struct Entry
     {
@@ -36,6 +38,10 @@ namespace study::catalogue
         add(example, "magnetism.ising", "Ferromagnetic Ising spins at two temperatures", examples::ising);
         add(example, "magnetism.chiral", "Heisenberg spins with chiral interactions", examples::chiral);
 
+        custom_campaigns([&](char const* id, char const* description, auto factory) {
+            add(custom, id, description, +factory);
+        });
+
         add(research, "dealloying.validation", "Critical potential scan at 2 at.% Au (large box)", mechanism::critical_potential_validation);
         add(research, "dealloying.critical-potential", "Critical potential versus composition", mechanism::critical_potential_vs_composition);
         add(research, "dealloying.critical-temperature", "Critical potential versus temperature", mechanism::critical_potential_vs_temperature);
@@ -56,6 +62,26 @@ namespace study::catalogue
         add(research, "dealloying.profiles", "Film composition profiles", project::film_detachment::composition_profiles);
         add(research, "dealloying.decay-length", "Film composition decay lengths", project::film_detachment::decay_length_scan);
     }
+
+    // IDs are also command-line arguments in the viewer's copied command.
+    constexpr bool valid_id(std::string_view id)
+    {
+        return !id.empty() && id.front() != '-' &&
+            id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
+                == std::string_view::npos;
+    }
+
+    static_assert([] {
+        std::vector<std::string_view> ids;
+        bool valid = true;
+        for_each([&](Entry entry, auto) {
+            if (!valid_id(entry.id) || entry.description.empty()) valid = false;
+            for (auto id : ids)
+                if (id == entry.id) valid = false;
+            ids.push_back(entry.id);
+        });
+        return valid;
+    }(), "Campaigns need a description and a unique ID using letters, digits, dots, underscores or hyphens (no leading hyphen).");
 
     // Exact matching only. Unknown IDs never fall back to a production run.
     bool visit(std::string_view id, auto&& visitor)
