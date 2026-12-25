@@ -270,13 +270,16 @@ Start with either the [KMC example](#kinetic-monte-carlo) or the [Metropolis exa
 
 The same setup can be used with the viewer or combined with other setups in a batch campaign.
 
-To run a predefined batch campaign, select its factory in [apps/batch/main.cpp](apps/batch/main.cpp), rebuild, and run:
+Use the same [campaign IDs](studies/campaigns/README.md) in both applications. List experiments, inspect a scan, then run every setup in batch or open one in the viewer.
 
 ~~~sh
-kinetalis_batch --concurrency 8
+kinetalis_batch --list
+kinetalis_batch --info dealloying.cavity
+kinetalis_batch dealloying.cavity --concurrency 2
+kinetalis_viewer dealloying.cavity --setup 1
 ~~~
 
-Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
+Start with an example. Research campaigns can require substantial memory and compute time.
 
 ## Applications
 

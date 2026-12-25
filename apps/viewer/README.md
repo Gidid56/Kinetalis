@@ -15,11 +15,22 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
-The default scene is an internal-cavity Ag–Au dealloying simulation. Select `run_magnetism()` or `run_catalysis()` in `main()` to explore a chiral Heisenberg spin system or the ZGB catalysis model.
+## Choose a campaign and setup
 
-## Configure the scene
+~~~sh
+kinetalis_viewer --list
+kinetalis_viewer --info magnetism.ising
+kinetalis_viewer magnetism.ising --setup 1
+kinetalis_viewer catalysis.zgb
+~~~
 
-Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
+The viewer runs one setup from the [campaign catalogue](../../studies/campaigns/README.md). Indices start at zero and match the rows in `--info`. Without arguments it opens setup 0 of `dealloying.cavity`. Launching a setup starts a new realization. Batch replicate selection and seed replay are not available here.
+
+Use `--help`, `--version`, `--list` or `--info ID` without opening a graphics window. Large research setups may need more memory than a batch worker because the viewer also retains positions and display state.
+
+## Configure a custom scene in C++
+
+The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
 
 ~~~cpp
 #include "dealloying/viewer.h"

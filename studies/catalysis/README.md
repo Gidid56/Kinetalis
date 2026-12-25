@@ -149,7 +149,7 @@ are reported as molar transformation rates (kat, automatic fixed prefix).
 For ZGB they are normalized per impingement as described above.
 Diffusion counts are recorded but not counted as chemical transformations.
 
-Select `run_catalysis()` in `apps/viewer/main.cpp` to run the ZGB model.
+Run `kinetalis_viewer catalysis.zgb` to explore the ZGB model.
 Use the corresponding oxide setup, viewer alias and analysis plan to explore
 RuO₂ or PdO. Static molecular illustrations are available through
 [schematics](schematics/README.md).

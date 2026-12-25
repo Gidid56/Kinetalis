@@ -1,6 +1,8 @@
 # Campaign catalogue
 
-Link `Kinetalis::campaigns` and include `campaigns/catalogue.h`. Both applications can use the same identifiers. Discovery requires no viewer dependencies, lattice allocation or global registration. This is a C++ interface. The executables still select their experiments in source.
+Run `kinetalis_batch --list` or `kinetalis_viewer --list` to discover campaigns. Both accept `--info ID`. Batch runs all samples and the viewer opens one zero-based setup, for example `kinetalis_viewer catalysis.zgb --setup 1`.
+
+Link `Kinetalis::campaigns` and include `campaigns/catalogue.h` for C++ access. Discovery requires no viewer dependencies, lattice allocation or global registration.
 
 ## Discover and select
 

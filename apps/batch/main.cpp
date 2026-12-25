@@ -1,52 +1,14 @@
 #include "pch.h"
-
+#include "../launch.h"
 #include "batch/runner.h"
-#include "dealloying/projects/mechanism/campaigns.h"
-#include "options.h"
-#include "utility/process.h"
 
-using namespace study;
-
-int batch::run(Options const& options)
+int main(int argc, char** argv)
 {
-    std::println("Starting batch processing...");
-    std::println("Concurrency = {}", options.concurrency_count);
-    std::println("Working directory = {}", std::filesystem::current_path().string());
-    std::println("Results directory = {}", options.results_directory.string());
-
-    Runner runner{ options.results_directory, options.concurrency_count };
-    const auto successful{ runner.run<dealloying::Simulation>(dealloying::project::mechanism::critical_potential_validation) };
-
-    return successful ? EXIT_SUCCESS : EXIT_FAILURE;
-}
-
-int main(int const argc, char* argv[])
-{
-    try
-    {
-        auto const options = batch::options::parse({ argv, static_cast<std::size_t>(argc) });
-
-        if (options.show_version)
-        {
-            std::print("{}", utility::process::build_info());
-            return EXIT_SUCCESS;
-        }
-
-        if (options.show_help)
-        {
-            std::println(
-                batch::options::help_text,
-                batch::Options{}.results_directory.string(),
-                batch::Options{}.concurrency_count);
-            return EXIT_SUCCESS;
-        }
-
-        return batch::run(options);
-    }
-    catch (std::exception const& exception)
-    {
-        std::println(stderr, "Error: {}", exception.what());
-
-        return EXIT_FAILURE;
-    }
+    return cli::launch(cli::App::batch, {argv + 1, static_cast<std::size_t>(argc - 1)},
+        [](cli::Options const& options, batch::campaign::Base const& campaign) {
+            std::println("Campaign: {}\nConcurrency: {}\nResults: {}", options.id,
+                options.concurrency, std::filesystem::absolute(options.results).string());
+            batch::Runner runner{options.results, options.concurrency};
+            return runner.run(campaign) ? EXIT_SUCCESS : EXIT_FAILURE;
+        });
 }

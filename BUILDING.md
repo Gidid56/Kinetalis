@@ -86,7 +86,7 @@ The repository includes a [TUHH HPC CMake preset](CMakePresets.json) and an exam
 cmake --preset tuhh-hpc-batch-release
 cmake --build build/tuhh-hpc-batch-release --target kinetalis_batch --parallel 8
 mkdir -p "$HOME/slurm"
-sbatch cmake/slurm_batch.sh "$PWD/build/tuhh-hpc-batch-release/Release/bin/kinetalis_batch"
+sbatch cmake/slurm_batch.sh "$PWD/build/tuhh-hpc-batch-release/Release/bin/kinetalis_batch" dealloying.cavity
 ~~~
 
 The preset and script contain site-specific compiler, module, and scheduler settings. Adapt them before use on another cluster, and ensure that the compiler's runtime `libstdc++` is available on compute nodes.
