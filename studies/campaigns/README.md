@@ -4,6 +4,55 @@ Run `kinetalis_batch --list` or `kinetalis_viewer --list` to discover campaigns.
 
 Link `Kinetalis::campaigns` and include `campaigns/catalogue.h` for C++ access. Discovery requires no viewer dependencies, lattice allocation or global registration.
 
+## Write your first campaign
+
+Link `Kinetalis::campaigns`. Choose the physical setups in the order they should appear in the viewer. The setup type determines the algorithm and the measurements.
+
+```cpp
+#include "campaigns/make_campaign.h"
+#include "batch/runner.h"
+
+int main()
+{
+    using namespace physics::unit::literals;
+    using study::magnetism::setup::ising;
+
+    auto campaign = study::make_campaign("Temperature scan", {
+        ising(300_K, 4_nm),
+        ising(900_K, 4_nm)
+    });
+    campaign.replicate_count = 3;
+
+    batch::Runner runner{"results", 1};
+    return runner.run(campaign) ? 0 : 1;
+}
+```
+
+This runs six samples. Each stops after at most 100,000 attempts, including rejections. Pass a positive third argument to change that limit. The default campaign seed is random. To repeat a run, assign the saved campaign seed to `campaign.seed` and keep the setup order unchanged.
+
+The same call works for other models. For example, inside the function above you can write
+
+```cpp
+auto pores = study::make_campaign("Cavity", {
+    study::dealloying::setup::internal_cavity(0.10, 0.88_V, 300_K, 10_nm)
+}, 50'000);
+
+auto oxidation = study::make_campaign("CO oxidation", {
+    study::catalysis::setup::zgb(0.45, 64),
+    study::catalysis::setup::zgb(0.55, 64)
+});
+```
+
+Each campaign needs at least one setup. All setups must share a model type. For generated scans, pass a vector of setups in place of the braced list. See [the six built-in examples](examples.cpp).
+
+| Study | Default measurements include |
+| --- | --- |
+| Dealloying | Rates, time and surface statistics |
+| Catalysis | Time and coverage |
+| Magnetism | Energy, acceptance and magnetization |
+
+For custom observers or stopping criteria, use `batch::make_campaign(name, plan_factory)` and append setups to `campaign.setups`. The factory receives an output path and returns a fresh plan for each sample. Support an empty path for in-memory observation.
+
 ## Discover and select
 
 ```cpp
@@ -53,8 +102,8 @@ Research entries use existing project factories with their original sizes, stopp
 
 ## Register an experiment
 
-1. Write a zero-argument factory returning a campaign. Use `batch::make_campaign(name, plan_factory)` to infer its simulation type. The plan factory takes an output path and returns a fresh analysis plan. Support an empty path for in-memory observation.
-2. Add named setups and an explicit stopping condition. Use the research category for production workloads.
+1. Put the construction code in a zero-argument function that returns the campaign. Make the function visible in [catalogue.h](catalogue.h).
+2. Check the setup names and stopping condition. Use the research category for production workloads.
 3. Add one entry in [catalogue.h](catalogue.h) with a unique, stable ID. Keep display names independent of that ID.
 4. Run the `campaigns` test suite. Include new introductory examples in the short execution test.
 

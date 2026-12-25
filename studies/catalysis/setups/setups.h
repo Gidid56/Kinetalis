@@ -5,6 +5,7 @@
 #include "catalysis/benchmarks.h"
 #include "catalysis/parameters.h"
 
+#include <format>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -112,7 +113,7 @@ namespace study::catalysis::setup
     {
         if (cells < 3) throw std::invalid_argument{"ZGB requires at least three cells per direction."};
         auto setup{ oxidation_setup<ZGBModel>(ZGBKinetics{ y }, square(cells * 400_pm, 400_pm)) };
-        setup.name = "ZGB benchmark";
+        setup.name = std::format("ZGB; y_CO = {}; {} x {}", y.value(), cells, cells);
         return setup;
     }
 

@@ -68,6 +68,7 @@ kinetalis_add_test_suite(utility Kinetalis::core
 )
 kinetalis_add_test_suite(campaigns Kinetalis::campaigns
     campaigns/catalogue.cpp
+    campaigns/construction.cpp
     campaigns/browser.cpp
     campaigns/cli.cpp
 )

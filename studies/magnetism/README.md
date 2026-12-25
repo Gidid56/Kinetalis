@@ -2,6 +2,10 @@
 
 The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry with a statically selected Hamiltonian. The default [exchange Hamiltonian](hamiltonian/exchange.h) is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn using the RNG's float-backed disk sampler. Proposals are generated directly in their stored representation before energy evaluation.
 
+For a [first campaign](../campaigns/README.md#write-your-first-campaign), use `study::magnetism::setup::ising(300_K, 4_nm)` or `study::magnetism::setup::chiral(20_K, 1_T, 4_nm)`. Both initialize random spins on a periodic FCC lattice with the [illustrative parameters](parameters.h). The Ising setup uses 10 meV ferromagnetic exchange. The chiral setup uses Heisenberg spins, easy-axis anisotropy, bulk DMI and a field along z.
+
+For explicit control of the Hamiltonian and observers, construct the simulation directly.
+
 ~~~cpp
 #include "magnetism/setups/setups.h"
 #include "magnetism/parameters.h"

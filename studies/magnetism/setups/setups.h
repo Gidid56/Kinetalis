@@ -1,6 +1,9 @@
 #pragma once
 #include "magnetism/model.h"
+#include "magnetism/parameters.h"
 #include "physics/literals.h"
+#include "physics/format.h"
+#include <format>
 #include <optional>
 #include <utility>
 
@@ -55,6 +58,26 @@ namespace study::magnetism::setup
                 state.fill(*direction);
             return state;
         };
+        return setup;
+    }
+
+    // Random spins on a periodic FCC lattice with the illustrative parameters.
+    inline auto ising(physics::quantity::Temperature temperature, physics::quantity::Length side)
+    {
+        model::Ising model{temperature, hamiltonian::Exchange{hamiltonian::ferromagnetic}};
+        auto setup = random(std::move(model), fcc(side));
+        setup.name = std::format("Ising; T = {:K}", temperature);
+        return setup;
+    }
+
+    inline auto chiral(physics::quantity::Temperature temperature, MagneticField::Strength field,
+        physics::quantity::Length side)
+    {
+        hamiltonian::Classical interactions{hamiltonian::chiral};
+        interactions.set_magnetic_field(field);
+        Model<microstate::spin::Heisenberg, hamiltonian::Classical> model{temperature, std::move(interactions)};
+        auto setup = random(std::move(model), fcc(side));
+        setup.name = std::format("Heisenberg; T = {:K}; B = {:T}", temperature, field);
         return setup;
     }
 }

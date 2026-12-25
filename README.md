@@ -268,7 +268,7 @@ A simulation is defined by a **setup** (model and geometry), an **analysis plan*
 
 Start with either the [KMC example](#kinetic-monte-carlo) or the [Metropolis example](#metropolis-monte-carlo). For more model definitions and scientific analysis plans, see the [dealloying](studies/dealloying/README.md), [catalysis](studies/catalysis/README.md) and [magnetism](studies/magnetism/README.md) studies.
 
-The same setup can be used with the viewer or combined with other setups in a batch campaign.
+To [write your first campaign](studies/campaigns/README.md#write-your-first-campaign), pass a name and a list of setups to `study::make_campaign`. It selects the algorithm and measurements and limits each sample to 100,000 attempts by default.
 
 Use the same [campaign IDs](studies/campaigns/README.md) in both applications. List experiments, inspect a scan, then run every setup in batch or open one in the viewer.
 
