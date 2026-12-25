@@ -1,0 +1,59 @@
+# Campaign catalogue
+
+Link `Kinetalis::campaigns` and include `campaigns/catalogue.h`. Both applications can use the same identifiers. Discovery requires no viewer dependencies, lattice allocation or global registration. This is a C++ interface. The executables still select their experiments in source.
+
+## Discover and select
+
+```cpp
+#include "campaigns/catalogue.h"
+#include "batch/runner.h"
+#include <print>
+
+int main()
+{
+    namespace catalogue = study::catalogue;
+
+    catalogue::for_each([](catalogue::Entry entry, auto) {
+        if (entry.kind == catalogue::Kind::example)
+            std::println("{}  {}", entry.id, entry.description);
+    });
+
+    bool success{};
+    const bool found = catalogue::visit("catalysis.zgb", [&](auto, auto campaign) {
+        for (auto const& setup : campaign.setups)
+            std::println("{}", setup.name);
+
+        batch::Runner runner{"results", 1};
+        success = runner.run(campaign);
+    });
+    return found && success ? 0 : 1;
+}
+```
+
+Enumeration passes a metadata entry and an uncalled factory. Selection invokes only the matching factory and gives the callback a fresh, typed campaign. An unknown ID returns false without invoking the callback. A true return indicates a match. Check execution success separately. Factory and callback exceptions propagate.
+
+A viewer adapter can select one element of `campaign.setups` and pass it with `campaign.analysis_plan` to the corresponding viewer. The simulation type is available as `decltype(campaign)::Simulation` for a campaign passed by value. Selecting a setup alone does not reproduce a batch seed.
+
+## Examples
+
+Each example uses one replicate per setup and stops after at most 100,000 attempts. KMC may exhaust its candidates earlier. These small demonstrations illustrate dynamics and sampling. They do not establish equilibrium or a transition threshold.
+
+| ID | Initial conditions |
+| --- | --- |
+| `dealloying.cavity` | 10 at.% Au, 300 K, 10 nm box, 0.82 and 0.88 V |
+| `dealloying.nanoparticle` | 25 at.% Au, 300 K, 0.98 V, radii 2 and 4 nm |
+| `catalysis.adsorption` | Reversible CO adsorption on Pd(100), 32 × 32 cells |
+| `catalysis.zgb` | 64 × 64 cells, CO impingement fractions 0.45 and 0.55 |
+| `magnetism.ising` | Random FCC spins, 10 meV exchange, 300 and 1500 K |
+| `magnetism.chiral` | Random FCC Heisenberg spins, chiral Hamiltonian, 20 K, 1 T |
+
+Research entries use existing project factories with their original sizes, stopping conditions and postprocessing. Inspect setup and replicate counts before running. In particular, `dealloying.validation` currently uses a 203.5 nm box.
+
+## Register an experiment
+
+1. Write a zero-argument factory returning a campaign. Use `batch::make_campaign(name, plan_factory)` to infer its simulation type. The plan factory takes an output path and returns a fresh analysis plan. Support an empty path for in-memory observation.
+2. Add named setups and an explicit stopping condition. Use the research category for production workloads.
+3. Add one entry in [catalogue.h](catalogue.h) with a unique, stable ID. Keep display names independent of that ID.
+4. Run the `campaigns` test suite. Include new introductory examples in the short execution test.
+
+The catalogue deliberately omits postprocessing-only definitions, incomplete plans and the single-replicate pore morphology workflow whose current summary requires aggregated data.

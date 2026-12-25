@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -51,6 +52,7 @@ namespace batch
     template <class Simulation_>
     struct Campaign final : campaign::Base
     {
+        using Simulation = Simulation_;
         std::vector<typename Simulation_::Setup> setups;
         simulation::PlanFactory<Simulation_> analysis_plan;
 
@@ -84,4 +86,15 @@ namespace batch
             simulation.run(plan);
         }
     };
+
+    // A plan factory fixes the simulation type for every setup in the campaign.
+    template <class Factory>
+    auto make_campaign(std::string name, Factory factory)
+    {
+        using Plan = std::invoke_result_t<Factory&, std::filesystem::path const&>;
+        Campaign<typename Plan::Simulation> campaign;
+        campaign.name = std::move(name);
+        campaign.analysis_plan = std::move(factory);
+        return campaign;
+    }
 }

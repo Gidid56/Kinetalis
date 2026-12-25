@@ -128,7 +128,7 @@ namespace study::catalysis::analysis
             elapsed_ = physics::ensure<physics::Domain::non_negative>(sim.time() - start_);
             if (not root_.empty())
                 utility::file::append<utility::file::Type::csv>(root_ / name(),
-                    std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
+                    std::format("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n", sim.step(), sim.time().value(),
                         co_fraction(), oxygen_fraction(), vacancy_fraction(), adsorbed(), desorbed(), produced(),
                         count(Category::dissociative_adsorption, oxygen), count(Category::associative_desorption, oxygen),
                         count(Category::diffusion, co), count(Category::diffusion, oxygen),

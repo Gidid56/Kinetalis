@@ -12,6 +12,10 @@ The studies layer specifies the physics and scientific questions that the genera
 
 Dealloying is the original research application; catalysis and magnetism provide additional physical models and reference workloads for the general framework. See each study's documentation for its assumptions and validation scope.
 
+## Discover campaigns
+
+The [campaign catalogue](campaigns/README.md) provides six small examples and a selection of research campaigns through one C++ interface. List experiments without building lattices, then select a typed campaign by ID.
+
 ## Building a new study
 
 | Component | Responsibility |

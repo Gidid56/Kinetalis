@@ -26,6 +26,11 @@ public:
         return run_impl([&] { return execute(factory()); });
     }
 
+    bool run(campaign::Base const& campaign)
+    {
+        return run_impl([&] { return execute(campaign); });
+    }
+
     std::size_t sample_count() const;
     std::size_t worker_count() const;
 

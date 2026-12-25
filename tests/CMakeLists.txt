@@ -66,6 +66,9 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/compact_indices.cpp
     utility/process.cpp
 )
+kinetalis_add_test_suite(campaigns Kinetalis::campaigns
+    campaigns/catalogue.cpp
+)
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp
     batch/runner.cpp
