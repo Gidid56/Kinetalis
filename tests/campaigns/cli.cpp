@@ -2,7 +2,9 @@
 #include "viewer/session.h"
 #include <boost/ut.hpp>
 #include <initializer_list>
-#include <stop_token>
+#include "simulation/limits.h"
+#include <tuple>
+#include <vector>
 
 namespace
 {
@@ -14,6 +16,27 @@ namespace
     {
         return cli::parse(app, args);
     }
+
+    using Simulation = study::dealloying::Simulation;
+    using Event = std::tuple<kmc::ProcessId, kmc::event::Outcome, kmc::RateClassKey,
+        std::vector<lattice::Index>, kmc::Time>;
+
+    struct Trace final : kmc::Observer<Simulation>
+    {
+        explicit Trace(std::vector<Event>& events) : events_{events} {}
+        std::string_view name() const override { return "trace"; }
+        bool observes_selected() const override { return true; }
+        bool observes_snapshots() const override { return false; }
+        void initialize(Simulation const& sim) override { sim_ = &sim; }
+        void observe_selected(kmc::event::Record const& record) override
+        {
+            const auto sites = record.sites();
+            events_.emplace_back(record.process, record.outcome, record.class_key,
+                std::vector<lattice::Index>(sites.begin(), sites.end()), sim_->time());
+        }
+        std::vector<Event>& events_;
+        Simulation const* sim_{};
+    };
 
     ut::suite<"campaigns.cli"> cli_tests = [] {
         "empty batch command shows help and viewer defaults to the cavity"_test = [] {
@@ -53,13 +76,65 @@ namespace
             invalid(App::viewer, {"--list", "--help"});
             invalid(App::viewer, {"catalysis.zgb", "dealloying.cavity"});
 
+            invalid(App::batch, {"--replicate", "0", "catalysis.zgb"});
+            invalid(App::viewer, {"--replicate", "-1", "dealloying.cavity"});
+            invalid(App::viewer, {"--replicate", "1", "--replicate", "0", "dealloying.film"});
+            invalid(App::viewer, {"--seed", "random", "--list"});
+
             bool invoked{};
             auto unexpected = [&](auto const&, auto const&) { invoked = true; return EXIT_SUCCESS; };
             char const* unknown[]{"unknown"};
             char const* outside[]{"magnetism.ising", "--setup", "2"};
             ut::expect(cli::launch(App::batch, unknown, unexpected) == EXIT_FAILURE);
             ut::expect(cli::launch(App::viewer, outside, unexpected) == EXIT_FAILURE);
+            char const* invalid_rep[]{"dealloying.cavity", "--replicate", "1"};
+            char const* bad_seed[]{"dealloying.cavity", "--seed", "bad"};
+            ut::expect(cli::launch(App::viewer, invalid_rep, unexpected) == EXIT_FAILURE);
+            ut::expect(cli::launch(App::batch, bad_seed, unexpected) == EXIT_FAILURE);
             ut::expect(!invoked);
+        };
+
+        "viewer accepts a nonzero replicate and a campaign seed override"_test = [] {
+            char const* args[]{"dealloying.validation", "--setup", "1", "--replicate", "2", "--seed",
+                "00000001-00000002-00000003-00000004-00000005-00000006-00000007-00000008"};
+            auto result = cli::launch(App::viewer, args, [&](auto const& options, auto const& campaign) {
+                ut::expect(options.setup == 1u && options.replicate == 2u);
+                simulation::RNG root{std::string_view{args[6]}};
+                (void)root.generate_seed();
+                simulation::RNG replicates{root.generate_seed()};
+                (void)replicates.generate_seed();
+                (void)replicates.generate_seed();
+                ut::expect(campaign.setups.at(1).seed == replicates.generate_seed());
+                return 42;
+            });
+            ut::expect(result == 42);
+        };
+
+        "batch and viewer select identical events with and without positions"_test = [] {
+            auto campaign = study::examples::cavity();
+            auto options = parse_args(App::viewer, {"dealloying.cavity", "--setup", "1"});
+            cli::prepare_sample(App::viewer, options, campaign);
+            std::vector<Event> batch_events, viewer_events;
+            auto trace_plan = [](std::vector<Event>& events) {
+                return [&events](std::filesystem::path const&) {
+                    study::dealloying::AnalysisPlan plan;
+                    plan.add<Trace>(events);
+                    plan.add<simulation::limit::Attempts>().set_limit(500);
+                    return plan;
+                };
+            };
+            campaign.analysis_plan = trace_plan(batch_events);
+            auto geometry = campaign.create_geometry(1, lattice::geometry::Storage::none);
+            ut::expect(!geometry->has_positions());
+            simulation::RNG root{study::examples::cavity().seed};
+            (void)root.generate_seed();
+            simulation::RNG stream{root.generate_seed()};
+            campaign.run_sample(1, stream.generate_seed(), {}, std::move(geometry));
+
+            viewer::Session<Simulation> session{campaign.setups.at(1), trace_plan(viewer_events)};
+            session.run({});
+            ut::expect(batch_events.size() == 500u);
+            ut::expect(batch_events == viewer_events);
         };
 
         "viewer selection reaches the typed session without a window"_test = [] {

@@ -108,7 +108,9 @@ If no seed is specified, the runner initializes the campaign RNG from the random
 
 Changing setup order can change derived seeds; retain the recorded sample seed for reproducing an individual trajectory. Bitwise reproduction requires matching seeds, physical models, software revisions and build environments.
 
-**Explore:** [seed derivation](runner.cpp) · [RNG](../simulation/README.md).
+The viewer uses `batch::campaign::sample_seed(root, setup, replicate)` to derive a single seed without generating earlier setups' replicates. The root is the parsed campaign seed. Both indices start at zero.
+
+**Explore:** [seed derivation](seeds.h) · [RNG](../simulation/README.md).
 
 ### 4. Automatically organized results and provenance
 

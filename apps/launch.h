@@ -1,5 +1,6 @@
 #pragma once
 #include "options.h"
+#include "batch/seeds.h"
 #include "campaigns/catalogue.h"
 #include "utility/process.h"
 #include <print>
@@ -12,11 +13,12 @@ namespace cli
     inline void help(App app)
     {
         const bool batch = app == App::batch;
-        std::println("Usage: {} <campaign> {}",
+        std::println("Usage: {} <campaign> [--seed SEED] {}",
             batch ? "kinetalis_batch" : "kinetalis_viewer",
-            batch ? "[--concurrency N] [--results-dir PATH]" : "[--setup INDEX]");
+            batch ? "[--concurrency N] [--results-dir PATH]" : "[--setup INDEX] [--replicate INDEX]");
         std::println("  --list            List campaigns\n"
                      "  --info ID         Show campaign settings and numbered setups\n"
+                     "  --seed SEED       Campaign seed (eight hex words separated by hyphens) or random\n"
                      "  --version         Show build provenance\n"
                      "  -h, --help        Show this help");
         if (batch)
@@ -25,6 +27,7 @@ namespace cli
                 Options{}.concurrency);
         else
             std::println("  --setup INDEX     Zero-based setup number (default 0)\n"
+                         "  --replicate INDEX Zero-based replicate number (default 0)\n"
                          "  Without arguments the viewer opens dealloying.cavity.");
     }
 
@@ -47,6 +50,7 @@ namespace cli
             entry.id, entry.kind == catalogue::Kind::example ? "example" : "research",
             entry.description, Simulation::algorithm_name, campaign.setup_count(), campaign.replicate_count,
             campaign.sample_count());
+        std::println("Campaign seed: {}", campaign.seed.empty() ? "random" : campaign.seed);
         for (std::size_t i{}; i < campaign.setup_count(); ++i)
             std::println("  {:4}  {}", i, campaign.setup_name(i));
         std::println("\nAnalysis plan");
@@ -58,6 +62,24 @@ namespace cli
                 if (!line.empty())
                     std::println("    {}", line);
         }
+    }
+
+    template <class Simulation>
+    void prepare_sample(App app, Options const& options, batch::Campaign<Simulation>& campaign)
+    {
+        if (options.setup >= campaign.setup_count() || options.replicate >= campaign.replicate_count)
+            throw std::invalid_argument{std::format(
+                "Invalid sample for {}. Expected setup < {} and replicate < {} (both zero-based).",
+                options.id, campaign.setup_count(), campaign.replicate_count)};
+
+        if (!options.seed.empty())
+            campaign.seed = options.seed == "random" ? "" : options.seed;
+        // Resolve a random root once, before allocating a lattice or creating output.
+        simulation::RNG root{campaign.seed};
+        campaign.seed = simulation::RNG::seed_to_string(root.seed());
+        if (app == App::viewer)
+            campaign.setups.at(options.setup).seed =
+                batch::campaign::sample_seed(root.seed(), options.setup, options.replicate);
     }
 
     // Defer runner and window construction until a valid launch has been selected.
@@ -78,12 +100,11 @@ namespace cli
             bool found = catalogue::visit(options.id, [&](catalogue::Entry entry, auto&& campaign) {
                 if (options.action == Action::info)
                     info(entry, campaign);
-                else if (options.setup >= campaign.setup_count())
-                    throw std::invalid_argument{std::format(
-                        "Setup {} is out of range for {}. Use --info {} to see valid indices.",
-                        options.setup, entry.id, entry.id)};
                 else
+                {
+                    prepare_sample(app, options, campaign);
                     status = run(options, campaign);
+                }
             });
             if (!found)
                 throw std::invalid_argument{std::format("Unknown campaign '{}'. Use --list for available IDs.", options.id)};

@@ -46,7 +46,11 @@ namespace
             setup.prepare_geometry(lattice::geometry::Storage::none);
             simulation::RNG compact_rng{ seed };
             auto const compact{ setup.create_microstate(compact_rng) };
-            ut::expect(compact.element(0) == none);
+            ut::expect(compact.center_site().index() == full.center_site().index());
+            ut::expect(compact.center_site().element() == none);
+            ut::expect(compact.geometry().stored_position_count() == 0u);
+            ut::expect(std::ranges::equal(compact.sites(), full.sites(), {},
+                &Elements::Site::element, &Elements::Site::element));
             ut::expect(count(compact, none) == std::size_t{1});
             ut::expect(compact.size() == full.size());
         };

@@ -34,7 +34,7 @@ int main()
 
 Enumeration passes a metadata entry and an uncalled factory. Selection invokes only the matching factory and gives the callback a fresh, typed campaign. An unknown ID returns false without invoking the callback. A true return indicates a match. Check execution success separately. Factory and callback exceptions propagate.
 
-A viewer adapter can select one element of `campaign.setups` and pass it with `campaign.analysis_plan` to the corresponding viewer. The simulation type is available as `decltype(campaign)::Simulation` for a campaign passed by value. Selecting a setup alone does not reproduce a batch seed.
+A viewer adapter can select one element of `campaign.setups` and pass it with `campaign.analysis_plan` to the corresponding viewer. The simulation type is available as `decltype(campaign)::Simulation` for a campaign passed by value. The viewer assigns the derived sample seed for the selected setup and replicate. Both executables accept `--seed random` or an explicit campaign seed. The examples use fixed defaults, so repeated runs reproduce the same realizations.
 
 ## Examples
 

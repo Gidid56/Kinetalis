@@ -43,6 +43,7 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 | --- | --- |
 | `--list` | List examples and research campaigns. |
 | `--info ID` | Show algorithm, sample counts, numbered setups and analysis plan. |
+| `--seed SEED` | Override the campaign seed with eight hyphen-separated 8-digit hexadecimal words, or use `random` for a new seed. |
 | `--concurrency N` | Maximum concurrent simulations, positive integer, default 16. |
 | `--results-dir PATH` | Default output is `./results`. Explicit relative paths resolve under `HOME`. Absolute paths work independently of `HOME`. |
 | `--version` | Print embedded build provenance. |
@@ -54,7 +55,7 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 
 ## Results and deployment
 
-Each run creates a unique campaign directory. Campaign metadata records the software build, setup descriptions, sample seeds and measurement protocol; individual results remain available alongside aggregated data. A failed sample prevents automatic postprocessing and causes the application to return a failure exit code.
+Each run creates a unique campaign directory. The six introductory campaigns use fixed seeds by default. Use `--seed random` for independent repetitions. To [reproduce a sample in the viewer](../viewer/README.md#reproduce-a-batch-sample), use the campaign seed from `campaign.txt` and the setup and replicate numbers from `samples.csv`. Campaign metadata records the software build, setup descriptions, sample seeds and measurement protocol; individual results remain available alongside aggregated data. A failed sample prevents automatic postprocessing and causes the application to return a failure exit code.
 
 For HPC execution, select a suitable Release build and match concurrency to the allocated CPU cores **and** available memory. Each worker owns a complete simulation. The runner executes independent samples concurrently using threads within one process. Submit the executable through the HPC scheduler for cluster execution. The repository also provides a site-specific `tuhh-hpc-batch-release` preset. It enables GCC `-O3 -DNDEBUG -march=x86-64-v3` and CMake interprocedural optimization (LTO). The explicit architecture target avoids generating instructions specific to the compilation host that may be unsupported on older compute nodes. Execution requires x86-64-v3-compatible processors.
 

@@ -10,6 +10,8 @@ int main(int argc, char** argv)
         []<class Simulation>(cli::Options const& options, batch::Campaign<Simulation> const& campaign) {
             auto const& setup = campaign.setups.at(options.setup);
             std::println("Campaign: {}\nSetup {}: {}", options.id, options.setup, setup.name);
+            std::println("Replicate: {}\nCampaign seed: {}\nSample seed: {}", options.replicate,
+                campaign.seed, simulation::RNG::seed_to_string(setup.seed.value()));
             viewer::Application<Simulation> window{setup, campaign.analysis_plan};
             return window.run().exec();
         });

@@ -654,10 +654,23 @@ namespace
                             ut::expect(site.basis_index() == full->basis_index(site.index()));
                     }
 
-                    if (positions)
-                        ut::expect(geometry->center_site().index() == full->center_site().index());
+                    ut::expect(geometry->center_site().index() == full->center_site().index());
 
                 }
+        };
+
+        "compact center matches the full search for even and odd cell counts"_test = [] {
+            for (auto scale : {Coordinate{1, 1, 1}, Coordinate{3, 4, 5}, Coordinate{6, 5, 4}})
+            {
+                Specification spec{
+                    .unit_cell = UnitCell::conventional<Bravais::cF>(400_pm),
+                    .scale = scale
+                };
+                Geometry full{spec};
+                Geometry compact{spec, geometry::Storage::none};
+                ut::expect(compact.stored_position_count() == 0u);
+                ut::expect(compact.center_site().index() == full.center_site().index());
+            }
         };
 
         "nonuniform topology can discard all site data"_test = [] {

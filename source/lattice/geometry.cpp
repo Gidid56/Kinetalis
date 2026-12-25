@@ -88,7 +88,30 @@ Geometry::Geometry(Specification specification, geometry::Storage storage)
     const auto cells{ cell_counts(factors, rectangular, cutoff) };
     auto const [basis, originals]{ enumerate_basis(unit_cell(), shape_, tile, has_basis_indices()) };
     auto const [mapping, count]{ construct_sites(tile, cells, factors, basis, originals) };
+    const auto origin{ shape_.position(Coordinate{}) };
     const auto alignment{ rectangular ? align() : CoordinateBasis::identity() };
+    // For complete rectangular cells the closest copy of each basis site
+    // lies within one cell of the middle. Match the stored-position path's
+    // arithmetic and index order, including ties, without a position array.
+    if (not has_positions() and rectangular and mapping.empty() and count)
+    {
+        const auto lower = cells.transform([](auto n) { return n / 2 ? n / 2 - 1 : 0; });
+        const auto upper = cells.transform([](auto n) { return std::min(n, n / 2 + 2); });
+        const auto center = shape_.center();
+        auto best = (origin - center).norm_squared();
+        for (auto cell : upper.cartesian_range(lower))
+            for (std::size_t b{}; b < basis.size(); ++b)
+            {
+                const auto p = origin + tile.vectors().transpose_dot(cell.to<double>() + basis[b]);
+                const auto aligned = center + alignment.dot(p - center);
+                const auto distance = (aligned - center).norm_squared();
+                if (not compact_center_ or distance < best)
+                {
+                    best = distance;
+                    compact_center_ = Topology::address(cell, cells, basis.size(), b);
+                }
+            }
+    }
     topology_.construct(tile, basis, cells, mapping, count, periodic_boundaries(), cutoff,
         has_bond_directions(), alignment);
 }
@@ -178,8 +201,10 @@ DisplacementVector Geometry::displacement(Position const& from, Position const& 
 
 Site Geometry::center_site() const
 {
-    assert(has_positions());
-    assert(not positions_.empty());
+    if (compact_center_)
+        return site(*compact_center_);
+    if (positions_.empty())
+        throw std::logic_error{"Center lookup requires positions or a complete rectangular lattice."};
 
     auto const nearest{ std::ranges::min_element(positions_, {}, [this](auto const& position) {
         return (position - shape_.center()).norm_squared();

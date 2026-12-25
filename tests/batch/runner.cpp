@@ -2,6 +2,7 @@
 #include "kmc/observers/settings.h"
 #include "kmc/observers/time.h"
 #include "batch/runner.h"
+#include "batch/seeds.h"
 #include "utility/file.h"
 #include "utility/process.h"
 #include "utility/csv.h"
@@ -110,6 +111,8 @@ namespace
                         replicate_rng.generate_seed())};
                     const auto& actual{table[1 + replicate*3 + setup][3]};
                     ut::expect(actual == expected);
+                    const auto selected = batch::campaign::sample_seed(campaign_rng.seed(), setup, replicate);
+                    ut::expect(actual == simulation::RNG::seed_to_string(selected));
                     ut::expect(seen.insert(std::string{actual}).second);
                 }
             }

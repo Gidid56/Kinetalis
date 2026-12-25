@@ -17,7 +17,9 @@ namespace cli
     {
         Action action{Action::run};
         std::string_view id;
+        std::string_view seed;
         std::size_t setup{};
+        std::size_t replicate{};
         std::size_t concurrency{16};
         std::filesystem::path results{"results"};
     };
@@ -59,7 +61,7 @@ namespace cli
             return options;
         }
 
-        bool setup{}, concurrency{}, results{};
+        bool setup{}, replicate{}, seed{}, concurrency{}, results{};
         for (std::size_t i{}; i < args.size(); ++i)
         {
             std::string_view arg{args[i]};
@@ -91,6 +93,16 @@ namespace cli
             else if (arg == "--version") action(Action::version);
             else if (arg == "--list") action(Action::list);
             else if (arg == "--info") action(Action::info);
+            else if (arg == "--seed")
+            {
+                once(seed);
+                options.seed = value();
+            }
+            else if (app == App::viewer && arg == "--replicate")
+            {
+                once(replicate);
+                options.replicate = number();
+            }
             else if (app == App::viewer && arg == "--setup")
             {
                 once(setup);
@@ -117,7 +129,7 @@ namespace cli
             else
                 options.id = arg;
         }
-        if (options.action != Action::run && (setup || concurrency || results))
+        if (options.action != Action::run && (setup || replicate || seed || concurrency || results))
             throw std::invalid_argument{"Run options cannot be combined with information commands"};
         if (options.action == Action::run || options.action == Action::info)
         {

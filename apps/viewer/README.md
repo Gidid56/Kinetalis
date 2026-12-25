@@ -24,7 +24,19 @@ kinetalis_viewer magnetism.ising --setup 1
 kinetalis_viewer catalysis.zgb
 ~~~
 
-The viewer runs one setup from the [campaign catalogue](../../studies/campaigns/README.md). Indices start at zero and match the rows in `--info`. Without arguments it opens setup 0 of `dealloying.cavity`. Launching a setup starts a new realization. Batch replicate selection and seed replay are not available here.
+The viewer runs one setup from the [campaign catalogue](../../studies/campaigns/README.md). Indices start at zero and match the rows in `--info`. Without arguments it opens setup 0 of `dealloying.cavity`. The viewer selects replicate 0 by default. Use `--replicate N` to select a different zero-based replicate within the campaign. The viewer prints both the campaign seed and the derived sample seed.
+
+### Reproduce a batch sample
+
+Run `kinetalis_viewer --info dealloying.passivation` to see the setup and replicate counts. For example, to select the third replicate of the second setup, run
+
+~~~sh
+kinetalis_viewer dealloying.passivation --setup 1 --replicate 2
+~~~
+
+For runs with a custom or random seed, append `--seed` followed by the **campaign** seed from `campaign.txt`. Verify the printed sample seed against the corresponding row in `samples.csv`. Use `--seed random` for a fresh realization.
+
+This starts the simulation from its initial state. It requires the same campaign definition, setup order, build and numerical environment for exact agreement. Wall-clock stopping limits can terminate at different events. Older topology-only internal cavity runs used site zero and require the original revision for reproduction.
 
 Use `--help`, `--version`, `--list` or `--info ID` without opening a graphics window. Large research setups may need more memory than a batch worker because the viewer also retains positions and display state.
 
