@@ -33,10 +33,10 @@ namespace study::catalogue
         using enum Kind;
         add(example, "dealloying.cavity", "Internal pore growth at two potentials", examples::cavity);
         add(example, "dealloying.nanoparticle", "Dealloying at two particle radii", examples::nanoparticle);
-        add(example, "catalysis.adsorption", "Reversible CO adsorption on Pd(100)", examples::adsorption);
-        add(example, "catalysis.zgb", "CO oxidation at two impingement fractions", examples::zgb);
+        add(example, "catalysis.adsorption", "Reversible CO adsorption at three free energies", examples::adsorption);
+        add(example, "catalysis.zgb", "CO oxidation at three impingement fractions", examples::zgb);
         add(example, "magnetism.ising", "Ferromagnetic Ising spins at two temperatures", examples::ising);
-        add(example, "magnetism.chiral", "Heisenberg spins with chiral interactions", examples::chiral);
+        add(example, "magnetism.chiral", "Chiral Heisenberg spins at three magnetic fields", examples::chiral);
 
         custom_campaigns([&](char const* id, char const* description, auto factory) {
             add(custom, id, description, +factory);

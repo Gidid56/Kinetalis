@@ -51,7 +51,7 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 
 ## Start with a small campaign
 
-`kinetalis_batch dealloying.cavity --concurrency 1` runs two potentials sequentially with a limit of 100,000 attempts each. Research IDs can launch very large scans. In particular, `dealloying.validation` currently uses 2 at.% Au and a nominal width of 203.5 nm. Check memory per worker before choosing concurrency.
+`kinetalis_batch dealloying.cavity --concurrency 1` runs two potentials sequentially with a limit of 10 million attempts each. Research IDs can launch very large scans. In particular, `dealloying.validation` currently uses 2 at.% Au and a nominal width of 203.5 nm. Check memory per worker before choosing concurrency.
 
 ## Results and deployment
 

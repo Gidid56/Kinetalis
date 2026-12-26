@@ -87,16 +87,16 @@ A viewer adapter can select one element of `campaign.setups` and pass it with `c
 
 ## Examples
 
-Each example uses one replicate per setup and stops after at most 100,000 attempts. KMC may exhaust its candidates earlier. These small demonstrations illustrate dynamics and sampling. They do not establish equilibrium or a transition threshold.
+Each example uses one replicate per setup and a study-specific attempt limit (including rejections). KMC may exhaust its candidates earlier. These illustrative scans are intended for interactive exploration; they do not establish equilibrium or a transition threshold.
 
-| ID | Initial conditions |
-| --- | --- |
-| `dealloying.cavity` | 10 at.% Au, 300 K, 10 nm box, 0.82 and 0.88 V |
-| `dealloying.nanoparticle` | 25 at.% Au, 300 K, 0.98 V, radii 2 and 4 nm |
-| `catalysis.adsorption` | Reversible CO adsorption on Pd(100), 32 × 32 cells |
-| `catalysis.zgb` | 64 × 64 cells, CO impingement fractions 0.45 and 0.55 |
-| `magnetism.ising` | Random FCC spins, 10 meV exchange, 300 and 1500 K |
-| `magnetism.chiral` | Random FCC Heisenberg spins, chiral Hamiltonian, 20 K, 1 T |
+| ID | Initial conditions (in setup order) | Maximum attempts per setup |
+| --- | --- | ---: |
+| `dealloying.cavity` | 10 at.% Au, 300 K, 20 nm box, 0.88 and 0.82 V | 10,000,000 |
+| `dealloying.nanoparticle` | 25 at.% Au, 300 K, 0.98 V, radii 4 and 8 nm | 10,000,000 |
+| `catalysis.adsorption` | CO adsorption on Pd(100), 96 × 96 cells, 600 K, 1 bar, free energies 0, −50, +50 meV | 20,000,000 |
+| `catalysis.zgb` | 128 × 128 cells, CO impingement fractions 0.45, 0.55, 0.30 | 10,000,000 |
+| `magnetism.ising` | Random FCC spins, 10 nm box, 10 meV exchange, 300 and 1500 K | 100,000,000 |
+| `magnetism.chiral` | Random FCC Heisenberg spins, 12 nm box, chiral Hamiltonian, 20 K, 1, 0 and 10 T | 100,000,000 |
 
 Research entries use existing project factories with their original sizes, stopping conditions and postprocessing. Inspect setup and replicate counts before running. In particular, `dealloying.validation` currently uses a 203.5 nm box.
 

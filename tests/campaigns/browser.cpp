@@ -64,7 +64,7 @@ namespace
             viewer::Session<study::dealloying::Simulation> session{setup, campaign.analysis_plan};
             browser.selection.setup = 0;
             auto const& rows = browser.preview().setups.at(browser.selection.setup).parameters;
-            ut::expect(value(rows, "Applied potential") == "0.82 V");
+            ut::expect(value(rows, "Applied potential") == "0.88 V");
             ut::expect(value(rows, "Bond energy") == "150 meV");
             ut::expect(value(rows, "Temperature") == "300 K");
             ut::expect(value(rows, "dissolution prefactor") == std::format("{:Hz;.3g}", 1e4_Hz));
@@ -72,7 +72,7 @@ namespace
             auto snapshot = session.samples().consume();
             ut::expect(snapshot.progress && value(snapshot.progress->properties, "Applied potential") == "0.84915 V");
             browser.cancel();
-            ut::expect(value(browser.preview().setups.at(browser.selection.setup).parameters, "Applied potential") == "0.88 V");
+            ut::expect(value(browser.preview().setups.at(browser.selection.setup).parameters, "Applied potential") == "0.82 V");
         };
 
         "cancel restores the original campaign metadata without rebuilding it"_test = [] {

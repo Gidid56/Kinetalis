@@ -113,9 +113,10 @@ namespace campaign_browser
             SameLine();
             if (Button("New seed")) request = Request::randomize;
             if (IsItemHovered()) SetTooltip("Restart paused with a fresh campaign seed");
-            if (Button("Copy command"))
+            SameLine();
+            if (Button("Copy cmd"))
                 SetClipboardText(active->command().c_str());
-            if (IsItemHovered()) SetTooltip("%s", active->command().c_str());
+            if (IsItemHovered()) SetTooltip("Copy launch command:\n%s", active->command().c_str());
         }
         auto const& rows = browser.preview().setups.at(selected.setup).parameters;
         if (!rows.empty() && TreeNodeEx("parameters", ImGuiTreeNodeFlags_SpanAvailWidth,

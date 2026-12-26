@@ -25,7 +25,7 @@ Launch `kinetalis_viewer` without arguments to inspect setup 0 of `dealloying.ca
 
 **Restart** repeats the loaded sample with the same seed. **New seed** draws a fresh campaign seed. Both open paused. Loading or restarting discards the old simulation, plots and replay history before building the new sample. Save any XYZ export first.
 
-**Copy command** copies the loaded campaign, setup, replicate and resolved campaign seed as a launch command. It reproduces the initial state, so progress and camera settings are excluded.
+**Copy cmd** copies the loaded campaign, setup, replicate and resolved campaign seed as a launch command. It reproduces the initial state, so progress and camera settings are excluded.
 
 ### Inspect setup parameters
 
