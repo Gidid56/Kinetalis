@@ -8,7 +8,23 @@ namespace
     using namespace physics::unit::literals;
     namespace spins = study::magnetism::setup;
 
+    template <class Model>
+    concept HasSettings = requires (Model const& model) { model.settings(); };
+
+    using BareModel = kmc::Model<study::dealloying::Model::Microstate,
+        kmc::Kinetics, study::dealloying::Processes>;
+    static_assert(!HasSettings<BareModel>);
+
     ut::suite<"campaigns.construction"> construction = [] {
+        "model settings select configured categories when available"_test = [] {
+            study::dealloying::Model const alloy;
+            ut::expect(alloy.settings() == alloy.kinetics().settings(study::dealloying::Processes::categories()));
+            ut::expect(!alloy.settings().contains("deposition prefactor"));
+
+            study::catalysis::ZGBModel const zgb;
+            ut::expect(zgb.settings() == zgb.kinetics().settings());
+        };
+
         "a setup list selects the algorithm and bounds each run independently"_test = [] {
             auto campaign = study::make_campaign("Temperature scan", {
                 spins::ising(300_K, 4_nm),

@@ -36,13 +36,13 @@ namespace kmc
 
         // Shared description for batch provenance and setup inspection.
         std::string settings() const
-            requires (requires { kinetics().settings(processes().categories()); } ||
-                      requires { kinetics().settings(); })
+            requires (requires (Kinetics const& k) { k.settings(Processes::categories()); } ||
+                      requires (Kinetics const& k) { k.settings(); })
         {
-            if constexpr (requires { kinetics().settings(processes().categories()); })
-                return kinetics().settings(processes().categories());
+            if constexpr (requires (Kinetics const& k) { k.settings(Processes::categories()); })
+                return kinetics_.settings(Processes::categories());
             else
-                return kinetics().settings();
+                return kinetics_.settings();
         }
 
     private:
