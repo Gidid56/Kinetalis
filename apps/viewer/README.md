@@ -19,7 +19,7 @@ Run from the output directory so the shaders and font can be found.
 
 Launch `kinetalis_viewer` without arguments to inspect setup 0 of `dealloying.cavity` paused. Press **Run** or open **Campaign** to explore the [catalogue](../../studies/campaigns/README.md).
 
-1. Choose a campaign under **Examples** or **Research campaigns**. Start with an example if memory is limited.
+1. Choose a study and a campaign using the two adjacent dropdowns. Campaigns are grouped by the prefix of their catalogue ID (e.g. `dealloying.cavity`); IDs without a prefix appear under **(other)**. Hover over a campaign in the dropdown for its description.
 2. Use the arrows or dropdowns to select a setup and, when available, a replicate. Browsing leaves the current simulation running if it was already running. **Cancel** restores the loaded selection.
 3. Click **Load paused** to replace the current simulation. Inspect the initial state, then press **Run**.
 

@@ -1,5 +1,5 @@
 #pragma once
-#include "viewer/core.h"
+#include <imgui.h>
 #include <algorithm>
 #include <string_view>
 #include "number_format.h"

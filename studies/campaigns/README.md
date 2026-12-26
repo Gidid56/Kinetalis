@@ -126,6 +126,6 @@ kinetalis_batch --info my.ising
 kinetalis_viewer my.ising --setup 1 --replicate 1
 ```
 
-You can also launch the viewer without arguments and look under **Campaign → Custom campaigns**. To run all six samples, use `kinetalis_batch my.ising`. The custom section appears only when at least one campaign is registered.
+You can also launch the viewer without arguments and select **my** and **ising** in the study and campaign dropdowns. The prefix of the ID determines the study grouping; use a prefix such as `magnetism.` to place a custom campaign alongside the built-in campaigns. To run all six samples, use `kinetalis_batch my.ising`.
 
 The catalogue deliberately omits postprocessing-only definitions, incomplete plans and the single-replicate pore morphology workflow whose current summary requires aggregated data.

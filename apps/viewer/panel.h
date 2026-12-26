@@ -36,30 +36,61 @@ namespace campaign_browser
         PopID();
     }
 
+    inline void campaign_control(Browser& browser)
+    {
+        using namespace ImGui;
+        auto const& groups = studies();
+        auto group = std::ranges::find(groups, campaign_name(browser.selection.id).study, &Study::name);
+        std::string_view choice = browser.selection.id;
+        auto study_label = [](Study const& study) {
+            return study.name.empty() ? std::string{"(other)"} : std::string{study.name};
+        };
+
+        SetNextItemWidth(std::max(1.f, (GetContentRegionAvail().x - GetStyle().ItemSpacing.x) * 0.42f));
+        if (BeginCombo("##study", study_label(*group).c_str()))
+        {
+            for (auto it = groups.begin(); it != groups.end(); ++it)
+            {
+                if (Selectable(study_label(*it).c_str(), it == group) && it != group)
+                {
+                    group = it;
+                    choice = group->campaigns.front().id;
+                }
+                if (it == group) SetItemDefaultFocus();
+            }
+            EndCombo();
+        }
+        if (IsItemHovered()) SetTooltip("%s", study_label(*group).c_str());
+
+        SameLine();
+        SetNextItemWidth(-1);
+        if (BeginCombo("##campaign", std::string{campaign_name(choice).campaign}.c_str(), ImGuiComboFlags_HeightLarge))
+        {
+            for (auto entry : group->campaigns)
+            {
+                if (Selectable(std::string{campaign_name(entry.id).campaign}.c_str(), entry.id == choice))
+                    choice = entry.id;
+                if (entry.id == choice) SetItemDefaultFocus();
+                if (IsItemHovered()) SetTooltip("%s", entry.description.data());
+            }
+            EndCombo();
+        }
+        if (IsItemHovered())
+            SetTooltip("%s", std::string{campaign_name(choice).campaign}.c_str());
+
+        browser.browse(choice);
+    }
+
     inline Request draw_panel(Browser& browser)
     {
         using namespace ImGui;
         if (!CollapsingHeader("Campaign", ImGuiTreeNodeFlags_DefaultOpen)) return Request::none;
 
         auto& selected = browser.selection;
-        SetNextItemWidth(-1);
-        if (BeginCombo("##campaign", selected.id.c_str(), ImGuiComboFlags_HeightLarge))
-        {
-            std::string_view choice;
-            cli::grouped_campaigns([](char const* title) { TextDisabled("%s", title); },
-                [&](catalogue::Entry entry) {
-                    if (Selectable(entry.id.data(), entry.id == selected.id)) choice = entry.id;
-                    if (entry.id == selected.id) SetItemDefaultFocus();
-                    if (IsItemHovered()) SetTooltip("%s", entry.description.data());
-                });
-            EndCombo();
-            if (!choice.empty()) browser.browse(choice);
-        }
+        campaign_control(browser);
 
         auto const& preview = browser.preview();
-        TextWrapped("%s  /  %s", preview.algorithm.data(), preview.entry.description.data());
         index_control("Setup", selected.setup, preview.setups.size(), &preview.setups);
-        TextWrapped("%s", preview.setups.at(selected.setup).name.c_str());
         if (preview.replicates > 1)
             index_control("Replicate", selected.replicate, preview.replicates);
 
@@ -67,11 +98,7 @@ namespace campaign_browser
         auto const& active = browser.active();
         if (browser.changed())
         {
-            if (active)
-                TextWrapped("Still loaded: %s, setup %zu, replicate %zu",
-                    active->id.c_str(), active->setup, active->replicate);
-            if (preview.entry.kind == catalogue::Kind::research)
-                TextWrapped("Research setup. Check available memory before loading.");
+            TextDisabled("Not loaded yet");
             if (Button("Load paused")) request = Request::load;
             if (active)
             {

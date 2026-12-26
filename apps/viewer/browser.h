@@ -1,6 +1,7 @@
 #pragma once
 #include "../launch.h"
 #include "parameters.h"
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -8,6 +9,41 @@
 namespace campaign_browser
 {
     namespace catalogue = study::catalogue;
+
+    struct CampaignName
+    {
+        std::string_view study, campaign;
+    };
+
+    constexpr CampaignName campaign_name(std::string_view id)
+    {
+        const auto dot = id.find('.');
+        if (dot == std::string_view::npos || dot == 0 || dot + 1 == id.size())
+            return {{}, id};
+        return {id.substr(0, dot), id.substr(dot + 1)};
+    }
+
+    struct Study
+    {
+        std::string_view name;
+        std::vector<catalogue::Entry> campaigns;
+    };
+
+    // Group metadata only; campaign factories are never invoked here.
+    inline auto const& studies()
+    {
+        static const auto groups = [] {
+            std::vector<Study> result;
+            catalogue::for_each([&](catalogue::Entry entry, auto) {
+                const auto name = campaign_name(entry.id).study;
+                auto group = std::ranges::find(result, name, &Study::name);
+                if (group == result.end()) result.push_back({name, {entry}});
+                else group->campaigns.push_back(entry);
+            });
+            return result;
+        }();
+        return groups;
+    }
 
     struct Selection
     {

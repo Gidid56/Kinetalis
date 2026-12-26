@@ -3,6 +3,7 @@
 #include <boost/ut.hpp>
 #include <latch>
 #include <memory>
+#include <set>
 
 namespace
 {
@@ -27,6 +28,32 @@ namespace
     }
 
     ut::suite<"campaigns.browser"> browser_tests = [] {
+        "study groups contain every catalogue ID exactly once"_test = [] {
+            using namespace campaign_browser;
+            static_assert(campaign_name("dealloying.cavity").study == "dealloying");
+            static_assert(campaign_name("dealloying.cavity").campaign == "cavity");
+            static_assert(campaign_name("my.extra.scan").study == "my");
+            static_assert(campaign_name("my.extra.scan").campaign == "extra.scan");
+            static_assert(campaign_name("standalone").study.empty());
+            static_assert(campaign_name("standalone").campaign == "standalone");
+
+            std::set<std::string_view> ids, names;
+            for (auto const& study : studies())
+            {
+                ut::expect(names.insert(study.name).second && !study.campaigns.empty());
+                for (auto entry : study.campaigns)
+                {
+                    ut::expect(campaign_name(entry.id).study == study.name);
+                    ut::expect(ids.insert(entry.id).second);
+                }
+            }
+            study::catalogue::for_each([&](auto entry, auto) {
+                ut::expect(ids.erase(entry.id) == 1u);
+            });
+            ut::expect(ids.empty());
+            ut::expect(names.contains("dealloying") && names.contains("catalysis") && names.contains("magnetism"));
+        };
+
         "preview values follow setup selection while simulation status uses the loaded model"_test = [] {
             using namespace physics::unit::literals;
             auto browser = initial();
