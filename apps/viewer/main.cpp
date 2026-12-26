@@ -11,7 +11,7 @@ namespace campaign_browser
     public:
         template <class Simulation>
         Window(cli::Options const& options, batch::Campaign<Simulation> const& campaign)
-            : browser_{options, campaign.seed}
+            : browser_{options, campaign}
         {
             open(options, campaign);
         }
@@ -24,13 +24,13 @@ namespace campaign_browser
             std::println("Campaign: {}\nSetup {}: {}", options.id, options.setup, setup.name);
             std::println("Replicate: {}\nCampaign seed: {}\nSample seed: {}", options.replicate,
                 campaign.seed, simulation::RNG::seed_to_string(setup.seed.value()));
-            loaded_ = setup_parameters(setup);
             load<Simulation>(setup, campaign.analysis_plan);
         }
 
         void draw_controls() override
         {
-            pending_ = draw_panel(browser_, loaded_);
+            try { pending_ = draw_panel(browser_); }
+            catch (std::exception const& exception) { error_ = exception.what(); }
             if (!error_.empty())
                 ImGui::TextWrapped("Could not load sample: %s", error_.c_str());
             if (session() && controller().task() == viewer::Task::pause && session()->completed())
@@ -55,7 +55,6 @@ namespace campaign_browser
         }
 
         Browser browser_;
-        Parameters loaded_;
         Request pending_{};
         std::string error_;
     };

@@ -3,6 +3,7 @@
 #include "processes.h"
 #include "kinetics.h"
 
+#include <string>
 #include <utility>
 
 namespace kmc
@@ -32,6 +33,17 @@ namespace kmc
 
         auto& kinetics(this auto& self) noexcept { return self.kinetics_; }
         auto& processes(this auto& self) noexcept { return self.processes_; }
+
+        // Shared description for batch provenance and setup inspection.
+        std::string settings() const
+            requires (requires { kinetics().settings(processes().categories()); } ||
+                      requires { kinetics().settings(); })
+        {
+            if constexpr (requires { kinetics().settings(processes().categories()); })
+                return kinetics().settings(processes().categories());
+            else
+                return kinetics().settings();
+        }
 
     private:
         Kinetics kinetics_;

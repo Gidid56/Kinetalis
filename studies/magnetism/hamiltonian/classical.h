@@ -65,6 +65,12 @@ namespace study::magnetism::hamiltonian
         MagneticField const& magnetic_field() const noexcept { return field_; }
         Parameters const& parameters() const noexcept { return parameters_; }
         Direction const& anisotropy_axis() const noexcept { return anisotropy_axis_; }
+        std::string settings() const
+        {
+            return std::format("Exchange = {:meV}\nMagnetic field = {:T}\nAnisotropy = {:meV}\nDMI = {:meV}\n",
+                parameters_.exchange, field_.strength(), parameters_.anisotropy, parameters_.dmi);
+        }
+
         static Energy zeeman_energy(microstate::IsSpinMicrostate auto const& state,
             MagneticField const& field)
         {

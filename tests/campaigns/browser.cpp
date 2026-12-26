@@ -23,7 +23,7 @@ namespace
         cli::Options options;
         options.id = "dealloying.cavity";
         options.setup = 1;
-        return Browser{options, campaign.seed};
+        return Browser{options, campaign};
     }
 
     ut::suite<"campaigns.browser"> browser_tests = [] {
@@ -36,30 +36,52 @@ namespace
             setup.model.kinetics().set_potential(0.84915_V);
             viewer::Session<study::dealloying::Simulation> session{setup, campaign.analysis_plan};
             browser.selection.setup = 0;
-            auto const& rows = browser.preview().values.at(browser.selection.setup);
+            auto const& rows = browser.preview().setups.at(browser.selection.setup).parameters;
             ut::expect(value(rows, "Applied potential") == "0.82 V");
             ut::expect(value(rows, "Bond energy") == "150 meV");
             ut::expect(value(rows, "Temperature") == "300 K");
-            ut::expect(value(rows, "Dissolution prefactor") == "10000 Hz");
+            ut::expect(value(rows, "dissolution prefactor") == std::format("{:Hz;.3g}", 1e4_Hz));
             ut::expect(value(campaign_browser::setup_parameters(setup), "Applied potential") == "0.84915 V");
             auto snapshot = session.samples().consume();
             ut::expect(snapshot.progress && value(snapshot.progress->properties, "Applied potential") == "0.84915 V");
             browser.cancel();
-            ut::expect(value(browser.preview().values.at(browser.selection.setup), "Applied potential") == "0.88 V");
+            ut::expect(value(browser.preview().setups.at(browser.selection.setup).parameters, "Applied potential") == "0.88 V");
+        };
+
+        "cancel restores the original campaign metadata without rebuilding it"_test = [] {
+            using namespace physics::unit::literals;
+            auto campaign = study::examples::cavity();
+            campaign.setups.at(1).model.kinetics().set_potential(0.84915_V);
+            cli::Options options;
+            options.id = "dealloying.cavity";
+            options.setup = 1;
+            Browser browser{options, campaign};
+            browser.browse("magnetism.ising");
+            browser.cancel();
+            ut::expect(browser.selection.setup == 1u);
+            ut::expect(value(browser.preview().setups.at(1).parameters, "Applied potential") == "0.84915 V");
+        };
+
+        "formatted settings preserve values and unstructured lines"_test = [] {
+            auto rows = campaign_browser::settings_rows("Potential = 0.85 V\nOther = a = b\nNote\n");
+            ut::expect(value(rows, "Applied potential") == "0.85 V");
+            ut::expect(value(rows, "Other") == "a = b");
+            ut::expect(value(rows, "Settings") == "Note");
         };
 
         "model parameters change with the campaign"_test = [] {
+            using namespace physics::unit::literals;
             auto browser = initial();
             browser.browse("magnetism.chiral");
-            ut::expect(value(browser.preview().values.at(0), "Magnetic field") == "1 T");
-            ut::expect(value(browser.preview().values.at(0), "DMI") == "2 meV");
+            ut::expect(value(browser.preview().setups.at(0).parameters, "Magnetic field") == "1 T");
+            ut::expect(value(browser.preview().setups.at(0).parameters, "DMI") == "2 meV");
             browser.browse("catalysis.adsorption");
-            ut::expect(value(browser.preview().values.at(0), "CO pressure") == "1 bar");
+            ut::expect(value(browser.preview().setups.at(0).parameters, "CO pressure") == std::format("{}", 1_bar));
             browser.browse("catalysis.zgb");
-            ut::expect(value(browser.preview().values.at(1), "CO impingement fraction") == "0.55");
-            ut::expect(value(browser.preview().values.at(1), "Applied potential").empty());
+            ut::expect(value(browser.preview().setups.at(1).parameters, "CO impingement fraction") == "0.55");
+            ut::expect(value(browser.preview().setups.at(1).parameters, "Applied potential").empty());
             browser.browse("dealloying.rate-sensitivity");
-            ut::expect(value(browser.preview().values.at(0), "Rate multiplier") == "0.5");
+            ut::expect(value(browser.preview().setups.at(0).parameters, "Modulation ratio") == "0.5");
         };
 
         "previewing research setups leaves the current sample unchanged"_test = [] {

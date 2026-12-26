@@ -16,6 +16,18 @@ namespace study::catalysis
     public:
         static constexpr bool arbitrary_time{ true };
         explicit ZGBKinetics(physics::Fraction y = .45);
+
+        // Infer the impingement fraction from the current rates, including
+        // models subsequently configured through Kinetics::set().
+        std::string settings() const
+        {
+            using enum process::Category;
+            const auto carbon = rate({adsorption, co}).value();
+            const auto oxygen_flux = 2 * rate({dissociative_adsorption, oxygen}).value();
+            const auto total = carbon + oxygen_flux;
+            return std::format("CO impingement fraction = {}\nTime unit = Arbitrary\n",
+                total > 0 ? std::format("{:.10g}", carbon / total) : "Undefined") + Kinetics::settings();
+        }
     };
 
     using ZGBModel = kmc::Model<Molecules, ZGBKinetics, ZGBProcesses>;

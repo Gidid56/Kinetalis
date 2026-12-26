@@ -9,7 +9,7 @@ namespace campaign_browser
     enum class Request { none, load, randomize };
 
     inline void index_control(char const* label, std::size_t& index, std::size_t count,
-                              std::vector<std::string> const* names = nullptr)
+                              std::vector<SetupPreview> const* names = nullptr)
     {
         using namespace ImGui;
         PushID(label);
@@ -27,7 +27,7 @@ namespace campaign_browser
         {
             for (std::size_t i{}; i < count; ++i)
             {
-                const auto item = names ? std::format("{}   {}", i, names->at(i)) : std::to_string(i);
+                const auto item = names ? std::format("{}   {}", i, names->at(i).name) : std::to_string(i);
                 if (Selectable(item.c_str(), index == i)) index = i;
                 if (index == i) SetItemDefaultFocus();
             }
@@ -36,7 +36,7 @@ namespace campaign_browser
         PopID();
     }
 
-    inline Request draw_panel(Browser& browser, Parameters const& loaded)
+    inline Request draw_panel(Browser& browser)
     {
         using namespace ImGui;
         if (!CollapsingHeader("Campaign", ImGuiTreeNodeFlags_DefaultOpen)) return Request::none;
@@ -59,7 +59,7 @@ namespace campaign_browser
         auto const& preview = browser.preview();
         TextWrapped("%s  /  %s", preview.algorithm.data(), preview.entry.description.data());
         index_control("Setup", selected.setup, preview.setups.size(), &preview.setups);
-        TextWrapped("%s", preview.setups.at(selected.setup).c_str());
+        TextWrapped("%s", preview.setups.at(selected.setup).name.c_str());
         if (preview.replicates > 1)
             index_control("Replicate", selected.replicate, preview.replicates);
 
@@ -90,7 +90,7 @@ namespace campaign_browser
                 SetClipboardText(active->command().c_str());
             if (IsItemHovered()) SetTooltip("%s", active->command().c_str());
         }
-        auto const& rows = browser.changed() ? preview.values.at(selected.setup) : loaded;
+        auto const& rows = browser.preview().setups.at(selected.setup).parameters;
         if (!rows.empty() && TreeNodeEx("parameters", ImGuiTreeNodeFlags_SpanAvailWidth,
                 "%s", browser.changed() ? "Preview parameters" : "Setup parameters"))
         {

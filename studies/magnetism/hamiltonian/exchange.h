@@ -2,9 +2,12 @@
 #include "microstate/spin/spins.h"
 #include "lattice/geometry.h"
 #include "physics/functions.h"
+#include "physics/format.h"
 #include <concepts>
 #include <cstddef>
 #include <stdexcept>
+#include <string>
+#include <format>
 #include <type_traits>
 
 namespace study::magnetism::hamiltonian
@@ -74,6 +77,11 @@ namespace study::magnetism::hamiltonian
 
         Parameters const& parameters() const noexcept { return parameters_; }
         Energy coupling() const noexcept { return parameters_.exchange; }
+
+        std::string settings() const
+        {
+            return std::format("Exchange = {:meV}\n", coupling());
+        }
 
         template <microstate::IsSpinMicrostate State_>
         Energy energy_change(State_ const& state, lattice::Index index,

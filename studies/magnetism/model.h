@@ -56,6 +56,14 @@ namespace study::magnetism
         auto& hamiltonian(this auto& self) noexcept { return self.hamiltonian_; }
         Temperature temperature() const noexcept { return temperature_; }
 
+        std::string settings() const
+        {
+            auto text = std::format("Temperature = {:K}\n", temperature_);
+            if constexpr (requires { hamiltonian_.settings(); })
+                text += hamiltonian_.settings();
+            return text;
+        }
+
         Proposal propose(Microstate const& state, simulation::RNG& rng) const
         {
             // Metropolis checks exhaustion before proposing a move.

@@ -48,13 +48,7 @@ public:
 
     std::string process_settings() const { return model_.processes().settings(microstate_); }
     std::string process_name(ProcessId id) const { return model_.processes().name(id); }
-    std::string kinetics_settings() const
-    {
-        if constexpr (requires { model_.kinetics().settings(model_.processes().categories()); })
-            return model_.kinetics().settings(model_.processes().categories());
-        else
-            return model_.kinetics().settings();
-    }
+    std::string kinetics_settings() const { return model_.settings(); }
     Temperature temperature() const { return model_.kinetics().temperature(); }
     auto const& kinetics() const noexcept { return model_.kinetics(); }
 

@@ -25,42 +25,50 @@ namespace campaign_browser
 
     // Browsing retains labels and formatted parameters for one campaign. Building a lattice
     // is an explicit operation, independent of changing the preview.
+    struct SetupPreview
+    {
+        std::string name;
+        Parameters parameters;
+    };
+
     struct Preview
     {
         catalogue::Entry entry{};
         std::string_view algorithm;
-        std::vector<std::string> setups;
+        std::vector<SetupPreview> setups;
         std::size_t replicates{};
-        std::vector<Parameters> values;
     };
 
     class Browser
     {
     public:
-        Browser(cli::Options const& options, std::string const& resolved_seed)
-            : active_{Selection{std::string{options.id}, options.setup, options.replicate, resolved_seed}}
+        template <class Simulation>
+        Browser(cli::Options const& options, batch::Campaign<Simulation> const& campaign)
+            : selection{std::string{options.id}, options.setup, options.replicate, campaign.seed},
+              active_{selection}
         {
-            cancel();
+            catalogue::for_each([&](auto entry, auto) {
+                if (entry.id == options.id) active_preview_ = describe(entry, campaign);
+            });
+            if (active_preview_.entry.id.empty()) throw std::invalid_argument{"Unknown campaign"};
         }
 
-        Preview const& preview() const { return preview_; }
+        Preview const& preview() const { return draft_ ? *draft_ : active_preview_; }
         auto const& active() const { return active_; }
         bool changed() const { return active_ != selection; }
 
         void browse(std::string_view id)
         {
-            if (id == preview_.entry.id) return;
+            if (id == preview().entry.id) return;
+            if (active_ && id == active_->id)
+            {
+                cancel();
+                return;
+            }
             bool found = catalogue::visit(id, [&](catalogue::Entry entry, auto const& campaign) {
-                using Simulation = typename std::remove_cvref_t<decltype(campaign)>::Simulation;
-                Preview next{entry, Simulation::algorithm_name, {}, campaign.replicate_count, {}};
-                for (auto const& setup : campaign.setups)
-                {
-                    next.setups.push_back(setup.name);
-                    next.values.push_back(setup_parameters(setup));
-                }
-                selection = active_ && active_->id == id ? *active_ :
-                    Selection{std::string{id}, 0, 0, campaign.seed};
-                preview_ = std::move(next);
+                auto next = describe(entry, campaign);
+                selection = Selection{std::string{id}, 0, 0, campaign.seed};
+                draft_.emplace(std::move(next));
             });
             if (!found) throw std::invalid_argument{"Unknown campaign"};
         }
@@ -68,7 +76,7 @@ namespace campaign_browser
         void cancel()
         {
             if (!active_) return;
-            browse(active_->id);
+            draft_.reset();
             selection = *active_;
         }
 
@@ -76,15 +84,18 @@ namespace campaign_browser
         // even after the old session has been released.
         void load(bool randomize, auto&& open)
         {
-            bool found = catalogue::visit(selection.id, [&](auto, auto&& campaign) {
+            bool found = catalogue::visit(selection.id, [&](auto entry, auto&& campaign) {
                 cli::Options options;
                 options.id = selection.id;
                 options.setup = selection.setup;
                 options.replicate = selection.replicate;
                 options.seed = randomize ? std::string_view{"random"} : std::string_view{selection.seed};
                 cli::prepare_sample(cli::App::viewer, options, campaign);
+                auto next = describe(entry, campaign);
                 active_.reset();
                 open(options, campaign);
+                active_preview_ = std::move(next);
+                draft_.reset();
                 selection.seed = campaign.seed;
                 active_ = selection;
             });
@@ -94,7 +105,20 @@ namespace campaign_browser
         Selection selection;
 
     private:
+        template <class Simulation>
+        static Preview describe(catalogue::Entry entry, batch::Campaign<Simulation> const& campaign)
+        {
+            if (campaign.setups.empty() || campaign.replicate_count == 0)
+                throw std::invalid_argument{"Campaign has no samples"};
+            Preview result{entry, Simulation::algorithm_name, {}, campaign.replicate_count};
+            result.setups.reserve(campaign.setups.size());
+            for (auto const& setup : campaign.setups)
+                result.setups.push_back({setup.name, setup_parameters(setup)});
+            return result;
+        }
+
         std::optional<Selection> active_;
-        Preview preview_;
+        Preview active_preview_;
+        std::optional<Preview> draft_;
     };
 }
