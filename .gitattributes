@@ -1,0 +1,4 @@
+# Preserve Linux-compatible line endings on Windows checkouts.
+*.sh text eol=lf
+*.slurm text eol=lf
+*.sbatch text eol=lf
