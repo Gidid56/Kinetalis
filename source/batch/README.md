@@ -6,20 +6,22 @@ The batch library turns a configured simulation into a scientific campaign: a co
 
 ## Getting started
 
-The [dealloying study](../../studies/dealloying/) supplies ready-to-run campaigns. A batch runner executes a campaign factory with a configurable number of concurrent simulations.
+The [campaign catalogue](../../studies/campaigns/README.md) provides examples for all three studies. Link `Kinetalis::campaigns` to select a campaign by ID. The runner accepts the resulting campaign directly.
 
 ~~~cpp
 #include "batch/runner.h"
-#include "dealloying/projects/mechanism/campaigns.h"
-
-namespace dealloying = study::dealloying;
+#include "campaigns/catalogue.h"
 
 // Inside a function:
-batch::Runner runner{ "results", 8 };
-
-bool successful = runner.run<dealloying::Simulation>(
-    dealloying::project::mechanism::critical_potential_vs_composition);
+batch::Runner runner{"results", 2};
+bool successful{};
+const bool found = study::catalogue::visit("dealloying.cavity", [&](auto, auto campaign) {
+    campaign.replicate_count = 2;
+    successful = runner.run(campaign);
+});
 ~~~
+
+Check both `found` and `successful`. For a known factory, the existing `runner.run<Simulation>(factory)` overload remains available.
 
 Predefined research campaigns may contain many long-running simulations. The [batch application](../../apps/batch/README.md) provides a command-line entry point and instructions for execution on workstations and HPC systems.
 
@@ -106,7 +108,9 @@ If no seed is specified, the runner initializes the campaign RNG from the random
 
 Changing setup order can change derived seeds; retain the recorded sample seed for reproducing an individual trajectory. Bitwise reproduction requires matching seeds, physical models, software revisions and build environments.
 
-**Explore:** [seed derivation](runner.cpp) · [RNG](../simulation/README.md).
+The viewer uses `batch::campaign::sample_seed(root, setup, replicate)` to derive a single seed without generating earlier setups' replicates. The root is the parsed campaign seed. Both indices start at zero.
+
+**Explore:** [seed derivation](seeds.h) · [RNG](../simulation/README.md).
 
 ### 4. Automatically organized results and provenance
 

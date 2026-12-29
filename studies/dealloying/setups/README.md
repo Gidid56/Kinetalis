@@ -15,6 +15,8 @@ The physical setup factories return a `dealloying::Setup` with its geometry and 
 | `nanorod_junction` | Union of two equal perpendicular rods. |
 | `monolayer` | Mobile adsorbate plane with supporting Au and vacuum planes. |
 
+The cavity initializer uses the site nearest the geometric centre regardless of retained positions. This changes seeded trajectories for topology-only cavity runs that previously started at index zero. Use the original software revision when reproducing those results.
+
 ## Examples
 
 ~~~cpp

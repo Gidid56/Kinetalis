@@ -16,4 +16,4 @@ module load gcc/14.2.0
 
 export LD_LIBRARY_PATH="$(dirname "$(g++ -print-file-name=libstdc++.so.6)"):${LD_LIBRARY_PATH:-}"
 
-srun "$1" --concurrency "$SLURM_CPUS_PER_TASK" --results-dir "$WORK/kinetalis/"
+srun "$1" "${2:?Supply a campaign ID after the executable}" --concurrency "$SLURM_CPUS_PER_TASK" --results-dir "$WORK/kinetalis/"

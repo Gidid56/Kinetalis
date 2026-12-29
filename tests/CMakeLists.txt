@@ -66,6 +66,12 @@ kinetalis_add_test_suite(utility Kinetalis::core
     utility/compact_indices.cpp
     utility/process.cpp
 )
+kinetalis_add_test_suite(campaigns Kinetalis::campaigns
+    campaigns/catalogue.cpp
+    campaigns/construction.cpp
+    campaigns/browser.cpp
+    campaigns/cli.cpp
+)
 kinetalis_add_test_suite(batch Kinetalis::batch
     batch/aggregation.cpp
     batch/runner.cpp
@@ -101,7 +107,7 @@ if(NOT KINETALIS_BUILD_VIEWER)
 elseif(NOT WIN32)
     list(FILTER public_headers EXCLUDE REGEX "/source/viewer/dialog/windows\\.h$")
 endif()
-list(APPEND public_headers "${PROJECT_SOURCE_DIR}/apps/batch/options.h")
+list(APPEND public_headers "${PROJECT_SOURCE_DIR}/apps/options.h" "${PROJECT_SOURCE_DIR}/apps/launch.h")
 set(header_check_sources)
 foreach(header IN LISTS public_headers)
     file(RELATIVE_PATH relative_header "${PROJECT_SOURCE_DIR}" "${header}")

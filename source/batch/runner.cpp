@@ -1,4 +1,5 @@
 #include "batch/runner.h"
+#include "batch/seeds.h"
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -94,7 +95,7 @@ namespace batch
 
         for (std::size_t setup_index{}; setup_index < setup_count_; ++setup_index)
         {
-            simulation::RNG replicate_rng{ campaign_rng.generate_seed() };
+            auto replicate_rng = campaign::replicate_stream(campaign_rng);
 
             for (std::size_t replicate_index{}; replicate_index < replicate_count_;
                 ++replicate_index)

@@ -99,6 +99,11 @@ public:
 
 private:
     friend class Geometry;
+    static constexpr Index address(Cell const& cell, Cell const& counts, std::size_t basis_count, std::size_t basis)
+    {
+        return basis + basis_count * (cell.x() + counts.x() * (cell.y() + counts.y() * cell.z()));
+    }
+
     Topology() = default;
     using Stencil = std::vector<Index>;
     void construct(shape::Parallelepiped const&, std::span<Coordinate const>,

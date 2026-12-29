@@ -268,15 +268,18 @@ A simulation is defined by a **setup** (model and geometry), an **analysis plan*
 
 Start with either the [KMC example](#kinetic-monte-carlo) or the [Metropolis example](#metropolis-monte-carlo). For more model definitions and scientific analysis plans, see the [dealloying](studies/dealloying/README.md), [catalysis](studies/catalysis/README.md) and [magnetism](studies/magnetism/README.md) studies.
 
-The same setup can be used with the viewer or combined with other setups in a batch campaign.
+To [write your first campaign](studies/campaigns/README.md#write-your-first-campaign), pass a name and a list of setups to `study::make_campaign`. It selects the algorithm and measurements and limits each sample to 100,000 attempts by default.
 
-To run a predefined batch campaign, select its factory in [apps/batch/main.cpp](apps/batch/main.cpp), rebuild, and run:
+Use the same [campaign IDs](studies/campaigns/README.md) in both applications. List experiments, inspect a scan, then run every setup in batch or open one in the viewer.
 
 ~~~sh
-kinetalis_batch --concurrency 8
+kinetalis_batch --list
+kinetalis_batch --info dealloying.cavity
+kinetalis_batch dealloying.cavity --concurrency 2
+kinetalis_viewer dealloying.cavity --setup 1
 ~~~
 
-Use the [small smoke-test campaign](apps/batch/README.md#start-with-a-small-campaign) before running a production study.
+Start with an example. Research campaigns can require substantial memory and compute time. To [add your own campaign](studies/campaigns/README.md#register-an-experiment), edit [custom.h](studies/campaigns/custom.h) and rebuild the applications you use.
 
 ## Applications
 
@@ -315,6 +318,8 @@ Push-Location .\build\windows-viewer-release\Release\bin
 .\kinetalis_viewer.exe
 Pop-Location
 ~~~
+
+The viewer opens paused. In **Campaign**, choose an example, select a setup and click **Load paused**. Press **Run** to start. **Copy command** gives you the command to reproduce the loaded sample.
 
 The viewer uses Magnum/OpenGL, ImGui and ImPlot. It uses the same simulation algorithms and analysis plans as batch simulations; observers expose scientific measurements directly to the generic plotting interface. See the [viewer guide](apps/viewer/README.md) for controls and microstate examples.
 

@@ -103,15 +103,15 @@ void Viewer::reset_scene()
 void Viewer::install(std::unique_ptr<SessionInterface> session,
     std::unique_ptr<PhysicalView> physical)
 {
+    std::unique_ptr<scene::Frame> frame;
+    if (physical)
+        frame = std::make_unique<scene::Frame>(physical->geometry().shape());
+    frame_ = std::move(frame);
     session_ = std::move(session);
     physical_ = std::move(physical);
     controller_.bind(session_.get(), physical_ ? physical_->replay() : nullptr);
     if (physical_)
-    {
-        frame_ = std::make_unique<scene::Frame>(physical_->geometry().shape());
         align_camera_to(math::Vector<3>::unit_z());
-    }
-    gui_->reset();
 }
 
 Viewer& Viewer::align_camera_to(math::Vector<3> axis)
@@ -136,6 +136,7 @@ Viewer& Viewer::align_camera_to(math::Vector<3> axis)
 
 void Viewer::drawEvent()
 {
+    before_frame();
     if (physical_)
         physical_->synchronize(controller_.task());
     camera_->update();

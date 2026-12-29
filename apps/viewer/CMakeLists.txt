@@ -3,6 +3,7 @@ add_executable(kinetalis_viewer main.cpp)
 target_link_libraries(
     kinetalis_viewer
     PRIVATE
+        Kinetalis::campaigns
         Kinetalis::dealloying_viewer
         Kinetalis::magnetism_viewer
         Kinetalis::catalysis_viewer

@@ -10,11 +10,6 @@ using namespace lattice;
 
 namespace
 {
-    constexpr Index address(Cell const& cell, Cell const& counts, std::size_t basis_count, std::size_t basis)
-    {
-        return basis + basis_count * (cell.x() + counts.x() * (cell.y() + counts.y() * cell.z()));
-    }
-
     constexpr std::optional<Cell> neighbor(Cell const& source, CellOffset const& offset,
         Cell const& counts, math::Axis periodic)
     {

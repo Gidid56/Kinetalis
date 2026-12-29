@@ -15,11 +15,61 @@ Pop-Location
 
 Run from the output directory so the shaders and font can be found.
 
-The default scene is an internal-cavity Ag–Au dealloying simulation. Select `run_magnetism()` or `run_catalysis()` in `main()` to explore a chiral Heisenberg spin system or the ZGB catalysis model.
+## Choose a campaign and setup
 
-## Configure the scene
+Launch `kinetalis_viewer` without arguments to inspect setup 0 of `dealloying.cavity` paused. Press **Run** or open **Campaign** to explore the [catalogue](../../studies/campaigns/README.md).
 
-Edit [main.cpp](main.cpp) to select a setup and analysis plan. The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
+1. Choose a study and a campaign using the two adjacent dropdowns. Campaigns are grouped by the prefix of their catalogue ID (e.g. `dealloying.cavity`); IDs without a prefix appear under **(other)**. Hover over a campaign in the dropdown for its description.
+2. Use the arrows or dropdowns to select a setup and, when available, a replicate. Browsing leaves the current simulation running if it was already running. **Cancel** restores the loaded selection.
+3. Click **Load paused** to replace the current simulation. Inspect the initial state, then press **Run**.
+
+**Restart** repeats the loaded sample with the same seed. **New seed** draws a fresh campaign seed. Both open paused. Loading or restarting discards the old simulation, plots and replay history before building the new sample. Save any XYZ export first.
+
+**Copy cmd** copies the loaded campaign, setup, replicate and resolved campaign seed as a launch command. It reproduces the initial state, so progress and camera settings are excluded.
+
+### Inspect setup parameters
+
+Expand **Campaign → Setup parameters** to inspect the loaded sample. When you change the selection, the table becomes **Preview parameters** and follows the selection without starting a simulation. The simulation status continues to show the loaded sample's temperature and, for dealloying, applied potential in volts. Use **Cancel** to return to its setup details.
+
+The table shows the requested dimensions or cell counts, crystal orientation and neighbor cutoff. **Geometry** shows the actual lattice after construction. Additional rows depend on the model. The viewer reads settings from the model, including the same kinetic settings used for batch provenance. This also exposes additional rate-law and Hamiltonian details supplied by a custom model.
+
+| Model | Parameters |
+| --- | --- |
+| Ag–Au dealloying | Applied and reference potentials, temperature, charge transfer coefficient, bond energy, dissolution and diffusion prefactors, activation energy clamping, and any modulated kinetic class and rate multiplier |
+| CO adsorption | Temperature, CO pressure, adsorption free energy, site area and rates |
+| ZGB | CO impingement fraction and rates and the arbitrary time unit |
+| Ising and chiral magnets | Temperature, exchange and, where applicable, field strength, anisotropy and DMI |
+
+These values are read-only. Setup names can supply additional preparation details such as nominal alloy composition or particle radius.
+
+### Launch from the command line
+
+~~~sh
+kinetalis_viewer --list
+kinetalis_viewer --info magnetism.ising
+kinetalis_viewer magnetism.ising --setup 1
+kinetalis_viewer catalysis.zgb
+~~~
+
+Naming a campaign starts it immediately. Setup and replicate indices start at zero and default to zero. Setup numbers match the rows in `--info`. The viewer prints both the campaign seed and the derived sample seed.
+
+### Reproduce a batch sample
+
+Run `kinetalis_viewer --info dealloying.passivation` to see the setup and replicate counts. For example, to select the third replicate of the second setup, run
+
+~~~sh
+kinetalis_viewer dealloying.passivation --setup 1 --replicate 2
+~~~
+
+For runs with a custom or random seed, append `--seed` followed by the **campaign** seed from `campaign.txt`. Verify the printed sample seed against the corresponding row in `samples.csv`. Use `--seed random` for a fresh realization.
+
+This starts the simulation from its initial state. It requires the same campaign definition, setup order, build and numerical environment for exact agreement. Wall-clock stopping limits can terminate at different events. Older topology-only internal cavity runs used site zero and require the original revision for reproduction.
+
+Use `--help`, `--version`, `--list` or `--info ID` without opening a graphics window. Large research setups may need more memory than a batch worker because the viewer also retains positions and display state.
+
+## Configure a custom scene in C++
+
+The dealloying viewer alias supplies the simulation type and generic atomic KMC adapter.
 
 ~~~cpp
 #include "dealloying/viewer.h"

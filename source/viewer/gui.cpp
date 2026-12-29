@@ -65,7 +65,7 @@ GUI::GUI(Viewer& app, ImGuiContext* context)
       viewer_{ app }
 { }
 
-void GUI::reset() { history_.clear(); }
+void GUI::reset() { history_.clear(); show_scene_ = true; }
 
 void GUI::draw()
 {
@@ -78,6 +78,7 @@ void GUI::draw()
     set_next_panel(false, session != nullptr);
     if (ImGui::Begin("Kinetalis", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
     {
+        viewer_.draw_controls();
         if (session)
             show_simulation();
         if (physical)

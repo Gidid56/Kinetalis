@@ -4,7 +4,7 @@ target_link_libraries(
     kinetalis_batch
     PRIVATE
         Kinetalis::batch
-        Kinetalis::dealloying
+        Kinetalis::campaigns
 )
 
 kinetalis_target_defaults(kinetalis_batch)

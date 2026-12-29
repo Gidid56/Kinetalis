@@ -2,6 +2,10 @@
 
 The magnetic model uses Ising, XY or Heisenberg spins on shared lattice geometry with a statically selected Hamiltonian. The default [exchange Hamiltonian](hamiltonian/exchange.h) is H = -J Σ⟨i,j⟩ s_i·s_j, with each graph bond counted once. Positive exchange favors aligned spins; negative exchange favors antiparallel alignment. Spin values are stored compactly (continuous components are float-backed signed fractions), and all interactions use double-precision dimensionless factors and typed energies. Trial sites are selected uniformly; Ising spins flip, while XY and Heisenberg spins are independently redrawn using the RNG's float-backed disk sampler. Proposals are generated directly in their stored representation before energy evaluation.
 
+For a [first campaign](../campaigns/README.md#write-your-first-campaign), use `study::magnetism::setup::ising(300_K, 4_nm)` or `study::magnetism::setup::chiral(20_K, 1_T, 4_nm)`. Both initialize random spins on a periodic FCC lattice with the [illustrative parameters](parameters.h). The Ising setup uses 10 meV ferromagnetic exchange. The chiral setup uses Heisenberg spins, easy-axis anisotropy, bulk DMI and a field along z.
+
+For explicit control of the Hamiltonian and observers, construct the simulation directly.
+
 ~~~cpp
 #include "magnetism/setups/setups.h"
 #include "magnetism/parameters.h"
@@ -62,6 +66,6 @@ The [analysis plans](analysis/plans.h) provide `basic<Model>(path)` (performance
 
 ## Interactive visualization
 
-Build the viewer preset and run the shared `kinetalis_viewer` executable from its output directory. It defaults to the Heisenberg model. Change the model alias in `apps/viewer/main.cpp` to explore Ising or XY spins, or call `run_dealloying()` from `main()` to explore dealloying. The example uses a 20 nm periodic FCC system with randomized spins at 50 K, the named chiral parameter set (10 meV exchange, 1 meV anisotropy, 2 meV DMI) and a 1 T field along +z.
+Run `kinetalis_viewer magnetism.chiral` from the viewer output directory to explore a 4 nm periodic FCC system at 20 K with a 1 T field. For Ising spins use `kinetalis_viewer magnetism.ising --setup 1` to select the higher temperature.
 
 For a custom study, include `magnetism/viewer.h` and construct `study::magnetism::Viewer<Model>`. The model type can be deduced from the plan factory, so `Viewer window{setup, analysis::plan::statistics<SpinModel>};` suffices. Its `(setup, plan_factory, options)` constructor is identical to that of other typed viewer applications. The [spin adapter](../../source/viewer/README.md#spin-visualization) updates the physical scene from accepted moves while the scientific panels use ordinary observer snapshots.

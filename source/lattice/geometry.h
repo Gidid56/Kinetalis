@@ -1,6 +1,7 @@
 #pragma once
 #include <format>
 #include <ranges>
+#include <optional>
 #include <cassert>
 #include <string_view>
 #include <utility>
@@ -103,6 +104,7 @@ private:
     geometry::Storage const storage_;
     shape::Parallelepiped shape_;
 
+    std::optional<Index> compact_center_;
     Positions positions_;
     utility::CompactIndices basis_indices_;
     Topology topology_;

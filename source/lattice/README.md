@@ -38,6 +38,8 @@ physical dimensions or explicit supercell scale factors. The constructor builds 
 aligns and orders them, and constructs topology. `Geometry` is immutable and accessed through stable object identities and shared references; its construction specification and realized geometry are read-only. Copy and move operations are disabled.
 The realized shape may differ from the requested dimensions.
 
+For complete rectangular computational cells, `center_site().index()` is available even with topology-only storage. The geometry retains one index computed from a small neighbourhood of the centre. Other geometries require positions for centre lookup. Reading a site's position always requires position storage.
+
 Geometry-data requirements are derived from the model, initializer and observers rather
 than being part of the specification. For direct geometry construction, the optional
 second argument is `geometry::Storage` (default `all` for direct geometry construction).
