@@ -226,7 +226,7 @@ void Phases::snapshot(Simulation const& simulation)
 
     if (root_.empty() or history_ == History::none)
         return;
-    std::string text{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+    std::string text{ std::format("{},{:.17g}", simulation.step(), simulation.time().value()) };
     if (history_ == History::pore)
         std::format_to(std::back_inserter(text), ",{},{:v:nm}", fraction(pore), last_data_.correlation_lengths[pore]);
     else

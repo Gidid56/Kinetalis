@@ -90,7 +90,7 @@ void PoreExtent::snapshot(Simulation const& kmc)
 
     if (root_.empty())
         return;
-    std::string line{ std::format("{},{:v:},{}", kmc.step(), kmc.time(),
+    std::string line{ std::format("{},{:.17g},{}", kmc.step(), kmc.time().value(),
         static_cast<int>(last_data_.valid)) };
     for (auto const& radius : last_data_.radii)
     {

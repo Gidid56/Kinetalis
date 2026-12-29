@@ -11,7 +11,7 @@
 namespace cli
 {
     enum class App { batch, viewer };
-    enum class Action { run, list, info, version, help };
+    enum class Action { run, list, info, version, help, postprocess };
 
     struct Options
     {
@@ -22,6 +22,7 @@ namespace cli
         std::size_t replicate{};
         std::size_t concurrency{16};
         std::filesystem::path results{"results"};
+        std::filesystem::path postprocess_path;
     };
 
     [[nodiscard]] inline std::filesystem::path home_directory()
@@ -81,7 +82,7 @@ namespace cli
             };
             auto action = [&](Action requested) {
                 if (options.action != Action::run)
-                    throw std::invalid_argument{"Choose only one of --help, --version, --list or --info"};
+                    throw std::invalid_argument{"Choose only one of --help, --version, --list, --info or --postprocess"};
                 options.action = requested;
             };
             auto once = [&](bool& seen) {
@@ -93,6 +94,11 @@ namespace cli
             else if (arg == "--version") action(Action::version);
             else if (arg == "--list") action(Action::list);
             else if (arg == "--info") action(Action::info);
+            else if (app == App::batch && arg == "--postprocess")
+            {
+                action(Action::postprocess);
+                options.postprocess_path = std::filesystem::path{value()};
+            }
             else if (arg == "--seed")
             {
                 once(seed);
@@ -130,8 +136,8 @@ namespace cli
                 options.id = arg;
         }
         if (options.action != Action::run && (setup || replicate || seed || concurrency || results))
-            throw std::invalid_argument{"Run options cannot be combined with information commands"};
-        if (options.action == Action::run || options.action == Action::info)
+            throw std::invalid_argument{"Run options cannot be combined with information or postprocessing commands"};
+        if (options.action == Action::run || options.action == Action::info || options.action == Action::postprocess)
         {
             if (options.id.empty())
                 throw std::invalid_argument{"Specify a campaign ID. Use --list to see available campaigns."};

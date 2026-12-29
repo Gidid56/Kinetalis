@@ -25,7 +25,8 @@ namespace cli
                      "  -h, --help        Show this help");
         if (batch)
             std::println("  --concurrency N   Maximum simultaneous samples (default {})\n"
-                         "  --results-dir PATH  Output directory (default ./results, explicit relative paths use HOME)",
+                         "  --results-dir PATH  Output directory (default ./results, explicit relative paths use HOME)\n"
+                         "  --postprocess PATH  Re-run the campaign-specific reduction on existing results",
                 Options{}.concurrency);
         else
             std::println("  --setup INDEX     Zero-based setup number (default 0)\n"
@@ -130,7 +131,8 @@ namespace cli
                     info(entry, campaign);
                 else
                 {
-                    prepare_sample(app, options, campaign);
+                    if (options.action == Action::run)
+                        prepare_sample(app, options, campaign);
                     status = run(options, campaign);
                 }
             });

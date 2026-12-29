@@ -111,19 +111,26 @@ namespace
             "10,4,0.011,0.4\n"
             "10,6,0.011,0.4\n"
             "20,6,0.021,0.5\n"
+            "30,6,0.025,0.55\n"
+            "40,8,0.031,0.6\n"
             "999,999,0.9,1\n");
         Table::Data populations{ { "key:step", "time/s" } };
         for (auto element : { "Ag", "Au" })
             for (unsigned z{}; z < 12; ++z)
                 populations.front().push_back(std::format("{}_{}", element, z));
-        for (auto [time, ag9, au6] : { std::array{ 4.0, 5.5, 3.0 }, std::array{ 6.0, 7.0, 4.5 } })
-        {
-            Table::Row row{ "10", std::format("{}", mismatched and time == 4.0 ? 3.0 : time) };
+        auto add_population = [&](unsigned step, double time, double ag9, double au6) {
+            Table::Row row{ std::format("{}", step), std::format("{}", time) };
             row.resize(26, "0");
             row[2 + 9] = std::format("{}", ag9);
             row[2 + 12 + 6] = std::format("{}", au6);
             populations.push_back(std::move(row));
-        }
+        };
+        add_population(10, mismatched ? 3.0 : 4.0, 5.5, 3.0);
+        add_population(10, 6.0, 7.0, 4.5);
+        // Positive residence can round to the same exported time (step 20).
+        add_population(20, 6.0, 8.0, 5.0);
+        // Step 30 has no population record; the next positive-time row must still match.
+        add_population(40, 8.0, 9.0, 6.0);
         Table{ std::move(populations) }.write(path / "site_population" / "time_weighted_site_count");
     }
 
@@ -203,7 +210,9 @@ namespace
                 { 0, 0, 0, 0, 0 },
                 { 10, 4, 1, 10, 4 },
                 { 10, 6, 1, 10, 5 },
-                { 20, 6, 2, 20, 6 } });
+                { 20, 6, 2, 20, 6 },
+                { 30, 6, 2.2, 24, 7 },
+                { 40, 8, 2.5, 30, 8 } });
             auto extent{ utility::csv::Reader(path / "pore_extent").read() };
             extent.mutable_data()[2][column(extent.front(), "r_111_ppp/nm")] = "1.25";
             extent.mutable_data()[2][column(extent.front(), "r_111_mmm/nm")] = "0.75";
@@ -216,7 +225,7 @@ namespace
             auto value = [&](std::size_t i, std::string_view name) {
                 return number<double>(raw[i][column(h, name)]);
             };
-            ut::expect(raw.rows_match_header() and raw.size() == 5u);
+            ut::expect(raw.rows_match_header() and raw.size() == 7u);
             auto const volume{ 11 * 0.2 * 0.2 * 0.2 / std::sqrt(2.0) };
             auto const rv{ std::cbrt(3.0 * volume / (4.0 * std::numbers::pi)) };
             ut::expect(std::abs(value(2, "pore_volume/nm^3") - volume) < 1e-12);
@@ -233,8 +242,11 @@ namespace
             ut::expect(value(2, "surface_time_weighted_sites") == 8.5);
             // Same accepted step, different physical time: distinct snapshots.
             ut::expect(value(3, "surface_time_weighted_sites") == 11.5);
-            // No residence time: blank, not zero or carried forward.
-            ut::expect(raw[4][column(h, "surface_time_weighted_sites")].empty());
+            // A present population row must be retained, even for equal exported time.
+            ut::expect(value(4, "surface_time_weighted_sites") == 13.0);
+            // An omitted zero-residence interval is blank, not zero or carried forward.
+            ut::expect(raw[5][column(h, "surface_time_weighted_sites")].empty());
+            ut::expect(value(6, "surface_time_weighted_sites") == 15.0);
             auto const passages{ utility::csv::Reader(root / "first_passages").read() };
             ut::expect(std::ranges::find(passages.front(), "Ag9_time_weighted_sites") == passages.front().end());
             write_synchronized_histories(path, true);

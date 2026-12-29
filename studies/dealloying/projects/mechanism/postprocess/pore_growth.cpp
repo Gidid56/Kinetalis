@@ -232,17 +232,37 @@ namespace study::dealloying::project::mechanism::postprocess
                     point.geometry = detail::pore_geometry(lattice, f, l);
                 }
 
-                // The population observer omits the initial and zero-residence snapshots.
-                // Match by both step and time, never by its row index alone.
-                if (not populations.empty() and not points.empty() and point.time > points.back().time)
+                // A population row is authoritative evidence of a positive residence
+                // interval. Older CSVs round absolute times to 15 significant digits,
+                // so distinct steps can share a serialized time even if residence > 0.
+                // Match first, and only allow omitted rows at the initial or unchanged time.
+                if (not populations.empty())
                 {
-                    if (population_row >= populations.size())
-                        throw std::runtime_error{ "Missing time-weighted population interval." };
-                    auto const& population{ populations[population_row++] };
-                    check_coordinate(population, population_step, population_time, point, "site population");
-                    auto& counts{ point.populations.emplace() };
-                    for (std::size_t j{}; j < counts.size(); ++j)
-                        counts[j] = number<double>(population[population_columns[j]]);
+                    bool matched{};
+                    if (population_row < populations.size())
+                    {
+                        auto const& population{ populations[population_row] };
+                        const auto p_step{ number<std::uint64_t>(population[population_step]) };
+                        const auto p_time{ number<double>(population[population_time]) };
+                        if (p_step == point.step and p_time == point.time)
+                        {
+                            if (points.empty())
+                                throw std::runtime_error{ "Unexpected population interval at initial snapshot." };
+                            auto& counts{ point.populations.emplace() };
+                            for (std::size_t j{}; j < counts.size(); ++j)
+                                counts[j] = number<double>(population[population_columns[j]]);
+                            ++population_row;
+                            matched = true;
+                        }
+                        else if (p_step < point.step or (p_step == point.step and p_time < point.time))
+                            throw std::runtime_error{ std::format(
+                                "Unmatched site population record in '{}': step {}, time {}; current snapshot step {}, time {}.",
+                                sample.string(), p_step, p_time, point.step, point.time) };
+                    }
+                    if (not matched and not points.empty() and point.time > points.back().time)
+                        throw std::runtime_error{ std::format(
+                            "Missing or unsynchronized site population interval in '{}' at step {} and time {}.",
+                            sample.string(), point.step, point.time) };
                 }
                 points.push_back(point);
             }

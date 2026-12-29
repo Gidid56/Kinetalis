@@ -183,7 +183,7 @@ namespace kmc::observer
                 last_data_.residence_time <= physics::quantity::TimeDifference{})
                 return;
 
-            auto const prefix{ std::format("{},{:v:}", simulation.step(), simulation.time()) };
+            auto const prefix{ std::format("{},{:.17g}", simulation.step(), simulation.time().value()) };
             auto const samples{ static_cast<double>(last_data_.samples) };
 
             std::string site_count{ prefix };

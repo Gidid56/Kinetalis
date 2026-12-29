@@ -78,6 +78,10 @@ namespace
             }
             auto batch = parse_args(App::batch, {"--concurrency", "3", "catalysis.zgb"});
             ut::expect(batch.concurrency == 3 && batch.id == "catalysis.zgb");
+            auto reprocess = parse_args(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "saved results"});
+            ut::expect(reprocess.action == cli::Action::postprocess);
+            ut::expect(reprocess.id == "dealloying.pore-growth-pilot");
+            ut::expect(reprocess.postprocess_path == std::filesystem::path{"saved results"});
             ut::expect(parse_args(App::viewer, {"magnetism.ising", "--setup", "0"}).setup == 0);
         };
 
@@ -86,6 +90,11 @@ namespace
                 ut::expect(ut::throws<std::invalid_argument>([&] { cli::parse(app, args); }));
             };
             invalid(App::batch, {"--info"});
+            invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess"});
+            invalid(App::batch, {"--postprocess", "saved"});
+            invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "saved", "--concurrency", "2"});
+            invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "saved", "--results-dir", "unused"});
+            invalid(App::viewer, {"dealloying.pore-growth-pilot", "--postprocess", "saved"});
             invalid(App::batch, {"--list", "catalysis.zgb"});
             invalid(App::batch, {"--results-dir", "--list"});
             invalid(App::batch, {"--concurrency", "0", "catalysis.zgb"});

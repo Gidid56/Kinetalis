@@ -45,9 +45,20 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 | `--info ID` | Show algorithm, sample counts, numbered setups and analysis plan. |
 | `--seed SEED` | Override the campaign seed with eight hyphen-separated 8-digit hexadecimal words, or use `random` for a new seed. |
 | `--concurrency N` | Maximum concurrent simulations, positive integer, default 16. |
+| `--postprocess PATH` | Run only the selected campaign's custom postprocessor on an existing campaign directory. |
 | `--results-dir PATH` | Default output is `./results`. Explicit relative paths resolve under `HOME`. Absolute paths work independently of `HOME`. |
 | `--version` | Print embedded build provenance. |
 | `--help`, `-h` | Show available options. |
+
+## Repeat postprocessing
+
+After a completed simulation campaign, rerun its campaign-specific reduction without allocating lattices or launching simulations:
+
+~~~sh
+kinetalis_batch dealloying.pore-growth-pilot --postprocess "/path/to/pore growth (pilot)"
+~~~
+
+Supply the original campaign ID and directory containing `campaign.txt`, `setups/` and the individual sample outputs. This command reruns the custom callback only; it assumes any generic aggregation completed previously. It replaces that callback's derived outputs, not the underlying simulation histories. Relative paths are resolved from the current working directory.
 
 ## Start with a small campaign
 
