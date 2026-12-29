@@ -54,12 +54,21 @@ namespace study::dealloying::project::mechanism::plan
     {
         auto plan = regime_outcome(path);
 
-        auto& extent{ plan.add<analysis::PoreExtent>(path) };
+        auto& regime{ plan.get<analysis::Regime>() };
+        regime.set_save_pore_history(true);
+
+        // Use the regime's sampling coordinates for all four histories.
+        auto const resolution{ regime.resolution() };
+        plan.add<analysis::PoreExtent>(path).set(resolution);
 
         using enum kmc::event::Outcome;
         plan.add<kmc::observer::KineticStatistics>(path)
             .set_outcomes({ active, accepted })
-            .set(extent.resolution());
+            .set(resolution);
+
+        plan.add<kmc::observer::SitePopulation>(path)
+            .set_elements({ chemistry::Element::Ag, chemistry::Element::Au })
+            .set(resolution);
 
         return plan;
     }

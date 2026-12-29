@@ -104,8 +104,8 @@ namespace study::dealloying::project::mechanism
         campaign.postprocessor = postprocess::process_pore_growth;
         campaign.setups = internal_cavity_scan(
             BoxSizePreset::bifurcation,
-            { -40_mV, 0_mV, 40_mV },
-            { 0.10, 0.15, 0.20 },
+            { -40_mV, -20_mV, -10_mV, 0_mV, 10_mV, 20_mV, 40_mV },
+            { 0.07, 0.10, 0.15, 0.20 },
             { 300_K });
         campaign.analysis_plan = plan::pore_growth;
 

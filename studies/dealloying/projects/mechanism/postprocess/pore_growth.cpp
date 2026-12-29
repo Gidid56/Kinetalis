@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "physics/constraints.h"
 #include "pore_growth.h"
+#include "pore_geometry.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "batch/statistics.h"
 #include "utility/csv.h"
@@ -13,6 +14,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <fstream>
+#include <optional>
 #include <map>
 #include <ranges>
 #include <stdexcept>
@@ -33,11 +36,28 @@ namespace study::dealloying::project::mechanism::postprocess
         inline constexpr std::size_t active_ag9_index{ coordination_count };
         using Values = std::array<double, coordination_count + 1>;
 
+        // Canonical order, independent of the source CSV column order.
+        inline constexpr std::array<std::string_view, 8> directional_labels{
+            "r_111_ppp/nm", "r_111_ppm/nm", "r_111_pmp/nm", "r_111_pmm/nm",
+            "r_111_mpp/nm", "r_111_mpm/nm", "r_111_mmp/nm", "r_111_mmm/nm"
+        };
+        inline constexpr std::size_t surface_classes{ coordination_count - 1 };
+
+        struct Counts
+        {
+            std::array<std::uint64_t, coordination_count> ag{}, au{};
+        };
+
         struct Point
         {
             std::uint64_t step{};
             double time{}, radius{};
-            Values values{};
+            Values values{}; // Original first-passage observables.
+            std::array<double, directional_labels.size()> radii{};
+            Counts accepted{}, active{};
+            std::optional<detail::PoreGeometry> geometry;
+            // Time-weighted surface-site counts over the interval ending here.
+            std::optional<std::array<double, 2 * surface_classes>> populations;
         };
 
         struct Bin
@@ -84,7 +104,7 @@ namespace study::dealloying::project::mechanism::postprocess
             return result;
         }
 
-        inline Values read_counts(std::filesystem::path const& path, bool active)
+        inline Counts read_counts(std::filesystem::path const& path)
         {
             auto const table{ read_table(path) };
             auto const& header{ table.front() };
@@ -92,21 +112,34 @@ namespace study::dealloying::project::mechanism::postprocess
             auto const element{ column(header, "key:element") };
             auto const coordination{ column(header, "key:coordination") };
             auto const count{ column(header, "count") };
-            Values result{};
+            Counts result{};
             for (auto const& row : table | std::views::drop(1))
             {
-                if (row[event] != "dissolution" or row[element] != "Ag")
+                const bool ag{ row[event] == "dissolution" and row[element] == "Ag" };
+                const bool au{ row[event] == "diffusion" and row[element] == "Au" };
+                if (not ag and not au)
                     continue;
                 auto const z{ number<std::size_t>(row[coordination]) };
                 if (z >= coordination_count)
-                    throw std::runtime_error{ "Unexpected Ag dissolution coordination." };
-                auto const n{ number<std::uint64_t>(row[count]) };
-                if (not active)
-                    result[z] += static_cast<double>(n);
-                else if (z == 9)
-                    result[active_ag9_index] += static_cast<double>(n);
+                    throw std::runtime_error{ "Unexpected kinetic coordination." };
+                (ag ? result.ag : result.au)[z] += number<std::uint64_t>(row[count]);
             }
             return result;
+        }
+
+        inline Table optional_table(std::filesystem::path const& path)
+        {
+            // Historical pore-growth campaigns did not record these histories.
+            return std::filesystem::exists(path) ? read_table(path) : Table{};
+        }
+
+        inline void check_coordinate(Table::Row const& row, std::size_t step, std::size_t time,
+            Point const& point, std::string_view history)
+        {
+            if (number<std::uint64_t>(row[step]) != point.step or
+                number<double>(row[time]) != point.time)
+                throw std::runtime_error{ std::format("Unsynchronized {} snapshot at step {} and time {}.",
+                    history, point.step, point.time) };
         }
 
         inline std::vector<Point> read_profile(std::filesystem::path const& sample)
@@ -116,12 +149,38 @@ namespace study::dealloying::project::mechanism::postprocess
             auto const step{ column(header, "key:step") };
             auto const time{ column(header, "time/s") };
             auto const valid{ column(header, "valid") };
-            std::vector<std::size_t> radii;
-            for (auto const& name : header)
-                if (name.starts_with("r_111_") and name.ends_with("/nm"))
-                    radii.push_back(column(header, name));
-            if (radii.size() != 8)
-                throw std::runtime_error{ "Expected eight directional pore extents." };
+            std::array<std::size_t, directional_labels.size()> radii{};
+            std::ranges::transform(directional_labels, radii.begin(),
+                [&](auto name) { return column(header, name); });
+
+            auto const phases{ optional_table(sample / "phases.csv") };
+            auto const populations{ optional_table(sample / "site_population" / "time_weighted_site_count.csv") };
+            detail::LatticeMetadata lattice{};
+            std::size_t phase_step{}, phase_time{}, fraction{}, length{};
+            if (not phases.empty())
+            {
+                if (phases.size() != table.size())
+                    throw std::runtime_error{ "Pore extent and phase histories differ in length." };
+                auto const& h{ phases.front() };
+                phase_step = column(h, "key:step");
+                phase_time = column(h, "time/s");
+                fraction = column(h, "pore_fraction");
+                length = column(h, "pore_correlation_length/nm");
+                lattice = detail::lattice_metadata(sample);
+            }
+            std::size_t population_step{}, population_time{}, population_row{ 1 };
+            std::array<std::size_t, 2 * surface_classes> population_columns{};
+            if (not populations.empty())
+            {
+                auto const& h{ populations.front() };
+                population_step = column(h, "key:step");
+                population_time = column(h, "time/s");
+                for (std::size_t z{}; z < surface_classes; ++z)
+                {
+                    population_columns[z] = column(h, std::format("Ag_{}", z));
+                    population_columns[surface_classes + z] = column(h, std::format("Au_{}", z));
+                }
+            }
 
             std::vector<Point> points;
             points.reserve(table.size() - 1);
@@ -135,16 +194,21 @@ namespace study::dealloying::project::mechanism::postprocess
                     .step = number<std::uint64_t>(row[step]),
                     .time = number<double>(row[time]),
                 };
-                for (auto c : radii)
-                    point.radius += number<double>(row[c]);
+                for (std::size_t j{}; j < radii.size(); ++j)
+                {
+                    point.radii[j] = number<double>(row[radii[j]]);
+                    point.radius += point.radii[j];
+                }
                 point.radius /= static_cast<double>(radii.size());
 
                 // Writers share the snapshot schedule, including final capture.
                 // Both index and step are needed if the final step repeats.
                 auto const filename{ std::format("{:06} step_{}.csv", i - 1, point.step) };
-                point.values = read_counts(root / "accepted" / filename, false);
-                point.values[active_ag9_index] =
-                    read_counts(root / "active" / filename, true)[active_ag9_index];
+                point.accepted = read_counts(root / "accepted" / filename);
+                point.active = read_counts(root / "active" / filename);
+                for (std::size_t z{}; z < coordination_count; ++z)
+                    point.values[z] = static_cast<double>(point.accepted.ag[z]);
+                point.values[active_ag9_index] = static_cast<double>(point.active.ag[9]);
 
                 if (not points.empty())
                 {
@@ -152,12 +216,110 @@ namespace study::dealloying::project::mechanism::postprocess
                     if (point.step < previous.step or point.time < previous.time)
                         throw std::runtime_error{ "Non-monotonic snapshot sequence." };
                     for (std::size_t z{}; z < coordination_count; ++z)
-                        if (point.values[z] < previous.values[z])
-                            throw std::runtime_error{ "Cumulative Ag count decreased." };
+                        if (point.accepted.ag[z] < previous.accepted.ag[z] or
+                            point.accepted.au[z] < previous.accepted.au[z])
+                            throw std::runtime_error{ "Cumulative kinetic count decreased." };
+                }
+
+                if (not phases.empty())
+                {
+                    auto const& phase{ phases[i] };
+                    check_coordinate(phase, phase_step, phase_time, point, "phase");
+                    const auto f{ number<double>(phase[fraction]) };
+                    const auto l{ number<double>(phase[length]) };
+                    if (f <= 0 or f > 1 or l <= 0)
+                        throw std::runtime_error{ "Invalid pore fraction or correlation length." };
+                    point.geometry = detail::pore_geometry(lattice, f, l);
+                }
+
+                // The population observer omits the initial and zero-residence snapshots.
+                // Match by both step and time, never by its row index alone.
+                if (not populations.empty() and not points.empty() and point.time > points.back().time)
+                {
+                    if (population_row >= populations.size())
+                        throw std::runtime_error{ "Missing time-weighted population interval." };
+                    auto const& population{ populations[population_row++] };
+                    check_coordinate(population, population_step, population_time, point, "site population");
+                    auto& counts{ point.populations.emplace() };
+                    for (std::size_t j{}; j < counts.size(); ++j)
+                        counts[j] = number<double>(population[population_columns[j]]);
                 }
                 points.push_back(point);
             }
+            // If no boundary contact truncated the profile, all population rows must match.
+            if (points.size() == table.size() - 1 and not populations.empty() and
+                population_row != populations.size())
+                throw std::runtime_error{ "Unmatched time-weighted population snapshots." };
             return points;
+        }
+
+        inline void append_snapshot_header(Table::Row& header)
+        {
+            for (auto name : directional_labels)
+                header.emplace_back(name);
+            for (auto name : { "pore_fraction", "pore_correlation_length/nm", "pore_volume/nm^3",
+                "rV/nm", "rA/nm", "A", "pore_area/nm^2", "dnn/nm" })
+                header.emplace_back(name);
+            for (std::size_t z{}; z < coordination_count; ++z)
+                header.push_back(std::format("Au{}_accepted", z));
+            for (std::size_t z{}; z < coordination_count; ++z)
+                if (z != 9)
+                    header.push_back(std::format("Ag{}_active", z));
+            for (std::size_t z{}; z < coordination_count; ++z)
+                header.push_back(std::format("Au{}_active", z));
+            for (auto element : { "Ag", "Au" })
+                for (std::size_t z{}; z < surface_classes; ++z)
+                    header.push_back(std::format("{}{}_time_weighted_sites", element, z));
+            header.emplace_back("surface_time_weighted_sites");
+        }
+
+        inline void append_snapshot(Table::Row& row, Point const& point)
+        {
+            auto append = [&](double value) { row.push_back(std::format("{:.17g}", value)); };
+            for (auto radius : point.radii)
+                append(radius);
+            if (point.geometry)
+            {
+                auto const& g{ *point.geometry };
+                for (auto value : { g.fraction, g.correlation_length, g.volume, g.rv,
+                    g.ra, g.excess, g.area, g.dnn })
+                    append(value);
+            }
+            else
+                row.resize(row.size() + 8); // Unmeasured, not zero.
+
+            for (auto value : point.accepted.au)
+                row.push_back(std::format("{}", value));
+            for (std::size_t z{}; z < coordination_count; ++z)
+                if (z != 9)
+                    row.push_back(std::format("{}", point.active.ag[z]));
+            for (auto value : point.active.au)
+                row.push_back(std::format("{}", value));
+
+            if (point.populations)
+            {
+                double total{};
+                for (auto value : *point.populations)
+                {
+                    append(value);
+                    total += value;
+                }
+                append(total);
+            }
+            else
+                row.resize(row.size() + 2 * surface_classes + 1);
+        }
+
+        inline void write_row(std::ostream& output, Table::Row const& row)
+        {
+            bool first{ true };
+            for (auto const& value : row)
+            {
+                if (not std::exchange(first, false))
+                    output << ',';
+                output << Table::encode_field(value);
+            }
+            output << '\n';
         }
 
         // Interpolate the first recorded crossing of each radius threshold.
@@ -210,12 +372,20 @@ namespace study::dealloying::project::mechanism::postprocess
         std::filesystem::create_directories(output_path);
         utility::file::write<utility::file::Type::txt>(output_path / "settings",
             std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"
-                "time = absolute first-passage simulation time/s\n", spacing));
+                "time = absolute simulation time/s\n"
+                "population = physical-time average over previous-to-current snapshot interval\n"
+                "geometry = R^A = 3 * pore correlation length / 4; A = R^V / R^A - 1\n", spacing));
 
         auto const names{ labels() };
         Table::Row sample_header{ "key:setup", "key:sample", "step", "time/s", "r111/nm" };
         sample_header.insert(sample_header.end(), names.begin(), names.end());
-        Table::Data samples{ std::move(sample_header) };
+        append_snapshot_header(sample_header);
+        // The denser campaign can produce millions of rows. Stream raw snapshots
+        // rather than holding the widened table in memory across all replicates.
+        auto const temporary_samples{ output_path / "samples.csv.tmp" };
+        std::ofstream samples{ temporary_samples };
+        samples.exceptions(std::ios::failbit | std::ios::badbit);
+        write_row(samples, sample_header);
 
         Table::Row passage_header{ "key:setup", "key:sample", "key:r111/nm", "time/s" };
         passage_header.insert(passage_header.end(), names.begin(), names.end());
@@ -249,7 +419,8 @@ namespace study::dealloying::project::mechanism::postprocess
                         std::format("{:.17g}", point.time), std::format("{:.17g}", point.radius) };
                     for (auto value : point.values)
                         row.push_back(std::format("{:.0f}", value));
-                    samples.push_back(std::move(row));
+                    append_snapshot(row, point);
+                    write_row(samples, row);
                 }
 
                 first_passages(points, spacing, [&](std::size_t index, double time, Values const& values) {
@@ -284,7 +455,8 @@ namespace study::dealloying::project::mechanism::postprocess
             }
         }
 
-        Table{ std::move(samples) }.write(output_path / "samples");
+        samples.close();
+        std::filesystem::rename(temporary_samples, output_path / "samples.csv");
         Table{ std::move(passages) }.write(output_path / "first_passages");
         Table{ std::move(ensemble) }.write(output_path / "ensemble");
     }

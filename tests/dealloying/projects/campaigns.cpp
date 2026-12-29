@@ -2,6 +2,9 @@
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
 #include "dealloying/analysis/regime.h"
+#include "dealloying/analysis/pore_extent.h"
+#include "kmc/observers/kinetic_statistics.h"
+#include "kmc/observers/site_population.h"
 #include "dealloying/setups/setups.h"
 #include "dealloying/projects/nanorod/campaigns.h"
 #include "dealloying/projects/monolayer/campaigns.h"
@@ -12,7 +15,9 @@
 #include <boost/ut.hpp>
 #include <ranges>
 #include <algorithm>
+#include <array>
 #include <vector>
+#include <string>
 #include "lattice/types.h"
 
 using Elements = microstate::Elements<>;
@@ -77,6 +82,36 @@ namespace
             auto plan{ campaign.analysis_plan({}) };
             ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
             ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
+        };
+
+        "pore growth synchronizes the four measurement histories"_test = [] {
+            auto const campaign{ mechanism::pore_growth() };
+            ut::expect(campaign.setups.size() == 28u);
+            ut::expect(campaign.replicate_count == 20u);
+            constexpr std::array<physics::Fraction, 4> compositions{ 0.07, 0.10, 0.15, 0.20 };
+            constexpr std::array overpotentials{
+                -40_mV, -20_mV, -10_mV, 0_mV, 10_mV, 20_mV, 40_mV };
+            if (campaign.setups.size() != compositions.size() * overpotentials.size())
+                return;
+            std::size_t index{};
+            for (auto x0 : compositions)
+                for (auto overpotential : overpotentials)
+                {
+                    auto const& kinetics{ campaign.setups[index++].model.kinetics() };
+                    ut::expect(kinetics.temperature() == 300_K);
+                    ut::expect(physics::abs(kinetics.potential()
+                        - (mechanism::reference_critical_potential(x0, 300_K) + overpotential)) < 1_uV);
+                }
+            auto plan{ campaign.analysis_plan({}) };
+            auto const resolution{ plan.get<study::dealloying::analysis::Regime>().resolution() };
+            auto check_resolution = [&](auto const& observer) {
+                ut::expect(observer.resolution().min_snapshot_step == resolution.min_snapshot_step);
+                ut::expect(observer.resolution().snapshot_scale_factor == resolution.snapshot_scale_factor);
+            };
+            check_resolution(plan.get<study::dealloying::analysis::PoreExtent>());
+            check_resolution(plan.get<kmc::observer::KineticStatistics>());
+            check_resolution(plan.get<kmc::observer::SitePopulation>());
+            ut::expect(plan.settings().find("save_pore_history = true") != std::string::npos);
         };
 
         "publication and rod campaign matrices are defined"_test = [] {

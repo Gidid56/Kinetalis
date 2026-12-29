@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "physics/constraints.h"
 #include "amplitude_profiles.h"
+#include "pore_geometry.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "utility/csv.h"
 #include "utility/file.h"
@@ -76,45 +77,9 @@ namespace study::dealloying::project::mechanism::postprocess
             return std::sqrt(ss / (values.size() - 1));
         }
 
-        inline double get_regex_double(std::string const& text, std::regex const& expression,
-                                       std::string_view what)
-        {
-            std::smatch match;
-            if (not std::regex_search(text, match, expression))
-                throw std::runtime_error(std::format("Cannot read {} from sample metadata", what));
-            return std::stod(match[1].str());
-        }
-
-        inline std::string load_text(std::filesystem::path const& path)
-        {
-            std::ifstream input(path);
-            if (not input)
-                throw std::runtime_error(std::format("Cannot open '{}'", path.string()));
-            return { std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() };
-        }
-
-        struct LatticeMetadata
-        {
-            double volume_nm3{};
-            double dnn_nm{};
-        };
-
-        inline LatticeMetadata lattice_metadata(std::filesystem::path const& sample_path)
-        {
-            const auto geometry_path{ sample_path / "geometry.txt" };
-            const bool modern{ std::filesystem::exists(geometry_path) };
-            auto const text = load_text(modern ? geometry_path : sample_path / "lattice.txt");
-            auto const sites = get_regex_double(text, modern
-                ? std::regex(R"(Site count\s*=\s*(\d+))")
-                : std::regex(R"((\d+)\s+sites\b)"), "site count");
-            auto const dnn = get_regex_double(
-                text, std::regex(R"((?:Next neighbor|Nearest[- ]neighbor) distance\s*(?:=\s*)?([\d.eE+-]+)\s+nm)"),
-                "nearest-neighbor distance");
-            if (sites <= 0 or dnn <= 0)
-                throw std::runtime_error("Invalid lattice geometry");
-            // FCC: a = sqrt(2) * d_nn, V_site = a^3 / 4 = d_nn^3/sqrt(2).
-            return { sites * dnn * dnn * dnn / std::sqrt(2.0), dnn };
-        }
+        using detail::get_regex_double;
+        using detail::lattice_metadata;
+        using detail::load_text;
 
         inline std::string outcome(std::filesystem::path const& sample)
         {
@@ -173,7 +138,6 @@ namespace study::dealloying::project::mechanism::postprocess
             // Inventory-based infinite-radius estimate. d ~= 0.91 d_nn.
             r_pas_nm = 3.0 * (0.91 * lattice.dnn_nm) * (1 - x0) / x0;
 
-            constexpr double pi = 3.14159265358979323846;
             std::vector<Point> points;
             points.reserve(csv.size() - 1);
             for (std::size_t i = 1; i < csv.size(); ++i)
@@ -183,9 +147,8 @@ namespace study::dealloying::project::mechanism::postprocess
                 auto const pore_l = number(row, length_idx);
                 if (fraction <= 0 or pore_l <= 0)
                     continue;
-                auto const rv = std::cbrt(3.0 * lattice.volume_nm3 * fraction / (4.0 * pi));
-                auto const ra = 0.75 * pore_l;
-                points.push_back({ rv, rv / r_pas_nm, rv / ra - 1.0,
+                auto const geometry{ detail::pore_geometry(lattice, fraction, pore_l) };
+                points.push_back({ geometry.rv, geometry.rv / r_pas_nm, geometry.excess,
                                    number(row, step_idx) });
             }
             if (points.empty())

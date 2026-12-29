@@ -3,6 +3,7 @@
 #include "utility/file.h"
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <ranges>
 #include <stdexcept>
@@ -13,6 +14,7 @@
 #include <boost/ut.hpp>
 #include <cmath>
 #include <filesystem>
+#include <numbers>
 
 namespace ut = boost::ut;
 using namespace boost::ut::literals;
@@ -81,7 +83,12 @@ namespace
             {
                 std::string text{ "key:event,key:element,key:coordination,key:details,count\n" };
                 if (count)
+                {
                     text += std::format("dissolution,Ag,9,,{}\n", count);
+                    text += std::format("diffusion,Au,6,,{}\n", 2 * count);
+                    // Multiple descriptors in the same coordination class must be summed.
+                    text += std::format("diffusion,Au,6,other,{}\n", count);
+                }
                 write<csv>(path / "kinetic_statistics" / outcome / filename, text);
             }
         }
@@ -90,6 +97,34 @@ namespace
         invalid.resize(11);
         extent.push_back(std::move(invalid));
         Table{ std::move(extent) }.write(path / "pore_extent");
+    }
+
+    void write_synchronized_histories(std::filesystem::path const& path, bool mismatched = false)
+    {
+        using utility::file::write;
+        using enum utility::file::Type;
+        // FCC lattice volume = 1000 * 0.2^3 / sqrt(2) nm^3.
+        write<txt>(path / "geometry", "Site count = 1000\nNearest neighbor distance = 0.2 nm\n");
+        write<csv>(path / "phases",
+            "key:step,time/s,pore_fraction,pore_correlation_length/nm\n"
+            "0,0,0.001,0.1\n"
+            "10,4,0.011,0.4\n"
+            "10,6,0.011,0.4\n"
+            "20,6,0.021,0.5\n"
+            "999,999,0.9,1\n");
+        Table::Data populations{ { "key:step", "time/s" } };
+        for (auto element : { "Ag", "Au" })
+            for (unsigned z{}; z < 12; ++z)
+                populations.front().push_back(std::format("{}_{}", element, z));
+        for (auto [time, ag9, au6] : { std::array{ 4.0, 5.5, 3.0 }, std::array{ 6.0, 7.0, 4.5 } })
+        {
+            Table::Row row{ "10", std::format("{}", mismatched and time == 4.0 ? 3.0 : time) };
+            row.resize(26, "0");
+            row[2 + 9] = std::format("{}", ag9);
+            row[2 + 12 + 6] = std::format("{}", au6);
+            populations.push_back(std::move(row));
+        }
+        Table{ std::move(populations) }.write(path / "site_population" / "time_weighted_site_count");
     }
 
     ut::suite<"dealloying.pore_growth"> pore_growth_tests = [] {
@@ -112,6 +147,12 @@ namespace
             auto const ensemble{ utility::csv::Reader(root / "ensemble").read() };
             ut::expect(raw.rows_match_header() and passages.rows_match_header() and ensemble.rows_match_header());
             ut::expect(raw.size() == 7u);
+            auto const& h{ raw.front() };
+            ut::expect(raw[2][column(h, "rV/nm")].empty());
+            ut::expect(raw[2][column(h, "Ag9_time_weighted_sites")].empty());
+            ut::expect(number<unsigned>(raw[2][column(h, "Au6_accepted")]) == 30u);
+            ut::expect(number<unsigned>(raw[2][column(h, "Au6_active")]) == 12u);
+            ut::expect(number<unsigned>(raw[2][column(h, "Au5_accepted")]) == 0u);
             ut::expect(passages.size() == 9u);
             ut::expect(ensemble.size() == 6u);
 
@@ -154,6 +195,52 @@ namespace
                 }
             }
             ut::expect(std::filesystem::exists(root / "settings.txt"));
+        };
+        "synchronized snapshots retain geometry and interval populations without interpolation"_test = [] {
+            TemporaryCampaign campaign;
+            auto const path{ campaign.path / "setups" / "0" / "samples" / "0" };
+            write_profile(path, {
+                { 0, 0, 0, 0, 0 },
+                { 10, 4, 1, 10, 4 },
+                { 10, 6, 1, 10, 5 },
+                { 20, 6, 2, 20, 6 } });
+            auto extent{ utility::csv::Reader(path / "pore_extent").read() };
+            extent.mutable_data()[2][column(extent.front(), "r_111_ppp/nm")] = "1.25";
+            extent.mutable_data()[2][column(extent.front(), "r_111_mmm/nm")] = "0.75";
+            extent.write(path / "pore_extent");
+            write_synchronized_histories(path);
+            generate_pore_growth(campaign.path, 0.5);
+            auto const root{ campaign.path / "pore_growth" };
+            auto const raw{ utility::csv::Reader(root / "samples").read() };
+            auto const& h{ raw.front() };
+            auto value = [&](std::size_t i, std::string_view name) {
+                return number<double>(raw[i][column(h, name)]);
+            };
+            ut::expect(raw.rows_match_header() and raw.size() == 5u);
+            auto const volume{ 11 * 0.2 * 0.2 * 0.2 / std::sqrt(2.0) };
+            auto const rv{ std::cbrt(3.0 * volume / (4.0 * std::numbers::pi)) };
+            ut::expect(std::abs(value(2, "pore_volume/nm^3") - volume) < 1e-12);
+            ut::expect(std::abs(value(2, "rV/nm") - rv) < 1e-12);
+            ut::expect(std::abs(value(2, "rA/nm") - 0.3) < 1e-12);
+            ut::expect(std::abs(value(2, "A") - (rv / 0.3 - 1.0)) < 1e-12);
+            ut::expect(std::abs(value(2, "pore_area/nm^2") - 3.0 * volume / 0.3) < 1e-12);
+            ut::expect(value(2, "r_111_ppp/nm") == 1.25);
+            ut::expect(value(2, "r_111_mmm/nm") == 0.75);
+            ut::expect(value(2, "r111/nm") == 1.0);
+            ut::expect(raw[1][column(h, "surface_time_weighted_sites")].empty());
+            ut::expect(value(2, "Ag9_time_weighted_sites") == 5.5);
+            ut::expect(value(2, "Au6_time_weighted_sites") == 3.0);
+            ut::expect(value(2, "surface_time_weighted_sites") == 8.5);
+            // Same accepted step, different physical time: distinct snapshots.
+            ut::expect(value(3, "surface_time_weighted_sites") == 11.5);
+            // No residence time: blank, not zero or carried forward.
+            ut::expect(raw[4][column(h, "surface_time_weighted_sites")].empty());
+            auto const passages{ utility::csv::Reader(root / "first_passages").read() };
+            ut::expect(std::ranges::find(passages.front(), "Ag9_time_weighted_sites") == passages.front().end());
+            write_synchronized_histories(path, true);
+            ut::expect(ut::throws<std::runtime_error>([&] {
+                generate_pore_growth(campaign.path, 0.5);
+            }));
         };
     };
 }
