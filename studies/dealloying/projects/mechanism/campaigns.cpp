@@ -112,6 +112,20 @@ namespace study::dealloying::project::mechanism
         return campaign;
     }
 
+    Campaign pore_growth_pilot()
+    {
+        auto campaign{ pore_growth() };
+        campaign.name = "pore growth (pilot)";
+        campaign.replicate_count = 3;
+        campaign.analysis_plan = [](std::filesystem::path const& path) {
+            auto plan{ plan::pore_growth(path) };
+            plan.get<simulation::limit::Runtime>().set_limit(30_min);
+            return plan;
+        };
+
+        return campaign;
+    }
+
     Campaign subcritical_amplitude_profiles()
     {
         Campaign campaign;

@@ -18,6 +18,7 @@
 #include <array>
 #include <vector>
 #include <string>
+#include <format>
 #include "lattice/types.h"
 
 using Elements = microstate::Elements<>;
@@ -112,6 +113,22 @@ namespace
             check_resolution(plan.get<kmc::observer::KineticStatistics>());
             check_resolution(plan.get<kmc::observer::SitePopulation>());
             ut::expect(plan.settings().find("save_pore_history = true") != std::string::npos);
+        };
+
+        "pore growth pilot retains the scan and reduces the runtime and replicate count"_test = [] {
+            auto const full{ mechanism::pore_growth() };
+            auto const pilot{ mechanism::pore_growth_pilot() };
+            ut::expect(pilot.setups.size() == full.setups.size());
+            ut::expect(pilot.replicate_count == 3u);
+            ut::expect(full.replicate_count == 20u);
+            ut::expect(pilot.seed == full.seed);
+            auto plan{ pilot.analysis_plan({}) };
+            auto const settings{ plan.settings() };
+            ut::expect(settings.find(std::format("[duration_limit]\nlimit = {}", 30_min)) != std::string::npos);
+            ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
+            ut::expect(plan.find<study::dealloying::analysis::PoreExtent>() != nullptr);
+            ut::expect(plan.find<kmc::observer::KineticStatistics>() != nullptr);
+            ut::expect(plan.find<kmc::observer::SitePopulation>() != nullptr);
         };
 
         "publication and rod campaign matrices are defined"_test = [] {

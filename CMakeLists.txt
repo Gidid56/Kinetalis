@@ -46,17 +46,35 @@ if(TARGET kinetalis_batch)
     find_program(SBATCH_EXECUTABLE sbatch)
 
     if(SBATCH_EXECUTABLE)
-        add_custom_target(submit_batch
-            COMMAND
-                ${CMAKE_COMMAND} -E make_directory "$ENV{HOME}/slurm"
-            COMMAND
-                ${SBATCH_EXECUTABLE}
-                --chdir=$ENV{HOME}
-                ${CMAKE_SOURCE_DIR}/cmake/slurm_batch.sh
-                $<TARGET_FILE:kinetalis_batch>
-            COMMENT "Submitting batch job to Slurm"
-            VERBATIM
-        )
+        set(KINETALIS_SLURM_CAMPAIGN "" CACHE STRING "Campaign ID for the submit_batch target")
+        set(KINETALIS_SLURM_WALLTIME "" CACHE STRING "Optional Slurm job walltime (empty uses the script default)")
+
+        if(KINETALIS_SLURM_CAMPAIGN STREQUAL "")
+            add_custom_target(submit_batch
+                COMMAND ${CMAKE_COMMAND} -E echo "Set KINETALIS_SLURM_CAMPAIGN to a campaign ID and reconfigure before submitting."
+                COMMAND ${CMAKE_COMMAND} -E false
+                VERBATIM
+            )
+        else()
+            set(kinetalis_sbatch_args "--chdir=$ENV{HOME}")
+            if(NOT KINETALIS_SLURM_WALLTIME STREQUAL "")
+                list(APPEND kinetalis_sbatch_args "--time=${KINETALIS_SLURM_WALLTIME}")
+            endif()
+
+            add_custom_target(submit_batch
+                COMMAND
+                    ${CMAKE_COMMAND} -E make_directory "$ENV{HOME}/slurm"
+                COMMAND
+                    "${SBATCH_EXECUTABLE}"
+                    ${kinetalis_sbatch_args}
+                    "${CMAKE_SOURCE_DIR}/cmake/slurm_batch.sh"
+                    "$<TARGET_FILE:kinetalis_batch>"
+                    "${KINETALIS_SLURM_CAMPAIGN}"
+                DEPENDS kinetalis_batch
+                COMMENT "Submitting ${KINETALIS_SLURM_CAMPAIGN} to Slurm"
+                VERBATIM
+            )
+        endif()
     endif()
 endif()
 

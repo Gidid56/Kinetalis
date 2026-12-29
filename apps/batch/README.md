@@ -64,6 +64,48 @@ cmake --preset tuhh-hpc-batch-release
 cmake --build --preset build-tuhh-hpc-batch-release --parallel 8
 ~~~
 
+### Submit a specific campaign from Visual Studio
+
+The `submit_batch` CMake target is available when `sbatch` is found on the remote host. It builds the batch executable and submits the selected campaign using the existing [Slurm script](../../cmake/slurm_batch.sh). Select the campaign through the `KINETALIS_SLURM_CAMPAIGN` cache variable; an empty value prevents submission. Optionally set `KINETALIS_SLURM_WALLTIME` to override the job walltime in the script (this is independent of the per-simulation runtime limit).
+
+For an existing Visual Studio remote connection to TUHH, create or extend your local, Git-ignored `CMakeUserPresets.json`:
+
+~~~json
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "tuhh-pore-growth-pilot",
+      "displayName": "TUHH HPC | Pore growth pilot",
+      "inherits": "tuhh-hpc-batch-release",
+      "cacheVariables": {
+        "KINETALIS_SLURM_CAMPAIGN": "dealloying.pore-growth-pilot",
+        "KINETALIS_SLURM_WALLTIME": "02:30:00"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "submit-tuhh-pore-growth-pilot",
+      "displayName": "Submit pore growth pilot",
+      "configurePreset": "tuhh-pore-growth-pilot",
+      "targets": ["submit_batch"]
+    }
+  ]
+}
+~~~
+
+Select the existing remote host and the new configure preset, then explicitly build the `submit_batch` target from CMake Targets View (or select the submit build preset and build). Do not use the submission target for ordinary compilation: building it launches a new job each time. The Slurm job writes logs under `$HOME/slurm` and campaign results under `$WORK/kinetalis/`. The pilot's 84 samples and default 28 CPUs require up to three 30-minute waves plus initialization and postprocessing; adjust job resources as needed. To select another campaign change the cache variable to an exact catalogue ID.
+
+The equivalent command on the cluster, with no user preset, is:
+
+~~~sh
+cmake --preset tuhh-hpc-batch-release \
+  -DKINETALIS_SLURM_CAMPAIGN=dealloying.pore-growth-pilot \
+  -DKINETALIS_SLURM_WALLTIME=02:30:00
+cmake --build build/tuhh-hpc-batch-release --target submit_batch
+~~~
+
 The `tuhh-hpc-benchmark-release` preset uses the same compiler and LTO as the HPC batch release, but targets the build host with `-march=native`. This allows fully optimized benchmarks on the compilation server. Build and execute on the same host, or on CPUs with compatible instruction sets; do not submit the native benchmark binary to arbitrary compute nodes.
 
 ~~~sh

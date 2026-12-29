@@ -46,6 +46,7 @@ namespace study::catalogue
         add(research, "dealloying.critical-potential", "Critical potential versus composition", mechanism::critical_potential_vs_composition);
         add(research, "dealloying.critical-temperature", "Critical potential versus temperature", mechanism::critical_potential_vs_temperature);
         add(research, "dealloying.pore-growth", "Directional pore growth and event statistics", mechanism::pore_growth);
+        add(research, "dealloying.pore-growth-pilot", "Pore growth pilot (3 replicates, 30 min per sample)", mechanism::pore_growth_pilot);
         add(research, "dealloying.amplitude", "Subcritical amplitude profiles", mechanism::subcritical_amplitude_profiles);
         add(research, "dealloying.passivation", "Subcritical passivation", mechanism::subcritical_passivation);
         add(research, "dealloying.surface-excess", "Maximum surface excess", mechanism::surface_excess_scan);

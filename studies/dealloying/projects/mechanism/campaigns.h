@@ -6,6 +6,7 @@ namespace study::dealloying::project::mechanism
     Campaign regime_postprocessing();
     Campaign pore_morphology();
     Campaign pore_growth();
+    Campaign pore_growth_pilot();
     Campaign subcritical_amplitude_profiles();
     Campaign subcritical_passivation();
     Campaign critical_potential_validation();

@@ -14,6 +14,7 @@ This project combines controlled kinetic perturbations, internal-pore geometry, 
 | `subcritical_passivation` | Arrest below the transition |
 | `subcritical_amplitude_profiles` | Surface excess versus reduced radius |
 | `pore_growth` | Synchronized pore geometry, dissolution, diffusion and surface populations |
+| `pore_growth_pilot` | Same scan and measurements, three replicates and 30-minute runtime limit |
 | `pore_morphology` | Morphological evolution |
 | `surface_excess_scan` | Surface excess near the transition |
 | `rate_sensitivity` | Influence of individual kinetic classes |
@@ -56,7 +57,7 @@ The regime-outcome plan detects these conditions and stops at porous or arrested
 
 ## 3. Scientific reductions
 
-The pore-growth campaign uses 7, 10, 15 and 20 at.% Au, seven overpotentials (−40, −20, −10, 0, +10, +20 and +40 mV relative to the project calibration), and 20 replicates at 300 K (560 simulations). It measures eight directional support distances, pore fraction and correlation length, cumulative accepted events, active kinetic populations and time-weighted surface site counts on the same regime snapshot schedule (minimum increment 10, scale factor 1.01). Its postprocessor exports synchronized per-replicate histories and retains the first-passage reduction for directional size, time and Ag counts. The amplitude reduction groups surface excess by an inventory-based reduced volume-equivalent radius.
+The pore-growth campaign uses 7, 10, 15 and 20 at.% Au, seven overpotentials (−40, −20, −10, 0, +10, +20 and +40 mV relative to the project calibration), and 20 replicates at 300 K (560 simulations). It measures eight directional support distances, pore fraction and correlation length, cumulative accepted events, active kinetic populations and time-weighted surface site counts on the same regime snapshot schedule (minimum increment 10, scale factor 1.01). Its postprocessor exports synchronized per-replicate histories and retains the first-passage reduction for directional size, time and Ag counts. The pilot (`dealloying.pore-growth-pilot`) retains the 28 setups and seed, reduces the replicate count to three (84 samples), and limits each simulation to 30 minutes of computation. The full campaign (`dealloying.pore-growth`) is unchanged. The amplitude reduction groups surface excess by an inventory-based reduced volume-equivalent radius.
 
 **Explore:** [postprocessing](postprocess/README.md).
 
