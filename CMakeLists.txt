@@ -46,8 +46,14 @@ if(TARGET kinetalis_batch)
     find_program(SBATCH_EXECUTABLE sbatch)
 
     if(SBATCH_EXECUTABLE)
-        set(KINETALIS_SLURM_CAMPAIGN "" CACHE STRING "Campaign ID for the submit_batch target")
-        set(KINETALIS_SLURM_WALLTIME "" CACHE STRING "Optional Slurm job walltime (empty uses the script default)")
+        set(KINETALIS_SLURM_CAMPAIGN "" CACHE STRING "Campaign ID for the Slurm submission targets")
+        set(KINETALIS_SLURM_WALLTIME "" CACHE STRING "Optional Slurm job walltime")
+        set(KINETALIS_SLURM_POSTPROCESS_DIR "" CACHE STRING "Saved campaign directory (absolute or relative to WORK/kinetalis)")
+
+        set(kinetalis_sbatch_args "--chdir=$ENV{HOME}")
+        if(NOT KINETALIS_SLURM_WALLTIME STREQUAL "")
+            list(APPEND kinetalis_sbatch_args "--time=${KINETALIS_SLURM_WALLTIME}")
+        endif()
 
         if(KINETALIS_SLURM_CAMPAIGN STREQUAL "")
             add_custom_target(submit_batch
@@ -56,11 +62,6 @@ if(TARGET kinetalis_batch)
                 VERBATIM
             )
         else()
-            set(kinetalis_sbatch_args "--chdir=$ENV{HOME}")
-            if(NOT KINETALIS_SLURM_WALLTIME STREQUAL "")
-                list(APPEND kinetalis_sbatch_args "--time=${KINETALIS_SLURM_WALLTIME}")
-            endif()
-
             add_custom_target(submit_batch
                 COMMAND
                     ${CMAKE_COMMAND} -E make_directory "$ENV{HOME}/slurm"
@@ -72,6 +73,35 @@ if(TARGET kinetalis_batch)
                     "${KINETALIS_SLURM_CAMPAIGN}"
                 DEPENDS kinetalis_batch
                 COMMENT "Submitting ${KINETALIS_SLURM_CAMPAIGN} to Slurm"
+                VERBATIM
+            )
+        endif()
+
+        if(KINETALIS_SLURM_CAMPAIGN STREQUAL "" OR KINETALIS_SLURM_POSTPROCESS_DIR STREQUAL "")
+            add_custom_target(submit_postprocess
+                COMMAND ${CMAKE_COMMAND} -E echo "Set KINETALIS_SLURM_CAMPAIGN and KINETALIS_SLURM_POSTPROCESS_DIR before submitting."
+                COMMAND ${CMAKE_COMMAND} -E false
+                VERBATIM
+            )
+        else()
+            set(kinetalis_postprocess_args ${kinetalis_sbatch_args}
+                "--job-name=kinetalis-postprocess" "--cpus-per-task=1" "--mem=8G")
+            if(KINETALIS_SLURM_WALLTIME STREQUAL "")
+                list(APPEND kinetalis_postprocess_args "--time=02:30:00")
+            endif()
+
+            add_custom_target(submit_postprocess
+                COMMAND
+                    ${CMAKE_COMMAND} -E make_directory "$ENV{HOME}/slurm"
+                COMMAND
+                    "${SBATCH_EXECUTABLE}"
+                    ${kinetalis_postprocess_args}
+                    "${CMAKE_SOURCE_DIR}/cmake/slurm_batch.sh"
+                    "$<TARGET_FILE:kinetalis_batch>"
+                    "${KINETALIS_SLURM_CAMPAIGN}"
+                    "${KINETALIS_SLURM_POSTPROCESS_DIR}"
+                DEPENDS kinetalis_batch
+                COMMENT "Submitting postprocessing for ${KINETALIS_SLURM_CAMPAIGN} to Slurm"
                 VERBATIM
             )
         endif()

@@ -16,4 +16,22 @@ module load gcc/14.2.0
 
 export LD_LIBRARY_PATH="$(dirname "$(g++ -print-file-name=libstdc++.so.6)"):${LD_LIBRARY_PATH:-}"
 
-srun "$1" "${2:?Supply a campaign ID after the executable}" --concurrency "$SLURM_CPUS_PER_TASK" --results-dir "$WORK/kinetalis/"
+executable="${1:?Supply the batch executable}"
+campaign="${2:?Supply a campaign ID after the executable}"
+
+case "$#" in
+    2)
+        srun "$executable" "$campaign" --concurrency "$SLURM_CPUS_PER_TASK" --results-dir "$WORK/kinetalis/"
+        ;;
+    3)
+        directory="${3:?Supply the saved campaign directory}"
+        if [[ "$directory" != /* ]]; then
+            directory="$WORK/kinetalis/$directory"
+        fi
+        srun "$executable" "$campaign" --postprocess "$directory"
+        ;;
+    *)
+        echo "Expected executable, campaign ID, and optionally a saved campaign directory." >&2
+        exit 1
+        ;;
+esac

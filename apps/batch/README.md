@@ -108,7 +108,21 @@ For an existing Visual Studio remote connection to TUHH, create or extend your l
 
 Select the existing remote host and the new configure preset, then explicitly build the `submit_batch` target from CMake Targets View (or select the submit build preset and build). Do not use the submission target for ordinary compilation: building it launches a new job each time. The Slurm job writes logs under `$HOME/slurm` and campaign results under `$WORK/kinetalis/`. The pilot's 84 samples and default 28 CPUs require up to three 30-minute waves plus initialization and postprocessing; adjust job resources as needed. To select another campaign change the cache variable to an exact catalogue ID.
 
-The equivalent command on the cluster, with no user preset, is:
+### Recover completed campaign results from Visual Studio
+
+Use the separate `submit_postprocess` target. Add `KINETALIS_SLURM_POSTPROCESS_DIR` to the same configure preset's cache variables, for example:
+
+~~~json
+"cacheVariables": {
+  "KINETALIS_SLURM_CAMPAIGN": "dealloying.pore-growth-pilot",
+  "KINETALIS_SLURM_POSTPROCESS_DIR": "pore growth (pilot)",
+  "KINETALIS_SLURM_WALLTIME": "02:30:00"
+}
+~~~
+
+The directory is either an absolute cluster path or a directory name relative to `$WORK/kinetalis/`. Use the exact name of the completed run, including any numeric suffix. Reconfigure Visual Studio and explicitly build **submit_postprocess**, not **submit_batch**. The target rebuilds the executable and submits a single-CPU, 8 GB Slurm job that runs only the custom postprocessor. The log job name is `kinetalis-postprocess`; the original simulation data are retained. The job walltime uses the same optional cache setting, defaulting to 2.5 hours for postprocessing.
+
+The equivalent command on the cluster for running a new campaign, with no user preset, is:
 
 ~~~sh
 cmake --preset tuhh-hpc-batch-release \
