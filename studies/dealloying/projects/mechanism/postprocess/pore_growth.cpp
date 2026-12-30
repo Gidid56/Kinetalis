@@ -673,7 +673,7 @@ namespace study::dealloying::project::mechanism::postprocess
     {
         physics::validate<physics::Domain::positive>(spacing);
 
-        auto const output_path{ detailed ? campaign_path / "pore_growth" : campaign_path / "pore_growth" / "compact" };
+        auto const output_path{ detailed ? campaign_path / "pore_growth" / "detailed" : campaign_path / "pore_growth" };
         std::filesystem::create_directories(output_path);
         utility::file::write<utility::file::Type::txt>(output_path / "settings",
             std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"

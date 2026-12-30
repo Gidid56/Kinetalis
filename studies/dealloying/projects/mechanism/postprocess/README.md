@@ -6,7 +6,7 @@ These reductions operate on completed campaign data, complementing step-aligned 
 
 ## Compact campaign export
 
-The `pore_growth` and `pore_growth_pilot` campaign callbacks write `pore_growth/compact/` by default. Transfer only this directory for the initial manuscript analysis. No merged snapshot table or per-replicate first-passage table is created by the compact callback; the native observer files in each sample directory remain unchanged.
+The `pore_growth` and `pore_growth_pilot` campaign callbacks write the compact tables directly under `pore_growth/` by default. Transfer these tables for manuscript analysis; do not include the optional `detailed/` subdirectory. No merged snapshot table or per-replicate first-passage table is created by the compact callback; the native observer files in each sample directory remain unchanged.
 
 | File | Contents |
 | --- | --- |
@@ -21,20 +21,20 @@ Each ensemble row includes the number of contributing replicates. There is no ex
 
 The population ensemble has one row per setup, directional-radius bin and element. For each replicate, the time integral of each coordination-resolved site population is divided by elapsed physical time over the bin; accepted event counts are differences of cumulative counts over the same bin. Snapshot intervals cut by a first passage are apportioned by the crossing fraction (uniform interval-average approximation). The species-normalized population and event fractions are computed before aggregation. Each observable has median and sample standard deviation; distinct contributor counts distinguish measured populations, nonzero species totals, accepted events and nonzero event totals. Surface-site populations cover coordination 0–11; accepted counts cover 0–12. A retreat contributes elapsed residence time to the enclosing first-passage interval. Missing population histories and unknown zero-duration weights are not silently replaced by zero. The same bins also retain the independently reduced total populations and event counts. No per-replicate histories are duplicated.
 
-To regenerate the compact tables independently, use `generate_pore_growth(path, 0.1, false)`. For full synchronized tables use the original two-argument API below.
+To regenerate the compact tables independently, use `generate_pore_growth(path, 0.1)`. For an optional detailed export pass `true` as the third argument; this writes under `pore_growth/detailed/` without replacing the compact ensemble. Existing exports in older layouts are not deleted. Fit growth, amplification and relaxation exponents downstream to the fully supported ensemble curves; distinguish those fits from distributions of replicate-level fit parameters.
 
-## First-passage pore growth
+## Optional detailed first-passage pore growth
 
 ~~~cpp
 #include "dealloying/projects/mechanism/postprocess/pore_growth.h"
 
 namespace reduction = study::dealloying::project::mechanism::postprocess;
-reduction::generate_pore_growth("results/pore-growth", 0.1);
+reduction::generate_pore_growth("results/pore-growth", 0.1, true);
 ~~~
 
 The spacing is in nanometers. The reduction uses the mean of eight signed {111} support distances and interpolates the first recorded crossing of each size threshold. Each threshold contributes its first recorded passage per replicate. Measurements cease contributing at the first invalid boundary-contact observation.
 
-Outputs under `pore_growth/`:
+Outputs under `pore_growth/detailed/`:
 
 - `samples.csv`: raw, time-resolved histories, retaining the original columns and appending the eight signed support distances, pore geometry, Au diffusion counts, additional active-event classes and interval site populations.
 - `first_passages.csv` and `ensemble.csv`: unchanged size-resolved reductions of time, cumulative Ag dissolution counts and active Ag9 event counts. The size coordinate is the mean of four opposite directional half-widths. New interval populations are **not** interpolated or averaged at first passage.

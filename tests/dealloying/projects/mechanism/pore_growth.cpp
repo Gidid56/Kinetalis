@@ -147,8 +147,8 @@ namespace
                 { 0, 0, 0, 0, 0 },
                 { 10, 6, 1, 14, 8 } });
 
-            generate_pore_growth(campaign.path, 0.5);
-            auto const root{ campaign.path / "pore_growth" };
+            generate_pore_growth(campaign.path, 0.5, true);
+            auto const root{ campaign.path / "pore_growth" / "detailed" };
             auto const raw{ utility::csv::Reader(root / "samples").read() };
             auto const passages{ utility::csv::Reader(root / "first_passages").read() };
             auto const ensemble{ utility::csv::Reader(root / "ensemble").read() };
@@ -234,8 +234,8 @@ namespace
                 write<csv>(path / "regimes", std::format("key:condition,step,time/s\n{},110,22\n",
                     std::string_view{ sample } == "2" ? "porous" : "arrested"));
             }
-            generate_pore_growth(campaign.path, 0.05, false);
-            auto const root{ campaign.path / "pore_growth" / "compact" };
+            generate_pore_growth(campaign.path, 0.05);
+            auto const root{ campaign.path / "pore_growth" };
             auto const growth{ utility::csv::Reader(root / "ensemble").read() };
             auto const amplitude{ utility::csv::Reader(root / "amplitude_ensemble").read() };
             auto const relaxation{ utility::csv::Reader(root / "relaxation_ensemble").read() };
@@ -267,7 +267,14 @@ namespace
             ut::expect(summaries[1][column(summaries.front(), "rV_first_A_0.4/nm")].empty());
             ut::expect(not std::filesystem::exists(root / "samples.csv"));
             ut::expect(not std::filesystem::exists(root / "first_passages.csv"));
-            ut::expect(not std::filesystem::exists(root.parent_path() / "samples.csv"));
+            ut::expect(not std::filesystem::exists(root / "compact"));
+            // An explicit detailed export is isolated and must not replace the ensemble.
+            generate_pore_growth(campaign.path, 0.05, true);
+            ut::expect(std::filesystem::exists(root / "detailed" / "samples.csv"));
+            ut::expect(std::filesystem::exists(root / "detailed" / "first_passages.csv"));
+            auto const retained{ utility::csv::Reader(root / "ensemble").read() };
+            ut::expect(retained.front() == growth.front());
+            ut::expect(retained.size() == growth.size());
             ut::expect(std::filesystem::exists(samples / "0" / "pore_extent.csv"));
             ut::expect(std::filesystem::exists(samples / "0" / "phases.csv"));
         };
@@ -306,7 +313,7 @@ namespace
             write_populations("1", { {10, 6, 10, 8}, {20, 14, 14, 8} }, 1);
 
             generate_pore_growth(campaign.path, 1.0, false);
-            auto const table{ utility::csv::Reader(campaign.path / "pore_growth" / "compact" / "population_ensemble").read() };
+            auto const table{ utility::csv::Reader(campaign.path / "pore_growth" / "population_ensemble").read() };
             ut::expect(table.rows_match_header() and table.size() == 5u);
             auto const& h{ table.front() };
             auto field = [&](std::size_t row, std::string_view name) {
@@ -354,8 +361,8 @@ namespace
             extent.mutable_data()[2][column(extent.front(), "r_111_mmm/nm")] = "0.75";
             extent.write(path / "pore_extent");
             write_synchronized_histories(path);
-            generate_pore_growth(campaign.path, 0.5);
-            auto const root{ campaign.path / "pore_growth" };
+            generate_pore_growth(campaign.path, 0.5, true);
+            auto const root{ campaign.path / "pore_growth" / "detailed" };
             auto const raw{ utility::csv::Reader(root / "samples").read() };
             auto const& h{ raw.front() };
             auto value = [&](std::size_t i, std::string_view name) {
@@ -387,7 +394,7 @@ namespace
             ut::expect(std::ranges::find(passages.front(), "Ag9_time_weighted_sites") == passages.front().end());
             write_synchronized_histories(path, true);
             ut::expect(ut::throws<std::runtime_error>([&] {
-                generate_pore_growth(campaign.path, 0.5);
+                generate_pore_growth(campaign.path, 0.5, true);
             }));
         };
     };
