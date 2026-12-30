@@ -346,6 +346,12 @@ namespace study::dealloying::project::mechanism::postprocess
             output << '\n';
         }
 
+        struct Crossing
+        {
+            std::size_t right{}; // Snapshot ending the crossing interval.
+            double fraction{};  // Fraction of that interval elapsed at the crossing.
+        };
+
         // Interpolate the first recorded crossing of each radius threshold.
         // A retreat never contributes a second observation at an earlier radius.
         template <class Consumer_>
@@ -358,7 +364,7 @@ namespace study::dealloying::project::mechanism::postprocess
             auto radius = [&] { return static_cast<double>(next) * spacing; };
             if (radius() == first.radius)
             {
-                consume(next, first.time, first.values);
+                consume(next, first.time, first.values, Crossing{});
                 ++next;
             }
 
@@ -378,7 +384,7 @@ namespace study::dealloying::project::mechanism::postprocess
                         [fraction](double left, double right) {
                             return std::lerp(left, right, fraction);
                         });
-                    consume(next, std::lerp(a.time, b.time, fraction), values);
+                    consume(next, std::lerp(a.time, b.time, fraction), values, Crossing{ i, fraction });
                     ++next;
                 }
             }
@@ -417,6 +423,131 @@ namespace study::dealloying::project::mechanism::postprocess
         {
             row.push_back(scalar(values.median()));
             row.push_back(scalar(values.standard_deviation()));
+        }
+
+        struct CoordinationBin
+        {
+            struct Species
+            {
+                std::size_t population_samples{}, population_fraction_samples{},
+                    event_samples{}, event_fraction_samples{};
+                std::array<Samples, surface_classes> population, population_fraction;
+                std::array<Samples, coordination_count> events, event_fraction;
+                Samples population_total, event_total;
+            };
+            std::array<Species, 2> species;
+        };
+
+        // The population record is a residence-time average for the interval
+        // ending at a snapshot, not an instantaneous observation. Split that
+        // interval at first passages, then average the resulting residence
+        // integrals *within each replicate* before calculating ensemble statistics.
+        // Partial intervals assume the recorded average and event rate apply
+        // uniformly within the snapshot interval, as in first-passage interpolation.
+        void add_coordination(CoordinationBin& bin, std::vector<Point> const& points,
+            Crossing start, Crossing end)
+        {
+            std::array<std::array<double, surface_classes>, 2> populations{};
+            std::array<std::array<double, coordination_count>, 2> events{};
+            double duration{};
+            bool complete_population{ true };
+            for (std::size_t i{ std::max<std::size_t>(1, start.right) }; i <= end.right; ++i)
+            {
+                const auto fraction{ (i == end.right ? end.fraction : 1.0) -
+                    (i == start.right ? start.fraction : 0.0) };
+                if (fraction <= 0.0)
+                    continue;
+                auto const& left{ points[i - 1] };
+                auto const& right{ points[i] };
+                const auto dt{ fraction * (right.time - left.time) };
+                duration += dt;
+                if (dt > 0.0 and not right.populations)
+                    complete_population = false;
+                for (std::size_t species{}; species < 2; ++species)
+                {
+                    if (dt > 0.0 and right.populations)
+                        for (std::size_t z{}; z < surface_classes; ++z)
+                            populations[species][z] += dt * (*right.populations)[species * surface_classes + z];
+                    auto const& a{ species == 0 ? left.accepted.ag : left.accepted.au };
+                    auto const& b{ species == 0 ? right.accepted.ag : right.accepted.au };
+                    for (std::size_t z{}; z < coordination_count; ++z)
+                        events[species][z] += fraction * static_cast<double>(b[z] - a[z]);
+                }
+            }
+
+            for (std::size_t j{}; j < 2; ++j)
+            {
+                auto& stats{ bin.species[j] };
+                ++stats.event_samples;
+                const auto n_events{ std::accumulate(events[j].begin(), events[j].end(), 0.0) };
+                stats.event_total.add(n_events);
+                if (n_events > 0.0)
+                    ++stats.event_fraction_samples;
+                for (std::size_t z{}; z < coordination_count; ++z)
+                {
+                    stats.events[z].add(events[j][z]);
+                    if (n_events > 0.0)
+                        stats.event_fraction[z].add(events[j][z] / n_events);
+                }
+                // Missing historical population data is not a zero observation.
+                // Rounded zero-duration intervals have no known time weight.
+                if (not complete_population or duration <= 0.0)
+                    continue;
+                ++stats.population_samples;
+                const auto total{ std::accumulate(populations[j].begin(), populations[j].end(), 0.0) };
+                stats.population_total.add(total / duration);
+                if (total > 0.0)
+                    ++stats.population_fraction_samples;
+                for (std::size_t z{}; z < surface_classes; ++z)
+                {
+                    stats.population[z].add(populations[j][z] / duration);
+                    if (total > 0.0)
+                        stats.population_fraction[z].add(populations[j][z] / total);
+                }
+            }
+        }
+
+        Table::Row coordination_header()
+        {
+            Table::Row row{ "key:setup", "key:r111_lower/nm", "key:r111_upper/nm",
+                "key:element", "population_samples", "population_fraction_samples",
+                "event_samples", "event_fraction_samples", "population_total_median",
+                "population_total_std_dev", "events_total_median", "events_total_std_dev" };
+            for (std::size_t z{}; z < surface_classes; ++z)
+                for (auto quantity : { "population", "population_fraction" })
+                    for (auto statistic : { "median", "std_dev" })
+                        row.push_back(std::format("z{}_{}_{}", z, quantity, statistic));
+            for (std::size_t z{}; z < coordination_count; ++z)
+                for (auto quantity : { "events", "event_fraction" })
+                    for (auto statistic : { "median", "std_dev" })
+                        row.push_back(std::format("z{}_{}_{}", z, quantity, statistic));
+            return row;
+        }
+
+        void append_coordination(Table::Data& table, std::string const& setup,
+            std::size_t index, double spacing, CoordinationBin const& bin)
+        {
+            for (std::size_t j{}; j < 2; ++j)
+            {
+                auto const& stats{ bin.species[j] };
+                Table::Row row{ setup, scalar((index - 1) * spacing), scalar(index * spacing),
+                    j == 0 ? "Ag" : "Au", std::format("{}", stats.population_samples),
+                    std::format("{}", stats.population_fraction_samples), std::format("{}", stats.event_samples),
+                    std::format("{}", stats.event_fraction_samples) };
+                append_stats(row, stats.population_total);
+                append_stats(row, stats.event_total);
+                for (std::size_t z{}; z < surface_classes; ++z)
+                {
+                    append_stats(row, stats.population[z]);
+                    append_stats(row, stats.population_fraction[z]);
+                }
+                for (std::size_t z{}; z < coordination_count; ++z)
+                {
+                    append_stats(row, stats.events[z]);
+                    append_stats(row, stats.event_fraction[z]);
+                }
+                table.push_back(std::move(row));
+            }
         }
 
         // First passage of volume-equivalent radius, not an average of unequal
@@ -547,7 +678,7 @@ namespace study::dealloying::project::mechanism::postprocess
         utility::file::write<utility::file::Type::txt>(output_path / "settings",
             std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"
                 "time = absolute simulation time/s\n"
-                "population = physical-time average over previous-to-current snapshot interval\n"
+                "population = physical-time average over previous-to-current snapshot interval; integrate over adjacent directional first passages before reducing replicates\n"
                 "geometry = R^A = 3 * pore correlation length / 4; A = R^V / R^A - 1\n"
                 "relaxation = arrested runs, first R^V >= 0.95 last valid R^V; subtract median A (last 10 valid snapshots)\n"
                 "relaxation_grid = 0 s and 10 points per decade starting at 1 s; no extrapolation\n"
@@ -587,6 +718,7 @@ namespace study::dealloying::project::mechanism::postprocess
             ensemble_header.insert(ensemble_header.end(), { "Ag_total_median", "Ag_total_std_dev",
                 "Y_samples", "Y_median", "Y_std_dev" });
         Table::Data ensemble{ std::move(ensemble_header) };
+        Table::Data coordination{ coordination_header() };
         Table::Data amplitude{ { "key:setup", "key:rV/nm", "samples", "A_median", "A_std_dev" } };
         Table::Data relaxation{ { "key:setup", "key:elapsed_time/s", "samples",
             "a_median", "a_std_dev", "rV_over_last_median", "rV_over_last_std_dev" } };
@@ -604,6 +736,7 @@ namespace study::dealloying::project::mechanism::postprocess
                 : std::vector<std::filesystem::path>{ setup_path } };
 
             std::map<std::size_t, Bin> bins;
+            std::map<std::size_t, CoordinationBin> coordination_bins;
             std::map<std::size_t, AmplitudeBin> amplitude_bins;
             std::map<double, RelaxationBin> relaxation_bins;
             for (auto const& sample_path : replicates)
@@ -626,7 +759,8 @@ namespace study::dealloying::project::mechanism::postprocess
                 }
 
                 std::optional<Values> previous;
-                first_passages(points, spacing, [&](std::size_t index, double time, Values const& values) {
+                std::optional<Crossing> previous_crossing;
+                first_passages(points, spacing, [&](std::size_t index, double time, Values const& values, Crossing crossing) {
                     auto& bin{ bins[index] };
                     ++bin.samples;
                     bin.time.add(time);
@@ -646,6 +780,9 @@ namespace study::dealloying::project::mechanism::postprocess
                             }
                         }
                         previous = values;
+                        if (previous_crossing)
+                            add_coordination(coordination_bins[index], points, *previous_crossing, crossing);
+                        previous_crossing = crossing;
                     }
                     Table::Row row{ setup, sample, std::format("{:.12g}", index * spacing),
                         std::format("{:.17g}", time) };
@@ -694,6 +831,8 @@ namespace study::dealloying::project::mechanism::postprocess
                 }
                 ensemble.push_back(std::move(row));
             }
+            for (auto const& [index, bin] : coordination_bins)
+                append_coordination(coordination, setup, index, spacing, bin);
             for (auto const& [index, bin] : amplitude_bins)
             {
                 Table::Row row{ setup, scalar(index * spacing), std::format("{}", bin.samples) };
@@ -717,6 +856,7 @@ namespace study::dealloying::project::mechanism::postprocess
         }
         else
         {
+            Table{ std::move(coordination) }.write(output_path / "population_ensemble");
             Table{ std::move(amplitude) }.write(output_path / "amplitude_ensemble");
             Table{ std::move(relaxation) }.write(output_path / "relaxation_ensemble");
             Table{ std::move(summaries) }.write(output_path / "replicates");

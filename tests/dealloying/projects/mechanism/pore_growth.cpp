@@ -271,6 +271,74 @@ namespace
             ut::expect(std::filesystem::exists(samples / "0" / "pore_extent.csv"));
             ut::expect(std::filesystem::exists(samples / "0" / "phases.csv"));
         };
+        "compact coordination statistics use residence weights and equal replicate weights"_test = [] {
+            TemporaryCampaign campaign;
+            auto const root{ campaign.path / "setups" / "0" / "samples" };
+            write_profile(root / "0", {
+                { 0, 0, 0, 0, 0 }, { 10, 2, 0.5, 2, 1 },
+                { 20, 4, 0.25, 4, 1 }, { 30, 8, 1, 10, 2 } });
+            write_profile(root / "1", {
+                { 0, 0, 0, 0, 0 }, { 10, 6, 0.5, 10, 1 },
+                { 20, 14, 2.5, 50, 2 } });
+            // Historical trajectory: no population observer, but accepted events exist.
+            write_profile(root / "2", {
+                { 0, 0, 0, 0, 0 }, { 10, 4, 1, 5, 1 } });
+
+            auto write_populations = [&](std::string const& sample,
+                std::initializer_list<std::array<unsigned, 4>> records, unsigned ag8) {
+                Table::Data table{ { "key:step", "time/s" } };
+                for (auto element : { "Ag", "Au" })
+                    for (unsigned z{}; z < 12; ++z)
+                        table.front().push_back(std::format("{}_{}", element, z));
+                for (auto const& record : records)
+                {
+                    auto const [step, time, ag9, au6]{ record };
+                    Table::Row row{ std::format("{}", step), std::format("{}", time) };
+                    row.resize(26, "0");
+                    row[2 + 8] = std::format("{}", ag8);
+                    row[2 + 9] = std::format("{}", ag9);
+                    row[2 + 12 + 6] = std::format("{}", au6);
+                    table.push_back(std::move(row));
+                }
+                Table{ std::move(table) }.write(root / sample / "site_population" / "time_weighted_site_count");
+            };
+            write_populations("0", { {10, 2, 2, 4}, {20, 4, 6, 4}, {30, 8, 6, 4} }, 5);
+            write_populations("1", { {10, 6, 10, 8}, {20, 14, 14, 8} }, 1);
+
+            generate_pore_growth(campaign.path, 1.0, false);
+            auto const table{ utility::csv::Reader(campaign.path / "pore_growth" / "compact" / "population_ensemble").read() };
+            ut::expect(table.rows_match_header() and table.size() == 5u);
+            auto const& h{ table.front() };
+            auto field = [&](std::size_t row, std::string_view name) {
+                return table[row][column(h, name)];
+            };
+            auto value = [&](std::size_t row, std::string_view name) {
+                return number<double>(field(row, name));
+            };
+            // 0..1 nm: 5 and 11 Ag9 sites, not a time-pooled histogram.
+            // Sample 0 includes the retreat; sample 1 splits the long interval.
+            ut::expect(field(1, "key:element") == "Ag");
+            ut::expect(value(1, "key:r111_lower/nm") == 0.0);
+            ut::expect(value(1, "key:r111_upper/nm") == 1.0);
+            ut::expect(value(1, "population_samples") == 2.0);
+            ut::expect(value(1, "population_fraction_samples") == 2.0);
+            ut::expect(value(1, "z9_population_median") == 8.0);
+            ut::expect(std::abs(value(1, "z9_population_std_dev") - std::sqrt(18.0)) < 1e-12);
+            ut::expect(std::abs(value(1, "z9_population_fraction_median") -
+                (0.5 + 11.0 / 12.0) / 2.0) < 1e-12);
+            ut::expect(value(1, "event_samples") == 3.0);
+            ut::expect(value(1, "z9_events_median") == 10.0);
+            ut::expect(value(1, "z9_event_fraction_median") == 1.0);
+            ut::expect(field(2, "key:element") == "Au");
+            ut::expect(value(2, "z6_population_median") == 6.0);
+            ut::expect(value(2, "z6_events_median") == 30.0);
+            // 1..2 nm: only one replicate reaches this bin; never extrapolate.
+            ut::expect(value(3, "population_samples") == 1.0);
+            ut::expect(value(3, "z9_population_median") == 14.0);
+            ut::expect(field(3, "z9_population_std_dev").empty());
+            ut::expect(value(3, "event_samples") == 1.0);
+            ut::expect(value(3, "z9_events_median") == 20.0);
+        };
         "synchronized snapshots retain geometry and interval populations without interpolation"_test = [] {
             TemporaryCampaign campaign;
             auto const path{ campaign.path / "setups" / "0" / "samples" / "0" };
