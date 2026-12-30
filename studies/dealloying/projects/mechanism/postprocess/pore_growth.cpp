@@ -17,6 +17,8 @@
 #include <fstream>
 #include <optional>
 #include <map>
+#include <iterator>
+#include <numeric>
 #include <ranges>
 #include <stdexcept>
 #include <string>
@@ -65,6 +67,8 @@ namespace study::dealloying::project::mechanism::postprocess
             std::size_t samples{};
             Samples time;
             std::array<Samples, coordination_count + 1> values;
+            Samples ag_total, yield;
+            std::size_t yield_samples{};
         };
 
         inline std::size_t column(Table::Row const& header, std::string_view name)
@@ -379,22 +383,175 @@ namespace study::dealloying::project::mechanism::postprocess
                 }
             }
         }
+
+        // Compact reductions use one observation per replicate and physical coordinate.
+        struct AmplitudeBin
+        {
+            std::size_t samples{};
+            Samples amplitude;
+        };
+        struct RelaxationBin
+        {
+            std::size_t samples{};
+            Samples amplitude, radius;
+        };
+
+        inline std::string terminal_outcome(std::filesystem::path const& sample)
+        {
+            auto const table{ optional_table(sample / "regimes.csv") };
+            if (table.empty())
+                return "unknown";
+            auto const condition{ column(table.front(), "key:condition") };
+            for (auto const& row : table | std::views::drop(1))
+                if (row[condition] == "porous" or row[condition] == "arrested")
+                    return row[condition];
+            return "none";
+        }
+
+        inline std::string scalar(double value)
+        {
+            return std::isfinite(value) ? std::format("{:.17g}", value) : std::string{};
+        }
+
+        inline void append_stats(Table::Row& row, Samples const& values)
+        {
+            row.push_back(scalar(values.median()));
+            row.push_back(scalar(values.standard_deviation()));
+        }
+
+        // First passage of volume-equivalent radius, not an average of unequal
+        // KMC-step histories. A retreat never contributes an additional value.
+        void add_amplitude(std::map<std::size_t, AmplitudeBin>& bins,
+            std::vector<Point> const& points, double spacing)
+        {
+            if (points.empty() or not points.front().geometry)
+                return;
+            auto const& first{ *points.front().geometry };
+            auto next{ static_cast<std::size_t>(std::ceil(first.rv / spacing)) };
+            auto add = [&](double amplitude) {
+                auto& bin{ bins[next++] };
+                ++bin.samples;
+                bin.amplitude.add(amplitude);
+            };
+            if (next * spacing == first.rv)
+                add(first.excess);
+            for (std::size_t i{ 1 }; i < points.size(); ++i)
+            {
+                auto const& a{ *points[i - 1].geometry };
+                auto const& b{ *points[i].geometry };
+                if (b.rv <= a.rv)
+                    continue;
+                while (next * spacing <= b.rv)
+                {
+                    auto const fraction{ (next * spacing - a.rv) / (b.rv - a.rv) };
+                    add(std::lerp(a.excess, b.excess, fraction));
+                }
+            }
+        }
+
+        inline constexpr std::array<double, 8> amplitude_thresholds{
+            0.15, 0.20, 0.25, 0.30, 1.0 / 3.0, 0.35, 0.40, 0.50
+        };
+
+        // Tiny per-replicate table retains maxima, outcomes, terminal references,
+        // and first recorded amplitude crossings. These cannot be recovered from
+        // the ensemble median. An absent crossing is empty, not zero.
+        Table::Row summarize_replicate(std::string const& setup, std::string const& sample,
+            std::string const& outcome, std::vector<Point> const& points)
+        {
+            Table::Row row{ setup, sample, outcome, std::format("{}", points.size()) };
+            if (points.empty() or not points.front().geometry)
+            {
+                row.resize(row.size() + 6 + amplitude_thresholds.size());
+                return row;
+            }
+            auto const& last{ points.back() };
+            auto const peak{ std::ranges::max_element(points, {},
+                [](Point const& p) { return p.geometry->excess; }) };
+            Samples terminal;
+            auto const tail{ std::min<std::size_t>(10, points.size()) };
+            for (auto const& p : points | std::views::drop(points.size() - tail))
+                terminal.add(p.geometry->excess);
+            for (auto value : { peak->geometry->excess, peak->geometry->rv, peak->time,
+                    last.geometry->rv, terminal.median(), last.time })
+                row.push_back(scalar(value));
+            for (auto threshold : amplitude_thresholds)
+            {
+                auto const hit{ std::ranges::find_if(points, [threshold](Point const& p) {
+                    return p.geometry->excess >= threshold;
+                }) };
+                row.push_back(hit == points.end() ? std::string{} : scalar(hit->geometry->rv));
+            }
+            return row;
+        }
+
+        // Physical late time (no fitted time rescaling). Align arrested replicas
+        // at their first passage of 95% of the terminal volume radius. The median
+        // of the last ten recorded amplitudes is the terminal reference.
+        void add_relaxation(std::map<double, RelaxationBin>& bins,
+            std::vector<Point> const& points)
+        {
+            if (points.size() < 10 or not points.front().geometry)
+                return;
+            auto const radius{ points.back().geometry->rv };
+            auto const start{ std::ranges::find_if(points, [radius](Point const& p) {
+                return p.geometry->rv >= 0.95 * radius;
+            }) };
+            if (start == points.end() or start->time >= points.back().time)
+                return;
+            Samples terminal;
+            for (auto const& p : points | std::views::drop(points.size() - 10))
+                terminal.add(p.geometry->excess);
+            auto const baseline{ terminal.median() };
+            auto add = [&](double time, double amplitude, double r) {
+                auto& bin{ bins[time] };
+                ++bin.samples;
+                bin.amplitude.add(amplitude - baseline);
+                bin.radius.add(r / radius);
+            };
+            add(0.0, start->geometry->excess, start->geometry->rv);
+            auto const duration{ points.back().time - start->time };
+            auto right{ std::next(start) };
+            // Ten common elapsed-time points per decade; no padding of short runs.
+            for (int k{ 0 };; ++k)
+            {
+                auto const time{ std::pow(10.0, k / 10.0) };
+                if (not std::isfinite(time) or time > duration)
+                    break;
+                // Work with differences so very large absolute times do not
+                // round several elapsed-time requests onto the starting point.
+                while (right != points.end() and right->time - start->time < time)
+                    ++right;
+                if (right == points.end())
+                    break;
+                auto const left{ std::prev(right) };
+                auto const dt{ right->time - left->time };
+                if (dt <= 0)
+                    continue;
+                auto const fraction{ (time - (left->time - start->time)) / dt };
+                add(time, std::lerp(left->geometry->excess, right->geometry->excess, fraction),
+                    std::lerp(left->geometry->rv, right->geometry->rv, fraction));
+            }
+        }
     }
 
-    // Raw snapshot counts and equal-replicate first-passage ensemble statistics.
-    // No rate fit, smoothing, baseline subtraction, or time alignment is applied.
+    // Equal-replicate first-passage statistics; detailed exports remain optional.
+    // Fit parameters are determined downstream from the retained source histories.
     void generate_pore_growth(std::filesystem::path const& campaign_path,
-                                     double spacing)
+                                     double spacing, bool detailed)
     {
         physics::validate<physics::Domain::positive>(spacing);
 
-        auto const output_path{ campaign_path / "pore_growth" };
+        auto const output_path{ detailed ? campaign_path / "pore_growth" : campaign_path / "pore_growth" / "compact" };
         std::filesystem::create_directories(output_path);
         utility::file::write<utility::file::Type::txt>(output_path / "settings",
             std::format("radius_spacing/nm = {:.17g}\nradius = mean directional support along <111>\n"
                 "time = absolute simulation time/s\n"
                 "population = physical-time average over previous-to-current snapshot interval\n"
-                "geometry = R^A = 3 * pore correlation length / 4; A = R^V / R^A - 1\n", spacing));
+                "geometry = R^A = 3 * pore correlation length / 4; A = R^V / R^A - 1\n"
+                "relaxation = arrested runs, first R^V >= 0.95 last valid R^V; subtract median A (last 10 valid snapshots)\n"
+                "relaxation_grid = 0 s and 10 points per decade starting at 1 s; no extrapolation\n"
+                "statistics = median and sample standard deviation; empty or nan indicates undefined quantities\n", spacing));
 
         auto const names{ labels() };
         Table::Row sample_header{ "key:setup", "key:sample", "step", "time/s", "r111/nm" };
@@ -403,20 +560,40 @@ namespace study::dealloying::project::mechanism::postprocess
         // The denser campaign can produce millions of rows. Stream raw snapshots
         // rather than holding the widened table in memory across all replicates.
         auto const temporary_samples{ output_path / "samples.csv.tmp" };
-        std::ofstream samples{ temporary_samples };
-        samples.exceptions(std::ios::failbit | std::ios::badbit);
-        write_row(samples, sample_header);
+        std::ofstream samples;
+        if (detailed)
+        {
+            samples.exceptions(std::ios::failbit | std::ios::badbit);
+            samples.open(temporary_samples);
+            write_row(samples, sample_header);
+        }
 
         Table::Row passage_header{ "key:setup", "key:sample", "key:r111/nm", "time/s" };
         passage_header.insert(passage_header.end(), names.begin(), names.end());
         Table::Data passages{ std::move(passage_header) };
 
-        Table::Row ensemble_header{ "key:setup", "key:r111/nm", "samples",
-            "time_mean/s", "time_median/s", "time_std_dev/s" };
+        Table::Row ensemble_header{ "key:setup", "key:r111/nm", "samples" };
+        if (detailed)
+            ensemble_header.push_back("time_mean/s");
+        ensemble_header.insert(ensemble_header.end(), { "time_median/s", "time_std_dev/s" });
         for (auto const& name : names)
-            for (auto suffix : { "_mean", "_median", "_std_dev" })
-                ensemble_header.push_back(name + suffix);
+        {
+            if (detailed)
+                ensemble_header.push_back(name + "_mean");
+            ensemble_header.push_back(name + "_median");
+            ensemble_header.push_back(name + "_std_dev");
+        }
+        if (not detailed)
+            ensemble_header.insert(ensemble_header.end(), { "Ag_total_median", "Ag_total_std_dev",
+                "Y_samples", "Y_median", "Y_std_dev" });
         Table::Data ensemble{ std::move(ensemble_header) };
+        Table::Data amplitude{ { "key:setup", "key:rV/nm", "samples", "A_median", "A_std_dev" } };
+        Table::Data relaxation{ { "key:setup", "key:elapsed_time/s", "samples",
+            "a_median", "a_std_dev", "rV_over_last_median", "rV_over_last_std_dev" } };
+        Table::Data summaries{ { "key:setup", "key:sample", "outcome", "snapshots",
+            "A_max", "rV_peak/nm", "time_peak/s", "rV_last_valid/nm", "A_last10_median", "time_last_valid/s" } };
+        for (auto threshold : amplitude_thresholds)
+            summaries.front().push_back(std::format("rV_first_A_{:.6g}/nm", threshold));
 
         for (auto const& setup_path : utility::file::directories(campaign_path / "setups"))
         {
@@ -427,63 +604,140 @@ namespace study::dealloying::project::mechanism::postprocess
                 : std::vector<std::filesystem::path>{ setup_path } };
 
             std::map<std::size_t, Bin> bins;
+            std::map<std::size_t, AmplitudeBin> amplitude_bins;
+            std::map<double, RelaxationBin> relaxation_bins;
             for (auto const& sample_path : replicates)
             {
                 auto const sample{ sample_path == setup_path
                     ? std::string{ "0" } : sample_path.filename().string() };
                 auto const points{ read_profile(sample_path) };
 
-                for (auto const& point : points)
+                if (detailed)
                 {
-                    Table::Row row{ setup, sample, std::format("{}", point.step),
-                        std::format("{:.17g}", point.time), std::format("{:.17g}", point.radius) };
-                    for (auto value : point.values)
-                        row.push_back(std::format("{:.0f}", value));
-                    append_snapshot(row, point);
-                    write_row(samples, row);
+                    for (auto const& point : points)
+                    {
+                        Table::Row row{ setup, sample, std::format("{}", point.step),
+                            std::format("{:.17g}", point.time), std::format("{:.17g}", point.radius) };
+                        for (auto value : point.values)
+                            row.push_back(std::format("{:.0f}", value));
+                        append_snapshot(row, point);
+                        write_row(samples, row);
+                    }
                 }
 
+                std::optional<Values> previous;
                 first_passages(points, spacing, [&](std::size_t index, double time, Values const& values) {
                     auto& bin{ bins[index] };
                     ++bin.samples;
                     bin.time.add(time);
+                    if (not detailed)
+                    {
+                        auto const total{ std::accumulate(values.begin(), values.begin() + coordination_count, 0.0) };
+                        bin.ag_total.add(total);
+                        if (previous)
+                        {
+                            auto const delta9{ values[9] - (*previous)[9] };
+                            if (delta9 > 0.0)
+                            {
+                                auto const delta{ total - std::accumulate(previous->begin(),
+                                    previous->begin() + coordination_count, 0.0) };
+                                bin.yield.add(delta / delta9);
+                                ++bin.yield_samples;
+                            }
+                        }
+                        previous = values;
+                    }
                     Table::Row row{ setup, sample, std::format("{:.12g}", index * spacing),
                         std::format("{:.17g}", time) };
                     for (std::size_t j{}; j < values.size(); ++j)
                     {
                         bin.values[j].add(values[j]);
-                        row.push_back(std::format("{:.17g}", values[j]));
+                        if (detailed)
+                            row.push_back(std::format("{:.17g}", values[j]));
                     }
-                    passages.push_back(std::move(row));
+                    if (detailed)
+                        passages.push_back(std::move(row));
                 });
+
+                if (not detailed)
+                {
+                    auto const outcome{ terminal_outcome(sample_path) };
+                    summaries.push_back(summarize_replicate(setup, sample, outcome, points));
+                    add_amplitude(amplitude_bins, points, spacing);
+                    if (outcome == "arrested")
+                        add_relaxation(relaxation_bins, points);
+                }
             }
 
             for (auto const& [index, bin] : bins)
             {
                 Table::Row row{ setup, std::format("{:.12g}", index * spacing),
-                    std::format("{}", bin.samples),
-                    std::format("{:.17g}", bin.time.mean()),
-                    std::format("{:.17g}", bin.time.median()),
-                    std::format("{:.17g}", bin.time.standard_deviation()) };
+                    std::format("{}", bin.samples) };
+                auto append = [&](Samples const& values) {
+                    if (detailed)
+                    {
+                        row.push_back(std::format("{:.17g}", values.mean()));
+                        row.push_back(std::format("{:.17g}", values.median()));
+                        row.push_back(std::format("{:.17g}", values.standard_deviation()));
+                    }
+                    else
+                        append_stats(row, values);
+                };
+                append(bin.time);
                 for (auto const& values : bin.values)
+                    append(values);
+                if (not detailed)
                 {
-                    row.push_back(std::format("{:.17g}", values.mean()));
-                    row.push_back(std::format("{:.17g}", values.median()));
-                    row.push_back(std::format("{:.17g}", values.standard_deviation()));
+                    append_stats(row, bin.ag_total);
+                    row.push_back(std::format("{}", bin.yield_samples));
+                    append_stats(row, bin.yield);
                 }
                 ensemble.push_back(std::move(row));
             }
+            for (auto const& [index, bin] : amplitude_bins)
+            {
+                Table::Row row{ setup, scalar(index * spacing), std::format("{}", bin.samples) };
+                append_stats(row, bin.amplitude);
+                amplitude.push_back(std::move(row));
+            }
+            for (auto const& [time, bin] : relaxation_bins)
+            {
+                Table::Row row{ setup, scalar(time), std::format("{}", bin.samples) };
+                append_stats(row, bin.amplitude);
+                append_stats(row, bin.radius);
+                relaxation.push_back(std::move(row));
+            }
         }
 
-        samples.close();
-        std::filesystem::rename(temporary_samples, output_path / "samples.csv");
-        Table{ std::move(passages) }.write(output_path / "first_passages");
+        if (detailed)
+        {
+            samples.close();
+            std::filesystem::rename(temporary_samples, output_path / "samples.csv");
+            Table{ std::move(passages) }.write(output_path / "first_passages");
+        }
+        else
+        {
+            Table{ std::move(amplitude) }.write(output_path / "amplitude_ensemble");
+            Table{ std::move(relaxation) }.write(output_path / "relaxation_ensemble");
+            Table{ std::move(summaries) }.write(output_path / "replicates");
+            // Preserve the small campaign metadata, not the observation histories.
+            for (auto name : { "setups.csv", "samples.csv", "regimes.csv", "campaign.txt",
+                    "provenance.txt", "observer_settings.txt", "observer_resolution.csv" })
+            {
+                auto const source{ campaign_path / name };
+                auto const destination{ output_path / (std::string_view{ name } == "samples.csv"
+                    ? "sample_metadata.csv" : name) };
+                if (std::filesystem::is_regular_file(source))
+                    std::filesystem::copy_file(source, destination,
+                        std::filesystem::copy_options::overwrite_existing);
+            }
+        }
         Table{ std::move(ensemble) }.write(output_path / "ensemble");
     }
 
     void process_pore_growth(std::filesystem::path const& path)
     {
         dealloying::postprocess::summarize_regimes(path);
-        generate_pore_growth(path);
+        generate_pore_growth(path, 0.1, false);
     }
 }

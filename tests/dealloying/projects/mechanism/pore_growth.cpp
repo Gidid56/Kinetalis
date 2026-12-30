@@ -203,6 +203,74 @@ namespace
             }
             ut::expect(std::filesystem::exists(root / "settings.txt"));
         };
+        "compact campaign output keeps equal-weight statistics and leaves native histories intact"_test = [] {
+            TemporaryCampaign campaign;
+            auto const samples{ campaign.path / "setups" / "0" / "samples" };
+            for (auto sample : { "0", "1", "2" })
+            {
+                auto const path{ samples / sample };
+                write_profile(path, {
+                    { 0, 0, 0.1, 0, 0 }, { 10, 2, 0.2, 1, 1 },
+                    { 20, 4, 0.3, 2, 2 }, { 30, 6, 0.4, 3, 3 },
+                    { 40, 8, 0.5, 4, 4 }, { 50, 10, 0.6, 5, 5 },
+                    { 60, 12, 0.7, 6, 6 }, { 70, 14, 0.8, 7, 7 },
+                    { 80, 16, 0.9, 8, 8 }, { 90, 18, 1.0, 9, 9 },
+                    { 100, 20, 1.1, 10, 10 }, { 110, 22, 1.2, 11, 11 } });
+                using utility::file::write;
+                using enum utility::file::Type;
+                write<txt>(path / "geometry", "Site count = 1000\nNearest neighbor distance = 0.2 nm\n");
+                auto const extent{ utility::csv::Reader(path / "pore_extent").read() };
+                Table::Data phases{ { "key:step", "time/s", "pore_fraction", "pore_correlation_length/nm" } };
+                for (std::size_t i{ 1 }; i < extent.size(); ++i)
+                {
+                    auto const f{ 0.04 * i / 12.0 };
+                    auto const v{ f * 1000 * 0.2 * 0.2 * 0.2 / std::sqrt(2.0) };
+                    auto const rv{ std::cbrt(3.0 * v / (4.0 * std::numbers::pi)) };
+                    auto const length{ rv / (1.25 * 0.75) };
+                    phases.push_back({ extent[i][0], extent[i][1],
+                        std::format("{:.17g}", f), std::format("{:.17g}", length) });
+                }
+                Table{ std::move(phases) }.write(path / "phases");
+                write<csv>(path / "regimes", std::format("key:condition,step,time/s\n{},110,22\n",
+                    std::string_view{ sample } == "2" ? "porous" : "arrested"));
+            }
+            generate_pore_growth(campaign.path, 0.05, false);
+            auto const root{ campaign.path / "pore_growth" / "compact" };
+            auto const growth{ utility::csv::Reader(root / "ensemble").read() };
+            auto const amplitude{ utility::csv::Reader(root / "amplitude_ensemble").read() };
+            auto const relaxation{ utility::csv::Reader(root / "relaxation_ensemble").read() };
+            auto const summaries{ utility::csv::Reader(root / "replicates").read() };
+            ut::expect(growth.rows_match_header() and amplitude.rows_match_header()
+                and relaxation.rows_match_header() and summaries.rows_match_header());
+            ut::expect(growth.size() > 2u and amplitude.size() > 2u and relaxation.size() > 2u);
+            ut::expect(summaries.size() == 4u);
+            ut::expect(std::ranges::find(growth.front(), "Ag9_mean") == growth.front().end());
+            for (auto const& row : growth | std::views::drop(2))
+            {
+                ut::expect(number<unsigned>(row[column(growth.front(), "samples")]) == 3u);
+                ut::expect(number<double>(row[column(growth.front(), "Y_median")]) == 1.0);
+            }
+            for (auto const& row : amplitude | std::views::drop(1))
+            {
+                ut::expect(number<unsigned>(row[2]) == 3u);
+                ut::expect(std::abs(number<double>(row[3]) - 0.25) < 1e-12);
+                ut::expect(std::abs(number<double>(row[4])) < 1e-12);
+            }
+            ut::expect(number<double>(relaxation[1][1]) == 0.0);
+            for (auto const& row : relaxation | std::views::drop(1))
+            {
+                ut::expect(number<unsigned>(row[2]) == 2u);
+                ut::expect(std::abs(number<double>(row[3])) < 1e-12);
+            }
+            ut::expect(summaries[3][column(summaries.front(), "outcome")] == "porous");
+            ut::expect(not summaries[1][column(summaries.front(), "rV_first_A_0.2/nm")].empty());
+            ut::expect(summaries[1][column(summaries.front(), "rV_first_A_0.4/nm")].empty());
+            ut::expect(not std::filesystem::exists(root / "samples.csv"));
+            ut::expect(not std::filesystem::exists(root / "first_passages.csv"));
+            ut::expect(not std::filesystem::exists(root.parent_path() / "samples.csv"));
+            ut::expect(std::filesystem::exists(samples / "0" / "pore_extent.csv"));
+            ut::expect(std::filesystem::exists(samples / "0" / "phases.csv"));
+        };
         "synchronized snapshots retain geometry and interval populations without interpolation"_test = [] {
             TemporaryCampaign campaign;
             auto const path{ campaign.path / "setups" / "0" / "samples" / "0" };

@@ -4,6 +4,22 @@
 
 These reductions operate on completed campaign data, complementing step-aligned generic aggregation with physical coordinates appropriate to the investigation.
 
+## Compact campaign export
+
+The `pore_growth` and `pore_growth_pilot` campaign callbacks write `pore_growth/compact/` by default. Transfer only this directory for the initial manuscript analysis. No merged snapshot table or per-replicate first-passage table is created by the compact callback; the native observer files in each sample directory remain unchanged.
+
+| File | Contents |
+| --- | --- |
+| `ensemble.csv` | First-passage time and cumulative Ag counts at the existing 0.1 nm directional-radius spacing, median and sample standard deviation; total Ag count and local dissolution yield (ratio of count increments between successive first passages, evaluated separately per replicate when the Ag9 increment is positive). |
+| `amplitude_ensemble.csv` | Surface excess at first passages of volume-equivalent radius, on the same absolute spacing. |
+| `relaxation_ensemble.csv` | Arrested runs only: elapsed physical time after the first recorded observation with $R^V \ge 0.95 R^V_{\mathrm{last}}$, excess relative to each run's median of the last ten valid snapshots, and relative volume radius. At least ten valid snapshots and a positive remaining duration are required. Logarithmic time spacing is ten points per decade from 1 s, plus zero. |
+| `replicates.csv` | One row per replicate: terminal regime, valid snapshot count, measured maximum excess and its radius/time, last valid radius/time, median excess of up to the last ten valid snapshots, and radii at first recorded crossings of selected amplitude thresholds. |
+| Metadata | Setup mapping, seed mapping, regime totals and available campaign/observer settings. |
+
+Each ensemble row includes the number of contributing replicates. There is no extrapolation beyond a replicate's measured trajectory. Single-replicate standard deviations and unobserved crossings are blank. The relaxation curves are unfiltered arrested-run summaries, not fits; mixtures of growth outcomes are retained in the other ensembles. Derivative estimates, fitted exponents, different alignment or binning choices, and population-based mechanistic diagnostics can still be calculated from the original sample histories. The generic step-aligned campaign aggregation is unchanged, and the compact export does not reduce the raw simulation storage requirement.
+
+To regenerate the compact tables independently, use `generate_pore_growth(path, 0.1, false)`. For full synchronized tables use the original two-argument API below.
+
 ## First-passage pore growth
 
 ~~~cpp
