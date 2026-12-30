@@ -112,7 +112,13 @@ namespace
             check_resolution(plan.get<study::dealloying::analysis::PoreExtent>());
             check_resolution(plan.get<kmc::observer::KineticStatistics>());
             check_resolution(plan.get<kmc::observer::SitePopulation>());
+            ut::expect(resolution.min_snapshot_step == 10u);
+            ut::expect(resolution.snapshot_scale_factor == 1.01);
+            auto const arrest_resolution{ plan.get<study::dealloying::analysis::Regime::ArrestFlux>().resolution() };
+            ut::expect(arrest_resolution.min_snapshot_step == 10'000u);
+            ut::expect(arrest_resolution.snapshot_scale_factor == 1.0);
             ut::expect(plan.settings().find("save_pore_history = true") != std::string::npos);
+            ut::expect(plan.settings().find("arrested = 0.0001") != std::string::npos);
         };
 
         "pore growth pilot retains the scan and reduces the runtime and replicate count"_test = [] {

@@ -49,7 +49,7 @@ The reference table covers discrete Au fractions from 2 to 40 at.% and provides 
 | Bifurcated | Volume-equivalent radius / pore length proxy = 1.0 |
 | Passivated | Noble inventory / surface-site count = 1.0 |
 | Porous | Remaining pristine fraction threshold = 0.8 |
-| Arrested | Relative dissolution candidate flux threshold = $10^{-6}$ |
+| Arrested | Relative dissolution candidate flux threshold = $10^{-6}$ (regime outcome), $10^{-4}$ (pore growth) |
 
 The regime-outcome plan detects these conditions and stops at porous or arrested conditions or a 24-hour computational limit. The validation campaign specifies a one-minute limit. The amplitude plan stops at passivated or porous conditions, while the geometry plan runs to its computational limit and records grouped kinetic activity and site populations.
 
@@ -57,7 +57,7 @@ The regime-outcome plan detects these conditions and stops at porous or arrested
 
 ## 3. Scientific reductions
 
-The pore-growth campaign uses 7, 10, 15 and 20 at.% Au, seven overpotentials (−40, −20, −10, 0, +10, +20 and +40 mV relative to the project calibration), and 20 replicates at 300 K (560 simulations). It measures eight directional support distances, pore fraction and correlation length, cumulative accepted events, active kinetic populations and time-weighted surface site counts on the same regime snapshot schedule (minimum increment 10, scale factor 1.01). Its postprocessor exports synchronized per-replicate histories and retains the first-passage reduction for directional size, time and Ag counts. The pilot (`dealloying.pore-growth-pilot`) retains the 28 setups and seed, reduces the replicate count to three (84 samples), and limits each simulation to 30 minutes of computation. The full campaign (`dealloying.pore-growth`) is unchanged. The amplitude reduction groups surface excess by an inventory-based reduced volume-equivalent radius.
+The pore-growth campaign uses 7, 10, 15 and 20 at.% Au, seven overpotentials (−40, −20, −10, 0, +10, +20 and +40 mV relative to the project calibration), and 20 replicates at 300 K (560 simulations). It measures eight directional support distances, pore fraction and correlation length, cumulative accepted events, active kinetic populations and time-weighted surface site counts on the same regime snapshot schedule (minimum increment 10, scale factor 1.01). Arrest detection uses a separate flux observer with fixed windows of 10,000 accepted KMC steps (snapshot scale factor 1.0) and a relative flux threshold of $10^{-4}$, referenced to the maximum over complete fixed windows. One qualifying window is sufficient; incomplete terminal windows do not affect the criterion. The morphology and kinetic-history resolution is unchanged. Its postprocessor exports synchronized per-replicate histories and retains the first-passage reduction for directional size, time and Ag counts. The pilot (`dealloying.pore-growth-pilot`) retains the 28 setups and seed, reduces the replicate count to three (84 samples), and limits each simulation to 30 minutes of computation. The full campaign (`dealloying.pore-growth`) is unchanged. The amplitude reduction groups surface excess by an inventory-based reduced volume-equivalent radius.
 
 **Explore:** [postprocessing](postprocess/README.md).
 

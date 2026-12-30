@@ -3,6 +3,7 @@
 #include "regime.h"
 #include <algorithm>
 #include <cassert>
+#include <stdexcept>
 
 #include "kmc/simulation.h"
 #include "physics/equations/geometry.h"
@@ -146,13 +147,13 @@ void Regime::observe_processed(kmc::event::Record const& record)
 
     if (save_detailed_history_)
         event_flux_.update<Event::none>();
-    else if (detects_arrest())
+    else if (detects_arrest() and not arrest_flux_)
         event_flux_.update<Event::dissolution>();
 }
 
 std::optional<double> Regime::relative_dissolution_flux() const
 {
-    return event_flux_.relative_flux(Event::dissolution);
+    return arrest_event_flux().relative_flux(Event::dissolution);
 }
 
 Fraction Regime::pore_fraction() const { return phases_.fraction(pore); }
@@ -224,6 +225,7 @@ void Regime::update_conditions(Simulation const& kmc, double radius_to_length)
     std::optional<Phases::Data> data;
     for (auto condition : magic_enum::enum_values<Condition>())
         if ((marker_conditions_ & condition) != Condition::none and
+            (condition != Condition::arrested or not arrest_flux_) and
             not has_reached(condition) and meets(condition, radius_to_length))
         {
             if (not data)
@@ -357,3 +359,35 @@ void Regime::record(Condition condition, Phases::Data const& data)
             simulation_->microstate().to_xyz_file(false));
 }
 
+
+// A full fixed-step block is the only observation eligible to update the
+// historical peak or trigger an arrest. The mandatory initial and terminal
+// snapshots may represent empty or incomplete blocks.
+Regime::ArrestFlux::ArrestFlux(Regime& regime) : regime_{ regime }
+{
+    if (regime_.arrest_flux_)
+        throw std::invalid_argument{ "Regime already has an independent arrest flux observer." };
+    set(Event::dissolution);
+    regime_.arrest_flux_ = this;
+}
+
+void Regime::ArrestFlux::initialize(Simulation const& kmc)
+{
+    if (resolution().snapshot_scale_factor != 1.0)
+        throw std::invalid_argument{ "Arrest flux requires a fixed step resolution." };
+    window_start_ = kmc.step();
+    EventFlux::initialize(kmc);
+}
+
+void Regime::ArrestFlux::snapshot(Simulation const& kmc)
+{
+    const auto step{ kmc.step() };
+    if (step - window_start_ != resolution().min_snapshot_step)
+        return;
+
+    EventFlux::snapshot(kmc);
+    window_start_ = step;
+    if (regime_.detects_arrest() and not regime_.has_reached(Condition::arrested)
+        and regime_.is_arrested())
+        regime_.record(Condition::arrested, regime_.phases_.capture(kmc));
+}

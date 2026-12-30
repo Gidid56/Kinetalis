@@ -55,7 +55,12 @@ namespace study::dealloying::project::mechanism::plan
         auto plan = regime_outcome(path);
 
         auto& regime{ plan.get<analysis::Regime>() };
-        regime.set_save_pore_history(true);
+        regime.set_save_pore_history(true)
+            .set_threshold(analysis::Regime::Condition::arrested, 1e-4);
+
+        // Fixed accepted-step windows for arrest, independent of logarithmic histories.
+        plan.add<analysis::Regime::ArrestFlux>(regime)
+            .set({ .min_snapshot_step = 10'000, .snapshot_scale_factor = 1.0 });
 
         // Use the regime's sampling coordinates for all four histories.
         auto const resolution{ regime.resolution() };

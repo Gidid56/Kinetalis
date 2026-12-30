@@ -33,6 +33,9 @@ public:
 
     MAGIC_ENUM_DEFINE_FRIEND_BITWISE_OPERATORS(Condition);
 
+    // Optional independent, fixed-step flux observer for arrest detection.
+    class ArrestFlux;
+
     explicit Regime(std::filesystem::path const& root = {});
 
     Regime& set_save_detailed_history(bool);
@@ -105,8 +108,8 @@ public:
     Fraction pristine_fraction() const;
     Length pore_length() const;
     Length solid_length() const;
-    auto dissolution_flux() const noexcept { return event_flux_.last_data()[Event::dissolution].value; }
-    auto maximum_dissolution_flux() const noexcept { return event_flux_.last_data()[Event::dissolution].maximum; }
+    auto dissolution_flux() const noexcept { return arrest_event_flux().last_data()[Event::dissolution].value; }
+    auto maximum_dissolution_flux() const noexcept { return arrest_event_flux().last_data()[Event::dissolution].maximum; }
     std::optional<double> relative_dissolution_flux() const;
     double maximum_surface_excess() const noexcept { return max_surface_excess_; }
 
@@ -119,7 +122,8 @@ private:
     {
         return (marker_conditions_ & Condition::arrested) != Condition::none;
     }
-    bool measures_flux() const { return save_detailed_history_ or detects_arrest(); }
+    bool measures_flux() const { return save_detailed_history_ or (detects_arrest() and not arrest_flux_); }
+    EventFlux const& arrest_event_flux() const noexcept { return arrest_flux_ ? *arrest_flux_ : event_flux_; }
     bool requires_class_counts(kmc::ProcessId id) const override
     {
         return measures_flux() and event_flux_.requires_class_counts(id);
@@ -154,6 +158,7 @@ private:
     Phases phases_;
     kmc::observer::Surface<Simulation> surface_;
     EventFlux event_flux_;
+    EventFlux const* arrest_flux_{}; // Owned by the same analysis plan, if configured.
     kmc::Snapshot last_snapshot_{};
 
     Condition stop_conditions_{}, marker_conditions_{}, reached_conditions_{};
@@ -171,4 +176,20 @@ private:
 
     bool save_lattice_{}, save_pore_history_{}, save_detailed_history_{};
     std::filesystem::path root_;
+};
+
+// Reuses the ordinary observer resolution and flux integration without
+// coupling the arrest check to the morphology/history snapshot schedule.
+class study::dealloying::analysis::Regime::ArrestFlux final : public EventFlux
+{
+public:
+    explicit ArrestFlux(Regime&);
+
+    void initialize(Simulation const&) override;
+    void snapshot(Simulation const&) override;
+
+private:
+    std::string_view name() const override { return "arrest_flux"; }
+    Regime& regime_;
+    simulation::Step window_start_{};
 };

@@ -518,6 +518,42 @@ namespace
             ut::expect(simulation.attempts() == minimal.attempts());
         };
 
+        "independent arrest flux checks only complete fixed windows"_test = [] {
+            using Regime = study::dealloying::analysis::Regime;
+            for (const auto limit : { 5u, 12u })
+            {
+                auto setup{ make_setup() };
+                TestSimulation simulation{ setup };
+                simulation::AnalysisPlan<TestSimulation> plan;
+                auto& regime{ plan.add<Regime>().set({ 3, 1.0 }) };
+                // A threshold above one makes the first positive full window
+                // trigger deterministically, irrespective of the kinetics.
+                regime.set_stop_conditions(Condition::arrested)
+                    .set_threshold(Condition::arrested, 1.1);
+                auto& arrest{ plan.add<Regime::ArrestFlux>(regime).set({ 7, 1.0 }) };
+                plan.add<simulation::limit::Steps>().set_limit(limit);
+                plan.add<simulation::limit::Rejections>().set_limit(4096);
+
+                ut::expect(kmc::requires_class_counts(plan));
+                ut::expect(simulation.run(plan) == simulation::Status::analysed);
+                if (limit < 7)
+                {
+                    ut::expect(simulation.step() == limit);
+                    ut::expect(not regime.has_reached(Condition::arrested));
+                    ut::expect(not regime.relative_dissolution_flux().has_value());
+                    ut::expect(not arrest.relative_flux(dealloying::Event::dissolution).has_value());
+                }
+                else
+                {
+                    ut::expect(simulation.step() == 7u);
+                    ut::expect(regime.has_reached(Condition::arrested));
+                    auto const& snapshot{ regime.snapshots()[Condition::arrested] };
+                    ut::expect(snapshot.has_value());
+                    if (snapshot) ut::expect(snapshot->step == 7u);
+                }
+            }
+        };
+
         "regime arrest detection enables kinetic-class counts on demand"_test = [] {
             using Regime = study::dealloying::analysis::Regime;
 
