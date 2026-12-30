@@ -123,3 +123,15 @@ jobs:
         if: runner.os == 'Windows'
         run: .\build\batch-ci\Release\bin\kinetalis_batch.exe --help
 
+      - name: Verify embedded Git revision
+        shell: pwsh
+        run: |
+          $executable = './build/batch-ci/Release/bin/kinetalis_batch'
+          if ($IsWindows) { $executable += '.exe' }
+          $version = & $executable --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $expected = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($version -cnotcontains "commit = $expected") {
+            throw "Build provenance does not match Git HEAD ($expected): $($version -join '; ')"
+          }

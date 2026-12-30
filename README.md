@@ -1,5 +1,11 @@
 # Kinetalis
 
+[![Build & Tests](https://github.com/Gidid56/Kinetalis/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Gidid56/Kinetalis/actions/workflows/tests.yml)
+[![Viewer Build](https://github.com/Gidid56/Kinetalis/actions/workflows/viewer.yml/badge.svg?branch=main)](https://github.com/Gidid56/Kinetalis/actions/workflows/viewer.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![C++26](https://img.shields.io/badge/C%2B%2B-26-blue.svg)](BUILDING.md)
+[![Latest Release](https://img.shields.io/github/v/release/Gidid56/Kinetalis)](https://github.com/Gidid56/Kinetalis/releases/latest)
+
 **A C++ framework for simulating the dynamics and collective behavior of lattice-based physical systems.**
 
 How do atomic processes shape the microstructure of materials? How do chemical reactions emerge from molecular interactions at surfaces, and how do interacting spins give rise to magnetic order?
@@ -303,7 +309,7 @@ Selected single-threaded results from the v0.8.0 reference benchmark on TUHH `hp
 
 Timings are mean ± sample standard deviation over three runs, per accepted KMC step or Metropolis attempt, measured over the final 80% of each run. Minimal and analysis use the performance policy; memory uses the memory policy without scientific analysis. The four-million-site dealloying system consumes 17.59 B/site in minimal mode, 17.72 B/site in analysis mode and 9.59 B/site in memory mode (resident process memory).
 
-See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for all workloads, measurement conditions, rejection fractions and memory consumption. The measurements precede the version bump; the executable's exact Git revision is unknown.
+See the [complete benchmark results](apps/benchmark/RESULTS.md) and [benchmark guide](apps/benchmark/README.md) for all workloads, measurement conditions, rejection fractions and memory consumption. The v0.8.0 measurements precede the version bump; the executable's exact Git revision was not recorded. Subsequent benchmark builds embed the full Git revision and working-tree status.
 
 ### Interactive viewer
 

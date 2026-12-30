@@ -30,10 +30,13 @@ Versions before 1.0 are development milestones, not fixed release dates.
 - [ ] Validate adsorption and catalysis against analytical or published reference results, including matched ZGB and oxide reaction protocols, topology and physical parameters.
 - [ ] Benchmark matched workloads against kmos on the same hardware; record time per accepted event, rejection fractions, lattice size, memory use and local update costs.
 - [ ] Compare KMC performance against tagged baselines; select measured throughput and memory-efficiency defaults while keeping geometry retention independent of computational storage policy.
+- [ ] Repeat the reference benchmark for v0.8.1 on the same TUHH `hpc3` hardware and matched workload/build settings; retain the embedded revision, dirty status and build provenance in the results.
 - [ ] Audit study-specific geometry-data requirements and direct setup usage; extend independent topology checks for oriented cells, open and periodic boundaries, and stored bond directions.
 - [ ] Verify production memory use and geometry sharing; audit index and offset limits, construction time and peak memory (target: four billion sites, four independent replicates).
 - [ ] Calibrate numerical tolerances against independent geometric references, including coordinate transformations, topology, plane grouping, monolayers, curved boundaries and GTC geometry.
 - [ ] Verify supported Windows and Linux builds, optional applications, documentation examples and research workflows; validate viewer rendering, picking, slicing, replay, synchronization and overhead.
+
+- [ ] Archive the tagged v0.8.1 release on Zenodo; add the resulting software DOI to `CITATION.cff` and the README badge and citation section.
 
 **Goal:** Establish evidence of numerical correctness, physical validity, computational performance and a stable public API.
 
