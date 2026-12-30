@@ -148,6 +148,8 @@ namespace
             ut::expect(pilot.replicate_count == 3u);
             ut::expect(full.replicate_count == 20u);
             ut::expect(pilot.seed == full.seed);
+            auto full_plan{ full.analysis_plan({}) };
+            ut::expect(full_plan.settings().find(std::format("[duration_limit]\nlimit = {}", 1_h)) != std::string::npos);
             auto plan{ pilot.analysis_plan({}) };
             auto const settings{ plan.settings() };
             ut::expect(settings.find(std::format("[duration_limit]\nlimit = {}", 30_min)) != std::string::npos);

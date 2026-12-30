@@ -57,6 +57,7 @@ namespace study::dealloying::project::mechanism::plan
     AnalysisPlan pore_growth(std::filesystem::path const& path)
     {
         auto plan = regime_outcome(path);
+        plan.get<simulation::limit::Runtime>().set_limit(1_h);
 
         auto& regime{ plan.get<analysis::Regime>() };
         regime.set_save_pore_history(true);
