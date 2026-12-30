@@ -22,7 +22,7 @@ namespace study::dealloying::project::mechanism::plan
 
         using enum analysis::Regime::Condition;
 
-        plan.add<analysis::Regime>(path)
+        auto& regime{ plan.add<analysis::Regime>(path)
             .set({ .min_snapshot_step = 10, .snapshot_scale_factor = 1.01 })
             .set_save_lattice(false)
             .set_stop_conditions(porous | arrested)
@@ -32,7 +32,11 @@ namespace study::dealloying::project::mechanism::plan
             .set_threshold(bifurcated, 1.0) // R_vol / ℓ_ac
             .set_threshold(passivated, 1.0) // f_pas
             .set_threshold(porous, 0.8)     // φ_pristine
-            .set_threshold(arrested, 1e-6);  // Γ_dis / Γ_dis,max (historical maximum of snapshot-averaged flux)
+            .set_threshold(arrested, 1e-4) }; // Γ_dis / Γ_dis,max over complete fixed windows
+
+        // All mechanism regime plans use the same independently sampled arrest flux.
+        plan.add<analysis::Regime::ArrestFlux>(regime)
+            .set({ .min_snapshot_step = 10'000, .snapshot_scale_factor = 1.0 });
 
         return plan;
     }
@@ -55,12 +59,7 @@ namespace study::dealloying::project::mechanism::plan
         auto plan = regime_outcome(path);
 
         auto& regime{ plan.get<analysis::Regime>() };
-        regime.set_save_pore_history(true)
-            .set_threshold(analysis::Regime::Condition::arrested, 1e-4);
-
-        // Fixed accepted-step windows for arrest, independent of logarithmic histories.
-        plan.add<analysis::Regime::ArrestFlux>(regime)
-            .set({ .min_snapshot_step = 10'000, .snapshot_scale_factor = 1.0 });
+        regime.set_save_pore_history(true);
 
         // Use the regime's sampling coordinates for all four histories.
         auto const resolution{ regime.resolution() };

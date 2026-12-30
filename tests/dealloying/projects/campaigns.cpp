@@ -1,5 +1,6 @@
 #include "dealloying/projects/film_detachment/campaigns.h"
 #include "dealloying/projects/mechanism/campaigns.h"
+#include "dealloying/projects/mechanism/plans.h"
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
 #include "dealloying/analysis/regime.h"
 #include "dealloying/analysis/pore_extent.h"
@@ -83,6 +84,25 @@ namespace
             auto plan{ campaign.analysis_plan({}) };
             ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
             ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
+        };
+
+        "all mechanism regime plans use the same fixed arrest windows"_test = [] {
+            using Regime = study::dealloying::analysis::Regime;
+            for (auto make_plan : { &mechanism::plan::regime_outcome, &mechanism::plan::amplitude_profiles,
+                &mechanism::plan::pore_growth, &mechanism::plan::geometry })
+            {
+                auto plan{ make_plan({}) };
+                auto* arrest{ plan.find<Regime::ArrestFlux>() };
+                ut::expect(arrest != nullptr);
+                if (arrest)
+                {
+                    ut::expect(arrest->resolution().min_snapshot_step == 10'000u);
+                    ut::expect(arrest->resolution().snapshot_scale_factor == 1.0);
+                }
+                ut::expect(plan.get<Regime>().resolution().min_snapshot_step == 10u);
+                ut::expect(plan.get<Regime>().resolution().snapshot_scale_factor == 1.01);
+                ut::expect(plan.settings().find("arrested = 0.0001") != std::string::npos);
+            }
         };
 
         "pore growth synchronizes the four measurement histories"_test = [] {
