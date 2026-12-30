@@ -1,0 +1,6 @@
+# Classify project headers as C++.
+*.h linguist-language=C++
+
+# Exclude third-party dependencies and reference implementations from language statistics.
+external/** linguist-vendored
+resources/references/** linguist-documentation
