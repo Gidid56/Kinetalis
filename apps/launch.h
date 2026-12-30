@@ -26,7 +26,7 @@ namespace cli
         if (batch)
             std::println("  --concurrency N   Maximum simultaneous samples (default {})\n"
                          "  --results-dir PATH  Output directory (default ./results, explicit relative paths use HOME)\n"
-                         "  --postprocess PATH  Re-run the campaign-specific reduction on existing results",
+                         "  --postprocess [PATH]  Re-run the campaign-specific reduction (default: latest completed campaign)",
                 Options{}.concurrency);
         else
             std::println("  --setup INDEX     Zero-based setup number (default 0)\n"

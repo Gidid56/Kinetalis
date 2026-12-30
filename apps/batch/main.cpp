@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "../launch.h"
+#include "postprocess.h"
 #include "batch/runner.h"
 
 int main(int argc, char** argv)
@@ -8,12 +9,9 @@ int main(int argc, char** argv)
         [](cli::Options const& options, batch::campaign::Base const& campaign) {
             if (options.action == cli::Action::postprocess)
             {
-                const auto path{ std::filesystem::absolute(options.postprocess_path) };
-                if (not std::filesystem::is_regular_file(path / "campaign.txt") or
-                    not std::filesystem::is_directory(path / "setups"))
-                    throw std::invalid_argument{std::format("Not a saved campaign directory: {}", path.string())};
                 if (not campaign.postprocessor)
                     throw std::invalid_argument{"The selected campaign has no custom postprocessor."};
+                const auto path{ cli::resolve_postprocess_path(options, campaign.name) };
                 std::println("Postprocessing campaign: {}\nResults: {}", options.id, path.string());
                 campaign.postprocessor(path);
                 std::println("Postprocessing completed successfully.");

@@ -1,4 +1,7 @@
 #include "../../apps/launch.h"
+#include "../../apps/batch/postprocess.h"
+#include "utility/file.h"
+#include <chrono>
 #include "viewer/session.h"
 #include <boost/ut.hpp>
 #include <initializer_list>
@@ -85,13 +88,73 @@ namespace
             ut::expect(parse_args(App::viewer, {"magnetism.ising", "--setup", "0"}).setup == 0);
         };
 
+        "postprocess accepts a campaign ID with no explicit path"_test = [] {
+            constexpr auto id = "dealloying.pore-growth";
+            auto automatic = parse_args(App::batch, {id, "--postprocess"});
+            ut::expect(automatic.action == cli::Action::postprocess && automatic.id == id);
+            ut::expect(automatic.postprocess_path.empty() && automatic.results == std::filesystem::path{"results"});
+            auto leading = parse_args(App::batch, {"--postprocess", id});
+            ut::expect(leading.action == cli::Action::postprocess && leading.id == id);
+            ut::expect(leading.postprocess_path.empty());
+            auto root = std::filesystem::temp_directory_path().string();
+            automatic = parse_args(App::batch, {id, "--postprocess", "--results-dir", root.c_str()});
+            ut::expect(automatic.results == std::filesystem::path{root} && automatic.postprocess_path.empty());
+            auto explicit_path = parse_args(App::batch, {"--postprocess", "saved results", id});
+            ut::expect(explicit_path.id == id && explicit_path.postprocess_path == std::filesystem::path{"saved results"});
+        };
+
+        "postprocess resolves the latest completed matching campaign"_test = [] {
+            namespace fs = std::filesystem;
+            auto const root = utility::file::create_unique_directory(
+                fs::temp_directory_path(), "kinetalis_postprocess_test");
+            struct Cleanup
+            {
+                fs::path path;
+                ~Cleanup()
+                {
+                    std::error_code ec;
+                    fs::remove_all(path, ec);
+                }
+            } cleanup{root};
+            auto const now = fs::file_time_type::clock::now();
+            auto run = [&](std::string_view name, std::string_view status, auto age) {
+                auto path = root / name;
+                fs::create_directories(path / "setups");
+                std::ofstream{path / "campaign.txt"} << status;
+                fs::last_write_time(path / "campaign.txt", now - age);
+                return path;
+            };
+            using namespace std::chrono_literals;
+            constexpr std::string_view complete{"completed_samples = 20\nfailed_samples = 0\n"};
+            auto base = run("pore growth (scan)", complete, 10h);
+            auto second = run("pore growth (scan) (2)", complete, 1h);
+            auto tenth = run("pore growth (scan) (10)", complete, 1h);
+            run("pore growth (scan) (11)", "completed_samples = 19\nfailed_samples = 1\n", 0h);
+            run("pore growth (scan) (12)", "campaign in progress\n", 0h);
+            run("pore growth (pilot)", complete, 0h);
+            run("pore growth (scan) (13) copy", complete, 0h);
+            run("pore growth (scan) (01)", complete, 0h);
+
+            cli::Options options;
+            options.results = root;
+            ut::expect(cli::resolve_postprocess_path(options, "pore growth (scan)") == tenth);
+            // The first free number can be reused: completion time takes precedence.
+            fs::last_write_time(second / "campaign.txt", now);
+            ut::expect(cli::resolve_postprocess_path(options, "pore growth (scan)") == second);
+            ut::expect(ut::throws<std::invalid_argument>([&] {
+                cli::resolve_postprocess_path(options, "missing");
+            }));
+            options.postprocess_path = base;
+            ut::expect(cli::resolve_postprocess_path(options, "pore growth (scan)") == base);
+        };
+
         "invalid commands cannot start a simulation"_test = [] {
             auto invalid = [](App app, std::initializer_list<char const*> args) {
                 ut::expect(ut::throws<std::invalid_argument>([&] { cli::parse(app, args); }));
             };
             invalid(App::batch, {"--info"});
-            invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess"});
-            invalid(App::batch, {"--postprocess", "saved"});
+            invalid(App::batch, {"--postprocess"});
+            invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "--concurrency", "2"});
             invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "saved", "--concurrency", "2"});
             invalid(App::batch, {"dealloying.pore-growth-pilot", "--postprocess", "saved", "--results-dir", "unused"});
             invalid(App::viewer, {"dealloying.pore-growth-pilot", "--postprocess", "saved"});

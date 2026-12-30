@@ -45,7 +45,7 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 | `--info ID` | Show algorithm, sample counts, numbered setups and analysis plan. |
 | `--seed SEED` | Override the campaign seed with eight hyphen-separated 8-digit hexadecimal words, or use `random` for a new seed. |
 | `--concurrency N` | Maximum concurrent simulations, positive integer, default 16. |
-| `--postprocess PATH` | Run only the selected campaign's custom postprocessor on an existing campaign directory. |
+| `--postprocess [PATH]` | Run only the selected campaign's custom postprocessor; without a path, find the latest successfully completed matching run. |
 | `--results-dir PATH` | Default output is `./results`. Explicit relative paths resolve under `HOME`. Absolute paths work independently of `HOME`. |
 | `--version` | Print embedded build provenance. |
 | `--help`, `-h` | Show available options. |
@@ -55,10 +55,19 @@ kinetalis_batch catalysis.zgb --results-dir /scratch/results
 After a completed simulation campaign, rerun its campaign-specific reduction without allocating lattices or launching simulations:
 
 ~~~sh
-kinetalis_batch dealloying.pore-growth-pilot --postprocess "/path/to/pore growth (pilot)"
+kinetalis_batch dealloying.pore-growth --postprocess
+kinetalis_batch dealloying.pore-growth --postprocess --results-dir /scratch/results
 ~~~
 
-Supply the original campaign ID and directory containing `campaign.txt`, `setups/` and the individual sample outputs. This command reruns the custom callback only; it assumes any generic aggregation completed previously. It replaces that callback's derived outputs, not the underlying simulation histories. Relative paths are resolved from the current working directory.
+By default, the application searches the results root (`./results` or `--results-dir`) for the directory named by the selected campaign, including the runner's numbered repetitions (for example, `pore growth (scan) (2)`). It selects the successfully completed matching run with the most recently updated `campaign.txt` and prints its chosen path. Incomplete and failed runs are skipped.
+
+To select an older or renamed directory explicitly, supply its path:
+
+~~~sh
+kinetalis_batch dealloying.pore-growth --postprocess "/path/to/pore growth (scan)"
+~~~
+
+The explicit directory must contain `campaign.txt`, `setups/` and the individual sample outputs; relative paths resolve from the current working directory. Postprocessing reruns the custom callback only and replaces its derived outputs, not the underlying simulation histories.
 
 ## Start with a small campaign
 
@@ -110,17 +119,15 @@ Select the existing remote host and the new configure preset, then explicitly bu
 
 ### Recover completed campaign results from Visual Studio
 
-Use the separate `submit_postprocess` target. Add `KINETALIS_SLURM_POSTPROCESS_DIR` to the same configure preset's cache variables, for example:
+Use the separate `submit_postprocess` target with the same campaign ID as for simulation, for example:
 
 ~~~json
 "cacheVariables": {
-  "KINETALIS_SLURM_CAMPAIGN": "dealloying.pore-growth-pilot",
-  "KINETALIS_SLURM_POSTPROCESS_DIR": "pore growth (pilot)",
-  "KINETALIS_SLURM_WALLTIME": "02:30:00"
+  "KINETALIS_SLURM_CAMPAIGN": "dealloying.pore-growth"
 }
 ~~~
 
-The directory is either an absolute cluster path or a directory name relative to `$WORK/kinetalis/`. Use the exact name of the completed run, including any numeric suffix. Reconfigure Visual Studio and explicitly build **submit_postprocess**, not **submit_batch**. The target rebuilds the executable and submits a single-CPU, 8 GB Slurm job that runs only the custom postprocessor. The log job name is `kinetalis-postprocess`; the original simulation data are retained. The job walltime uses the same optional cache setting, defaulting to 2.5 hours for postprocessing.
+The job automatically selects the latest successfully completed matching campaign under `$WORK/kinetalis/`; no separate directory setting is needed. To process a particular older run, use the explicit-path batch command or pass its directory as the third argument of the Slurm script. Reconfigure Visual Studio and explicitly build **submit_postprocess**, not **submit_batch**. The target rebuilds the executable and submits a single-CPU, 8 GB Slurm job that runs only the custom postprocessor. The log job name is `kinetalis-postprocess`; the original simulation data are retained. The job walltime uses the same optional cache setting, defaulting to 2.5 hours for postprocessing.
 
 The equivalent command on the cluster for running a new campaign, with no user preset, is:
 

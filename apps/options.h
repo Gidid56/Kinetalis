@@ -63,6 +63,7 @@ namespace cli
         }
 
         bool setup{}, replicate{}, seed{}, concurrency{}, results{};
+        std::string_view pending_postprocess_argument;
         for (std::size_t i{}; i < args.size(); ++i)
         {
             std::string_view arg{args[i]};
@@ -97,7 +98,14 @@ namespace cli
             else if (app == App::batch && arg == "--postprocess")
             {
                 action(Action::postprocess);
-                options.postprocess_path = std::filesystem::path{value()};
+                if (i + 1 < args.size() && *args[i + 1] && args[i + 1][0] != '-')
+                {
+                    auto argument = value();
+                    if (options.id.empty())
+                        pending_postprocess_argument = argument;
+                    else
+                        options.postprocess_path = std::filesystem::path{argument};
+                }
             }
             else if (arg == "--seed")
             {
@@ -135,8 +143,20 @@ namespace cli
             else
                 options.id = arg;
         }
-        if (options.action != Action::run && (setup || replicate || seed || concurrency || results))
+        // A leading --postprocess can be followed by the campaign ID alone or by
+        // an explicit directory and the campaign ID (the original syntax).
+        if (!pending_postprocess_argument.empty())
+        {
+            if (options.id.empty())
+                options.id = pending_postprocess_argument;
+            else
+                options.postprocess_path = std::filesystem::path{pending_postprocess_argument};
+        }
+        if (options.action != Action::run && (setup || replicate || seed || concurrency ||
+            (results && options.action != Action::postprocess)))
             throw std::invalid_argument{"Run options cannot be combined with information or postprocessing commands"};
+        if (options.action == Action::postprocess && results && !options.postprocess_path.empty())
+            throw std::invalid_argument{"--results-dir cannot be combined with an explicit postprocessing directory"};
         if (options.action == Action::run || options.action == Action::info || options.action == Action::postprocess)
         {
             if (options.id.empty())

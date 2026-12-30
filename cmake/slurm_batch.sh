@@ -24,6 +24,10 @@ case "$#" in
         srun "$executable" "$campaign" --concurrency "$SLURM_CPUS_PER_TASK" --results-dir "$WORK/kinetalis/"
         ;;
     3)
+        if [[ "$3" == "--postprocess" ]]; then
+            srun "$executable" "$campaign" --postprocess --results-dir "$WORK/kinetalis/"
+            exit
+        fi
         directory="${3:?Supply the saved campaign directory}"
         if [[ "$directory" != /* ]]; then
             directory="$WORK/kinetalis/$directory"
@@ -31,7 +35,7 @@ case "$#" in
         srun "$executable" "$campaign" --postprocess "$directory"
         ;;
     *)
-        echo "Expected executable, campaign ID, and optionally a saved campaign directory." >&2
+        echo "Expected executable, campaign ID, and optionally --postprocess or a saved campaign directory." >&2
         exit 1
         ;;
 esac
