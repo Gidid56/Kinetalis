@@ -50,7 +50,7 @@ namespace study::catalogue
         add(research, "dealloying.amplitude", "Subcritical amplitude profiles", mechanism::subcritical_amplitude_profiles);
         add(research, "dealloying.passivation", "Subcritical passivation", mechanism::subcritical_passivation);
         add(research, "dealloying.surface-excess", "Maximum surface excess", mechanism::surface_excess_scan);
-        add(research, "dealloying.rate-sensitivity", "Sensitivity to elementary rates", mechanism::rate_sensitivity);
+        add(research, "dealloying.rate-sensitivity", "Sensitivity to elementary rates (TST)", mechanism::rate_sensitivity);
         add(research, "dealloying.bifurcation-radius", "Bifurcation radius versus composition", mechanism::bifurcation_radius);
 
         add(research, "dealloying.particle-scan", "Particle size and composition scan", project::nanoparticle::size_scan);

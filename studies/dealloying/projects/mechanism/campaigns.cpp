@@ -45,8 +45,8 @@ namespace study::dealloying::project::mechanism
         std::vector const critical_overpotential_range{
             sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
         };
-        std::vector const wide_overpotential_range{
-            sequence::linear<physics::quantity::Voltage>(-50_mV, 0_mV, 10_mV)
+        std::vector const sensitivity_overpotential_range{
+            sequence::linear<physics::quantity::Voltage>(-45_mV, 25_mV, 5_mV)
         };
         std::vector<physics::quantity::Voltage> const subcritical_overpotentials{
             -200_mV,
@@ -278,20 +278,25 @@ namespace study::dealloying::project::mechanism
     {
         inline auto modulation_scan()
         {
-            std::vector<Setup> setups;
+            // Include the unmodulated reference on the same scan grid.
+            auto setups{ internal_cavity_scan(
+                BoxSizePreset::bifurcation, sensitivity_overpotential_range) };
+            for (auto& setup : setups)
+                setup.model.kinetics().set(kinetics::parameters::tst);
 
             for (auto& descriptor : modulation_descriptors())
                 for (auto ratio : modulation_ratios)
-                    for (auto overpotential : wide_overpotential_range)
+                    for (auto overpotential : sensitivity_overpotential_range)
                     {
                         kinetics::coordination::Modulation modulation{ descriptor, ratio };
-                        setups.emplace_back(
-                            internal_cavity(
-                                BoxSizePreset::bifurcation,
-                                0.10,
-                                overpotential,
-                                300_K,
-                                modulation));
+                        auto setup{ internal_cavity(
+                            BoxSizePreset::bifurcation,
+                            0.10,
+                            overpotential,
+                            300_K,
+                            modulation) };
+                        setup.model.kinetics().set(kinetics::parameters::tst);
+                        setups.emplace_back(std::move(setup));
                     }
 
             return setups;
@@ -301,7 +306,7 @@ namespace study::dealloying::project::mechanism
     Campaign rate_sensitivity()
     {
         Campaign campaign;
-        campaign.name = "sensitivity test";
+        campaign.name = "sensitivity test (TST)";
         campaign.seed = "ecc5a451-fe78db88-24ac533e-9e219cd5-a0b71b23-efcc8525-94b3c53c-aa554d81";
         campaign.replicate_count = 20;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;

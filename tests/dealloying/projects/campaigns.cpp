@@ -130,6 +130,58 @@ namespace
                         + shifts[i] - 30_mV + static_cast<double>(j) * 2_mV);
         };
 
+        "rate sensitivity uses TST and independently modulates each kinetic class"_test = [] {
+            using namespace study::dealloying;
+            using kinetics::coordination::Descriptor;
+            constexpr std::array descriptors{
+                Descriptor{ Event::dissolution, Ag, 7 },
+                Descriptor{ Event::dissolution, Ag, 8 },
+                Descriptor{ Event::dissolution, Ag, 9 },
+                Descriptor{ Event::dissolution, Ag, 10 },
+                Descriptor{ Event::diffusion, Au, 5 },
+                Descriptor{ Event::diffusion, Au, 6 },
+                Descriptor{ Event::diffusion, Au, 7 }
+            };
+            constexpr std::array<physics::Ratio, 4> ratios{
+                0.5, 1u / physics::constant::sqrt2, physics::constant::sqrt2, 2
+            };
+            constexpr std::size_t n_potentials{ 15 };
+            auto const campaign{ mechanism::rate_sensitivity() };
+            constexpr auto n_setups{ n_potentials * (1 + descriptors.size() * ratios.size()) };
+            ut::expect(campaign.replicate_count == 20u);
+            ut::expect(campaign.setups.size() == n_setups);
+            if (campaign.setups.size() != n_setups)
+                return;
+
+            for (std::size_t i{}; i < campaign.setups.size(); ++i)
+            {
+                auto const& law{ campaign.setups[i].model.kinetics() };
+                auto const& parameters{ law.electrochemical_parameters() };
+                auto const j{ i % n_potentials };
+                ut::expect(law.temperature() == 300_K);
+                ut::expect(physics::abs(law.potential() -
+                    (0.805_V + static_cast<double>(j) * 5_mV)) < 1_uV);
+                ut::expect(parameters.reference_potential == kinetics::parameters::tst.reference_potential);
+                ut::expect(parameters.charge_transfer_coefficient == physics::Fraction{ 1 });
+                ut::expect(parameters.clamp_activation_energy);
+                ut::expect(not parameters.prefactors.at(Event::dissolution).has_value());
+                ut::expect(not parameters.prefactors.at(Event::diffusion).has_value());
+
+                if (i < n_potentials)
+                    continue;
+                auto const group{ i / n_potentials - 1 };
+                auto const& reference{ campaign.setups[j].model.kinetics() };
+                auto const selected{ descriptors[group / ratios.size()] };
+                auto const ratio{ ratios[group % ratios.size()] };
+                for (auto const& descriptor : descriptors)
+                {
+                    auto const expected{ descriptor == selected ? ratio : physics::Ratio{ 1 } };
+                    ut::expect(physics::abs(law.rate(descriptor) / reference.rate(descriptor)
+                        - expected) < 1e-12);
+                }
+            }
+        };
+
         "all mechanism regime plans use the same fixed arrest windows"_test = [] {
             using Regime = study::dealloying::analysis::Regime;
             for (auto make_plan : { &mechanism::plan::regime_outcome, &mechanism::plan::amplitude_profiles,

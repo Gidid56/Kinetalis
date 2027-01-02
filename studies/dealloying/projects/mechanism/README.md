@@ -17,7 +17,7 @@ This project combines controlled kinetic perturbations, internal-pore geometry, 
 | `pore_growth_pilot` | Same scan and measurements, three replicates and 30-minute runtime limit |
 | `pore_morphology` | Morphological evolution |
 | `surface_excess_scan` | Surface excess near the transition |
-| `rate_sensitivity` | Influence of individual kinetic classes |
+| `rate_sensitivity` | Influence of individual kinetic classes (TST) |
 | `bifurcation_radius` | Detected bifurcation size |
 | `spherical_geometry_scan` | Particle and cavity geometry |
 | `regime_postprocessing` | Regime reduction workflow |
@@ -42,9 +42,11 @@ The reference table covers discrete Au fractions from 2 to 40 at.% and provides 
 
 **Explore:** [reference potentials](reference_critical_potential.h) · [box sizes](box_size.h) · [setup factory](setups.h).
 
-The two critical-potential campaigns use the existing transition-state-theory parameters (`kinetics::parameters::tst`): charge-transfer coefficient 1, reference potential 0.535737864 V, attempt frequency $k_\mathrm{B}T/h$, and nonnegative activation barriers. All other campaigns retain their existing rate-law settings. The composition scan covers 4–40 at.% Au at 300 K, and the temperature scan covers 250–350 K in 25 K increments at 10 at.% Au. Each scans 21 potentials in 2 mV increments and uses 20 replicates per setting (3,780 and 2,100 realizations, respectively).
+The two critical-potential campaigns and the rate-sensitivity campaign use the existing transition-state-theory parameters (`kinetics::parameters::tst`): charge-transfer coefficient 1, reference potential 0.535737864 V, attempt frequency $k_\mathrm{B}T/h$, and nonnegative activation barriers. All other campaigns retain their existing rate-law settings. The composition scan covers 4–40 at.% Au at 300 K, and the temperature scan covers 250–350 K in 25 K increments at 10 at.% Au. Each scans 21 potentials in 2 mV increments and uses 20 replicates per setting (3,780 and 2,100 realizations, respectively).
 
 The historical reference table is used only to locate the transitions. Its temperature-dependent scan centers are shifted by $E_0(1-T/300\,\mathrm{K})$ (rounded to the 2 mV grid), matching the unclamped relative dissolution/diffusion rates of the historical law. The critical potentials themselves are fitted independently from the terminal outcomes. The new result directory names are `critical composition (TST)` and `critical temperature (TST)`, with catalogue IDs unchanged. Historical outputs remain separate.
+
+The rate-sensitivity campaign uses the same TST rate law and regime-outcome protocol at 10 at.% Au and 300 K. It scans Ag7–Ag10 dissolution and Au5–Au7 diffusion independently with rate multipliers 0.5, 1/√2, √2 and 2, and includes an unmodulated reference. The shared potential grid is 0.805–0.875 V in 5 mV increments, covering the expected shifts in either direction. Each of the 435 settings has 20 replicates (8,700 realizations). The catalogue ID remains `dealloying.rate-sensitivity`; results are stored in `sensitivity test (TST)` separately from the historical campaign.
 
 ## 2. Regime and measurement protocols
 
