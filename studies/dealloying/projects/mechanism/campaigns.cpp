@@ -45,9 +45,21 @@ namespace study::dealloying::project::mechanism
         std::vector const critical_overpotential_range{
             sequence::linear<physics::quantity::Voltage>(-30_mV, 10_mV, 2_mV)
         };
+        // Narrow windows on the 2 mV grid, relative to the project reference.
+        // Shift the sensitive scans using the historical measured response only
+        // to locate the transition; the new outcomes determine Ecrit.
         std::vector const sensitivity_overpotential_range{
-            sequence::linear<physics::quantity::Voltage>(-45_mV, 25_mV, 5_mV)
+            sequence::linear<physics::quantity::Voltage>(-20_mV, 6_mV, 2_mV)
         };
+        std::vector const sensitivity_ag8_range{
+            sequence::linear<physics::quantity::Voltage>(-22_mV, 6_mV, 2_mV)
+        };
+        std::vector const sensitivity_strong_range{
+            sequence::linear<physics::quantity::Voltage>(-22_mV, 10_mV, 2_mV)
+        };
+        constexpr std::array sensitivity_ag8_shifts{ 4_mV, 2_mV, -2_mV, -4_mV };
+        constexpr std::array sensitivity_ag9_shifts{ 14_mV, 8_mV, -8_mV, -14_mV };
+        constexpr std::array sensitivity_au6_shifts{ -16_mV, -8_mV, 8_mV, 16_mV };
         std::vector<physics::quantity::Voltage> const subcritical_overpotentials{
             -200_mV,
             -100_mV,
@@ -278,26 +290,40 @@ namespace study::dealloying::project::mechanism
     {
         inline auto modulation_scan()
         {
-            // Include the unmodulated reference on the same scan grid.
+            // Include the unmodulated reference on the narrow, unshifted grid.
             auto setups{ internal_cavity_scan(
                 BoxSizePreset::bifurcation, sensitivity_overpotential_range) };
             for (auto& setup : setups)
                 setup.model.kinetics().set(kinetics::parameters::tst);
 
-            for (auto& descriptor : modulation_descriptors())
-                for (auto ratio : modulation_ratios)
-                    for (auto overpotential : sensitivity_overpotential_range)
+            for (auto const& descriptor : modulation_descriptors())
+            {
+                auto const ag8{ descriptor.event == Event::dissolution && descriptor.coordination == 8 };
+                auto const ag9{ descriptor.event == Event::dissolution && descriptor.coordination == 9 };
+                auto const au6{ descriptor.event == Event::diffusion && descriptor.coordination == 6 };
+                auto const& range{ ag9 || au6 ? sensitivity_strong_range :
+                    ag8 ? sensitivity_ag8_range : sensitivity_overpotential_range };
+
+                for (std::size_t i{}; i < modulation_ratios.size(); ++i)
+                {
+                    auto const shift{ ag9 ? sensitivity_ag9_shifts[i] :
+                        au6 ? sensitivity_au6_shifts[i] :
+                        ag8 ? sensitivity_ag8_shifts[i] : 0_mV };
+                    kinetics::coordination::Modulation modulation{ descriptor, modulation_ratios[i] };
+
+                    for (auto overpotential : range)
                     {
-                        kinetics::coordination::Modulation modulation{ descriptor, ratio };
                         auto setup{ internal_cavity(
                             BoxSizePreset::bifurcation,
                             0.10,
-                            overpotential,
+                            overpotential + shift,
                             300_K,
                             modulation) };
                         setup.model.kinetics().set(kinetics::parameters::tst);
                         setups.emplace_back(std::move(setup));
                     }
+                }
+            }
 
             return setups;
         }

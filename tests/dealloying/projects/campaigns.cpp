@@ -145,41 +145,58 @@ namespace
             constexpr std::array<physics::Ratio, 4> ratios{
                 0.5, 1u / physics::constant::sqrt2, physics::constant::sqrt2, 2
             };
-            constexpr std::size_t n_potentials{ 15 };
+            constexpr std::array<std::size_t, 7> counts{ 14, 15, 17, 14, 14, 17, 14 };
+            constexpr std::array starts{ -20_mV, -22_mV, -22_mV, -20_mV, -20_mV, -22_mV, -20_mV };
+            constexpr std::array shifts{
+                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
+                std::array{ 4_mV, 2_mV, -2_mV, -4_mV },
+                std::array{ 14_mV, 8_mV, -8_mV, -14_mV },
+                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
+                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
+                std::array{ -16_mV, -8_mV, 8_mV, 16_mV },
+                std::array{ 0_mV, 0_mV, 0_mV, 0_mV }
+            };
             auto const campaign{ mechanism::rate_sensitivity() };
-            constexpr auto n_setups{ n_potentials * (1 + descriptors.size() * ratios.size()) };
+            constexpr std::size_t reference_count{ 14 };
+            constexpr std::size_t n_setups{ 434 };
             ut::expect(campaign.replicate_count == 20u);
             ut::expect(campaign.setups.size() == n_setups);
             if (campaign.setups.size() != n_setups)
                 return;
 
-            for (std::size_t i{}; i < campaign.setups.size(); ++i)
-            {
-                auto const& law{ campaign.setups[i].model.kinetics() };
+            auto check = [](auto const& law, auto expected_potential) {
                 auto const& parameters{ law.electrochemical_parameters() };
-                auto const j{ i % n_potentials };
                 ut::expect(law.temperature() == 300_K);
-                ut::expect(physics::abs(law.potential() -
-                    (0.805_V + static_cast<double>(j) * 5_mV)) < 1_uV);
+                ut::expect(physics::abs(law.potential() - expected_potential) < 1_uV);
                 ut::expect(parameters.reference_potential == kinetics::parameters::tst.reference_potential);
                 ut::expect(parameters.charge_transfer_coefficient == physics::Fraction{ 1 });
                 ut::expect(parameters.clamp_activation_energy);
                 ut::expect(not parameters.prefactors.at(Event::dissolution).has_value());
                 ut::expect(not parameters.prefactors.at(Event::diffusion).has_value());
+            };
+            auto const center{ mechanism::reference_critical_potential(0.10, 300_K) };
+            for (std::size_t j{}; j < reference_count; ++j)
+                check(campaign.setups[j].model.kinetics(), center - 20_mV + static_cast<double>(j) * 2_mV);
 
-                if (i < n_potentials)
-                    continue;
-                auto const group{ i / n_potentials - 1 };
-                auto const& reference{ campaign.setups[j].model.kinetics() };
-                auto const selected{ descriptors[group / ratios.size()] };
-                auto const ratio{ ratios[group % ratios.size()] };
-                for (auto const& descriptor : descriptors)
-                {
-                    auto const expected{ descriptor == selected ? ratio : physics::Ratio{ 1 } };
-                    ut::expect(physics::abs(law.rate(descriptor) / reference.rate(descriptor)
-                        - expected) < 1e-12);
-                }
-            }
+            auto reference_setup{ study::dealloying::setup::internal_cavity(0.10, center, 300_K) };
+            auto& reference{ reference_setup.model.kinetics() };
+            reference.set(kinetics::parameters::tst);
+            std::size_t index{ reference_count };
+            for (std::size_t d{}; d < descriptors.size(); ++d)
+                for (std::size_t r{}; r < ratios.size(); ++r)
+                    for (std::size_t j{}; j < counts[d]; ++j)
+                    {
+                        auto const& law{ campaign.setups[index++].model.kinetics() };
+                        check(law, center + starts[d] + shifts[d][r] + static_cast<double>(j) * 2_mV);
+                        reference.set_potential(law.potential());
+                        for (auto const& descriptor : descriptors)
+                        {
+                            auto const expected{ descriptor == descriptors[d] ? ratios[r] : physics::Ratio{ 1 } };
+                            ut::expect(physics::abs(law.rate(descriptor) / reference.rate(descriptor)
+                                - expected) < 1e-12);
+                        }
+                    }
+            ut::expect(index == n_setups);
         };
 
         "all mechanism regime plans use the same fixed arrest windows"_test = [] {
