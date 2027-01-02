@@ -9,8 +9,8 @@ This project combines controlled kinetic perturbations, internal-pore geometry, 
 | Factory | Research question |
 | --- | --- |
 | `critical_potential_validation` | Reduced consistency and performance scan at 10 at.% Au |
-| `critical_potential_vs_composition` | Composition dependence of the transition |
-| `critical_potential_vs_temperature` | Temperature dependence of the transition |
+| `critical_potential_vs_composition` | Composition dependence of the transition (TST) |
+| `critical_potential_vs_temperature` | Temperature dependence of the transition (TST) |
 | `subcritical_passivation` | Arrest below the transition |
 | `subcritical_amplitude_profiles` | Surface excess versus reduced radius |
 | `pore_growth` | Synchronized pore geometry, dissolution, diffusion and surface populations |
@@ -41,6 +41,10 @@ auto setup = mechanism::internal_cavity(
 The reference table covers discrete Au fractions from 2 to 40 at.% and provides temperature interpolation from 250 to 350 K at those compositions. Box-size presets increase the domain at low Au fractions. Overpotential is defined relative to the bulk-cavity calibration for the chosen composition and temperature.
 
 **Explore:** [reference potentials](reference_critical_potential.h) · [box sizes](box_size.h) · [setup factory](setups.h).
+
+The two critical-potential campaigns use the existing transition-state-theory parameters (`kinetics::parameters::tst`): charge-transfer coefficient 1, reference potential 0.535737864 V, attempt frequency $k_\mathrm{B}T/h$, and nonnegative activation barriers. All other campaigns retain their existing rate-law settings. The composition scan covers 4–40 at.% Au at 300 K, and the temperature scan covers 250–350 K in 25 K increments at 10 at.% Au. Each scans 21 potentials in 2 mV increments and uses 20 replicates per setting (3,780 and 2,100 realizations, respectively).
+
+The historical reference table is used only to locate the transitions. Its temperature-dependent scan centers are shifted by $E_0(1-T/300\,\mathrm{K})$ (rounded to the 2 mV grid), matching the unclamped relative dissolution/diffusion rates of the historical law. The critical potentials themselves are fitted independently from the terminal outcomes. The new result directory names are `critical composition (TST)` and `critical temperature (TST)`, with catalogue IDs unchanged. Historical outputs remain separate.
 
 ## 2. Regime and measurement protocols
 

@@ -2,6 +2,7 @@
 #include "dealloying/projects/mechanism/campaigns.h"
 #include "dealloying/projects/mechanism/plans.h"
 #include "dealloying/projects/mechanism/reference_critical_potential.h"
+#include "dealloying/kinetics/parameters.h"
 #include "dealloying/analysis/regime.h"
 #include "dealloying/analysis/pore_extent.h"
 #include "kmc/observers/kinetic_statistics.h"
@@ -84,6 +85,49 @@ namespace
             auto plan{ campaign.analysis_plan({}) };
             ut::expect(plan.find<simulation::limit::Runtime>() != nullptr);
             ut::expect(plan.find<study::dealloying::analysis::Regime>() != nullptr);
+        };
+
+        "critical potential series use the TST rate law and temperature-adjusted scan"_test = [] {
+            using namespace study::dealloying;
+            auto const composition{ mechanism::critical_potential_vs_composition() };
+            auto const temperature{ mechanism::critical_potential_vs_temperature() };
+            constexpr std::size_t potentials{ 21 };
+            constexpr std::array<physics::Fraction, 9> compositions{
+                0.04, 0.07, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40 };
+            constexpr std::array temperatures{ 250_K, 275_K, 300_K, 325_K, 350_K };
+            constexpr std::array shifts{ 90_mV, 44_mV, 0_mV, -44_mV, -90_mV };
+
+            ut::expect(composition.replicate_count == 20u);
+            ut::expect(temperature.replicate_count == 20u);
+            ut::expect(composition.setups.size() == potentials * compositions.size());
+            ut::expect(temperature.setups.size() == potentials * temperatures.size());
+            if (composition.setups.size() != potentials * compositions.size() or
+                temperature.setups.size() != potentials * temperatures.size())
+                return;
+
+            auto check = [](auto const& setup, auto expected_temperature, auto expected_potential) {
+                auto const& law{ setup.model.kinetics() };
+                auto const& parameters{ law.electrochemical_parameters() };
+                ut::expect(law.temperature() == expected_temperature);
+                ut::expect(physics::abs(law.potential() - expected_potential) < 1_uV);
+                ut::expect(parameters.reference_potential == kinetics::parameters::tst.reference_potential);
+                ut::expect(parameters.charge_transfer_coefficient == physics::Fraction{ 1 });
+                ut::expect(parameters.clamp_activation_energy);
+                ut::expect(not parameters.prefactors.at(Event::dissolution).has_value());
+                ut::expect(not parameters.prefactors.at(Event::diffusion).has_value());
+            };
+
+            for (std::size_t i{}; i < compositions.size(); ++i)
+                for (std::size_t j{}; j < potentials; ++j)
+                    check(composition.setups[i * potentials + j], 300_K,
+                        mechanism::reference_critical_potential(compositions[i], 300_K)
+                        - 30_mV + static_cast<double>(j) * 2_mV);
+
+            for (std::size_t i{}; i < temperatures.size(); ++i)
+                for (std::size_t j{}; j < potentials; ++j)
+                    check(temperature.setups[i * potentials + j], temperatures[i],
+                        mechanism::reference_critical_potential(0.10, temperatures[i])
+                        + shifts[i] - 30_mV + static_cast<double>(j) * 2_mV);
         };
 
         "all mechanism regime plans use the same fixed arrest windows"_test = [] {

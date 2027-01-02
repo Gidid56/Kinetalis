@@ -2,6 +2,7 @@
 #include "campaigns.h"
 #include "setups.h"
 #include "dealloying/setups/setups.h"
+#include "dealloying/kinetics/parameters.h"
 #include "plans.h"
 #include "dealloying/postprocess/outcomes.h"
 #include "postprocess/amplitude_profiles.h"
@@ -68,6 +69,33 @@ namespace study::dealloying::project::mechanism
                         setups.emplace_back(
                             internal_cavity(box_size_preset, x0, overpotential, temperature));
 
+            return setups;
+        }
+
+        inline auto tst_critical_potential_scan(
+            std::vector<physics::Fraction> const& compositions,
+            std::vector<kmc::Temperature> const& temperatures = { 300_K })
+        {
+            std::vector<Setup> setups;
+            for (auto temperature : temperatures)
+            {
+                // The TST reference potential reproduces the historical
+                // dissolution/diffusion prefactor ratio at 300 K for alpha = 1.
+                // Match the unclamped rate ratio at other temperatures to
+                // locate the scan; the simulations determine Ecrit independently.
+                auto const shift{ kinetics::parameters::tst.reference_potential *
+                    (1.0 - (temperature / 300_K).value()) };
+                auto const grid_shift{ (physics::round(shift / 2_mV) * 2_mV).as<ElectricPotential>() };
+
+                for (auto x0 : compositions)
+                    for (auto overpotential : critical_overpotential_range)
+                    {
+                        auto setup{ internal_cavity(BoxSizePreset::bifurcation, x0,
+                            overpotential + grid_shift, temperature) };
+                        setup.model.kinetics().set(kinetics::parameters::tst);
+                        setups.emplace_back(std::move(setup));
+                    }
+            }
             return setups;
         }
     }
@@ -183,14 +211,11 @@ namespace study::dealloying::project::mechanism
     Campaign critical_potential_vs_composition()
     {
         Campaign campaign;
-        campaign.name = "critical composition";
+        campaign.name = "critical composition (TST)";
         campaign.seed = "15f1f6e6-04a81617-12dcc955-347e6662-f61ab94d-8ebcb122-e4514d7b-ea4a224f";
         campaign.replicate_count = 20;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
-        campaign.setups = internal_cavity_scan(
-            BoxSizePreset::bifurcation,
-            critical_overpotential_range,
-            full_composition_range);
+        campaign.setups = tst_critical_potential_scan(full_composition_range);
         campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
@@ -199,15 +224,11 @@ namespace study::dealloying::project::mechanism
     Campaign critical_potential_vs_temperature()
     {
         Campaign campaign;
-        campaign.name = "critical temperature";
+        campaign.name = "critical temperature (TST)";
         campaign.seed = "f6bc3225-293bbc55-55aff5a8-036904c6-b18609f3-da660643-7efd5e4a-f71e9547";
         campaign.replicate_count = 20;
         campaign.postprocessor = dealloying::postprocess::summarize_regimes;
-        campaign.setups = internal_cavity_scan(
-            BoxSizePreset::bifurcation,
-            critical_overpotential_range,
-            { 0.10 },
-            temperature_range);
+        campaign.setups = tst_critical_potential_scan({ 0.10 }, temperature_range);
         campaign.analysis_plan = plan::regime_outcome;
 
         return campaign;
