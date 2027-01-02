@@ -145,20 +145,11 @@ namespace
             constexpr std::array<physics::Ratio, 4> ratios{
                 0.5, 1u / physics::constant::sqrt2, physics::constant::sqrt2, 2
             };
-            constexpr std::array<std::size_t, 7> counts{ 14, 15, 17, 14, 14, 17, 14 };
-            constexpr std::array starts{ -20_mV, -22_mV, -22_mV, -20_mV, -20_mV, -22_mV, -20_mV };
-            constexpr std::array shifts{
-                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
-                std::array{ 4_mV, 2_mV, -2_mV, -4_mV },
-                std::array{ 14_mV, 8_mV, -8_mV, -14_mV },
-                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
-                std::array{ 0_mV, 0_mV, 0_mV, 0_mV },
-                std::array{ -16_mV, -8_mV, 8_mV, 16_mV },
-                std::array{ 0_mV, 0_mV, 0_mV, 0_mV }
-            };
+            constexpr std::array<std::size_t, 7> counts{ 17, 17, 36, 17, 17, 36, 17 };
+            constexpr std::array starts{ -22_mV, -22_mV, -44_mV, -22_mV, -22_mV, -44_mV, -22_mV };
             auto const campaign{ mechanism::rate_sensitivity() };
-            constexpr std::size_t reference_count{ 14 };
-            constexpr std::size_t n_setups{ 434 };
+            constexpr std::size_t reference_count{ 17 };
+            constexpr std::size_t n_setups{ 645 };
             ut::expect(campaign.replicate_count == 20u);
             ut::expect(campaign.setups.size() == n_setups);
             if (campaign.setups.size() != n_setups)
@@ -176,7 +167,7 @@ namespace
             };
             auto const center{ mechanism::reference_critical_potential(0.10, 300_K) };
             for (std::size_t j{}; j < reference_count; ++j)
-                check(campaign.setups[j].model.kinetics(), center - 20_mV + static_cast<double>(j) * 2_mV);
+                check(campaign.setups[j].model.kinetics(), center - 22_mV + static_cast<double>(j) * 2_mV);
 
             auto reference_setup{ study::dealloying::setup::internal_cavity(0.10, center, 300_K) };
             auto& reference{ reference_setup.model.kinetics() };
@@ -187,7 +178,7 @@ namespace
                     for (std::size_t j{}; j < counts[d]; ++j)
                     {
                         auto const& law{ campaign.setups[index++].model.kinetics() };
-                        check(law, center + starts[d] + shifts[d][r] + static_cast<double>(j) * 2_mV);
+                        check(law, center + starts[d] + static_cast<double>(j) * 2_mV);
                         reference.set_potential(law.potential());
                         for (auto const& descriptor : descriptors)
                         {
