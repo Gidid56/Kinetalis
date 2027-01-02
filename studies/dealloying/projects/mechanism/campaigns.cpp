@@ -85,7 +85,7 @@ namespace study::dealloying::project::mechanism
                 // locate the scan; the simulations determine Ecrit independently.
                 auto const shift{ kinetics::parameters::tst.reference_potential *
                     (1.0 - (temperature / 300_K).value()) };
-                auto const grid_shift{ (physics::round(shift / 2_mV) * 2_mV).as<ElectricPotential>() };
+                auto const grid_shift{ (physics::round(shift / 2_mV) * 2_mV).as<physics::quantity::Voltage>() };
 
                 for (auto x0 : compositions)
                     for (auto overpotential : critical_overpotential_range)
